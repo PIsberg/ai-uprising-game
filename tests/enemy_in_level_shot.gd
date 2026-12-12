@@ -8,7 +8,11 @@ extends Node3D
 ##       --level=neon --enemy=reaper --dist=5,14,24
 ## --enemy  a scene name under res://scenes/enemies/
 ## --dist   metres from the camera, comma-separated
-## Frames: <out>/<enemy>_<level>_<dist>m_<front|turned>.png, 1920 wide.
+## --eye_move=x,y,z  A/B the EyeLight's place (#569): every pose is shot with
+##          the light where the scene has it, then moved by this offset in the
+##          robot's own frame (+z is back), in one process, so the pair differs
+##          by the move alone. The moved frame ends in _moved.
+## Frames: <out>/<enemy>_<level>_<dist>m_<front|turned>[_moved].png, 1920 wide.
 
 const OUT_WIDTH := 1920
 
@@ -19,6 +23,8 @@ func _ready() -> void:
 	var level := "neon"
 	var enemy := "reaper"
 	var dists: Array = [5.0, 14.0, 24.0]
+	var eye_move := Vector3.ZERO
+	var ab := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out_dir = a.substr(6)
@@ -30,6 +36,10 @@ func _ready() -> void:
 			dists = []
 			for d in a.substr(7).split(",", false):
 				dists.append(maxf(float(d), 1.0))
+		elif a.begins_with("--eye_move="):
+			var p := a.substr(11).split(",")
+			eye_move = Vector3(float(p[0]), float(p[1]), float(p[2]))
+			ab = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_cam = Camera3D.new()
 	_cam.fov = 72.0
@@ -80,6 +90,11 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	e.remove_from_group("enemy")
 	e.set_physics_process(false)
+	var el := e.find_child("EyeLight", true, false) as Node3D
+	var el_local := e.to_local(el.global_position) if el else Vector3.ZERO
+	var variants: Array = [""]
+	if ab and el:
+		variants = ["", "_moved"]
 	for want in dists:
 		# A subject behind the end of the sightline would stand inside a wall.
 		var dist := minf(float(want), best_len - 2.0)
@@ -95,14 +110,17 @@ func _ready() -> void:
 				e.rotate_y(deg_to_rad(135.0))
 			_cam.global_position = eye
 			_cam.look_at(at + Vector3(0, 1.2, 0), Vector3.UP)
-			for i in 14:
-				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			var img := get_viewport().get_texture().get_image()
-			if img.get_width() > OUT_WIDTH:
-				img.resize(OUT_WIDTH, int(round(float(img.get_height()) * OUT_WIDTH / img.get_width())), Image.INTERPOLATE_LANCZOS)
-			img.save_png("%s/%s_%s_%sm_%s.png" % [out_dir, enemy, level, str(roundi(dist)), pose])
-			print("SAVED ", enemy, " ", dist, " ", pose)
+			for v in variants:
+				if el:
+					el.global_position = e.to_global(el_local + (eye_move if v == "_moved" else Vector3.ZERO))
+				for i in 14:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var img := get_viewport().get_texture().get_image()
+				if img.get_width() > OUT_WIDTH:
+					img.resize(OUT_WIDTH, int(round(float(img.get_height()) * OUT_WIDTH / img.get_width())), Image.INTERPOLATE_LANCZOS)
+				img.save_png("%s/%s_%s_%sm_%s%s.png" % [out_dir, enemy, level, str(roundi(dist)), pose, v])
+				print("SAVED ", enemy, " ", dist, " ", pose, v)
 	print("RESULT PASS")
 	get_tree().quit()
 

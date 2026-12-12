@@ -15,9 +15,17 @@ extends Node3D
 ## buried inside another primitive (a skull inside a hood) is lit and never
 ## seen, so it does not count. Headless, logic only.
 ##
-## Downloaded models are not held to it yet: seven of them fail (alien, breaker,
-## fishbot, leech, reward, sniper, whirlwind), each was lit by eye, and whether
-## their faces read as blown out is a look call per robot (#569).
+## Downloaded models are not held to it, by a look call per robot (#569). Six
+## of them fail it (alien passes, 55.5 cm2): breaker 133, leech 462, reward 596,
+## whirlwind 644, sniper 984, fishbot 1147. Each was shot in a level it fights
+## in at 5 and 12 m with its EyeLight where it is and moved back until it lit no
+## outer face (enemy_in_level_shot --eye_move, one process): breaker, leech,
+## reward and whirlwind look the same either way, the fishbot's fins and eye
+## ring lose the cyan glow that makes it read, and the sniper's dome glow is the
+## lamp its charge brightens (enemy_sniper.gd). None reads as the REAPER's did,
+## a dark face plate whose eye slits washed out, so none was moved.
+## -- ids=a,b measures any robots instead of BUILT (slow on dense meshes: the
+## fishbot and whirlwind take minutes each).
 
 const BUILT := ["reaper", "gunslinger", "howitzer"]
 
@@ -38,8 +46,12 @@ func _ready() -> void:
 	floor_body.add_child(shape)
 	floor_body.position = Vector3(0, -0.5, 0)
 	add_child(floor_body)
+	var ids: Array = BUILT
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("ids="):
+			ids = Array(a.trim_prefix("ids=").split(","))
 	var checked := 0
-	for id in BUILT:
+	for id in ids:
 		var f: String = id + ".tscn"
 		var e := (load("res://scenes/enemies/" + f) as PackedScene).instantiate() as Node3D
 		add_child(e)
@@ -54,7 +66,7 @@ func _ready() -> void:
 				_fails.append("%s: %.1f cm2 of outer surface within %.2f m faces its EyeLight (max %.0f)" % [f.get_basename(), lit, NEAR, MAX_LIT_CM2])
 		e.queue_free()
 		await get_tree().process_frame
-	print("checked %d of %d built robots with an EyeLight" % [checked, BUILT.size()])
+	print("checked %d of %d robots with an EyeLight" % [checked, ids.size()])
 	for m in _fails:
 		print("FAIL ", m)
 	print("RESULT ", "PASS" if _fails.is_empty() and checked > 0 else "FAIL")
