@@ -80,8 +80,12 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	e.remove_from_group("enemy")
 	e.set_physics_process(false)
-	for dist in dists:
-		var at := eye + best_dir * float(dist)
+	for want in dists:
+		# A subject behind the end of the sightline would stand inside a wall.
+		var dist := minf(float(want), best_len - 2.0)
+		if dist < float(want):
+			print("CLAMPED ", want, " m to ", snappedf(dist, 0.1), " m: the sightline ends there")
+		var at := eye + best_dir * dist
 		at.y = _floor_y(at)
 		e.global_position = at
 		for pose in ["front", "turned"]:
@@ -97,7 +101,7 @@ func _ready() -> void:
 			var img := get_viewport().get_texture().get_image()
 			if img.get_width() > OUT_WIDTH:
 				img.resize(OUT_WIDTH, int(round(float(img.get_height()) * OUT_WIDTH / img.get_width())), Image.INTERPOLATE_LANCZOS)
-			img.save_png("%s/%s_%s_%sm_%s.png" % [out_dir, enemy, level, str(dist).trim_suffix(".0"), pose])
+			img.save_png("%s/%s_%s_%sm_%s.png" % [out_dir, enemy, level, str(roundi(dist)), pose])
 			print("SAVED ", enemy, " ", dist, " ", pose)
 	print("RESULT PASS")
 	get_tree().quit()

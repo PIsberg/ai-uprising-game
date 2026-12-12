@@ -317,7 +317,7 @@ or GPU-timing probes; `--headless` renders these black).
 | enemy_combat_probe | Every new enemy engages (>=CHASE), damages the player, dies cleanly | suite |
 | enemy_silence_report | Report: per non-boss robot on a baked navmesh vs a still, grounded player for 20 s, the shots it puts in the scene (tracers, projectiles), the longest gap between them, its hits and the longest gap between hits; flags SILENT over 6 s. Melee and support robots read 0 shots by design (read their hit-gap). Found the android flank stall (#414) and the lost WARBOT cross-fire fix (#80); `-- only=a,b` | headless |
 | enemy_eval_probe | Objective 1v1 balance eval per enemy: real DPS, closing distance, lateral strafe spread | headless |
-| enemy_in_level_shot | One robot in a real level's lighting at the ranges it fights from, facing the camera and turned away, with the level's own robots cleared (`-- --out=<dir> --level=<id> --enemy=<scene> --dist=5,14,24`); the look check for a model swap (#554, #565) | windowed |
+| enemy_in_level_shot | One robot in a real level's lighting at the ranges it fights from, facing the camera and turned away, with the level's own robots cleared (`-- --out=<dir> --level=<id> --enemy=<scene> --dist=5,14,24`, each distance clamped to the clear sightline from the spawn); the look check for a model swap (#554, #565) | windowed |
 | enemy_lineup_probe | Each humanoid model playing its Idle clip front-on, catching models stuck in a Y-pose | windowed |
 | enemy_preview_probe | New/changed enemy scenes (AI frozen) post RobotModel auto-fit, for tuning scale/orientation/offsets | windowed |
 | enemy_proj_hit_probe | Real player + raptor forced to attack immediately; watches for the enemy-projectile-hit signal type error | headless |
