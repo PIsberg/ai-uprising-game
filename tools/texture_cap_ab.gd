@@ -18,8 +18,11 @@ extends Node3D
 ##   slots=data   normal, roughness, metallic, AO and ORM maps (the default)
 ##   slots=color  albedo and emission
 ##   slots=all    both
-##   slots=albedo albedo only (an emission map embedded in a GLB does not rebuild
-##                faithfully: mech_police's came out striped)
+##   slots=albedo albedo only
+##   slots=emission emission only
+##   Measure a GLB's albedo and emission in separate runs: on mech_police.glb,
+##   swapping both at once rebuilt the body striped (18 dB off the import) while
+##   either alone matched it at 50 dB or better (#571, cause not found).
 ##   only=T_Trim_02   cap only the textures whose file name contains this (judge one shared sheet)
 
 const DATA_SLOTS := ["normal_texture", "roughness_texture", "metallic_texture", "ao_texture", "orm_texture"]
@@ -50,10 +53,13 @@ func _ready() -> void:
 				dists.append(maxf(float(d), 0.1))
 		elif a == "slots=color":
 			_slots = COLOR_SLOTS
+			print("TEXCAP note: albedo and emission swapped together can rebuild wrong (#571); check the bc column, or run slots=albedo and slots=emission apart")
 		elif a == "slots=all":
 			_slots = DATA_SLOTS + COLOR_SLOTS
 		elif a == "slots=albedo":
 			_slots = ["albedo_texture"]
+		elif a == "slots=emission":
+			_slots = ["emission_texture"]
 		elif a.begins_with("only="):
 			_only = a.trim_prefix("only=")
 	DirAccess.make_dir_recursive_absolute(_abs(_out))
