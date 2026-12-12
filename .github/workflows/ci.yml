@@ -88,9 +88,13 @@ jobs:
 
       - name: Check the imported assets a release ships stay inside the size budget
         # The budget check also fails on a GLB with a UV set that copies set 0; the
-        # self-test pins the rules that decide a set is a copy.
+        # self-test pins the rules that decide a set is a copy. glb_cap_textures
+        # shrinks a GLB's embedded base-colour maps (#56); its self-test pins which
+        # pictures it may touch, and it needs Pillow (latest stable on PyPI, 2026-12-12).
         run: |
           python3 tools/glb_drop_dup_uvs.py --self-test
+          python3 -m pip install --quiet pillow==13.0.0
+          python3 tools/glb_cap_textures.py --self-test
           python3 tools/check_import_budget.py
 
       - name: Run probe suite

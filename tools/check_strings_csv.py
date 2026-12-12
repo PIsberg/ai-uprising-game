@@ -10,7 +10,8 @@ Fails (exit 1) on any row whose column count differs from the header, any key
 that differs from its `en` cell, and any duplicate key.
 
 Also fails on any translation that drops a key token its English text names
-(`[V]`, `[E]`, ...: HUD.KEY_TOKENS in scripts/ui/hud.gd). The HUD swaps the
+(`[V]`, `[E]`, `(Ctrl)` ...: HUD.KEY_TOKENS in scripts/ui/hud.gd; a token
+listed under the same action, German `(Strg)` for `(Ctrl)`, counts as kept). The HUD swaps the
 live binding in for the token after tr() (HUD.fill_keys, #504), so a cell
 that spells the key another way shows the default key after a rebind.
 
@@ -214,11 +215,20 @@ def skirmish_toasts() -> dict:
     return out
 
 
-def key_tokens() -> list:
-    """The bracketed keys HUD.fill_keys replaces, read from HUD.KEY_TOKENS."""
+def key_tokens() -> dict:
+    """The keys HUD.fill_keys replaces, read from HUD.KEY_TOKENS: token -> the
+    tokens that stand for the same action. "[V]" or, where a hint spells the key
+    in parentheses, "(Ctrl)"; a translation may name the key its own way
+    ("(Strg)" in German), which HUD.KEY_TOKENS lists under the same action."""
     with open(os.path.join(ROOT, "scripts", "ui", "hud.gd"), encoding="utf-8") as f:
         m = re.search(r"const KEY_TOKENS := \{(.*?)\}", f.read(), re.S)
-    return re.findall(r'"(\[[^"\]]+\])"\s*:', m.group(1)) if m else []
+    if not m:
+        return {}
+    pairs = re.findall(r'"([\[(][^"\])]+[\])])"\s*:\s*"(\w+)"', m.group(1))
+    by_action = {}
+    for tok, action in pairs:
+        by_action.setdefault(action, []).append(tok)
+    return {tok: by_action[action] for tok, action in pairs}
 
 
 def main() -> int:
@@ -243,10 +253,10 @@ def main() -> int:
             continue
         if row[0] != row[en]:
             errors.append("line %d: key %r differs from its en cell %r" % (line, row[0], row[en]))
-        for tok in tokens:
+        for tok, same in tokens.items():
             if tok in row[en]:
                 for col, cell in enumerate(row):
-                    if col != 0 and cell and tok not in cell:
+                    if col != 0 and cell and not any(t in cell for t in same):
                         errors.append("line %d: %s drops the key token %s of %r"
                                       % (line, header[col], tok, row[0][:50]))
         if row[0] in seen:

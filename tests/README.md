@@ -43,11 +43,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-612 probes total: **290** wired into the headless suite (`suite`), **86**
+615 probes total: **292** wired into the headless suite (`suite`), **86**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **236** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **237** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -134,6 +134,7 @@ or GPU-timing probes; `--headless` renders these black).
 | cull_aabb_probe | Every enemy scene's effective culling box (custom_aabb, else the mesh AABB) tops out within 4x its collision top (6 m floor) and spans at most twice that, so skinned robots frustum-cull (#207: the clamp has held since ff8eda5; red with `_clamp_cull_aabbs` disabled, 10 robots at 18-298 m) | suite |
 | colorblind_probe | Colourblind Mode: for protanopia, deuteranopia and tritanopia the correction matrix pulls a confusable colour pair at least 1.25x further apart as seen through the probe's own simulation of that deficiency (Machado 2009); Off is the identity; greys and white are fixed points; the GraphicsSettings overlay sits above every CanvasLayer (player post + HUD, campaign map, Armory), carries the matrix, never eats clicks and hides when Off; the player's post-process does not correct twice; the choice survives a settings reload | suite |
 | melee_clip_probe | Melee moves on the rig's own clips. RAVAGER: the leap's wind-up plays the Jump clip and the Body bone crouches 0.4+ m (0.83), the clip plays through the flight with the feet tucked 0.8+ m up (0.91) and is let go within 0.4 s of landing; a swipe plays the Attack clip, the Body bone lunges 1+ m forward (2.47) and the hit (0.6 x slam_damage) lands at the lunge's peak (0.23 s), not when decided. HUNTER: the blade dash plays the Attack clip for the whole lunge and the rake still lands | suite |
+| pad_prompts_probe | Prompts name the button the player is using, on a gamepad too (#526): an alt-fire binding saved before it had a pad default gets BACK back on load (not when another saved binding took BACK); the leech's [F] and the laser fences' (Ctrl) and German (Strg) name the pad button on a pad and stay as written on a keyboard; sticks and triggers are named (RT, LT, L-STICK); OVERLOAD READY and the first-level controls list name pad buttons on a pad; the game-over screen retries on A or START as well as SPACE and its button says (A) on a pad, in German too. 9 checks red with the binding migration, the axis names and the new tokens taken out | suite |
 | quality_restart_probe | Dropping the quality tier below the one the session started at (`GraphicsSettings.launch_quality`) recommends a restart, and Settings shows a Restart-to-apply button exactly then, following the real stepper; raising it never does (#156) | suite |
 | radar_shape_probe | HUD radar blips differ by shape, not colour alone: renders the real radar x4 with an enemy, an elite and an objective, simulates protanopia and requires every pair of lit-pixel masks to overlap at most 0.5 (IoU); was 0.77 / 0.60 / 0.79 with same-shape dots | windowed |
 | colorblind_render_probe | Colourblind overlay on a real render: a menu swatch on layer 60 and a level swatch under a layer-0 screen read both come out as `colorblind_matrix(2) * colour` within 0.03, and unchanged when Off | windowed |
@@ -317,6 +318,7 @@ or GPU-timing probes; `--headless` renders these black).
 | enemy_combat_probe | Every new enemy engages (>=CHASE), damages the player, dies cleanly | suite |
 | enemy_silence_report | Report: per non-boss robot on a baked navmesh vs a still, grounded player for 20 s, the shots it puts in the scene (tracers, projectiles), the longest gap between them, its hits and the longest gap between hits; flags SILENT over 6 s. Melee and support robots read 0 shots by design (read their hit-gap). Found the android flank stall (#414) and the lost WARBOT cross-fire fix (#80); `-- only=a,b` | headless |
 | enemy_eval_probe | Objective 1v1 balance eval per enemy: real DPS, closing distance, lateral strafe spread | headless |
+| enemy_in_level_shot | One robot in a real level's lighting at the ranges it fights from, facing the camera and turned away, with the level's own robots cleared (`-- --out=<dir> --level=<id> --enemy=<scene> --dist=5,14,24`, each distance clamped to the clear sightline from the spawn; `--eye_move=x,y,z` also shoots every pose with the EyeLight moved by that offset in the robot's frame, in the same process); the look check for a model swap (#554, #565) and for an EyeLight's place (#569) | windowed |
 | enemy_lineup_probe | Each humanoid model playing its Idle clip front-on, catching models stuck in a Y-pose | windowed |
 | enemy_preview_probe | New/changed enemy scenes (AI frozen) post RobotModel auto-fit, for tuning scale/orientation/offsets | windowed |
 | enemy_proj_hit_probe | Real player + raptor forced to attack immediately; watches for the enemy-projectile-hit signal type error | headless |
@@ -329,6 +331,7 @@ or GPU-timing probes; `--headless` renders these black).
 | execute_probe | Melee EXECUTION: shove into low-HP non-boss instakills + fires the reward; healthy enemy just takes shove damage | windowed |
 | explosion_screenshot | Both explosion FX types detonated, frame captured mid-expansion | windowed |
 | eye_glow_probe | A/B: drone/sentinel eye-glow off vs on under a bloom-lit interior env | windowed |
+| eye_light_face_probe | A robot's EyeLight does not light its own face from point-blank (#565): for the robots built in this repository (REAPER, GUNSLINGER, HOWITZER), the outer surface within 0.2 m of the light that faces it stays under 60 cm2. The REAPER's light sat 4 cm in front of its face plate (391.7 cm2) and its head read as a red lantern in neon; inside the head it is 42.4 cm2. Downloaded models are not held to it: six of them fail it, and shot at 5 and 12 m with the light moved back none looked better (#569). `-- ids=a,b` measures any robots | suite |
 | feel_audio_probe | AAA feel/audio batch on a live level: synth streams resolve, hazard ambience layers, low-HP heartbeat, sprint lower-ready pose | headless |
 | field_manual_probe | Pause-menu FIELD MANUAL overlay: pause panel hides while it shows (still PAUSED), lists live threats + arsenal bands, closes back to the pause panel | suite |
 | flash_intensity_probe | Flash Intensity accessibility slider reaches world light bursts: `flash_energy` scale, muzzle-flash light pops at 1.0 and is suppressed at 0.0, explosion light pop pinned to zero at 0.0 | suite |

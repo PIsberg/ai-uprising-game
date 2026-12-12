@@ -18,6 +18,12 @@ extends Node3D
 ##   slots=data   normal, roughness, metallic, AO and ORM maps (the default)
 ##   slots=color  albedo and emission
 ##   slots=all    both
+##   slots=albedo albedo only
+##   slots=emission emission only
+##   Measure a GLB's albedo and emission in separate runs: on mech_police.glb,
+##   swapping both at once rebuilt the body striped (18 dB off the import) while
+##   either alone matched it at 50 dB or better (#571, cause not found).
+##   only=T_Trim_02   cap only the textures whose file name contains this (judge one shared sheet)
 
 const DATA_SLOTS := ["normal_texture", "roughness_texture", "metallic_texture", "ao_texture", "orm_texture"]
 const COLOR_SLOTS := ["albedo_texture", "emission_texture"]
@@ -26,6 +32,7 @@ const SETTLE_FRAMES := 6
 
 var _out := "build/texcap"
 var _slots: Array = DATA_SLOTS
+var _only := ""
 ## [material, slot, full texture, capped texture, texture as imported]
 var _swaps: Array = []
 
@@ -46,8 +53,15 @@ func _ready() -> void:
 				dists.append(maxf(float(d), 0.1))
 		elif a == "slots=color":
 			_slots = COLOR_SLOTS
+			print("TEXCAP note: albedo and emission swapped together can rebuild wrong (#571); check the bc column, or run slots=albedo and slots=emission apart")
 		elif a == "slots=all":
 			_slots = DATA_SLOTS + COLOR_SLOTS
+		elif a == "slots=albedo":
+			_slots = ["albedo_texture"]
+		elif a == "slots=emission":
+			_slots = ["emission_texture"]
+		elif a.begins_with("only="):
+			_only = a.trim_prefix("only=")
 	DirAccess.make_dir_recursive_absolute(_abs(_out))
 
 	var sun := DirectionalLight3D.new()
@@ -72,6 +86,7 @@ func _ready() -> void:
 	model.position = Vector3(-aabb.get_center().x, -aabb.position.y, -aabb.get_center().z)
 	var h: float = maxf(aabb.size.y, 0.5)
 	var tag := model_path.get_file().get_basename()
+	_load_sources(model_path)
 	_build_swaps(model, cap)
 	print("TEXCAP %s height=%.2f m, %d texture slot(s) on %d texture(s) capped at %d" % [tag, h, _swaps.size(), _count_textures(), cap])
 	if _swaps.is_empty():
@@ -135,25 +150,59 @@ func _build_swaps(model: Node, cap: int) -> void:
 				var tex := mat.get(slot) as Texture2D
 				if tex == null or maxi(tex.get_width(), tex.get_height()) <= cap:
 					continue
+				if _only != "" and not tex.resource_path.get_file().contains(_only):
+					continue
 				if not full_of.has(tex):
-					full_of[tex] = _rebuild(tex, 0)
-					capped_of[tex] = _rebuild(tex, cap)
+					var src := _source_image(tex, mat, slot)
+					full_of[tex] = _rebuild(src, 0)
+					capped_of[tex] = _rebuild(src, cap)
 				_swaps.append([mat, slot, full_of[tex], capped_of[tex], tex])
 
-## Both variants start from the source picture when the texture has one on disk,
-## so neither carries block compression. A texture embedded in a GLB has no file:
-## that one is decompressed from the import. Frame `o` (the import as it ships)
-## is there to show the full-size rebuild stands in for it.
-func _rebuild(tex: Texture2D, cap: int) -> ImageTexture:
-	var img: Image = null
+## The model file's own materials, by name, read without the importer: a texture
+## embedded in a GLB has no picture on disk, and these hold it uncompressed.
+var _source_mats := {}
+
+func _load_sources(model_path: String) -> void:
+	if not model_path.get_extension().to_lower() in ["glb", "gltf"]:
+		return
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(model_path), state) != OK:
+		return
+	for m in state.get_materials():
+		if m is BaseMaterial3D and m.resource_name != "":
+			_source_mats[m.resource_name] = m
+
+## The picture both variants start from, so neither carries block compression:
+## the file on disk when the texture has one; for a texture embedded in a GLB,
+## the same material slot as the model file itself holds it. Decompressing the
+## import is the last resort and is not trusted: on mech_police.glb's BPTC colour
+## maps Image.decompress() leaves every other pair of 4-pixel block rows
+## transparent black, which made the full-size rebuild 12 dB off the import
+## (#56). Frame `o` (the import as it ships) shows whether the rebuild stands in
+## for it; texture_cap_report.py flags a pair where it does not.
+func _source_image(tex: Texture2D, mat: Material, slot: String) -> Image:
 	var src := tex.resource_path
 	if src.get_extension().to_lower() in ["png", "jpg", "jpeg", "webp", "tga", "bmp"] and FileAccess.file_exists(src):
-		img = Image.load_from_file(ProjectSettings.globalize_path(src))
-	if img == null:
-		img = tex.get_image()
-		if img.is_compressed():
-			img.decompress()
-		img.clear_mipmaps()
+		var from_file := Image.load_from_file(ProjectSettings.globalize_path(src))
+		if from_file:
+			return from_file
+	var twin: BaseMaterial3D = _source_mats.get(mat.resource_name)
+	if twin and slot in twin:
+		var t := twin.get(slot) as Texture2D
+		if t and t.get_width() == tex.get_width() and t.get_height() == tex.get_height():
+			var pic := t.get_image()
+			if pic and not pic.is_compressed():
+				return pic.duplicate() as Image
+	push_warning("texture_cap_ab: %s %s rebuilt from the decompressed import; check frame o" % [mat.resource_name, slot])
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
+
+func _rebuild(src: Image, cap: int) -> ImageTexture:
+	var img := src.duplicate() as Image
+	img.clear_mipmaps()
 	img.convert(Image.FORMAT_RGBA8)
 	if cap > 0:
 		var s := float(cap) / maxi(img.get_width(), img.get_height())

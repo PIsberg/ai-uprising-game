@@ -52,7 +52,7 @@ import glb_drop_dup_uvs  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MB = 1024 * 1024
-TOTAL_BUDGET = 178 * MB  # 2026-11-14: the REAPER and GUNSLINGER built in the repository (#517), 184.8 -> 175.5 MB
+TOTAL_BUDGET = 164 * MB  # 2026-12-12: ENFORCER + RONIN base-colour maps at 512 px (#56), 169.5 -> 161.7 MB; before that T_Trim_03 at 1024, 175.5 -> 169.5
 FILE_BUDGET = 40 * MB
 # A texture imported lossless (compress/mode=0) ships as a lossless WebP and, on a
 # mesh, uploads uncompressed with no mipmaps: the 23 comics were 1.2-1.5 MB each

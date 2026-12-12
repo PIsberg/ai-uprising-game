@@ -39,6 +39,9 @@ const ENTRIES := [
 	{"cap": "Esc", "desc": "Pause", "actions": ["pause"]},
 ]
 
+## The device the caps were last written for: they name pad buttons while a
+## gamepad is in use (HUD.pad_active) and keys otherwise (#526).
+var _pad_caps := false
 var _rows: Array[Dictionary] = []
 var _mouse_moved := false
 var _expire := EXPIRE_SECONDS
@@ -124,7 +127,7 @@ func _add_row(entry: Dictionary) -> void:
 	cs.content_margin_bottom = 3
 	cap.add_theme_stylebox_override("panel", cs)
 	var cap_lbl := Label.new()
-	cap_lbl.text = str(entry["cap"])
+	cap_lbl.text = cap_for(entry, _pad_caps)
 	cap_lbl.add_theme_font_size_override("font_size", 15)
 	cap_lbl.add_theme_color_override("font_color", Color(1, 1, 1))
 	cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -147,17 +150,46 @@ func _add_row(entry: Dictionary) -> void:
 		"actions": entry.get("actions", []),
 		"mouse_look": entry.get("mouse_look", false),
 		"cap_style": cs,
+		"cap_label": cap_lbl,
+		"entry": entry,
 		"done": false,
 	})
 
+## What a row's chip says. On a keyboard, the authored cap. On a gamepad, the
+## pad buttons, sticks or triggers its actions are on (a look row is the right
+## stick); a row with none on the pad keeps its key.
+static func cap_for(entry: Dictionary, pad: bool) -> String:
+	if not pad:
+		return str(entry["cap"])
+	if entry.get("mouse_look", false):
+		return "R-STICK"
+	# Loaded, not preloaded: hud.gd builds this overlay, so a preload would be a cycle.
+	var hud: Script = load("res://scripts/ui/hud.gd")
+	var names: Array[String] = []
+	for a in entry.get("actions", []):
+		var n: String = hud.pad_name(String(a))
+		if n != "" and not names.has(n):
+			names.append(n)
+	return " / ".join(names) if not names.is_empty() else str(entry["cap"])
+
 func _input(event: InputEvent) -> void:
-	# A real look movement (mouse is captured during play) clears the look row.
+	# A real look movement (mouse is captured during play) clears the look row,
+	# and so does a firm push of the right stick.
 	if event is InputEventMouseMotion and (event as InputEventMouseMotion).relative.length() > 6.0:
+		_mouse_moved = true
+	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.6 \
+			and (event as InputEventJoypadMotion).axis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
 		_mouse_moved = true
 
 func _process(delta: float) -> void:
 	if _finished:
 		return
+	var pad: bool = (load("res://scripts/ui/hud.gd") as Script).get("pad_active")
+	if pad != _pad_caps:
+		_pad_caps = pad
+		for r in _rows:
+			if not r["done"]:
+				(r["cap_label"] as Label).text = cap_for(r["entry"], pad)
 	var any_left := false
 	for r in _rows:
 		if r["done"]:
