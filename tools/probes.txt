@@ -480,3 +480,5 @@ res://tests/kick_clip_probe.tscn
 res://tests/authored_glow_probe.tscn
 # A robot's EyeLight sits inside its head, not in front of its face plate, on the robots built in this repository (#565).
 res://tests/eye_light_face_probe.tscn
+# Prompts name gamepad buttons on a pad: saved bindings regain their pad default, hint tokens, stick and trigger names, OVERLOAD READY, the controls list (#526).
+res://tests/pad_prompts_probe.tscn

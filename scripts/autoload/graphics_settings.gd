@@ -340,7 +340,26 @@ func apply_keybinds() -> void:
 			
 		var events: Array = []
 		if keybind_overrides.has(action):
-			events = keybind_overrides[action]
+			events = (keybind_overrides[action] as Array).duplicate()
+			# Saved before the action had a pad default (alt-fire got BACK in
+			# #504): with no pad event at all, the override keeps its keys and
+			# gets the factory pad binding back, unless another override took
+			# that button (#526).
+			var has_pad := false
+			for e in events:
+				if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+					has_pad = true
+			if not has_pad:
+				for def_e in _factory_default_events(action):
+					if not (def_e is InputEventJoypadButton or def_e is InputEventJoypadMotion):
+						continue
+					var taken := false
+					for over_e in all_overrides:
+						if _events_match(def_e, over_e):
+							taken = true
+							break
+					if not taken:
+						events.append(def_e)
 		else:
 			# If the user hasn't overridden this action, use factory defaults,
 			# BUT filter out any default event that the user stole for an override!

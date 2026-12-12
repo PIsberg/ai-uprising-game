@@ -1003,7 +1003,7 @@ func _on_ultimate_changed(charge: float) -> void:
 	var ready := charge >= 1.0
 	_ult_fill.color = Color(1.0, 0.85, 0.3) if ready else Color(0.35, 0.8, 1.0)
 	if _ult_label:
-		_ult_label.text = "OVERLOAD READY  [X]" if ready else "OVERLOAD"
+		_ult_label.text = overload_ready_text() if ready else "OVERLOAD"
 		_ult_label.add_theme_color_override("font_color",
 			Color(1.0, 0.85, 0.3) if ready else Color(0.55, 0.85, 1.0))
 
@@ -1614,8 +1614,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# On the game-over screen, SPACE retries (matches the button label) — a
 	# checkpoint respawn if one's been set this level, else the old full reload.
 	if game_over_menu.visible:
-		var k := event as InputEventKey
-		if k and k.pressed and not k.echo and k.keycode == KEY_SPACE:
+		if is_retry_press(event):
 			get_viewport().set_input_as_handled()
 			_on_death_restart_pressed()
 		return
@@ -1833,7 +1832,7 @@ func _fill_death_recap() -> void:
 	# mid-level checkpoint to come back to, so the player knows what they're
 	# about to get before they press it.
 	if game_over_restart_btn:
-		game_over_restart_btn.text = "RESPAWN (SPACE)" if GameState.has_checkpoint() else "TRY AGAIN (SPACE)"
+		game_over_restart_btn.text = restart_label(GameState.has_checkpoint())
 		game_over_restart_btn.visible = not GameState.uprising_run_over()
 	# UPRISING: a death spends a reboot; the one after the last ends the run and
 	# GameState hands back to the menu after UPRISING_CLOSE_DELAY.
@@ -2125,17 +2124,22 @@ const PAD_NAMES := {
 	JOY_BUTTON_DPAD_LEFT: "D-PAD LEFT", JOY_BUTTON_DPAD_RIGHT: "D-PAD RIGHT",
 	JOY_BUTTON_BACK: "BACK", JOY_BUTTON_START: "START",
 }
+## Sticks and triggers, for actions bound to an axis (move, look, fire, aim).
+const PAD_AXES := {
+	JOY_AXIS_LEFT_X: "L-STICK", JOY_AXIS_LEFT_Y: "L-STICK",
+	JOY_AXIS_RIGHT_X: "R-STICK", JOY_AXIS_RIGHT_Y: "R-STICK",
+	JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT",
+}
 
 ## What `action` is bound to, as the HUD prints it. With a gamepad in use, its
-## first pad button; otherwise its first keyboard key, else its first mouse
-## button. `fallback` when the action is not registered yet or has nothing a
-## name can be given to.
+## first pad button (or stick, or trigger); otherwise its first keyboard key,
+## else its first mouse button. `fallback` when the action is not registered
+## yet or has nothing a name can be given to.
 static func action_key(action: String, fallback: String = "?") -> String:
 	if not InputMap.has_action(action):
 		return fallback
 	var key := ""
 	var mouse := ""
-	var pad := ""
 	for e in InputMap.action_get_events(action):
 		if e is InputEventKey and key == "":
 			var k := e as InputEventKey
@@ -2143,19 +2147,65 @@ static func action_key(action: String, fallback: String = "?") -> String:
 			key = OS.get_keycode_string(code).to_upper()
 		elif e is InputEventMouseButton and mouse == "":
 			mouse = "MOUSE %d" % (e as InputEventMouseButton).button_index
-		elif e is InputEventJoypadButton and pad == "":
-			pad = String(PAD_NAMES.get((e as InputEventJoypadButton).button_index, ""))
+	var pad := pad_name(action)
 	if pad_active and pad != "":
 		return pad
 	if key != "":
 		return key
 	return mouse if mouse != "" else "?"
 
-## The bracketed keys a hint may name, and the action each stands for. Hint
-## text is a translation key, so it is written with the default key and every
-## language keeps the token (tools/check_strings_csv.py); fill_keys swaps in
-## the live binding after tr(), so a rebind or a gamepad shows (#504).
-const KEY_TOKENS := {"[V]": "alt_fire", "[E]": "interact", "[N]": "night_vision", "[T]": "adversarial_patch", "[X]": "ultimate"}
+## The first pad button, stick or trigger `action` is bound to, by name; ""
+## when it has none (or is not registered).
+static func pad_name(action: String) -> String:
+	if not InputMap.has_action(action):
+		return ""
+	for e in InputMap.action_get_events(action):
+		if e is InputEventJoypadButton:
+			var n := String(PAD_NAMES.get((e as InputEventJoypadButton).button_index, ""))
+			if n != "":
+				return n
+		elif e is InputEventJoypadMotion:
+			var a := String(PAD_AXES.get((e as InputEventJoypadMotion).axis, ""))
+			if a != "":
+				return a
+	return ""
+
+## The game-over screen retries on SPACE, and on a gamepad on A or START: the
+## button never has focus, so a pad had no way to press it (#526).
+static func is_retry_press(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		return k.pressed and not k.echo and k.keycode == KEY_SPACE
+	if event is InputEventJoypadButton:
+		var b := event as InputEventJoypadButton
+		return b.pressed and b.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]
+	return false
+
+## The game-over button's text: "TRY AGAIN (SPACE)", or RESPAWN with a
+## checkpoint to go back to, translated; on a gamepad the key in brackets
+## becomes the pad's A.
+static func restart_label(checkpoint: bool) -> String:
+	var text := TranslationServer.translate("RESPAWN (SPACE)" if checkpoint else "TRY AGAIN (SPACE)")
+	var cut := text.rfind(" (")
+	if pad_active and cut > 0:
+		text = text.substr(0, cut) + " (A)"
+	return text
+
+## The OVERLOAD meter's label once it is full, naming the live key or button.
+static func overload_ready_text() -> String:
+	return "OVERLOAD READY  [%s]" % action_key("ultimate", "X")
+
+## The keys a hint may name, and the action each stands for. Hint text is a
+## translation key, so it is written with the default key and every language
+## keeps the token (tools/check_strings_csv.py); fill_keys swaps in the live
+## binding after tr(), so a rebind or a gamepad shows (#504, #526). A token is
+## a key in brackets or, where the hint spells it in parentheses, in those;
+## the swap keeps the token's own brackets.
+const KEY_TOKENS := {"[V]": "alt_fire", "[E]": "interact", "[N]": "night_vision", "[T]": "adversarial_patch",
+	"[X]": "ultimate", "[F]": "melee", "(Ctrl)": "crouch", "(Strg)": "crouch"}
+## A token whose text is not the name its key prints under (German "Strg" is
+## the Ctrl key): what it stands for, so a default binding leaves it as written.
+const TOKEN_DEFAULTS := {"(Strg)": "CTRL"}
 static func fill_keys(text: String) -> String:
 	var tokens: Array = KEY_TOKENS.keys()
 	# Two passes, so a key that reads like another token is not swapped twice.
@@ -2163,7 +2213,11 @@ static func fill_keys(text: String) -> String:
 		text = text.replace(String(tokens[i]), "\u0001%d\u0001" % i)
 	for i in tokens.size():
 		var tok := String(tokens[i])
-		text = text.replace("\u0001%d\u0001" % i, "[%s]" % action_key(String(KEY_TOKENS[tok]), tok.substr(1, tok.length() - 2)))
+		var inner := tok.substr(1, tok.length() - 2)
+		var live := action_key(String(KEY_TOKENS[tok]), inner)
+		var out := tok if live.to_upper() == String(TOKEN_DEFAULTS.get(tok, inner)).to_upper() \
+				else tok[0] + live + tok[tok.length() - 1]
+		text = text.replace("\u0001%d\u0001" % i, out)
 	return text
 
 ## Keyboard or gamepad: whichever a button was last pressed on. Stick and
@@ -2177,6 +2231,9 @@ func _input(event: InputEvent) -> void:
 	if now != pad_active:
 		pad_active = now
 		_refresh_alt_tag()
+		_on_ultimate_changed(GameState.ultimate_charge) # OVERLOAD READY names the device's button
+		if game_over_menu.visible and game_over_restart_btn:
+			game_over_restart_btn.text = restart_label(GameState.has_checkpoint())
 
 ## The first-time hint for the held gun's alt mode waits here until no other
 ## toast is showing: a pickup's "WEAPON ACQUIRED" lands in the same frame as
