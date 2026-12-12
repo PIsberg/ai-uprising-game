@@ -18,6 +18,7 @@ extends Node3D
 ##   slots=data   normal, roughness, metallic, AO and ORM maps (the default)
 ##   slots=color  albedo and emission
 ##   slots=all    both
+##   only=T_Trim_02   cap only the textures whose file name contains this (judge one shared sheet)
 
 const DATA_SLOTS := ["normal_texture", "roughness_texture", "metallic_texture", "ao_texture", "orm_texture"]
 const COLOR_SLOTS := ["albedo_texture", "emission_texture"]
@@ -26,6 +27,7 @@ const SETTLE_FRAMES := 6
 
 var _out := "build/texcap"
 var _slots: Array = DATA_SLOTS
+var _only := ""
 ## [material, slot, full texture, capped texture, texture as imported]
 var _swaps: Array = []
 
@@ -48,6 +50,8 @@ func _ready() -> void:
 			_slots = COLOR_SLOTS
 		elif a == "slots=all":
 			_slots = DATA_SLOTS + COLOR_SLOTS
+		elif a.begins_with("only="):
+			_only = a.trim_prefix("only=")
 	DirAccess.make_dir_recursive_absolute(_abs(_out))
 
 	var sun := DirectionalLight3D.new()
@@ -134,6 +138,8 @@ func _build_swaps(model: Node, cap: int) -> void:
 					continue
 				var tex := mat.get(slot) as Texture2D
 				if tex == null or maxi(tex.get_width(), tex.get_height()) <= cap:
+					continue
+				if _only != "" and not tex.resource_path.get_file().contains(_only):
 					continue
 				if not full_of.has(tex):
 					full_of[tex] = _rebuild(tex, 0)
