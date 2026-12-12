@@ -43,11 +43,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-612 probes total: **290** wired into the headless suite (`suite`), **86**
+614 probes total: **291** wired into the headless suite (`suite`), **86**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **236** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **237** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -317,6 +317,7 @@ or GPU-timing probes; `--headless` renders these black).
 | enemy_combat_probe | Every new enemy engages (>=CHASE), damages the player, dies cleanly | suite |
 | enemy_silence_report | Report: per non-boss robot on a baked navmesh vs a still, grounded player for 20 s, the shots it puts in the scene (tracers, projectiles), the longest gap between them, its hits and the longest gap between hits; flags SILENT over 6 s. Melee and support robots read 0 shots by design (read their hit-gap). Found the android flank stall (#414) and the lost WARBOT cross-fire fix (#80); `-- only=a,b` | headless |
 | enemy_eval_probe | Objective 1v1 balance eval per enemy: real DPS, closing distance, lateral strafe spread | headless |
+| enemy_in_level_shot | One robot in a real level's lighting at the ranges it fights from, facing the camera and turned away, with the level's own robots cleared (`-- --out=<dir> --level=<id> --enemy=<scene> --dist=5,14,24`); the look check for a model swap (#554, #565) | windowed |
 | enemy_lineup_probe | Each humanoid model playing its Idle clip front-on, catching models stuck in a Y-pose | windowed |
 | enemy_preview_probe | New/changed enemy scenes (AI frozen) post RobotModel auto-fit, for tuning scale/orientation/offsets | windowed |
 | enemy_proj_hit_probe | Real player + raptor forced to attack immediately; watches for the enemy-projectile-hit signal type error | headless |
@@ -329,6 +330,7 @@ or GPU-timing probes; `--headless` renders these black).
 | execute_probe | Melee EXECUTION: shove into low-HP non-boss instakills + fires the reward; healthy enemy just takes shove damage | windowed |
 | explosion_screenshot | Both explosion FX types detonated, frame captured mid-expansion | windowed |
 | eye_glow_probe | A/B: drone/sentinel eye-glow off vs on under a bloom-lit interior env | windowed |
+| eye_light_face_probe | A robot's EyeLight does not light its own face from point-blank (#565): for the robots built in this repository (REAPER, GUNSLINGER, HOWITZER), the outer surface within 0.2 m of the light that faces it stays under 60 cm2. The REAPER's light sat 4 cm in front of its face plate (391.7 cm2) and its head read as a red lantern in neon; inside the head it is 42.4 cm2. Downloaded models are not held to it yet (#569) | suite |
 | feel_audio_probe | AAA feel/audio batch on a live level: synth streams resolve, hazard ambience layers, low-HP heartbeat, sprint lower-ready pose | headless |
 | field_manual_probe | Pause-menu FIELD MANUAL overlay: pause panel hides while it shows (still PAUSED), lists live threats + arsenal bands, closes back to the pause panel | suite |
 | flash_intensity_probe | Flash Intensity accessibility slider reaches world light bursts: `flash_energy` scale, muzzle-flash light pops at 1.0 and is suppressed at 0.0, explosion light pop pinned to zero at 0.0 | suite |

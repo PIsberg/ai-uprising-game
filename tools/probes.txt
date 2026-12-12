@@ -478,3 +478,5 @@ res://tests/campaign_smoke.tscn
 res://tests/kick_clip_probe.tscn
 # A lamp built into a robot's model (a flat emissive colour) stays lit, with triplanar on and off, and dies with the wreck (#517).
 res://tests/authored_glow_probe.tscn
+# A robot's EyeLight sits inside its head, not in front of its face plate, on the robots built in this repository (#565).
+res://tests/eye_light_face_probe.tscn
