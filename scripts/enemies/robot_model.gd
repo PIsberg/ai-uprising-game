@@ -363,7 +363,12 @@ func _apply_materials() -> void:
 ## that is not black and no emission map. A flat emissive colour marks a part
 ## as a light (an optic, a reactor core); an emission map on a downloaded model
 ## lights panels across the whole skin, and the roster's look was tuned with
-## those dark, so they stay on the flare path.
+## those dark, so they stay on the flare path. Checked in gpt (#566, A/B in one
+## process): keeping the imported material on the five robots with emission maps
+## (ENFORCER, TERMINATOR, WHIRLWIND, OPTIC, ORB) adds two knee glints on the
+## ENFORCER and a redder OPTIC lens, and loses the triplanar shading and the
+## readability rim, so the ENFORCER reads darker. The ORB's chevrons are in its
+## colour map and glow either way.
 static func _is_lamp(m: BaseMaterial3D) -> bool:
 	return m.emission_enabled and m.emission_energy_multiplier > 0.0 		and m.emission.get_luminance() > 0.05 and m.emission_texture == null
 
