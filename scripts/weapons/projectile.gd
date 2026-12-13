@@ -327,7 +327,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	if mine and body != null and _damageable_of(body) == null:
 		if not _armed:
-			_arm_mine()
+			_arm_mine(body as Node3D)
 		return
 	# Enemy rounds (splash mask excludes the player) land their hit here instead.
 	var world_hit_damageable: Node = null
@@ -469,18 +469,35 @@ func _chain_lightning(origin: Vector3) -> void:
 		_spawn_zap_flash(scene, best_pos)   # a bright burst on each robot the bolt hits
 		from = best_pos
 
+var _mine_on: Node3D = null      ## what the armed mine is stuck to
+var _mine_stuck := false         ## _mine_on was set (a freed body compares equal to null)
+var _mine_local := Vector3.ZERO  ## its spot in that body's frame
+
 ## A mine has landed on the world: stop, back off the surface a little so the
-## orb is not half inside it, and wait.
-func _arm_mine() -> void:
+## orb is not half inside it, and wait. It holds its spot in `on`'s frame, so a
+## mine on a lift, a truck or a crumble tile rides it, and goes off when that
+## body is freed under it (#539: it stayed where it landed in world space).
+func _arm_mine(on: Node3D = null) -> void:
 	_armed = true
 	if _velocity.length_squared() > 0.01:
 		global_position -= _velocity.normalized() * 0.18
 	_velocity = Vector3.ZERO
+	_mine_on = on
+	_mine_stuck = on != null
+	if _mine_stuck:
+		_mine_local = on.global_transform.affine_inverse() * global_position
 	lifetime = _age + MINE_LIFE
 	AudioBus.play_synth_at("empty_click", global_position, -6.0, 1.6)
 
-## Armed: throb slowly, and every MINE_SCAN look for a living robot in reach.
+## Armed: ride what it is stuck to, throb slowly, and every MINE_SCAN look for
+## a living robot in reach.
 func _tick_mine(delta: float) -> void:
+	if _mine_stuck:
+		if not is_instance_valid(_mine_on) or _mine_on.is_queued_for_deletion():
+			_mine_stuck = false
+			_explode(global_position)
+			return
+		global_position = _mine_on.global_transform * _mine_local
 	var m := _energy_mesh()
 	if m:
 		m.scale = Vector3.ONE * (1.25 + 0.3 * sin(_age * 7.0))
