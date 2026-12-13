@@ -113,6 +113,21 @@ static func mult_for(victim: Node, weapon: WeaponData) -> float:
 		return 1.0
 	return mult(victim.codex_key(), weapon.damage_class)
 
+## The gun in `datas` (WeaponData) that hits `key` hardest, when it counters it
+## (mult >= WEAK_AT); null when none does. The resist hint names it (#350).
+static func best_counter(key: String, datas: Array) -> WeaponData:
+	var best: WeaponData = null
+	var best_m := WEAK_AT
+	for d in datas:
+		var w := d as WeaponData
+		if w == null:
+			continue
+		var m := mult(key, w.damage_class)
+		if m >= best_m and (best == null or m > best_m):
+			best = w
+			best_m = m
+	return best
+
 ## Damage classes that hit `key` harder than face value, best first.
 static func counters(key: String) -> Array:
 	var out: Array = []

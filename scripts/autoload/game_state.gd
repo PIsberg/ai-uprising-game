@@ -1758,7 +1758,28 @@ func report_matchup(enemy_key: String, weapon: WeaponData, mult: float, world_po
 	var armour: String = _MATCHUP_HINT_ARMOUR[DamageMatrix.armour_of(enemy_key)]
 	if armour != "":
 		var key := "%s_%s" % [armour, "weak" if weak else "resist"]
-		teach_once("matchup_" + key, MATCHUP_HINTS.get(key, ""))
+		var text: String = MATCHUP_HINTS.get(key, "")
+		if not weak and text != "" and not _taught.has("matchup_" + key):
+			text = _with_held_counter(text, enemy_key)
+		teach_once("matchup_" + key, text)
+
+## The resist hint plus the gun in the player's rack that counters the robot, if
+## any: "switch to RAIL" means nothing to a player who does not know the starting
+## Longshot is the RAIL gun (#350). Translated here, since the HUD's tr() cannot
+## look up a composed line (it passes an unknown string through unchanged).
+func _with_held_counter(hint: String, enemy_key: String) -> String:
+	var held: Array = []
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl:
+		for wm in pl.find_children("*", "WeaponManager", true, false):
+			for w: Weapon in (wm as WeaponManager).weapons:
+				if is_instance_valid(w) and w.data:
+					held.append(w.data)
+	var gun := DamageMatrix.best_counter(enemy_key, held)
+	if gun == null:
+		return hint
+	return tr(hint) + "\n" + tr("You carry one: %s (%s).") % [gun.display_name,
+			tr(DamageMatrix.CLASS_NAMES[gun.damage_class])]
 
 ## Brief slow-motion payoff (e.g. boss death, area clear) AND the primitive
 ## behind the per-hit combat punch. A guard token means overlapping freezes
