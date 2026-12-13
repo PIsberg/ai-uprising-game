@@ -1369,7 +1369,9 @@ func _spawn_impact(pos: Vector3, normal: Vector3, surface: String = "concrete") 
 func _update_beam(delta: float) -> void:
 	if data == null or data.fire_mode != WeaponData.FireMode.BEAM:
 		return
-	if not _beam_wanted or _reloading or mag <= 0 or _active_camera == null or not visible:
+	# _cooldown: an alt-fire's rest (the Tesla's NOVA_REST) holds the beam off too,
+	# as it holds every other gun's primary; it fired straight through it (#542).
+	if not _beam_wanted or _reloading or mag <= 0 or _cooldown > 0.0 or _active_camera == null or not visible:
 		if is_instance_valid(_beam):
 			_beam.deactivate()
 		_beam_tick = 0.0 # first tick lands the instant the trigger is pressed
