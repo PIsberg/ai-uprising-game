@@ -12,6 +12,9 @@ extends Node
 ##    buttons on a pad.
 ## 5. The game-over screen retries on A or START as well as SPACE, and its
 ##    button says (A) on a pad, in German too.
+## 6. A PlayStation or Nintendo pad is named by its own labels (#526 item 4):
+##    the family comes from the pad's name (Input.get_joy_name); Godot's
+##    JOY_BUTTON_A is the bottom button, Sony Cross and Nintendo B.
 ## Headless, logic only.
 
 const Hud := preload("res://scripts/ui/hud.gd")
@@ -113,6 +116,31 @@ func _ready() -> void:
 	_check(Hud.restart_label(false) == "NOCHMAL (LEERTASTE)", "keyboard, German: NOCHMAL (LEERTASTE)")
 	TranslationServer.set_locale(locale)
 	_check(Hud.restart_label(false) == TranslationServer.translate("TRY AGAIN (SPACE)"), "keyboard: as translated")
+
+	# 6. The pad's own labels.
+	for pair: Array in [["PS4 Controller", "playstation"], ["PS3 Controller", "playstation"], ["Sony DualShock 4", "playstation"],
+			["PS5 Controller", "ps5"], ["DualSense Wireless Controller", "ps5"],
+			["Nintendo Switch Pro Controller", "nintendo"], ["Joy-Con (L/R)", "nintendo"],
+			["Xbox Series X Controller", "xbox"], ["Steam Deck", "xbox"], ["", "xbox"]]:
+		_check(Hud.pad_family_of(pair[0]) == pair[1], "%s is a %s pad, got %s" % [pair[0], pair[1], Hud.pad_family_of(pair[0])])
+	Hud.pad_active = true
+	Hud.pad_family = "playstation"
+	_check(Hud.action_key("jump") == "CROSS", "PlayStation: jump is CROSS, got " + Hud.action_key("jump"))
+	_check(Hud.fill_keys("Melee [F] rips it off") == "Melee [CIRCLE] rips it off", "PlayStation: [F] names CIRCLE, got " + Hud.fill_keys("Melee [F] rips it off"))
+	_check(Hud.action_key("fire") == "R2" and Hud.action_key("aim") == "L2", "PlayStation: fire R2, aim L2, got %s %s" % [Hud.action_key("fire"), Hud.action_key("aim")])
+	_check(Hud.action_key("alt_fire") == "SHARE" and Hud.action_key("pause") == "OPTIONS", "PlayStation: alt-fire SHARE, pause OPTIONS, got %s %s" % [Hud.action_key("alt_fire"), Hud.action_key("pause")])
+	_check(Hud.restart_label(false) == "TRY AGAIN (CROSS)", "PlayStation: TRY AGAIN (CROSS), got " + Hud.restart_label(false))
+	Hud.pad_family = "ps5"
+	_check(Hud.action_key("alt_fire") == "CREATE" and Hud.action_key("jump") == "CROSS", "PS5: alt-fire CREATE, got " + Hud.action_key("alt_fire"))
+	Hud.pad_family = "nintendo"
+	_check(Hud.action_key("jump") == "B" and Hud.fill_keys("[F]") == "[A]", "Nintendo: jump is B, melee A, got %s %s" % [Hud.action_key("jump"), Hud.fill_keys("[F]")])
+	_check(Hud.action_key("fire") == "ZR" and Hud.action_key("alt_fire") == "-" and Hud.action_key("pause") == "+", "Nintendo: fire ZR, alt-fire -, pause +, got %s %s %s" % [Hud.action_key("fire"), Hud.action_key("alt_fire"), Hud.action_key("pause")])
+	var ncaps := {}
+	for entry in KeyTutorial.ENTRIES:
+		ncaps[entry["desc"]] = KeyTutorial.cap_for(entry, true)
+	_check(ncaps.get("Jump") == "B" and ncaps.get("Fire weapon") == "ZR", "Nintendo controls list: Jump B, Fire ZR, got %s %s" % [ncaps.get("Jump"), ncaps.get("Fire weapon")])
+	Hud.pad_family = "xbox"
+	_check(Hud.action_key("jump") == "A" and Hud.action_key("fire") == "RT", "Xbox: jump A, fire RT")
 
 	GraphicsSettings.keybind_overrides = saved
 	GraphicsSettings.apply_keybinds()

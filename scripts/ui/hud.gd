@@ -2116,6 +2116,53 @@ static func alt_fire_key() -> String:
 ## True once the last button pressed was on a gamepad (set in _input): the tag
 ## and the hints then name pad buttons.
 static var pad_active := false
+## Whose labels the pad in use wears: "xbox" (the default, and any pad not
+## recognised), "playstation", "ps5" (as PlayStation, BACK is CREATE) or
+## "nintendo". Set in _input from the pad's name (#526).
+static var pad_family := "xbox"
+
+## The label family of a pad called `joy_name` (Input.get_joy_name): SDL names
+## them "PS4 Controller", "DualSense Wireless Controller", "Nintendo Switch Pro
+## Controller", "Joy-Con (L/R)" and so on.
+static func pad_family_of(joy_name: String) -> String:
+	var n := joy_name.to_upper()
+	if "PS5" in n or "DUALSENSE" in n:
+		return "ps5"
+	for tag in ["PS3", "PS4", "DUALSHOCK", "PLAYSTATION", "SONY"]:
+		if tag in n:
+			return "playstation"
+	for tag in ["NINTENDO", "SWITCH", "JOY-CON", "JOYCON"]:
+		if tag in n:
+			return "nintendo"
+	return "xbox"
+
+## The buttons and triggers a family labels differently from PAD_NAMES /
+## PAD_AXES. Godot's JOY_BUTTON_A is the BOTTOM face button wherever its label
+## is (Sony Cross, Nintendo B), and so on round the face (Godot's JoyButton docs).
+const PAD_FAMILY_NAMES := {
+	"playstation": {JOY_BUTTON_A: "CROSS", JOY_BUTTON_B: "CIRCLE", JOY_BUTTON_X: "SQUARE", JOY_BUTTON_Y: "TRIANGLE",
+		JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1", JOY_BUTTON_BACK: "SHARE", JOY_BUTTON_START: "OPTIONS"},
+	"ps5": {JOY_BUTTON_A: "CROSS", JOY_BUTTON_B: "CIRCLE", JOY_BUTTON_X: "SQUARE", JOY_BUTTON_Y: "TRIANGLE",
+		JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1", JOY_BUTTON_BACK: "CREATE", JOY_BUTTON_START: "OPTIONS"},
+	"nintendo": {JOY_BUTTON_A: "B", JOY_BUTTON_B: "A", JOY_BUTTON_X: "Y", JOY_BUTTON_Y: "X",
+		JOY_BUTTON_LEFT_SHOULDER: "L", JOY_BUTTON_RIGHT_SHOULDER: "R", JOY_BUTTON_BACK: "-", JOY_BUTTON_START: "+"},
+}
+const PAD_FAMILY_AXES := {
+	"playstation": {JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2"},
+	"ps5": {JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2"},
+	"nintendo": {JOY_AXIS_TRIGGER_LEFT: "ZL", JOY_AXIS_TRIGGER_RIGHT: "ZR"},
+}
+
+## A pad button's label on the pad in use ("" if it has no name).
+static func pad_button_label(button: int) -> String:
+	var own: Dictionary = PAD_FAMILY_NAMES.get(pad_family, {})
+	return String(own.get(button, PAD_NAMES.get(button, "")))
+
+## A pad axis's label on the pad in use ("" if it has no name).
+static func pad_axis_label(axis: int) -> String:
+	var own: Dictionary = PAD_FAMILY_AXES.get(pad_family, {})
+	return String(own.get(axis, PAD_AXES.get(axis, "")))
+
 const PAD_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
@@ -2161,11 +2208,11 @@ static func pad_name(action: String) -> String:
 		return ""
 	for e in InputMap.action_get_events(action):
 		if e is InputEventJoypadButton:
-			var n := String(PAD_NAMES.get((e as InputEventJoypadButton).button_index, ""))
+			var n := pad_button_label((e as InputEventJoypadButton).button_index)
 			if n != "":
 				return n
 		elif e is InputEventJoypadMotion:
-			var a := String(PAD_AXES.get((e as InputEventJoypadMotion).axis, ""))
+			var a := pad_axis_label((e as InputEventJoypadMotion).axis)
 			if a != "":
 				return a
 	return ""
@@ -2183,12 +2230,12 @@ static func is_retry_press(event: InputEvent) -> bool:
 
 ## The game-over button's text: "TRY AGAIN (SPACE)", or RESPAWN with a
 ## checkpoint to go back to, translated; on a gamepad the key in brackets
-## becomes the pad's A.
+## becomes the pad's bottom face button (A, CROSS, or Nintendo's B).
 static func restart_label(checkpoint: bool) -> String:
 	var text := TranslationServer.translate("RESPAWN (SPACE)" if checkpoint else "TRY AGAIN (SPACE)")
 	var cut := text.rfind(" (")
 	if pad_active and cut > 0:
-		text = text.substr(0, cut) + " (A)"
+		text = text.substr(0, cut) + " (%s)" % pad_button_label(JOY_BUTTON_A)
 	return text
 
 ## The OVERLOAD meter's label once it is full, naming the live key or button.
@@ -2224,12 +2271,15 @@ static func fill_keys(text: String) -> String:
 ## mouse movement do not count (a drifting stick would flip it every frame).
 func _input(event: InputEvent) -> void:
 	var now := pad_active
+	var family := pad_family
 	if event is InputEventJoypadButton and event.is_pressed():
 		now = true
+		family = pad_family_of(Input.get_joy_name(event.device))
 	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
 		now = false
-	if now != pad_active:
+	if now != pad_active or family != pad_family:
 		pad_active = now
+		pad_family = family
 		_refresh_alt_tag()
 		_on_ultimate_changed(GameState.ultimate_charge) # OVERLOAD READY names the device's button
 		if game_over_menu.visible and game_over_restart_btn:
