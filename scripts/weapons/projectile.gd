@@ -260,7 +260,7 @@ func _steer_homing(delta: float) -> void:
 		_homing_target = _find_homing_target()
 	if not _is_valid_target(_homing_target):
 		return
-	var aim := (_homing_target.global_position + Vector3.UP * 0.6) - global_position
+	var aim := homing_point(_homing_target) - global_position
 	if aim.length_squared() < 0.01:
 		return
 	var speed := _velocity.length()
@@ -275,6 +275,16 @@ func _steer_homing(delta: float) -> void:
 		if axis.length_squared() < 0.0001:
 			axis = Vector3.UP
 		_velocity = cur.rotated(axis.normalized(), max_turn) * speed
+
+## Where a homing round steers on `t`: the centre of its own collision shape, so
+## a robot whose body sits high over its origin is hit. It steered to the
+## origin + 0.6 m, the feet: the OVERSEER's hull floats 6.5 m above its origin,
+## so a full Swarm SALVO circled the empty air under it and did nothing (#537).
+static func homing_point(t: Node3D) -> Vector3:
+	for c in t.get_children():
+		if c is CollisionShape3D and not (c as CollisionShape3D).disabled:
+			return (c as Node3D).global_position
+	return t.global_position + Vector3.UP * 0.6
 
 func _is_valid_target(t: Node3D) -> bool:
 	if t == null or not is_instance_valid(t):
