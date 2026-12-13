@@ -6,7 +6,10 @@ extends Node3D
 ## (1) the coil: part way into the windup the Model is squashed (y scale
 ##     under 0.85) and tipped nose-down (pitch under -0.1 rad), while the
 ##     Mesh node read through rig_frame() is where it was at rest (within
-##     0.01 m and 0.01 rad: the posture is a nudge the rig frame takes out);
+##     0.01 m and 0.01 rad: the posture is a nudge the rig frame takes out).
+##     RobotModel's movement lean on the Mesh node is taken out first: the rig
+##     frame leaves it in by design, it eases with the frame time, and it read
+##     0.015 rad once in a loaded suite run against 0.004 alone (#574);
 ## (2) the spring: in the first 0.12 s of the leap the Model is stretched
 ##     (y over 1.05); rising, the body pitches nose-up (over 0.1) with the
 ##     Hanging clip playing; falling, nose-down (under -0.1);
@@ -61,6 +64,19 @@ func _wait(seconds: float) -> void:
 func _model() -> Node3D:
 	return _e.get_node("Model")
 
+## The Mesh node's global transform with RobotModel's movement lean and bank
+## (_apply_lean, composed onto the Mesh's own basis) taken back out.
+func _unleaned(mesh: Node3D) -> Transform3D:
+	var m := _model()
+	var g := mesh.global_transform
+	if m.get("_mesh") != mesh:
+		return g
+	var lean := Basis.from_euler(Vector3(float(m.get("_lean_pitch")), 0.0, float(m.get("_lean_roll"))))
+	return Transform3D(g.basis * lean.inverse(), g.origin)
+
+func _lean() -> float:
+	return Vector2(float(_model().get("_lean_pitch")), float(_model().get("_lean_roll"))).length()
+
 func _clip() -> String:
 	return (_e.find_child("AnimationPlayer", true, false) as AnimationPlayer).current_animation
 
@@ -76,7 +92,7 @@ func _run_one(scene: String, label: String, with_assess: bool) -> void:
 	await _wait(0.6)
 	var base_y: float = _model().scale.y
 	var mesh_node: Node3D = _e.get_node("Model/Mesh")
-	var mesh_rest: Transform3D = (_e.call("rig_frame") as Transform3D).affine_inverse() * mesh_node.global_transform
+	var mesh_rest: Transform3D = (_e.call("rig_frame") as Transform3D).affine_inverse() * _unleaned(mesh_node)
 	# A player 8 m ahead, in leap range, and the windup forced.
 	_player.global_position = Vector3(0, 0.1, -8)
 	_e.set("target", _player)
@@ -84,10 +100,10 @@ func _run_one(scene: String, label: String, with_assess: bool) -> void:
 	var windup: float = _e.get("leap_windup")
 	await _wait(minf(0.25, windup * 0.6))
 	var sy: float = _model().scale.y / base_y
-	var mesh_now: Transform3D = (_e.call("rig_frame") as Transform3D).affine_inverse() * mesh_node.global_transform
+	var mesh_now: Transform3D = (_e.call("rig_frame") as Transform3D).affine_inverse() * _unleaned(mesh_node)
 	var rf_off := mesh_now.origin.distance_to(mesh_rest.origin)
 	var rf_turn := (mesh_now.basis.orthonormalized().inverse() * mesh_rest.basis.orthonormalized()).get_euler().length()
-	_check("%s coils through the windup" % label, sy < 0.85 and _pitch() < -0.1 and rf_off < 0.01 and rf_turn < 0.01, "(scale y %.2f, pitch %.2f, windup %s; the Mesh in the rig frame moved %.3f m, turned %.3f rad)" % [sy, _pitch(), _e.get("_windup"), rf_off, rf_turn])
+	_check("%s coils through the windup" % label, sy < 0.85 and _pitch() < -0.1 and rf_off < 0.01 and rf_turn < 0.01, "(scale y %.2f, pitch %.2f, windup %s; the Mesh in the rig frame moved %.3f m, turned %.3f rad; movement lean %.3f rad, taken out)" % [sy, _pitch(), _e.get("_windup"), rf_off, rf_turn, _lean()])
 	# (2) the spring.
 	var frames := 0
 	while frames < 120 and not bool(_e.get("_leaping")):
