@@ -13,6 +13,9 @@ extends Node3D
 ##     blast, and the chain reaches a second robot 8 m from the mine;
 ##   - a mine left alone is still there 1 s before MINE_LIFE and gone after it;
 ##   - a mine round that strikes a robot directly goes off at once;
+##   - a mine stuck to a moving platform rides it, and goes off when the
+##     platform is freed under it (#539: it used to stay where it landed in
+##     world space, hanging in the air once the platform moved on);
 ##   - a tap on fewer than MINE_COST rounds fires nothing.
 ## Timed on summed process deltas.
 ##   godot --headless --path . --audio-driver Dummy res://tests/arc_mine_probe.tscn
@@ -192,6 +195,37 @@ func _run() -> void:
 	await _press("alt")
 	await _wait(0.6)
 	_check("a mine round that strikes a robot goes off at once", rounds.size() == 1 and _live() == null and _sum("A") >= d.damage, "live %s, %.0f damage" % [_live() != null, _sum("A")])
+
+	# Stuck to a moving platform (#539).
+	await _place(a, away)
+	var deck := AnimatableBody3D.new()
+	deck.sync_to_physics = false
+	deck.collision_layer = 1
+	deck.collision_mask = 0
+	var dcs := CollisionShape3D.new()
+	var dsh := BoxShape3D.new()
+	dsh.size = Vector3(4, 4, 0.5)
+	dcs.shape = dsh
+	deck.add_child(dcs)
+	add_child(deck)
+	deck.global_position = Vector3(0, 1.6, -10)
+	await get_tree().physics_frame
+	await _load(5)
+	await _press("alt")
+	await _wait(0.6)
+	var dm := _live()
+	var stuck_at := dm.global_position if dm != null else Vector3.ZERO
+	for i in 30: # 6 m to the side over 30 physics frames
+		deck.global_position += Vector3(0.2, 0, 0)
+		await get_tree().physics_frame
+	await _wait(0.1)
+	dm = _live()
+	var rode := dm.global_position - stuck_at if dm != null else Vector3.ZERO
+	_check("a mine stuck to a moving platform rides it", dm != null and absf(rode.x - 6.0) < 0.3 and absf(rode.y) < 0.1 and absf(rode.z) < 0.1, "moved %s" % str(rode.snapped(Vector3.ONE * 0.01)))
+	var rode_ok := dm != null # dm is freed once it goes off, and a freed instance equals null
+	deck.queue_free()
+	await _wait(0.3)
+	_check("and goes off when the platform is freed under it", rode_ok and _live() == null, "live %s" % (_live() != null))
 
 	# Not enough rounds.
 	await _place(a, away)

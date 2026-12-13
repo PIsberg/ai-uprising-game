@@ -7,7 +7,9 @@ extends Node3D
 ##     forward, rolls one cloud off the muzzle and no shared puff, and throws
 ##     no brass case on the shot: the red hull leaves on the pump beat after it;
 ##   - nine pellets into a robot pepper it once (one burst per blast), while an
-##     unsigned gun's pellets never do.
+##     unsigned gun's pellets never do; a blast whose pellets land 30 ms apart
+##     (a slow frame) still peppers once, and the next blast peppers again
+##     (#574: a 20 ms wall-clock window split one blast in two under load).
 ##   godot --headless --path . --audio-driver Dummy res://tests/shotgun_fx_probe.tscn
 
 const BREACHER_FX := "res://scripts/weapons/fx/breacher_fx.gd"
@@ -97,6 +99,18 @@ func _run() -> void:
 	var st := slug.filter(func(n: Node) -> bool: return "bolt_length" in n)
 	_check("the SLUG alt draws one fat bolt (2.6 m)", st.size() == 1 and is_equal_approx(st[0].bolt_length, 2.6),
 			"%d bolts" % st.size())
+
+	# A slow blast: two of its pellets land 30 ms apart, then the next blast.
+	await get_tree().create_timer(0.1).timeout
+	var slow := _spawned(func() -> void:
+		w._sig.on_enemy_hit(Vector3(0, 1.5, -3.6), Vector3.BACK, Vector3.FORWARD, 10.0, false)
+		OS.delay_msec(30)
+		w._sig.on_enemy_hit(Vector3(0.1, 1.5, -3.6), Vector3.BACK, Vector3.FORWARD, 10.0, false)
+		w._sig.on_fire(), "")
+	_check("a blast whose pellets land 30 ms apart peppers once", _tagged(slow, "pepper").size() == 1, str(_tagged(slow, "pepper").size()))
+	var next := _spawned(func() -> void:
+		w._sig.on_enemy_hit(Vector3(0, 1.5, -3.6), Vector3.BACK, Vector3.FORWARD, 10.0, false), "")
+	_check("and the next blast peppers again", _tagged(next, "pepper").size() == 1, str(_tagged(next, "pepper").size()))
 
 	# An unsigned gun: stock bolts, brass, shared smoke, no wad, no pepper.
 	ctl._active_camera = cam

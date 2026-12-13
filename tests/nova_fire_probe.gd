@@ -11,6 +11,9 @@ extends Node3D
 ##   - both are switched off for NOVA_STUN;
 ##   - a robot 9 m away takes nothing, and neither does one 5 m away behind a wall;
 ##   - the gun then rests NOVA_REST, and a second tap inside the rest does nothing;
+##   - holding the beam's trigger inside the rest fires nothing and spends no
+##     cells, and once the rest is over the beam fires again (#542: the beam
+##     never looked at the rest, so it fired straight through it);
 ##   - a tap on NOVA_COST - 1 cells does nothing;
 ##   - a real android in reach loses health and is switched off.
 ##   godot --headless --path . --audio-driver Dummy res://tests/nova_fire_probe.tscn
@@ -27,6 +30,7 @@ var ok := true
 var w: Weapon
 var cam: Camera3D
 var alt := false
+var primary := false
 var clock := 0.0
 var hurt := {}
 
@@ -43,7 +47,7 @@ func _process(delta: float) -> void:
 	if w == null:
 		return
 	w.try_alt_fire(alt, delta, cam, null)
-	w.try_fire(false, false, cam, null)
+	w.try_fire(primary, primary, cam, null)
 
 func _wait(sec: float) -> void:
 	var until := clock + sec
@@ -139,12 +143,28 @@ func _run() -> void:
 	await _tap()
 	_check("a second tap inside the rest does nothing", w.mag == 60 and is_equal_approx(_sum("front"), dmg), "%d left, front %.0f" % [w.mag, _sum("front")])
 
-	await _wait(maxf(rest, 0.0) + 0.2)
+	# The beam inside the rest (#542).
+	var held_from := w.mag
+	primary = true
+	await _wait(0.4)
+	primary = false
+	await _wait(0.05)
+	_check("holding the beam inside the rest fires nothing", w.mag == held_from, "%d cells spent, cooldown %.2f s left" % [held_from - w.mag, w._cooldown])
+	await _wait(maxf(rest, 0.0))
+	var after_from := w.mag
+	primary = true
+	await _wait(0.3)
+	primary = false
+	await _wait(0.05)
+	_check("once the rest is over the beam fires", w.mag < after_from, "%d cells spent" % [after_from - w.mag])
+
+	await _wait(0.2)
 	w._cooldown = 0.0
 	w.mag = maxi(cost, 1) - 1
 	var left := w.mag
+	var front_now := _sum("front") # the beam above hit it too
 	await _tap()
-	_check("a tap on NOVA_COST - 1 cells does nothing", w.mag == left and is_equal_approx(_sum("front"), dmg) and dmg > 0.0, "%d left, front %.0f" % [w.mag, _sum("front")])
+	_check("a tap on NOVA_COST - 1 cells does nothing", w.mag == left and is_equal_approx(_sum("front"), front_now) and dmg > 0.0, "%d left, front %.0f" % [w.mag, _sum("front")])
 
 	# A real robot, so the stand-ins' shape (origin at the feet, emp_disable on
 	# the collider) is checked against the thing they stand in for.

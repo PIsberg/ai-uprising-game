@@ -7,7 +7,10 @@ extends Node3D
 ##   - their lines meet the floor in a row walking at the player: the first
 ##     STRAFE_SHORT short, each one nearer, the last on the player;
 ##   - no ordinary shot is fired during the dive (the run is all it fires);
-##   - out of a dive it fires its ordinary single shots at the player again.
+##   - out of a dive it fires its ordinary single shots at the player again;
+##   - the eye's warning takes the difficulty tier (#485): STRAFE_LEAD was 0.25 s
+##     on EASY as on HARD. With EASY's reaction multiplier the first round comes
+##     later than with NORMAL's, and HARD keeps at least 0.85 of STRAFE_LEAD.
 ## Timed in physics frames.
 ##   godot --headless --path . --audio-driver Dummy res://tests/drone_strafe_probe.tscn
 
@@ -126,6 +129,29 @@ func _run() -> void:
 		# Short of the player on the drone's side, not past them.
 		var p0 := _floor_point(shots[0])
 		_check("the row starts on the drone's side of the player", p0.z > player.global_position.z + 1.5, "z %.1f" % p0.z)
+	# The tier (#485): the same drone dives again under each tier's reaction
+	# multiplier (read when a dive starts), the first round timed from the start.
+	var lead := {}
+	for tier: int in [GameState.Difficulty.EASY, GameState.Difficulty.NORMAL, GameState.Difficulty.HARD]:
+		drone._reaction_mult = float(GameState.DIFFICULTY_CONFIG[tier]["reaction_mult"])
+		while drone._diving:
+			await get_tree().physics_frame
+		await get_tree().process_frame
+		shots.clear()
+		drone._attack_timer = 999.0
+		drone._dive_timer = 0.0
+		var t0 := frame
+		while (drone._diving or frame - t0 < 3) and frame - t0 < 120:
+			await get_tree().physics_frame
+		await get_tree().process_frame
+		lead[tier] = (shots[0][0] - t0) / 60.0 if not shots.is_empty() else -1.0
+		drone._dive_timer = 999.0
+	var E := GameState.Difficulty.EASY
+	var N := GameState.Difficulty.NORMAL
+	var H := GameState.Difficulty.HARD
+	print("  lead EASY %.2f  NORMAL %.2f  HARD %.2f s" % [lead[E], lead[N], lead[H]])
+	_check("EASY's eye warns longer than NORMAL's", lead[N] > 0.0 and lead[E] > lead[N] + 0.07, "%.2f vs %.2f s" % [lead[E], lead[N]])
+	_check("HARD keeps most of STRAFE_LEAD", lead[H] >= EnemyDrone.STRAFE_LEAD * 0.85 - 0.03, "%.2f s" % lead[H])
 	get_tree().node_added.disconnect(_on_node)
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

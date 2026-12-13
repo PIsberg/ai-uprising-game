@@ -166,7 +166,7 @@ The `trace_signal` task hides its target (`SignalTransmitter`, activated in `_ac
 `turrets` places site-defence guns (`SentryTurret`, built by `_build_turrets`) that a player can beat three ways.
 
 * Hostile: it only engages the player, inside `RANGE` and beyond `DEAD_ZONE`, with a world-layer line of sight. `LOCK_TIME` of laser before every burst, then `BURST` rounds `SHOT_GAP` apart and `BURST_GAP` of rest.
-* Hack: standing within `HACK_RANGE` accrues `hack_t` (ebbing at half speed outside it). At `HACK_SECONDS` it is `ALLIED` for `ALLY_TIME`: it targets the nearest unhijacked robot it can see, crediting the player, then `BURNT`.
+* Hack: standing within `HACK_RANGE` accrues `hack_t` (ebbing at half speed outside it). At `HACK_SECONDS` it is `ALLIED` for `ALLY_TIME`: it targets the nearest unhijacked robot it can see, crediting the player, then `BURNT`. `_aim_point` locks a robot at its body (`Projectile.homing_point`, its collider's centre) and the player at origin + 1.1 m: the OVERSEER's hull is 6.5 m over its origin (#575).
 * `emp_disable` stuns it (it sits on layer 4 as well as 1, so the EMP burst query finds it); its `Damageable` (`HEALTH`) kills it.
 * GROK black site: one on the spawn-side approach, one in the escape corridor between the kill team's drops. Desert (Relay 7): two on the approach to the relay mast. `tests/sentry_turret_probe`, `tests/sentry_turret_shot`.
 

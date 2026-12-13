@@ -113,6 +113,11 @@ func _ready() -> void:
 	# The George rig bakes the arms into a raised "guard" across every clip; drop
 	# the upper arms to a natural carry (no-op on rigless models like the titan).
 	_relax_arms()
+	# The tier's multipliers are set before add_child (EnemySpawner): the opening
+	# waits take them here, every later rest where its attack starts.
+	_artillery_cd *= tier_cd_stretch()
+	_beam_cd *= tier_cd_stretch()
+	_slam_cd *= tier_cd_stretch()
 	# Codex/briefing: stand idle on the dais — no sky-drop, thrusters, boss bar or
 	# AI (those spawn FX into the scene that would litter/stick in the viewer).
 	if preview:
@@ -433,12 +438,42 @@ func _footfall_ring(at: Vector3) -> void:
 	tw.tween_property(ring, "transparency", 1.0, 0.4)
 	tw.chain().tween_callback(ring.queue_free)
 
+# ---------- difficulty tier ----------
+
+## The slam's crouch-and-leap before it lands (on the authored tier).
+const SLAM_WINDUP := 0.5
+
+## How much the tier stretches its rests. Only ever longer than authored: HARD's
+## shorter cooldowns (0.75) and an elite's do not bring an attack back sooner
+## (the BEHEMOTH-X / MANUS / APEX ENDOFRAME / OVERSEER rule, #147 #73 #369).
+func tier_cd_stretch() -> float:
+	return clampf(_cooldown_mult, 1.0, 1.6)
+
+## How much the tier stretches its tells, with its reaction time (EASY's 2.0 is
+## clamped to 1.6; never shorter than authored).
+func tier_windup_stretch() -> float:
+	return clampf(_reaction_mult, 1.0, 1.6)
+
+## Seconds between artillery volleys: 2.6, 0.5 shorter a phase, never under 0.9.
+func artillery_rest() -> float:
+	return maxf(0.9, artillery_cooldown - float(_phase() - 1) * 0.5) * tier_cd_stretch()
+
+func beam_rest() -> float:
+	return beam_cooldown * tier_cd_stretch()
+
+func slam_rest() -> float:
+	return slam_cooldown * tier_cd_stretch()
+
+## The leap before the slam lands; its ground warning lasts as long.
+func slam_windup() -> float:
+	return SLAM_WINDUP * tier_windup_stretch()
+
 # ---------- artillery ----------
 
 func _fire_artillery() -> void:
 	if target == null or rocket_scene == null:
 		return
-	_artillery_cd = maxf(0.9, artillery_cooldown - float(_phase() - 1) * 0.5)
+	_artillery_cd = artillery_rest()
 	recoil = 1.0
 	var volley := 2 + _phase()  # 3 / 4 / 5 rockets
 	_play_clip("Shoot")
@@ -474,7 +509,7 @@ func _begin_beam() -> void:
 
 func _tick_beam(delta: float) -> void:
 	_beam_time -= delta
-	_beam_cd = beam_cooldown
+	_beam_cd = beam_rest()
 	recoil = 1.0
 	if _muzzle_core == null:
 		return
@@ -523,8 +558,8 @@ func _play_clip(clip: String, seconds: float = 0.0) -> void:
 # ---------- ground slam ----------
 
 func _begin_slam() -> void:
-	_slam_windup = 0.5
-	_slam_cd = slam_cooldown
+	_slam_windup = slam_windup()
+	_slam_cd = slam_rest()
 	# A leaping stomp: crouch, leap, and land on the impact.
 	_play_clip("Jump", _slam_windup / JUMP_LANDS_AT)
 	recoil = 1.0

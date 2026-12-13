@@ -1901,7 +1901,37 @@ func _state_stagger(_delta: float) -> void:
 	if _state_timer > 0.4:
 		set_state(State.CHASE if target else State.ALERT)
 
+## A robot posted on a vantage deck holds it (#490). Once ramps reached the
+## decks, a sniper with the player 12 m off on the floor backed away (spacing
+## keeps 0.7 of preferred_range) and walked off its deck in about 6 s. A
+## grounded, non-boss robot with a preferred_range of POST_RANGE or more that
+## first moves while more than POST_MIN_Y above the floor is posted there: every
+## move it makes is pulled into POST_LEASH of the post, at the post's height, on
+## the navmesh. Close-range robots still come down to fight; a hijacked one is free.
+const POST_MIN_Y := 1.5
+const POST_RANGE := 15.0
+const POST_LEASH := 4.0
+var _post := Vector3.INF
+var _post_checked := false
+
+func _leashed(dest: Vector3) -> Vector3:
+	if not _post_checked:
+		_post_checked = true
+		if global_position.y > POST_MIN_Y and preferred_range >= POST_RANGE \
+				and not ("hover_height" in self) and not ("fly_height" in self) \
+				and max_health * _health_mult < HIJACK_BOSS_HP:
+			_post = global_position
+	if _post == Vector3.INF or hijacked:
+		return dest
+	var off := Vector2(dest.x - _post.x, dest.z - _post.z)
+	if off.length() > POST_LEASH:
+		off = off.normalized() * POST_LEASH
+	var want := Vector3(_post.x + off.x, _post.y, _post.z + off.y)
+	var got := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, want)
+	return got if absf(got.y - _post.y) < 1.0 else _post
+
 func _move_toward(dest: Vector3, delta: float) -> void:
+	dest = _leashed(dest)
 	var spd := chase_speed()
 
 	# If we are in stuck recovery phase, force move in the recovery direction

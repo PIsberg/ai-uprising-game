@@ -1699,7 +1699,7 @@ const MECHANIC_HINTS := {
 	"cascade": "✸ CASCADE — robots the CX-4 kills detonate and set off their neighbours. Shoot into the thick of a pack.",
 	"meltdown": "♨ MELTDOWN — a robot knocked into molten ground or deep water is finished. Melee, grenades and OVERLOAD throw robots.",
 	"scrapped": "⚙ SCRAPPED — a thrown robot takes the wall, the robot or the drop it lands on. Throw them hard, and off things.",
-	"shield_rush": "▣ SHIELD RUSH — shoot a BRUTE's shield and it charges. Step off its line: it runs past, and its shield hangs open.",
+	"shield_rush": "▣ SHIELD RUSH — shoot a BRUTE's shield and it charges. Step off its line when its shield flares: it runs past, and its shield hangs open.",
 	"tackle": "⤭ TACKLE — dashing into a robot throws it. Dash them into walls, off ledges and into the lava.",
 	"rewriter": "R(s) REWARD REWRITE — press [E] to pick the line, stay put to upload it. Robots nearby optimise it literally.",
 	"alt_charge": "◎ ALT-FIRE: CHARGE — hold [V] to charge, let go to fire one dead-straight shot at up to 3.4 times the damage. It costs 3 rounds.",
@@ -1758,7 +1758,28 @@ func report_matchup(enemy_key: String, weapon: WeaponData, mult: float, world_po
 	var armour: String = _MATCHUP_HINT_ARMOUR[DamageMatrix.armour_of(enemy_key)]
 	if armour != "":
 		var key := "%s_%s" % [armour, "weak" if weak else "resist"]
-		teach_once("matchup_" + key, MATCHUP_HINTS.get(key, ""))
+		var text: String = MATCHUP_HINTS.get(key, "")
+		if not weak and text != "" and not _taught.has("matchup_" + key):
+			text = _with_held_counter(text, enemy_key)
+		teach_once("matchup_" + key, text)
+
+## The resist hint plus the gun in the player's rack that counters the robot, if
+## any: "switch to RAIL" means nothing to a player who does not know the starting
+## Longshot is the RAIL gun (#350). Translated here, since the HUD's tr() cannot
+## look up a composed line (it passes an unknown string through unchanged).
+func _with_held_counter(hint: String, enemy_key: String) -> String:
+	var held: Array = []
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl:
+		for wm in pl.find_children("*", "WeaponManager", true, false):
+			for w: Weapon in (wm as WeaponManager).weapons:
+				if is_instance_valid(w) and w.data:
+					held.append(w.data)
+	var gun := DamageMatrix.best_counter(enemy_key, held)
+	if gun == null:
+		return hint
+	return tr(hint) + "\n" + tr("You carry one: %s (%s).") % [gun.display_name,
+			tr(DamageMatrix.CLASS_NAMES[gun.damage_class])]
 
 ## Brief slow-motion payoff (e.g. boss death, area clear) AND the primitive
 ## behind the per-hit combat punch. A guard token means overlapping freezes
@@ -3062,7 +3083,9 @@ func respawn_at_checkpoint() -> void:
 # (pickup_mult) is applied per-kill in EnemyBase._drop_loot.
 # ---------------------------------------------------------------------
 
-## Scale a freshly built level to the active difficulty. Safe on NORMAL (no-op).
+## Scale a freshly built level to the active difficulty. Every tier changes the
+## count: EASY keeps 0.5 of the spawners, NORMAL 0.82 (5 of desert's 28 go, one
+## of them a deck sniper, #576), HARD clones up to 1.3.
 ## Supply availability is no longer scaled here: pickups drop from kills, and
 ## EnemyBase._drop_loot applies pickup_mult to its drop chance directly.
 func apply_level_scaling(level: Node) -> void:

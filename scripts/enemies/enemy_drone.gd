@@ -28,6 +28,13 @@ var _standoff_retreat_t: float = 0.0
 const STRAFE_SHOTS := 3
 const STRAFE_LEAD := 0.25 ## s of flared eye before the first round
 const STRAFE_GAP := 0.18 ## s between rounds
+
+## The eye's warning before the first round on this tier, stretched with the
+## robot's reaction time like the BRUTE's tell (#482 #485): EASY 0.4 s, NORMAL
+## 0.29 s, HARD 0.21 s (never under 0.85 of STRAFE_LEAD). Three rounds after the
+## longest lead still fit inside the 0.85 s dive.
+func strafe_lead() -> float:
+	return STRAFE_LEAD * clampf(_reaction_mult, 0.85, 1.6)
 const STRAFE_SHORT := 4.0 ## m short of the target the first round lands
 var _strafing := false ## true on the plain drone; its subclasses keep their own attacks
 var _run_left := 0
@@ -141,7 +148,7 @@ func _update_dive(delta: float) -> void:
 		_dive_time = 0.85
 		if _strafing:
 			_run_left = STRAFE_SHOTS
-			_run_t = STRAFE_LEAD
+			_run_t = strafe_lead()
 		AudioBus.play_synth_at("drone_hum", global_position, 2.0, 1.6)
 	if _diving:
 		_dive_time -= delta

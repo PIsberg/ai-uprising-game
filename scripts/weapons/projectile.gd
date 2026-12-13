@@ -260,7 +260,7 @@ func _steer_homing(delta: float) -> void:
 		_homing_target = _find_homing_target()
 	if not _is_valid_target(_homing_target):
 		return
-	var aim := (_homing_target.global_position + Vector3.UP * 0.6) - global_position
+	var aim := homing_point(_homing_target) - global_position
 	if aim.length_squared() < 0.01:
 		return
 	var speed := _velocity.length()
@@ -275,6 +275,16 @@ func _steer_homing(delta: float) -> void:
 		if axis.length_squared() < 0.0001:
 			axis = Vector3.UP
 		_velocity = cur.rotated(axis.normalized(), max_turn) * speed
+
+## Where a homing round steers on `t`: the centre of its own collision shape, so
+## a robot whose body sits high over its origin is hit. It steered to the
+## origin + 0.6 m, the feet: the OVERSEER's hull floats 6.5 m above its origin,
+## so a full Swarm SALVO circled the empty air under it and did nothing (#537).
+static func homing_point(t: Node3D) -> Vector3:
+	for c in t.get_children():
+		if c is CollisionShape3D and not (c as CollisionShape3D).disabled:
+			return (c as Node3D).global_position
+	return t.global_position + Vector3.UP * 0.6
 
 func _is_valid_target(t: Node3D) -> bool:
 	if t == null or not is_instance_valid(t):
@@ -327,7 +337,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	if mine and body != null and _damageable_of(body) == null:
 		if not _armed:
-			_arm_mine()
+			_arm_mine(body as Node3D)
 		return
 	# Enemy rounds (splash mask excludes the player) land their hit here instead.
 	var world_hit_damageable: Node = null
@@ -469,18 +479,35 @@ func _chain_lightning(origin: Vector3) -> void:
 		_spawn_zap_flash(scene, best_pos)   # a bright burst on each robot the bolt hits
 		from = best_pos
 
+var _mine_on: Node3D = null      ## what the armed mine is stuck to
+var _mine_stuck := false         ## _mine_on was set (a freed body compares equal to null)
+var _mine_local := Vector3.ZERO  ## its spot in that body's frame
+
 ## A mine has landed on the world: stop, back off the surface a little so the
-## orb is not half inside it, and wait.
-func _arm_mine() -> void:
+## orb is not half inside it, and wait. It holds its spot in `on`'s frame, so a
+## mine on a lift, a truck or a crumble tile rides it, and goes off when that
+## body is freed under it (#539: it stayed where it landed in world space).
+func _arm_mine(on: Node3D = null) -> void:
 	_armed = true
 	if _velocity.length_squared() > 0.01:
 		global_position -= _velocity.normalized() * 0.18
 	_velocity = Vector3.ZERO
+	_mine_on = on
+	_mine_stuck = on != null
+	if _mine_stuck:
+		_mine_local = on.global_transform.affine_inverse() * global_position
 	lifetime = _age + MINE_LIFE
 	AudioBus.play_synth_at("empty_click", global_position, -6.0, 1.6)
 
-## Armed: throb slowly, and every MINE_SCAN look for a living robot in reach.
+## Armed: ride what it is stuck to, throb slowly, and every MINE_SCAN look for
+## a living robot in reach.
 func _tick_mine(delta: float) -> void:
+	if _mine_stuck:
+		if not is_instance_valid(_mine_on) or _mine_on.is_queued_for_deletion():
+			_mine_stuck = false
+			_explode(global_position)
+			return
+		global_position = _mine_on.global_transform * _mine_local
 	var m := _energy_mesh()
 	if m:
 		m.scale = Vector3.ONE * (1.25 + 0.3 * sin(_age * 7.0))

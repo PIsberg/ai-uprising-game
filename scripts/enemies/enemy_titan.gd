@@ -23,6 +23,7 @@ func _ready() -> void:
 	hp.max_health = max_health
 	hp.current_health = max_health
 	hp.armor = 6.0
+	_blink_cd *= tier_cd_stretch() # the first blink's wait takes the tier too (#369)
 	# The GLB has no rig, so build a procedural gait from its loose parts: pose the
 	# arms into a natural stance, then bucket arms + legs into pivot nodes we swing
 	# each frame (see _drive_gait). Without this PROMETHEUS-0 just slides forward
@@ -191,7 +192,7 @@ func _try_blink(dist: float) -> bool:
 	if dist < preferred_range * 0.8:
 		return false
 	# More aggressive the more wounded it is: phase 2 -> 7s, phase 3 -> 5.5s.
-	_blink_cd = maxf(3.5, blink_cooldown - float(_phase() - 2) * 1.5)
+	_blink_cd = maxf(3.5, blink_cooldown - float(_phase() - 2) * 1.5) * tier_cd_stretch()
 	var here := global_position
 	# Re-materialise on a flank of the player, just inside bombardment range.
 	var to_player := target.global_position - here
@@ -217,7 +218,7 @@ func _try_blink(dist: float) -> bool:
 	# react to, not a free on-target hit (see the const's note). The _process handler
 	# fires _begin_beam() when this delay elapses; the lockout in _choose_attack holds
 	# other actions until then.
-	_blink_beam_delay = BLINK_BEAM_TELL
+	_blink_beam_delay = BLINK_BEAM_TELL * tier_windup_stretch()
 	return true
 
 func _blink_flash(at: Vector3) -> void:

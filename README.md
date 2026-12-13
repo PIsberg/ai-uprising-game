@@ -125,6 +125,8 @@ Builds land in `build/` (git-ignored) as a single self-contained file (~250 MB, 
 | Pause | `Esc` | Start |
 | Photo mode (while paused) | `P`, or the pause menu | pause menu |
 
+The Gamepad column uses Xbox labels. With a PlayStation or Nintendo pad, the on-screen prompts use that pad's own labels: the bottom face button reads CROSS or B, the shoulders L1/R1 or L/R, and the triggers L2/R2 or ZL/ZR.
+
 **Testing cheats** (type the word — no console needed): on the main menu, type **`warp`** for a direct level-select that also unlocks the full bestiary and arsenal; **in-game**, type **`god`** to toggle invincibility (tops you off to full health), and type it again to turn it off.
 
 Sensitivity, FOV, invert-Y, framerate cap, graphics tier (Low/Medium/High/Ultra), and master/SFX/music volume are all in **Settings** (main menu and in-game pause). It also includes independent toggles for advanced features (GPU Particles, Volumetric Noise Shafts, Triplanar Damage, Puddle Ripples, and Advanced Post-Process FX), which persist to `user://settings.cfg`.

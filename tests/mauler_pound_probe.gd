@@ -16,7 +16,11 @@ extends Node3D
 ##     blast alone (it used to slam on the way in as well, 76 in all);
 ##   - the body tells (#502): it coils, both fists go up over its head, they
 ##     are down when the ring goes, and after a miss it stays bent over them
-##     until they come free.
+##     until they come free;
+##   - the windup takes the difficulty tier (#502): it was 0.75 s on EASY as on
+##     HARD. With EASY's multipliers it is longer than with NORMAL's, and HARD's
+##     keeps at least 0.85 of POUND_WINDUP (a walking player clears the ring in
+##     0.36 s).
 ## Timed in physics frames. Each case is its own MAULER on its own lane.
 ##   godot --headless --path . --audio-driver Dummy res://tests/mauler_pound_probe.tscn
 
@@ -243,6 +247,46 @@ func _run() -> void:
 		await get_tree().physics_frame
 		up = maxf(up, _bone_y(m, sk, "Head_2"))
 	_check("and stands up again when the fists come free", up > stand - 0.1, "head back at %.2f of %.2f m" % [up, stand])
+
+	# The tier (#502): ring to slam, counted in physics frames, per tier's MAULER
+	# given its multipliers before add_child the way EnemySpawner gives them.
+	var wind := {}
+	var lane_x := 40.0
+	for tier: int in [GameState.Difficulty.EASY, GameState.Difficulty.NORMAL, GameState.Difficulty.HARD]:
+		var cfg: Dictionary = GameState.DIFFICULTY_CONFIG[tier]
+		lane_x += 8.0
+		player.global_position = Vector3(lane_x, 0, -10)
+		player.velocity = Vector3.ZERO
+		var tm: EnemyMauler = (load("res://scenes/enemies/mauler.tscn") as PackedScene).instantiate()
+		tm.set("_reaction_mult", float(cfg["reaction_mult"]))
+		tm.set("_speed_mult", float(cfg["speed_mult"]))
+		tm.set("_cooldown_mult", float(cfg["cooldown_mult"]))
+		add_child(tm)
+		tm.global_position = Vector3(lane_x, 0.3, -7)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		tm.target = player
+		tm.set_state(EnemyBase.State.CHASE)
+		var started := -1
+		wind[tier] = -1.0
+		for i in 600:
+			await get_tree().physics_frame
+			if not is_instance_valid(tm):
+				break
+			if started < 0 and tm.pound == EnemyMauler.Pound.WINDUP:
+				started = i
+			elif started >= 0 and tm.pound != EnemyMauler.Pound.WINDUP:
+				wind[tier] = (i - started) / 60.0
+				break
+		if is_instance_valid(tm):
+			tm.queue_free()
+		await get_tree().physics_frame
+	var E := GameState.Difficulty.EASY
+	var N := GameState.Difficulty.NORMAL
+	var H := GameState.Difficulty.HARD
+	print("  windup EASY %.2f  NORMAL %.2f  HARD %.2f s" % [wind[E], wind[N], wind[H]])
+	_check("EASY's windup is longer than NORMAL's", wind[N] > 0.0 and wind[E] > wind[N] + 0.1, "%.2f vs %.2f s" % [wind[E], wind[N]])
+	_check("HARD's windup keeps most of POUND_WINDUP", wind[H] >= WINDUP * 0.85 - 0.02, "%.2f s" % wind[H])
 
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

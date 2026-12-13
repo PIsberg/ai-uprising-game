@@ -21,7 +21,7 @@ extends EnemyBase
 @export var barrage_rockets: int = 6
 @export var barrage_spread: float = 6.5
 @export var barrage_damage: float = 30.0
-var _barrage_cd: float = 4.5
+var _barrage_cd: float = FIRST_BARRAGE ## stretched with the tier in _ready
 @export var preview: bool = false ## Codex/briefing showcase: hover idle, skip the portal arrival (BossPortal swirl), boss bar + AI.
 @export var boss_name: String = "OVERSEER" ## Shown on the HUD boss bar (it read "BOSS" until 2026-10-18: none was set).
 @export var boss_epithet: String = "SKYHOLD COMMAND GUNSHIP" ## Under the name on the intro card (BossPresence).
@@ -37,6 +37,9 @@ var _summon_cd: float = 0.0
 var _arriving: bool = false
 var _hover_t: float = 0.0   ## drives the idle vertical hover bob
 const BARRAGE_WINDUP := 0.7 ## Charging tell before the rocket barrage fires (s).
+const FIRST_BARRAGE := 4.5  ## Seconds before the first barrage (on the authored tier).
+const BARRAGE_REST_MIN := 4.5 ## The phase-shortened rest never drops under this.
+var _barrage_tell := BARRAGE_WINDUP ## this barrage's tell, for the rear-up curve
 const REAR_PITCH := 0.35    ## Nose-up rear through that tell (rad).
 const CRASH_GRAVITY := 16.0
 const CRASH_TIME := 3.5     ## Longest the wreck falls before it blows anyway (s).
@@ -68,6 +71,9 @@ func _ready() -> void:
 	hp.current_health = max_health
 	hp.armor = 4.0
 	flinch_knockback = 0.0
+	# The tier's multipliers are set before add_child (EnemySpawner), so the first
+	# barrage's wait takes them here; later ones in _begin_barrage.
+	_barrage_cd = FIRST_BARRAGE * _tier_cd()
 	# Codex/briefing: hover idle — skip the portal arrival (which spawns a swirling
 	# BossPortal into the scene that would litter/stick in the viewer) + AI.
 	if preview:
@@ -218,12 +224,29 @@ func _perform_attack() -> void:
 	if phase >= 3:
 		_maybe_summon(scene)
 
+## The tier's stretch of the barrage's rest. Only ever longer than authored:
+## HARD's shorter cooldowns (0.75) and an elite's do not bring it back sooner
+## (the BEHEMOTH-X / MANUS / APEX ENDOFRAME rule, #147 #73 #369).
+func _tier_cd() -> float:
+	return clampf(_cooldown_mult, 1.0, 1.6)
+
+## Seconds between barrages on this tier: 8.5 s, 2 s shorter each phase, never
+## under 4.5 s, then stretched with the tier (EASY 13.6 s, NORMAL 9.2 s).
+func barrage_rest() -> float:
+	return maxf(BARRAGE_REST_MIN, barrage_cooldown - float(_phase() - 1) * 2.0) * _tier_cd()
+
+## The barrage's Charging tell on this tier, stretched with the tier's reaction
+## time (EASY's 2.0 is clamped to 1.6: 1.12 s; never shorter than 0.7 s).
+func barrage_windup() -> float:
+	return BARRAGE_WINDUP * clampf(_reaction_mult, 1.0, 1.6)
+
 ## The barrage's tell: it charges (Charging clip, a rising whine, the eye
-## flaring) and rears nose-up for BARRAGE_WINDUP, then _tick_barrage lets fly.
+## flaring) and rears nose-up for barrage_windup(), then _tick_barrage lets fly.
 func _begin_barrage() -> void:
-	_barrage_cd = maxf(4.5, barrage_cooldown - float(_phase() - 1) * 2.0)
-	_barrage_windup = BARRAGE_WINDUP
-	_play_clip("Charging", BARRAGE_WINDUP)
+	_barrage_cd = barrage_rest()
+	_barrage_tell = barrage_windup()
+	_barrage_windup = _barrage_tell
+	_play_clip("Charging", _barrage_tell)
 	AudioBus.play_synth_at("charge", global_position + Vector3.UP * fly_height, 0.0, 0.6)
 
 ## Barrage tell: rear up while it charges, then let fly. Ticked from
@@ -233,7 +256,7 @@ func _tick_barrage(delta: float) -> void:
 		_rear = move_toward(_rear, 0.0, delta * 2.5)
 		return
 	_barrage_windup -= delta
-	_rear = minf(REAR_PITCH, REAR_PITCH * 1.4 * (1.0 - _barrage_windup / BARRAGE_WINDUP))
+	_rear = minf(REAR_PITCH, REAR_PITCH * 1.4 * (1.0 - _barrage_windup / _barrage_tell))
 	if _barrage_windup <= 0.0:
 		var scene := get_tree().current_scene
 		if scene and target != null and is_instance_valid(target):

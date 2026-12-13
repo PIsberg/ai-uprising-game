@@ -7,6 +7,7 @@ Enemies in the game inherit from a base CharacterBody3D and follow state-driven 
 The class `EnemyBase` (`scripts/enemies/enemy_base.gd`) implements a finite state machine:
 * **States:** `IDLE`, `PATROL`, `ALERT`, `CHASE`, `ATTACK`, `STAGGER`, `DEAD`
 * A `Damageable` node child manages enemy health, armor, and death callbacks.
+* **Deck posts:** a grounded, non-boss robot with a `preferred_range` of `POST_RANGE` (15 m) or more that first moves while more than `POST_MIN_Y` above the floor is posted there. `EnemyBase._leashed` pulls every `_move_toward` target into `POST_LEASH` (4 m) of the post, at its height, on the navmesh, so a sniper or gunner on a vantage deck stops backing off it once ramps reach it. A hijacked robot is free (#490, `tests/deck_post_probe`).
 
 ## Reasoning Traces
 <!-- lat: { "require-code-mention": true } -->

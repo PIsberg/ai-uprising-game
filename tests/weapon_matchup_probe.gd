@@ -167,6 +167,31 @@ func _run() -> void:
 	GameState.teach_hint.connect(func(t: String) -> void: hints.append(t))
 	_hitscan(rifle, gunner)
 	_check("second resist on the same class teaches nothing", hints.is_empty(), str(hints))
+	# The resist hint names the gun in the player's rack that counters the robot
+	# (#350): "switch to RAIL" teaches nothing to someone who does not know the
+	# starting Longshot is the RAIL gun. Static choice first, then the real hint.
+	_check("no counter in a KINETIC rack", DamageMatrix.best_counter("gunner", [rifle.data]) == null)
+	var pick := DamageMatrix.best_counter("gunner", [rifle.data, plasma.data, sniper.data])
+	_check("best counter is the strongest one held (RAIL x1.4 over THERMAL x1.35)",
+			pick == sniper.data, pick.display_name if pick else "null")
+	_check("a counter for plate is not one for a drone", DamageMatrix.best_counter("drone", [sniper.data, plasma.data]) == null)
+	var wm := WeaponManager.new()
+	wm.process_mode = Node.PROCESS_MODE_DISABLED
+	shooter.add_child(wm)
+	wm.weapons.assign([rifle])
+	GameState._taught.erase("matchup_plated_resist")
+	hints.clear()
+	_hitscan(rifle, gunner)
+	_check("rack without a counter: the plain hint", hints.size() == 1 and String(hints[0]) == GameState.MATCHUP_HINTS["plated_resist"],
+			str(hints))
+	wm.weapons.assign([rifle, sniper])
+	GameState._taught.erase("matchup_plated_resist")
+	hints.clear()
+	_hitscan(rifle, gunner)
+	_check("rack with the Longshot: the hint names it", hints.size() == 1 and sniper.data.display_name in String(hints[0])
+			and "RAIL" in String(hints[0]), str(hints))
+	wm.weapons.clear()
+	wm.queue_free()
 
 	# 7. Codex.
 	var lines := DamageMatrix.codex_lines("gunner")

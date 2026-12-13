@@ -16,9 +16,11 @@ const WAD_SPEED := Vector2(13.0, 17.0) ## m/s the shot cup leaves at
 const HULL_DELAY := 0.13 ## seconds after the shot the pump throws the hull (Weapon's pump beat)
 const HULL_COLOR := Color(0.75, 0.12, 0.1)
 const SMOKE_COLOR := Color(0.6, 0.6, 0.62)
-const PEPPER_WINDOW_MS := 20 ## pellets landing this close together are one blast
-
-var _last_pepper_ms := -100000
+## One pepper per blast: the first pellet of a blast to land on a robot peppers
+## it, and on_fire (which Weapon calls after the pellet loop) re-arms it for the
+## next blast. A 20 ms wall-clock window did this before, and a slow frame that
+## took longer than that over nine pellets peppered one blast twice (#574).
+var _peppered := false
 
 func tracer_style() -> Dictionary:
 	return SLUG if weapon.get("_alt_slug") else PELLET
@@ -30,16 +32,16 @@ func owns_brass() -> bool:
 	return true
 
 func on_fire() -> void:
+	_peppered = false # this blast's pellets have all landed
 	_bloom()
 	_wad()
 	_rolling_smoke()
 	_hull_later()
 
 func on_enemy_hit(pos: Vector3, normal: Vector3, _dir: Vector3, _dmg: float, _crit: bool) -> void:
-	var now := Time.get_ticks_msec()
-	if now - _last_pepper_ms < PEPPER_WINDOW_MS:
+	if _peppered:
 		return
-	_last_pepper_ms = now
+	_peppered = true
 	_pepper(pos, normal)
 
 func _muzzle() -> Node3D:
