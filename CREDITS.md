@@ -63,7 +63,7 @@ in the file itself (`asset.extras`) or, where the shipped file was re-exported f
 Blender and lost it, from the downloaded original that the shipped file's nodes match.
 - **"Robot Ball"** by **grabthesky** (https://sketchfab.com/3d-models/robot-ball-adbb26da045e4ca8aad09461e414f2a5), **CC-BY 4.0**: `robot_ball.glb`, the ORB.
 - **"Robot Dog"** by **lenat_1** (https://sketchfab.com/3d-models/robot-dog-b8b37615db1344da9ded592adba8e6b6), **CC-BY 4.0**: `robot_dog_v2.glb`, the K-9 DOG.
-- **"Robot"** by **SkibidiSanya** (https://sketchfab.com/3d-models/robot-04100853f8624cfb8c607ccaef8d4442), **CC-BY 4.0**: `robot_minigun.glb`, the RIPPER.
+- **"Robot"** by **SkibidiSanya** (https://sketchfab.com/3d-models/robot-04100853f8624cfb8c607ccaef8d4442), **CC-BY 4.0**: `robot_minigun.glb`, the RIPPER. Modified: its 1024 px base-colour map is downscaled to 512 px (`tools/glb_cap_textures.py`, #56).
 - **"Robot Shark"** by **Gianmarco** (https://sketchfab.com/3d-models/robot-shark-2ec4e968688446878b23383769eca79f), **CC-BY 4.0**: `robot_shark.glb`, the RAZORFIN.
 - **"Utility Robot"** by **nickheitzman** (https://sketchfab.com/3d-models/utility-robot-efe7b67fc77748949562e51c30795dd8), **CC-BY 4.0**: `utility_robot.glb`, the OPTICON.
 - **"Robot-Killer Model"** by **Moonlightlll** (https://sketchfab.com/3d-models/robot-killer-model-f3947935b27c4bb29da0734b31d2d37a), **CC-BY 4.0**: `robot-killer_model.glb`, the RONIN. Modified: decimated to 35 % of its triangles (`tools/blender/decimate.py`) and its 29 base-colour pictures over 512 px downscaled to 512 (`tools/glb_cap_textures.py`, #56).
