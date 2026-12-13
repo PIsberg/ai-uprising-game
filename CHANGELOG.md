@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **The DRONE's strafing run knows what difficulty you picked.** Its eye flared for 0.25 s before the first round on every tier. It now follows the robot's reaction time: 0.4 s on EASY, 0.29 s on NORMAL, 0.21 s on HARD; the rounds, their spacing and damage are unchanged (#485, `drone_strafe_probe`).
 - **The MAULER's ground pound knows what difficulty you picked.** The ring stood for 0.75 s before the fists came down on every tier. It now follows the robot's reaction time like the BRUTE's tell: 1.2 s on EASY, 0.86 s on NORMAL, 0.64 s on HARD (a walking player clears the 2 m ring in 0.36 s). Damage is unchanged (#502, `mauler_pound_probe`).
 - **The K-9 HUNTER's pounce knows what difficulty you picked.** Its rear-back tell, its leap and its rest were the same on every tier: 0.5 s, 13 m/s, 3.5 s. They now follow the robot's tier like the BRUTE's rush and the SEEKER's dive: EASY rears for 0.8 s, leaps at 10.5 m/s and waits 5.6 s; NORMAL 0.58 s, 12.2 m/s, 3.8 s; HARD 0.43 s, 13.7 m/s, 2.6 s. The ORB's pounce and the ROLLER's ram, which reuse the dog's, follow too (#509, `dog_tier_probe`).
 - **The SEEKER's dive knows what difficulty you picked.** It armed for 0.5 s and dove at 21 m/s on every tier. It now follows the robot's tier like the BRUTE's rush: EASY arms for 0.8 s and dives at 17 m/s, NORMAL 0.58 s and 19.7 m/s, HARD 0.43 s and 22 m/s; the lead uses the tier's speed (#492, `seeker_dive_probe`).
