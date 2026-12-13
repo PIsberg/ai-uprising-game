@@ -10,6 +10,10 @@ extends Node3D
 ##     seeker flies past, hangs spent for DIVE_RECOVER without going off beside
 ##     them, then comes round and dives again;
 ##   - a dive that meets a wall goes off on the wall;
+##   - the dive takes the difficulty tier (#492): it armed for 0.5 s and flew
+##     at 21 m/s on EASY as on HARD, while EASY robots move at 0.62 speed and
+##     react at half pace. With EASY's multipliers it arms longer and dives
+##     slower than with NORMAL's; HARD's arm stays at least 0.85 of DIVE_ARM;
 ##   - the warning band stands on the hull's surface (it was buried inside the
 ##     hull and showed nothing), burns steady and bright while armed and is
 ##     dark while spent.
@@ -173,6 +177,49 @@ func _run() -> void:
 		last = s.global_position
 	_check("a dive that meets a wall goes off on it", not is_instance_valid(s) and absf(last.z - (wall.global_position.z + 0.3)) < 1.6 and hurt == 0.0,
 			"last seen %s, wall face z %.1f, %.1f damage" % [last, wall.global_position.z + 0.3, hurt])
+
+	# The tier (#492): one seeker per tier, given its multipliers before add_child
+	# the way EnemySpawner gives them.
+	var tarm := {}
+	var spd := {}
+	var lane := 120.0
+	for tier: int in [GameState.Difficulty.EASY, GameState.Difficulty.NORMAL, GameState.Difficulty.HARD]:
+		var cfg: Dictionary = GameState.DIFFICULTY_CONFIG[tier]
+		lane += 40.0
+		player.global_position = Vector3(lane, 0, 0)
+		player.velocity = Vector3.ZERO
+		drift = Vector3.ZERO
+		var ts: EnemySeeker = (load("res://scenes/enemies/seeker.tscn") as PackedScene).instantiate()
+		ts.set("_reaction_mult", float(cfg["reaction_mult"]))
+		ts.set("_speed_mult", float(cfg["speed_mult"]))
+		ts.set("_cooldown_mult", float(cfg["cooldown_mult"]))
+		add_child(ts)
+		ts.global_position = Vector3(lane, 1.5, 20)
+		watched = ts
+		arm_frame = -1
+		dive_frame = -1
+		var top := 0.0
+		for i in 600:
+			await get_tree().physics_frame
+			if not is_instance_valid(ts):
+				break
+			if ts._dive == EnemySeeker.Dive.DIVE:
+				top = maxf(top, ts.velocity.length())
+			if dive_frame >= 0 and ts._dive != EnemySeeker.Dive.DIVE:
+				break
+		tarm[tier] = (dive_frame - arm_frame) / 60.0 if arm_frame >= 0 and dive_frame >= 0 else -1.0
+		spd[tier] = top
+		if is_instance_valid(ts):
+			ts.queue_free()
+		watched = null
+		await get_tree().physics_frame
+	var E := GameState.Difficulty.EASY
+	var N := GameState.Difficulty.NORMAL
+	var H := GameState.Difficulty.HARD
+	print("  arm  EASY %.2f  NORMAL %.2f  HARD %.2f s; dive EASY %.1f  NORMAL %.1f  HARD %.1f m/s" % [tarm[E], tarm[N], tarm[H], spd[E], spd[N], spd[H]])
+	_check("EASY arms longer than NORMAL", tarm[E] > tarm[N] + 0.1, "%.2f vs %.2f s" % [tarm[E], tarm[N]])
+	_check("HARD still arms for most of DIVE_ARM", tarm[H] >= EnemySeeker.DIVE_ARM * 0.85 - 0.02, "%.2f s" % tarm[H])
+	_check("EASY dives slower than NORMAL", spd[E] > 0.0 and spd[E] < spd[N] - 1.0, "%.1f vs %.1f m/s" % [spd[E], spd[N]])
 
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

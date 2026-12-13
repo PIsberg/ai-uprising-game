@@ -25,6 +25,16 @@ const DIVE_SPEED := 21.0
 const DIVE_OVERRUN := 5.0
 const DIVE_RECOVER := 1.2
 
+## The tier reaches the dive through the robot's own multipliers, as it does the
+## BRUTE's rush (#482, #492): EASY arms for 0.8 s and dives at 17 m/s, NORMAL
+## 0.58 s and 19.7 m/s, HARD 0.43 s (a fast HARD reaction never cuts the arm under
+## 0.85 of DIVE_ARM) and 22 m/s.
+func dive_arm() -> float:
+	return DIVE_ARM * clampf(_reaction_mult, 0.85, 1.6)
+
+func dive_speed() -> float:
+	return DIVE_SPEED * lerpf(1.0, clampf(_speed_mult, 0.6, 1.2), 0.5)
+
 enum Dive { NONE, ARM, DIVE, RECOVER }
 var _dive := Dive.NONE
 var _dive_t := 0.0 ## seconds left of ARM or RECOVER
@@ -142,7 +152,7 @@ func _tick_dive(delta: float) -> bool:
 			if global_position.distance_to(chest) > DIVE_LOCK or not _can_see(target):
 				return false
 			_dive = Dive.ARM
-			_dive_t = DIVE_ARM
+			_dive_t = dive_arm()
 			_dive_aim = _lead_point()
 			if has_node("/root/AudioBus"):
 				AudioBus.play_synth_at("charge", global_position, 2.0, 1.9)
@@ -168,8 +178,8 @@ func _tick_dive(delta: float) -> bool:
 			return true
 		Dive.DIVE:
 			_danger_cd = 0.5
-			velocity = _dive_dir * DIVE_SPEED
-			_dive_left -= DIVE_SPEED * delta
+			velocity = _dive_dir * dive_speed()
+			_dive_left -= dive_speed() * delta
 			if _dive_left <= 0.0:
 				_dive = Dive.RECOVER
 				_dive_t = DIVE_RECOVER
@@ -190,7 +200,7 @@ func _lead_point() -> Vector3:
 	if target is CharacterBody3D:
 		v = (target as CharacterBody3D).velocity
 		v.y = 0.0
-	var t := global_position.distance_to(chest) / DIVE_SPEED + minf(_dive_t, DIVE_COMMIT)
+	var t := global_position.distance_to(chest) / dive_speed() + minf(_dive_t, DIVE_COMMIT)
 	return chest + v * t
 
 func _move_toward(dest: Vector3, delta: float) -> void:
