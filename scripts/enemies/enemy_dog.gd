@@ -34,6 +34,21 @@ extends EnemyBase
 var _pouncing: bool = false
 var _pounce_t: float = 0.0
 var _pounce_windup_t: float = 0.0
+
+## The tier reaches the pounce through the robot's own multipliers, as it does the
+## BRUTE's rush and the SEEKER's dive (#482 #492 #509): the tell with its reaction
+## time (never under 0.85 of pounce_windup), the leap halfway to its move speed,
+## the rest with its cooldowns. On a dog: EASY 0.8 s, 10.5 m/s, 5.6 s; NORMAL
+## 0.58 s, 12.2 m/s, 3.8 s; HARD 0.43 s, 13.7 m/s, 2.6 s. Reads the subclass's
+## own pounce_windup / pounce_cooldown (ORB), so it follows them too.
+func pounce_tell() -> float:
+	return pounce_windup * clampf(_reaction_mult, 0.85, 1.6)
+
+func pounce_speed() -> float:
+	return pounce_h_speed * lerpf(1.0, clampf(_speed_mult, 0.6, 1.2), 0.5)
+
+func pounce_rest() -> float:
+	return pounce_cooldown * clampf(_cooldown_mult, 0.75, 1.6)
 var _pounce_cd: float = 0.0
 
 @export var pack_hunt: bool = false ## packs take turns pouncing and circle while they wait (dog.tscn only)
@@ -94,7 +109,7 @@ func _physics_process(delta: float) -> void:
 		_pounce_t += delta
 		if (is_on_floor() and _pounce_t > 0.15) or _pounce_t > 1.8:
 			_pouncing = false
-			_pounce_cd = pounce_cooldown
+			_pounce_cd = pounce_rest()
 			_land_bite()
 		return
 	if _pounce_windup_t > 0.0:
@@ -103,7 +118,7 @@ func _physics_process(delta: float) -> void:
 		_face_target(delta)
 		# Jaws-wide rear-back: pitch the chassis up so the tell reads at range.
 		if _visual_root:
-			_visual_root.rotation.x = _visual_base_rot.x - 0.55 * minf(1.0, (pounce_windup - _pounce_windup_t) * 4.0)
+			_visual_root.rotation.x = _visual_base_rot.x - 0.55 * minf(1.0, (pounce_tell() - _pounce_windup_t) * 4.0)
 		_apply_gravity(delta)
 		move_and_slide()
 		if _pounce_windup_t <= 0.0:
@@ -120,7 +135,7 @@ func _physics_process(delta: float) -> void:
 		if dist >= pounce_min and dist <= pounce_max and _can_see(target) and _turn_free():
 			if pack_hunt:
 				_claims[target.get_instance_id()] = {"dog": self, "free_at": 0}
-			_pounce_windup_t = pounce_windup
+			_pounce_windup_t = pounce_tell()
 			recoil = 0.6
 			AudioBus.play_synth_at("overlord_glitch", global_position, -8.0, 1.9)
 
@@ -204,7 +219,7 @@ func _launch_pounce() -> void:
 	var dir := target.global_position - global_position
 	dir.y = 0.0
 	dir = dir.normalized()
-	velocity = Vector3(dir.x * pounce_h_speed, pounce_up, dir.z * pounce_h_speed)
+	velocity = Vector3(dir.x * pounce_speed(), pounce_up, dir.z * pounce_speed())
 	recoil = 1.0
 	AudioBus.play_synth_at("impact_metal", global_position, -7.0, 2.2)
 

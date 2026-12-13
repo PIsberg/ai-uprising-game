@@ -93,7 +93,7 @@ func _physics_process(delta: float) -> void:
 			and global_position.distance_to(target.global_position) <= RAM_IMPACT_RANGE
 		if close or _ram_t > RAM_MAX_TIME:
 			_ramming = false
-			_ram_cd = pounce_cooldown
+			_ram_cd = pounce_rest()
 			_ram_impact()
 		return
 	if _ram_windup_t > 0.0:
