@@ -167,7 +167,14 @@ func _clear_to(aim: Vector3, extra_exclude: Array = []) -> bool:
 	q.exclude = [get_rid()] + extra_exclude
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
+## The point it locks, lights and checks its line of sight to. A robot's is its
+## body (the centre of its own collider, Projectile.homing_point): 1.1 m over the
+## origin was 5.5 m under the OVERSEER's hull, so a hacked turret painted empty
+## air and a wall that hid the robot's feet hid the whole robot (#575). The
+## player's is chest height, as before.
 func _aim_point(n: Node3D) -> Vector3:
+	if n is EnemyBase:
+		return Projectile.homing_point(n)
 	return n.global_position + Vector3.UP * 1.1
 
 func emp_disable(duration: float) -> void:

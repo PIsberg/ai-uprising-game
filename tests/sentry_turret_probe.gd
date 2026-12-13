@@ -7,6 +7,9 @@ extends Node3D
 ##   - right under the gun (DEAD_ZONE) it cannot hit you, and standing there
 ##     HACK_SECONDS hacks it; a hacked turret shoots robots and never the
 ##     player, then burns out after its ally time and fires no more;
+##   - hacked, it aims at a robot's body, not a point 1.1 m over its feet: an
+##     OVERSEER whose hull floats 6.5 m over its origin, behind a wall that hides
+##     its feet and not its hull, is shot, and the laser ends on the hull (#575);
 ##   - an EMP shuts it up for the duration;
 ##   - shot to pieces it stops for good.
 ## Campaign pass: on every level with turrets, each stands clear of geometry,
@@ -132,6 +135,34 @@ func _unit() -> void:
 	_check(bot.hp.current_health == bh and _hp(player) >= ph, "burnt out, it fires at nothing")
 	bot.queue_free()
 	tur.queue_free()
+	await _frames(4)
+
+	# Hacked, against a robot whose body is far above its origin (#575).
+	var t3 := SentryTurret.new()
+	add_child(t3)
+	await _frames(4)
+	t3._hacked()
+	var boss: EnemyBase = (load("res://scenes/enemies/overseer.tscn") as PackedScene).instantiate()
+	boss.set("preview", true) # no portal arrival, no AI: it hangs where it is put
+	boss.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(boss)
+	await _frames(4)
+	boss.global_position = Vector3(-14, 0.0, 0)
+	boss.hp.invulnerable = false
+	boss.hp.max_health = 1.0e6
+	boss.hp.current_health = 1.0e6
+	if not boss.is_in_group("enemy"):
+		boss.add_to_group("enemy")
+	var low := _box(Vector3(-5, 1.25, 0), Vector3(1, 2.5, 6)) # hides its feet, not its hull
+	await _seconds(0.3)
+	var hull := Projectile.homing_point(boss)
+	await _seconds(3.0)
+	_check(boss.hp.current_health < 1.0e6, "hacked, it shoots an OVERSEER whose hull floats over a low wall (%.0f damage, hull %.1f m up)" % [1.0e6 - boss.hp.current_health, hull.y])
+	var laser_end: Vector3 = t3._laser.global_transform.origin * 2.0 - t3._muzzle()
+	_check(t3._laser.visible and laser_end.distance_to(hull) < 1.0, "and its laser ends on the hull (%.1f m off)" % laser_end.distance_to(hull))
+	low.queue_free()
+	boss.queue_free()
+	t3.queue_free()
 	await _frames(4)
 
 	# EMP, then destruction.
