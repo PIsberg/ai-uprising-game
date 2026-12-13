@@ -3083,7 +3083,9 @@ func respawn_at_checkpoint() -> void:
 # (pickup_mult) is applied per-kill in EnemyBase._drop_loot.
 # ---------------------------------------------------------------------
 
-## Scale a freshly built level to the active difficulty. Safe on NORMAL (no-op).
+## Scale a freshly built level to the active difficulty. Every tier changes the
+## count: EASY keeps 0.5 of the spawners, NORMAL 0.82 (5 of desert's 28 go, one
+## of them a deck sniper, #576), HARD clones up to 1.3.
 ## Supply availability is no longer scaled here: pickups drop from kills, and
 ## EnemyBase._drop_loot applies pickup_mult to its drop chance directly.
 func apply_level_scaling(level: Node) -> void:

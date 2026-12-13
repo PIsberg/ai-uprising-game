@@ -7,6 +7,9 @@ extends Node3D
 ## under the deck top). Before the post leash (EnemyBase.POST_LEASH) the desert
 ## snipers backed away from a player that close (their spacing keeps 0.7 of a
 ## 34 m preferred range) and walked off their decks in about 6 s.
+## Posts come from the def, but the tier thins the built roster (NORMAL keeps
+## 0.82): a post with no spawner is reported as culled and skipped, and a post
+## that was built but never shows its robot fails the probe (#576).
 ##   godot --headless --path . --audio-driver Dummy res://tests/deck_post_probe.tscn
 ##   ... -- levels=desert,uplink   (only those)
 
@@ -17,6 +20,8 @@ const RING := 12.0
 
 var left := 0
 var stayed := 0
+var culled := 0 ## posts the tier thinned out (GameState._scale_enemy_count): never built
+var missing := 0 ## posts that were built and never produced their robot
 
 func _ready() -> void:
 	_run.call_deferred()
@@ -38,8 +43,8 @@ func _run() -> void:
 		if posts.is_empty():
 			continue
 		await _level(id, posts)
-	print("SUMMARY %d of %d deck posts walked down within %.0f s" % [left, left + stayed, WATCH])
-	var ok := left == 0 and stayed >= 3
+	print("SUMMARY %d of %d deck posts walked down within %.0f s (%d culled by the tier, %d built but never seen)" % [left, left + stayed, WATCH, culled, missing])
+	var ok := left == 0 and missing == 0 and stayed >= 3
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
 
@@ -58,8 +63,19 @@ func _level(id: String, posts: Array) -> void:
 		LevelIds.unload(lvl)
 		return
 	var nav_map := (lvl as Node3D).get_world_3d().navigation_map
+	# The tier thins the roster after the build (NORMAL keeps 0.82 of it), so a
+	# post in the def may have no spawner: that robot is simply not in this run.
+	var built: Array = []
+	for s in lvl.find_children("*", "EnemySpawner", true, false):
+		if is_instance_valid(s) and not s.is_queued_for_deletion() and (s as EnemySpawner).enemy_scene != null:
+			built.append(s)
 	for e: Dictionary in posts:
 		var post: Vector3 = e["pos"]
+		var kind := String(e["type"])
+		if not built.any(func(s: Node) -> bool: return _flat((s as Node3D).global_position, post) < 0.5 and (s as EnemySpawner).enemy_scene.resource_path.contains(kind)):
+			culled += 1
+			print("DECK %s %s at %s: culled by the tier (enemy_count_mult %.2f), not built" % [id, kind, post, float(GameState.difficulty_config().get("enemy_count_mult", 1.0))])
+			continue
 		var stand := Vector3.INF
 		for k in 24:
 			var a := TAU * k / 24.0
@@ -91,8 +107,8 @@ func _level(id: String, posts: Array) -> void:
 			for r in get_tree().get_nodes_in_group("enemy"):
 				if r is Node3D and _flat((r as Node3D).global_position, post) < 15.0:
 					near.append("%s at %s" % [(r as Node).get_script().resource_path.get_file(), str((r as Node3D).global_position.snapped(Vector3.ONE * 0.1))])
-			var under := NavigationServer3D.map_get_closest_point(nav_map, post)
-			print("DECK %s %s at %s: never spawned near its post (navmesh nearest the post %s; robots within 15 m: %s)" % [id, e["type"], post, str(under.snapped(Vector3.ONE * 0.1)), ", ".join(near)])
+			missing += 1
+			print("DECK %s %s at %s: its spawner was built but no robot reached the post (robots within 15 m: %s)" % [id, kind, post, ", ".join(near)])
 			continue
 		var deck_y: float = bot.global_position.y
 		var t := 0.0
