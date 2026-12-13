@@ -34,6 +34,13 @@ const COIL_END := 0.133 ## clip s: the bottom of the crouch
 const FISTS_DOWN := 0.576 ## clip s: both palms at 0.5 m, feet back on the floor
 const POUND_SWING := 0.35 ## s before the slam at which the fists start up
 const RING_COLOR := Color(1.0, 0.22, 0.08)
+var _windup_len := POUND_WINDUP ## this pound's windup, for the ring's fill
+
+## The windup on this tier, stretched with the robot's reaction time like the
+## BRUTE's tell (#482 #502): EASY 1.2 s, NORMAL 0.86 s, HARD 0.64 s (never under
+## 0.85 of POUND_WINDUP; a walking player still clears the ring in 0.36 s).
+func pound_windup() -> float:
+	return POUND_WINDUP * clampf(_reaction_mult, 0.85, 1.6)
 
 enum Pound { NONE, WINDUP, STUCK }
 var pound := Pound.NONE
@@ -123,11 +130,12 @@ func _perform_attack() -> void:
 	if global_position.distance_to(target.global_position) > attack_range * 1.1:
 		return
 	pound = Pound.WINDUP
-	_pound_t = POUND_WINDUP
+	_windup_len = pound_windup()
+	_pound_t = _windup_len
 	_pound_at = _floor_under(target.global_position)
 	_spawn_ring()
 	_swung = false
-	_pose(0.0, COIL_END, POUND_WINDUP - POUND_SWING, 0.1)
+	_pose(0.0, COIL_END, _windup_len - POUND_SWING, 0.1)
 	AudioBus.play_synth_at("mech_step", global_position, 2.0, 0.5) # a low growl as it coils
 	# Rock back onto its heels: the coil before the fists come down.
 	var back := global_position - _pound_at
@@ -159,7 +167,7 @@ func _tick_pound(delta: float) -> bool:
 			to.y = 0.0
 			_face_dir(to.normalized(), delta)
 			if is_instance_valid(_ring_fill):
-				var k := clampf(1.0 - _pound_t / POUND_WINDUP, 0.02, 1.0)
+				var k := clampf(1.0 - _pound_t / _windup_len, 0.02, 1.0)
 				_ring_fill.scale = Vector3(k, 1.0, k)
 			if not _swung and _pound_t <= POUND_SWING:
 				_swung = true
