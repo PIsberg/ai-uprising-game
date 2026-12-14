@@ -83,12 +83,12 @@ func _start_wave() -> void:
 
 ## A rising light pillar marks the point, then the enemy materializes there.
 func _telegraph_spawn(path: String, point: Vector3, delay: float) -> void:
-	var t := get_tree().create_timer(delay)
+	var t := get_tree().create_timer(delay, false)
 	t.timeout.connect(func():
 		if not _running:
 			return
 		var pillar := _make_pillar(point)
-		var t2 := get_tree().create_timer(0.7)
+		var t2 := get_tree().create_timer(0.7, false)
 		t2.timeout.connect(func():
 			if is_instance_valid(pillar):
 				pillar.queue_free()

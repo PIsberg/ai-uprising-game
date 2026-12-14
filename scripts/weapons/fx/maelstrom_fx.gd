@@ -139,7 +139,7 @@ func _exit_spray(pos: Vector3, dir: Vector3, dmg: float) -> void:
 	p.mesh = dart
 	root.add_child(p)
 	p.global_position = pos + d * EXIT_DEPTH
-	weapon.get_tree().create_timer(0.9).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(0.9, false).timeout.connect(p.queue_free)
 
 ## A crater burst: dust skidding out along the struck surface in a ring, chunks
 ## kicked off it, a beat of heavier dust where it landed.
@@ -216,4 +216,4 @@ func _crater(pos: Vector3, normal: Vector3, surface: String) -> void:
 	chunk.material = cmat
 	chunks.mesh = chunk
 	node.add_child(chunks)
-	weapon.get_tree().create_timer(1.3).timeout.connect(node.queue_free)
+	weapon.get_tree().create_timer(1.3, false).timeout.connect(node.queue_free)

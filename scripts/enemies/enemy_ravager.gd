@@ -179,7 +179,7 @@ func _slam_fx() -> void:
 	dust.mesh = puff
 	scene.add_child(dust)
 	dust.global_position = global_position
-	scene.get_tree().create_timer(1.2).timeout.connect(dust.queue_free)
+	scene.get_tree().create_timer(1.2, false).timeout.connect(dust.queue_free)
 
 func _process(_delta: float) -> void:
 	if state == State.DEAD:

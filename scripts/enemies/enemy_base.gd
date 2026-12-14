@@ -369,7 +369,7 @@ func _spawn_emp_fx() -> void:
 	p.position = Vector3(0, 0.7, 0)
 	add_child(p)
 	# Self-clean once the unit reboots.
-	get_tree().create_timer(maxf(_emp_t, 0.2)).timeout.connect(func() -> void:
+	get_tree().create_timer(maxf(_emp_t, 0.2), false).timeout.connect(func() -> void:
 		if is_instance_valid(p):
 			p.queue_free())
 
@@ -1078,7 +1078,7 @@ func _spawn_hijack_fx(color: Color = Color(0.35, 1.0, 0.55)) -> void:
 	p.mesh = mesh
 	p.position = Vector3(0, 0.7, 0)
 	add_child(p)
-	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
 		if is_instance_valid(p):
 			p.queue_free())
 
@@ -2601,7 +2601,7 @@ func _spawn_oil_spray(source_pos: Vector3) -> void:
 
 	var tree := get_tree()
 	if tree:
-		var t := tree.create_timer(1.0)
+		var t := tree.create_timer(1.0, false)
 		t.timeout.connect(oil.queue_free)
 		t.timeout.connect(sparks.queue_free)
 
@@ -3246,7 +3246,7 @@ func _stump_fx(socket: Vector3) -> void:
 	var ft := flash.create_tween()
 	ft.tween_property(flash, "light_energy", 0.0, 0.4)
 	ft.tween_callback(flash.queue_free)
-	get_tree().create_timer(1.2).timeout.connect(func() -> void:
+	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 		if is_instance_valid(p):
 			p.queue_free())
 

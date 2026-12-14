@@ -681,7 +681,7 @@ func _heavy_detonation_fx(scene: Node, pos: Vector3) -> void:
 	dart.material = dmat
 	shr.mesh = dart
 	root.add_child(shr)
-	scene.get_tree().create_timer(3.0).timeout.connect(root.queue_free)
+	scene.get_tree().create_timer(3.0, false).timeout.connect(root.queue_free)
 
 ## Carpet bombing: a ring of staggered secondary blasts around the impact, each
 ## doing its own splash — turns one hit into a wall of explosions that clears a
@@ -698,7 +698,7 @@ func _spawn_cluster(center: Vector3) -> void:
 		var dmg := _splash_damage * 0.7
 		var srad := _splash_radius * 0.55
 		var tcol := trail_color
-		var t := scene.get_tree().create_timer(cluster_delay * float(i + 1))
+		var t := scene.get_tree().create_timer(cluster_delay * float(i + 1), false)
 		# Bind a STATIC callable (not a lambda closing over `self`): this projectile
 		# queue_free()s the same frame it spawns the cluster, so any callback bound to
 		# it would be auto-disconnected before the staggered timers fire — leaving the

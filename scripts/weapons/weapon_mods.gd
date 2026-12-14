@@ -130,7 +130,7 @@ static func _arc(w: Weapon, target: Node, hit_pos: Vector3, dmg: float) -> void:
 	if scene:
 		scene.add_child(root)
 		w._spawn_arc_overlay(root, hit_pos, to_pos, Color(0.45, 0.8, 1.0))
-		w.get_tree().create_timer(0.12).timeout.connect(root.queue_free)
+		w.get_tree().create_timer(0.12, false).timeout.connect(root.queue_free)
 	AudioBus.play_synth_at("charge", to_pos, -10.0, randf_range(1.8, 2.2))
 	GameState.apply_secondary_damage(_hp(best), dmg * ARC_FRACTION, w.get_active_shooter())
 

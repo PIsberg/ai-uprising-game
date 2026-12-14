@@ -440,7 +440,7 @@ func _detonate(p: Dictionary) -> void:
 	if is_instance_valid(band) and band.mesh and band.mesh.material:
 		band.mesh.material.emission_energy_multiplier = 9.0
 	AudioBus.play_synth_at("impact_metal", (p["bomb"] as Node3D).global_position, -2.0, 2.2)
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 	if not is_inside_tree() or not is_instance_valid(p["bomb"]):
 		return
 	var pos: Vector3 = (p["bomb"] as Node3D).global_position
@@ -508,7 +508,7 @@ func _explode_at(pos: Vector3, radius: float, damage: float) -> void:
 			if is_instance_valid(v["d"]):
 				v["d"].apply_damage(v["amt"], player, false, pos)
 		if i < victims.size():
-			await get_tree().create_timer(BATCH_GAP).timeout
+			await get_tree().create_timer(BATCH_GAP, false).timeout
 			if not is_inside_tree():
 				return
 
@@ -723,7 +723,7 @@ func _cull_stragglers(delta: float) -> void:
 			e.queue_free()
 
 func _board_player() -> void:
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	for p in GameState.players(): # every player boards, side by side
 		var idx := int(p.get("player_index")) if p.get("player_index") != null else 0
 		p.global_position = _truck.global_position + Vector3(1.4 * idx, 1.8, 1.0)
@@ -734,7 +734,7 @@ func _board_player() -> void:
 	# the persistent objective line alone is easy to miss while being dropped
 	# onto a truck that's already rolling.
 	_toast("PURSUIT INBOUND — HOLD THE DECK TO THE INTERCHANGE")
-	get_tree().create_timer(7.5).timeout.connect(func():
+	get_tree().create_timer(7.5, false).timeout.connect(func():
 		if not _arrived:
 			_toast("REAR ZIP PAD FIRES WHEN A DEMO PLATFORM IS IN RANGE"))
 
@@ -779,7 +779,7 @@ func _physics_process(delta: float) -> void:
 		_toast("INTERCHANGE REACHED — PURSUIT BREAKING OFF")
 		# The portal sits off the roadside (visible from the deck, but a first-
 		# timer's instinct is to walk out over the cab): say the quiet part.
-		get_tree().create_timer(3.0).timeout.connect(func():
+		get_tree().create_timer(3.0, false).timeout.connect(func():
 			_toast("HOP THE RAIL — EXTRACTION PORTAL AT THE ROADSIDE"))
 		return
 	# Pursuit waves, spawned around the rolling truck — but never into an

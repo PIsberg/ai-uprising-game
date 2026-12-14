@@ -108,7 +108,7 @@ static func burst_debris(parent: Node, at: Vector3, debris_color: Color, count: 
 	p.global_position = at + Vector3.UP * 0.6
 	var tree := p.get_tree()
 	if tree:
-		var t := tree.create_timer(1.6)
+		var t := tree.create_timer(1.6, false)
 		t.timeout.connect(p.queue_free)
 
 ## The death screen's "Taken down by" name and its tip key (player.gd reads it

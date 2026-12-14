@@ -303,7 +303,7 @@ func _dust(parent: Node, at: Vector3) -> void:
 	parent.add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(2.4).timeout.connect(p.queue_free)
+	get_tree().create_timer(2.4, false).timeout.connect(p.queue_free)
 
 ## A low pile of slabs where the block stood: the room remembers the fight. Visual
 ## only (no collider), so the rebaked navmesh treats the spot as open floor.

@@ -91,7 +91,7 @@ func _crown(root: Node, pos: Vector3) -> void:
 	p.mesh = sm
 	root.add_child(p)
 	p.global_position = pos
-	weapon.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 ## Rides the round: MOTES motes circling its line of travel, and a wobbling shell.
 class Orbit extends Node3D:

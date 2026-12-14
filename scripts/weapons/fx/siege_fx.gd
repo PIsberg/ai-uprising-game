@@ -238,7 +238,7 @@ func _eject() -> void:
 	# The case lands a beat later (as the shared brass does); the closure holds
 	# only the landing spot, so it still rings if the gun is tossed meanwhile.
 	var land := at - Vector3(0, 1.2, 0) + right * randf_range(0.2, 0.5)
-	weapon.get_tree().create_timer(randf_range(0.5, 0.75)).timeout.connect(
+	weapon.get_tree().create_timer(randf_range(0.5, 0.75), false).timeout.connect(
 		func() -> void: AudioBus.play_synth_at("brass_tink", land, -17.0, randf_range(0.8, 1.2)))
 
 func _piece(root: Node, at: Vector3, dir: Vector3, mesh: Mesh, tag: String, v_min: float, v_max: float) -> void:
@@ -260,7 +260,7 @@ func _piece(root: Node, at: Vector3, dir: Vector3, mesh: Mesh, tag: String, v_mi
 	p.mesh = mesh
 	root.add_child(p)
 	p.global_position = at
-	weapon.get_tree().create_timer(1.3).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(1.3, false).timeout.connect(p.queue_free)
 
 ## A thread of smoke off the barrel tips, thicker the hotter they still are.
 func _wisp() -> void:
@@ -294,7 +294,7 @@ func _wisp() -> void:
 	p.set_meta("soak", _soak)
 	root.add_child(p)
 	p.global_position = muzzle.global_position
-	weapon.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 ## A hit near a live scorch feeds it (and drags it toward the hit, so the glow
 ## follows the stream); a hit anywhere else starts a new one, the oldest going
@@ -361,7 +361,7 @@ func _chip(pos: Vector3, normal: Vector3) -> void:
 	p.mesh = _chip_mesh
 	root.add_child(p)
 	p.global_position = pos + n * 0.03
-	weapon.get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(1.0, false).timeout.connect(p.queue_free)
 
 ## The glow where the stream chews a wall: `feed` heats it, time cools it, and
 ## its size, colour and brightness follow the heat.

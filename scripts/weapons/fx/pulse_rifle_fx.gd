@@ -89,7 +89,7 @@ func _streamer() -> void:
 	p.set_meta("heat", heat)
 	root.add_child(p)
 	p.global_position = muzzle.global_position + fwd * 0.05
-	weapon.get_tree().create_timer(1.1).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(1.1, false).timeout.connect(p.queue_free)
 
 ## The shimmer curtain over the muzzle: built once, shown past HAZE_HEAT, its
 ## strength following the heat.
@@ -159,4 +159,4 @@ func _spall(pos: Vector3, normal: Vector3, dir: Vector3, dmg: float) -> void:
 	p.mesh = dart
 	root.add_child(p)
 	p.global_position = pos + n * 0.02
-	weapon.get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(0.8, false).timeout.connect(p.queue_free)

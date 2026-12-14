@@ -78,7 +78,7 @@ func _do_entrance() -> void:
 	if p and p.has_method("shake"):
 		p.shake(0.7)
 	rift.open(0.5)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 
 	# 2) It de-rezzes in: a glitch crack at the dais, then the chassis snaps into
 	#    existence with a fold shockwave — hit-stop + a hard shake sell the arrival.
@@ -95,13 +95,13 @@ func _do_entrance() -> void:
 	if p and p.has_method("shake"):
 		p.shake(1.2)
 	_entrance = 6.0   # eye-blaze surge (drives the inherited eye-glow spike)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 
 	# 3) Echo cracks around it as the rift collapses — the fold "settles".
 	_blink_flash(here + Vector3(3.2, 0, -2.4))
 	_blink_flash(here + Vector3(-3.0, 0, 2.6))
 	rift.close(0.45)
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	_finish_fold_in()
 
 ## Release the freeze/invuln and hand control to the normal fight.

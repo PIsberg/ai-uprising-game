@@ -599,4 +599,4 @@ func _spawn_death_explosions() -> void:
 		get_tree().current_scene.add_child(fx)
 		(fx as Node3D).global_position = global_position + Vector3(randf_range(-3, 3), randf_range(0.5, 8.0), randf_range(-3, 3))
 		AudioBus.play_synth_at("explosion", global_position, 2.0, randf_range(0.5, 0.8))
-		await get_tree().create_timer(0.18).timeout
+		await get_tree().create_timer(0.18, false).timeout

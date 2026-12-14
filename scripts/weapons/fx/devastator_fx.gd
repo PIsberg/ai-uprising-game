@@ -100,7 +100,7 @@ func _backblast() -> void:
 	smoke.set_meta("sig_fx", "backblast_smoke")
 	root.add_child(smoke)
 	smoke.global_position = rear
-	weapon.get_tree().create_timer(1.6).timeout.connect(smoke.queue_free)
+	weapon.get_tree().create_timer(1.6, false).timeout.connect(smoke.queue_free)
 
 ## A flat ring of dust rolling out across the floor to the splash radius.
 func _dust_ring(root: Node, at: Vector3, radius: float) -> void:

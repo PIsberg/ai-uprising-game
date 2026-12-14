@@ -1151,7 +1151,7 @@ func _event_supply_flare() -> void:
 	tw.tween_property(beam, "light_energy", 1.8, 0.5)
 	tw.tween_property(beam, "light_energy", 5.0, 0.5)
 	# Gone in EVENT_SUPPLY_LIFETIME — urgency is the point.
-	get_tree().create_timer(EVENT_SUPPLY_LIFETIME).timeout.connect(func() -> void:
+	get_tree().create_timer(EVENT_SUPPLY_LIFETIME, false).timeout.connect(func() -> void:
 		if is_instance_valid(root):
 			root.queue_free())
 	skirmish_event.emit("SUPPLY FLARE", tr("A cache beacon just lit nearby — it burns out in %d seconds.") % int(EVENT_SUPPLY_LIFETIME))

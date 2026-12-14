@@ -31,7 +31,7 @@ func _ready() -> void:
 		add_to_group(_pack_group())
 	if spawn_on_ready:
 		if spawn_delay > 0.0:
-			await get_tree().create_timer(spawn_delay).timeout
+			await get_tree().create_timer(spawn_delay, false).timeout
 		# The level's initial population just EXISTS (no telegraph — the robots
 		# were here before you). Only delayed/triggered arrivals announce.
 		_spawn(spawn_delay > 0.0)
@@ -72,7 +72,7 @@ func _spawn_after(delay: float) -> void:
 	_pending = true
 	set_process(false)
 	if delay > 0.0:
-		await get_tree().create_timer(delay).timeout
+		await get_tree().create_timer(delay, false).timeout
 		if not is_instance_valid(self):
 			return
 	_spawn()
@@ -91,7 +91,7 @@ func _spawn(telegraph: bool = true) -> void:
 	var pos := _clear_spawn_pos()
 	if telegraph:
 		_warp_pillar(pos)
-		await get_tree().create_timer(WARP_TELEGRAPH).timeout
+		await get_tree().create_timer(WARP_TELEGRAPH, false).timeout
 		if not is_instance_valid(self) or not is_inside_tree():
 			return
 	# NEMESIS return: if the player has a standing grudge, ONE spawn per level

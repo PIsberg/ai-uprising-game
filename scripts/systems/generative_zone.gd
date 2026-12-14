@@ -65,7 +65,7 @@ func _ready() -> void:
 	_build_gate()
 	add_to_group("objective")
 	# A brief timer so the level's teach/toast systems and player exist first.
-	get_tree().create_timer(0.6).timeout.connect(_intro)
+	get_tree().create_timer(0.6, false).timeout.connect(_intro)
 
 func _register_action() -> void:
 	if not InputMap.has_action("anchor_tag"):

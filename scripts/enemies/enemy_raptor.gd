@@ -71,7 +71,7 @@ func pilot_signature(aim: Vector3) -> void:
 		if not is_instance_valid(self) or state == State.DEAD:
 			break
 		pilot_fire(aim + side * (float(i) - 1.0) * 0.12, 0.5)
-		await get_tree().create_timer(PILOT_BURST_GAP).timeout
+		await get_tree().create_timer(PILOT_BURST_GAP, false).timeout
 	_pilot_bursting = false
 
 func _ready() -> void:

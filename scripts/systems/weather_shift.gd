@@ -102,7 +102,7 @@ func _process(_delta: float) -> void:
 	if owns_weather and is_instance_valid(weather):
 		weather.set("emitting", false)
 		var w := weather
-		get_tree().create_timer(float(weather.get("lifetime")) + fade).timeout.connect(
+		get_tree().create_timer(float(weather.get("lifetime")) + fade, false).timeout.connect(
 			func(): if is_instance_valid(w): w.queue_free())
 	if clear_title != "":
 		GameState.skirmish_event.emit(clear_title, clear_text)

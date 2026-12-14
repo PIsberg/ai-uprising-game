@@ -493,3 +493,5 @@ res://tests/pad_prompts_probe.tscn
 res://tests/game_clock_probe.tscn
 # Overlapping slow motion: the slowest live freeze wins, a kill never cuts a breach scan, ADRENALINE or the boss kill-cam short (#395).
 res://tests/hit_stop_probe.tscn
+# The pause menu pauses gameplay timers: no delayed spawn or SALVO round in pause, and every gameplay create_timer passes process_always.
+res://tests/pause_timers_probe.tscn

@@ -64,5 +64,5 @@ func _ready() -> void:
 		if ab.has_method("play_synth_at"):
 			ab.play_synth_at(sound_id, global_position, 1.0, sound_pitch)
 
-	await get_tree().create_timer(lifetime + 0.15).timeout
+	await get_tree().create_timer(lifetime + 0.15, false).timeout
 	queue_free()
