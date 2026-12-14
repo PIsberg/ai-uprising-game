@@ -1316,6 +1316,7 @@ func _reset_combo() -> void:
 		rampage_changed.emit(0, "") # rampage collapses when the streak breaks
 
 func _process(delta: float) -> void:
+	_game_time += delta
 	_tick_killcam() # wall-clock — runs correctly even while time_scale is near zero
 	if combo > 0:
 		combo_timer -= delta
@@ -1459,6 +1460,24 @@ func register_hit() -> void:
 func register_damage_taken(amount: float) -> void:
 	stat_damage_taken += amount
 
+# ---------- the game clock ----------
+## Seconds of play since boot: advanced by this autoload's own _process, which
+## pauses with the tree and is scaled by Engine.time_scale, so the pause menu
+## stops it and bullet-time slows it. Gameplay deadlines read this, never
+## Time.get_ticks_msec(): a wall-clock deadline ran out behind the pause menu
+## (the opening attack grace, an ATTENTION hold, a ROLLBACK checkpoint) or in
+## slow-mo (a Cascade prime, #372). Real-time things stay on the wall clock:
+## input double-taps, the hit-stop rate limit, the kill-cam, the breach scan.
+## tests/game_clock_probe.
+var _game_time := 0.0
+
+func game_time() -> float:
+	return _game_time
+
+## game_time() in whole milliseconds, for deadlines kept as ints.
+func game_ms() -> int:
+	return int(_game_time * 1000.0)
+
 # ---------- opening-seconds fairness (spawn / respawn attack grace) ----------
 var _attack_grace_until_ms: int = 0
 
@@ -1468,10 +1487,10 @@ var _attack_grace_until_ms: int = 0
 ## chase, and jockey for position during grace; they just hold off on
 ## starting a new telegraph/attack until it lapses.
 func start_attack_grace(seconds: float) -> void:
-	_attack_grace_until_ms = Time.get_ticks_msec() + int(seconds * 1000.0)
+	_attack_grace_until_ms = game_ms() + int(seconds * 1000.0)
 
 func attack_grace_active() -> bool:
-	return Time.get_ticks_msec() < _attack_grace_until_ms
+	return game_ms() < _attack_grace_until_ms
 
 ## Letter grade from accuracy, best combo, and damage soaked. Returns the grade
 ## plus a stats dict for the end screen.

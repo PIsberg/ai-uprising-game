@@ -87,7 +87,7 @@ func _run() -> void:
 	await _frames(2)
 	Attention.until_ms = 0
 	var loose := _mean_error(ally)
-	Attention.until_ms = Time.get_ticks_msec() + 100000
+	Attention.until_ms = GameState.game_ms() + 100000
 	var tight := _mean_error(ally)
 	Attention.until_ms = 0
 	_check("attention tightens aim", loose > 1.0 and absf(tight / loose - Attention.ATTENDED_SPREAD) < 0.08,

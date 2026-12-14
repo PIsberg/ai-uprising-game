@@ -89,6 +89,7 @@ Probe-writing rules learned the hard way:
 
 ## GDScript gotchas that have caused real bugs here
 
+- A gameplay deadline (a prime, a grace, a hold, a TTL) reads `GameState.game_time()`/`game_ms()` or counts down a `_process` delta, never `Time.get_ticks_msec()`: the wall clock runs on behind the pause menu and at full speed in bullet-time, which spent Cascade primes and the opening attack grace (#372, `tests/game_clock_probe`). Input double-taps, hit-stop rate limits and the kill-cam stay on real time.
 - A **freed instance compares EQUAL to null** but `is`/property access still raise — guard with `is_instance_valid(x)` alone, never `x != null`.
 - `Engine.time_scale` near zero breaks tween/timer stepping even with `set_ignore_time_scale(true)` — the kill-cam ramps on wall-clock ms from `_process` instead (see `_tick_killcam`).
 - `PackedStringArray` has no `pick_random()`; a parse error anywhere in an autoload silently nils the entire autoload.

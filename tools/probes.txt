@@ -489,3 +489,5 @@ res://tests/authored_glow_probe.tscn
 res://tests/eye_light_face_probe.tscn
 # Prompts name gamepad buttons on a pad: saved bindings regain their pad default, hint tokens, stick and trigger names, OVERLOAD READY, the controls list (#526).
 res://tests/pad_prompts_probe.tscn
+# Gameplay deadlines (attack grace, ATTENTION hold, ROLLBACK checkpoint) run on GameState.game_time: a pause stops them, slow-mo slows them (#372).
+res://tests/game_clock_probe.tscn

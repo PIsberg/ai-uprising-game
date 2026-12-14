@@ -15,6 +15,7 @@ The hub of the entire application. It handles:
 * Scores, combos, and ultimate charge rates
 * Per-level difficulty scaling and the Bounty system
 * CLI boot logic (`_handle_cli_boot`) for debugging and testing
+* The game clock (`game_time`, `game_ms`): seconds of play, advanced in its pausable `_process`, so a pause stops it and bullet-time slows it. Gameplay deadlines read it (the opening attack grace, `Attention`'s gaze hold, a ROLLBACK checkpoint's TTL); input double-taps, the hit-stop rate limit and the kill-cam stay on the wall clock. `tests/game_clock_probe`.
 
 ### AIDirector
 <!-- lat: { "require-code-mention": true } -->
