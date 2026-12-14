@@ -91,10 +91,10 @@ func _run() -> void:
 		for i in 6:
 			await get_tree().process_frame
 		_check("the fuse ring spins", not is_equal_approx(fuse.rotation.y, yaw0), "%.2f -> %.2f" % [yaw0, fuse.rotation.y])
-		charge.expires_ms = Time.get_ticks_msec() + 300
+		charge.left = 0.3
 		var p_late: float = charge.fuse_period()
 		_check("the blink quickens as the prime runs out", p_late < p_fresh * 0.5, "%.2f -> %.2f s" % [p_fresh, p_late])
-		charge.expires_ms = Time.get_ticks_msec() - 1
+		charge.left = 0.0
 		for i in 3:
 			await get_tree().process_frame
 		_check("an expired prime hides its fuse ring", not fuse.visible)

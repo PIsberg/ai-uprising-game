@@ -79,7 +79,7 @@ static func prime(robot: Node, damage: float, radius: float, source: Node, gen: 
 		c.gen = gen
 		c.chain = chain if chain != null else Chain.new()
 	c.source = source
-	c.expires_ms = Time.get_ticks_msec() + int(PRIME_TIME * 1000.0)
+	c.left = PRIME_TIME
 	c.mark()
 
 ## Set off every live charge in the scene now, POP_DELAY apart so they read as
@@ -192,7 +192,11 @@ class CascadeCharge extends Node3D:
 	var gen := 0
 	var source: Node = null
 	var chain: Cascade.Chain = null
-	var expires_ms := 0
+	## Game seconds of prime left, counted down in _process: bullet-time slows
+	## it and a pause stops it. It was wall-clock milliseconds, so 3 s of the
+	## pause menu, or the ADRENALINE surge's slow-mo, spent a prime the player
+	## had not had the game time to use (#372).
+	var left := 0.0
 	var _glow: OmniLight3D
 	## A hexagonal ring round the chassis that spins and blinks faster as the
 	## prime runs out: the player reads which robots are primed, and for how long.
@@ -201,7 +205,7 @@ class CascadeCharge extends Node3D:
 	var _blink := 0.0
 
 	func live() -> bool:
-		return Time.get_ticks_msec() < expires_ms
+		return left > 0.0
 
 	## A cyan pilot light on the chassis: the player can see which robots are primed.
 	func mark() -> void:
@@ -239,10 +243,10 @@ class CascadeCharge extends Node3D:
 
 	## Seconds per blink right now: FUSE_BLINK.x fresh, toward FUSE_BLINK.y at expiry.
 	func fuse_period() -> float:
-		var left := clampf(float(expires_ms - Time.get_ticks_msec()) / (Cascade.PRIME_TIME * 1000.0), 0.0, 1.0)
-		return lerpf(Cascade.FUSE_BLINK.y, Cascade.FUSE_BLINK.x, left)
+		return lerpf(Cascade.FUSE_BLINK.y, Cascade.FUSE_BLINK.x, clampf(left / Cascade.PRIME_TIME, 0.0, 1.0))
 
 	func _process(delta: float) -> void:
+		left = maxf(0.0, left - delta)
 		if _glow and _glow.visible and not live():
 			_glow.visible = false
 		if fuse == null or not fuse.visible:
@@ -265,7 +269,7 @@ class CascadeCharge extends Node3D:
 	func pop(delay: float) -> bool:
 		if not live() or chain == null:
 			return false
-		expires_ms = 0 # one detonation per charge
+		left = 0.0 # one detonation per charge
 		if _glow:
 			_glow.visible = false
 		if fuse:

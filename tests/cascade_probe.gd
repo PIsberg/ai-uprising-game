@@ -10,7 +10,9 @@ extends Node
 ##     and GameState reports one chain of six;
 ## (3) the same kill from the rifle detonates nothing;
 ## (4) a primed robot finished by an untagged hit (a grenade) still detonates,
-##     but once the prime has expired it does not;
+##     but once the prime has expired it does not; the prime runs on game time,
+##     so 3 real seconds of bullet-time (time scale 0.25) or of pause leave it
+##     live and its death still chains (it was wall-clock milliseconds, #372);
 ## (5) the chain is bounded: each generation's blast is weaker, so a long line
 ##     of robots does not all pop off one kill;
 ## (6) bosses are never primed;
@@ -152,6 +154,28 @@ func _run() -> void:
 		if ring4[i].hp.current_health < ring4[i].hp.max_health:
 			hurt4 += 1
 	_check("expired prime: no blast", hurt4 == 0 and _chains.is_empty(), "%d hurt, %s" % [hurt4, str(_chains)])
+	_clear()
+
+	# 4b. The prime runs on game time: bullet-time and pause do not spend it.
+	var ring5 := _ring(Vector3(0, 0, -100), 4, d.cascade_radius * 0.45)
+	await _frames(3)
+	_hp_all(ring5, blast * 0.6)
+	_set_hp(ring5[0], 400.0)
+	gun._do_hitscan(ring5[0].global_position + Vector3(0, 1.2, 10), Vector3(0, 0, -1))
+	Engine.time_scale = 0.25
+	await get_tree().create_timer(3.0, true, false, true).timeout # 3 real s = 0.75 game s
+	Engine.time_scale = 1.0
+	_check("3 real seconds of bullet-time (0.25) leave the prime live", Cascade.is_primed(ring5[0]))
+	get_tree().paused = true
+	await get_tree().create_timer(3.0, true, false, true).timeout
+	get_tree().paused = false
+	await _frames(2)
+	_check("and so do 3 seconds of pause", Cascade.is_primed(ring5[0]))
+	_chains.clear()
+	ring5[0].hp.apply_damage(999999.0, shooter, false, ring5[0].global_position)
+	await _settle()
+	var dead5 := ring5.filter(func(e) -> bool: return not is_instance_valid(e) or not e.hp.is_alive()).size()
+	_check("its death still chains the ring", dead5 == ring5.size(), "%d / %d" % [dead5, ring5.size()])
 	_clear()
 
 	# 5. A long line: robots one blast-radius-and-a-bit apart along x, each with
