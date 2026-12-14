@@ -1323,6 +1323,7 @@ func _reset_combo() -> void:
 
 func _process(delta: float) -> void:
 	_game_time += delta
+	_play_clock += delta / maxf(Engine.time_scale, 0.001)
 	_tick_killcam() # wall-clock — runs correctly even while time_scale is near zero
 	if combo > 0:
 		combo_timer -= delta
@@ -1410,7 +1411,7 @@ var stat_scrapped: int = 0 ## robots an impact or a fall finished this level (no
 ## survive reset_level_stats() and be threaded through respawn_at_checkpoint's
 ## in-place path too, for a number the player mostly reads as "how long did
 ## THAT run take", which per-attempt already answers.
-var level_start_ms: int = 0
+var level_start_play: float = 0.0 ## _play_clock when the level's stats were reset (level_elapsed)
 ## Deaths this level attempt, surviving a TRY-AGAIN/RESPAWN retry so the
 ## debrief can show how rough the level actually was — see load_level()'s
 ## _deaths_level_id comparison for how retries are told apart from a genuine
@@ -1424,6 +1425,13 @@ var level_deaths: int = 0
 ## check would never fire. This field is only ever written inside load_level()
 ## itself, so it still reflects the level the counter was last reset for.
 var _deaths_level_id: String = ""
+
+## Seconds this level has been played: the debrief's time, the par SPEED BONUS
+## and the personal board's time. Real seconds while the game runs (slow motion
+## counts at the rate you live it), but not the pause menu: on the wall clock a
+## pause cost the speed bonus (tests/game_clock_probe).
+func level_elapsed() -> float:
+	return _play_clock - level_start_play
 
 func reset_level_stats() -> void:
 	stat_shots = 0
@@ -1440,7 +1448,7 @@ func reset_level_stats() -> void:
 	ultimate_changed.emit(0.0)
 	max_combo = 0
 	_reset_combo()
-	level_start_ms = Time.get_ticks_msec()
+	level_start_play = _play_clock
 	_nemesis_spawned_this_level = false # each level gets one shot at the grudge match
 	level_hijacks = 0
 	_event_cd = EVENT_FIRST_DELAY # skirmish events re-arm per level
@@ -1476,6 +1484,7 @@ func register_damage_taken(amount: float) -> void:
 ## input double-taps, the hit-stop rate limit, the kill-cam, the breach scan.
 ## tests/game_clock_probe.
 var _game_time := 0.0
+var _play_clock := 0.0 ## real seconds the game has run unpaused (level_elapsed): delta undone from the time scale
 
 func game_time() -> float:
 	return _game_time
@@ -1503,7 +1512,7 @@ func attack_grace_active() -> bool:
 func grade_level() -> Dictionary:
 	var accuracy := (float(stat_hits) / float(stat_shots)) if stat_shots > 0 else 0.0
 	accuracy = clampf(accuracy, 0.0, 1.0)
-	var elapsed := float(Time.get_ticks_msec() - level_start_ms) / 1000.0
+	var elapsed := level_elapsed()
 	# 0..100 performance score: accuracy (45) + best combo (30) + survival (25).
 	var score_pts := accuracy * 45.0
 	score_pts += clampf(max_combo / 10.0, 0.0, 1.0) * 30.0

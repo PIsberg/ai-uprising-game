@@ -42,7 +42,7 @@ func _run() -> void:
 		GameState.stat_hits = 100
 		GameState.max_combo = 10
 		GameState.stat_damage_taken = 60.0
-		GameState.level_start_ms = Time.get_ticks_msec()
+		GameState.level_start_play = GameState._play_clock
 		var r: Dictionary = GameState.grade_level()
 		results[dt] = r
 		print("  damage_taken %.2f -> grade %s (assist stat %.2f, mult %.3f)" % [dt, r["grade"], r["stats"]["assist"], r["stats"]["assist_mult"]])

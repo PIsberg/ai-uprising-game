@@ -97,5 +97,15 @@ func _run() -> void:
 	rb.queue_free()
 	bot.queue_free()
 
+	# The level timer (the debrief's time, the par SPEED BONUS, the personal
+	# board) counts the time you play, slow motion at the rate you live it, but
+	# not the pause menu: on the wall clock a pause cost the speed bonus.
+	GameState.reset_level_stats()
+	await _real(1.0)
+	await _paused(2.0)
+	await _scaled(0.5, 1.0)
+	var lt := float(GameState.call("level_elapsed")) if GameState.has_method("level_elapsed") else -1.0
+	_check("the level timer counts 2 s of play and skips a 2 s pause", absf(lt - 2.0) < 0.2, "%.2f s" % lt)
+
 	print("RESULT ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)

@@ -63,7 +63,7 @@ func _ready() -> void:
 	# 3) Par time + speed bonus in the grade.
 	var par: float = GameState.level_par_time("gpt")
 	GameState.current_level_path = "res://scenes/levels/level_gpt.tscn"
-	GameState.level_start_ms = Time.get_ticks_msec() - 30000 # a 30 s blitz clear
+	GameState.level_start_play = GameState._play_clock - 30.0 # a 30 s blitz clear
 	GameState.stat_shots = 10
 	GameState.stat_hits = 8
 	var g: Dictionary = GameState.grade_level()

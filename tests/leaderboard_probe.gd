@@ -120,5 +120,5 @@ func _grade() -> Dictionary:
 	GameState.stat_hits = 70
 	GameState.max_combo = 6
 	GameState.stat_damage_taken = 80.0
-	GameState.level_start_ms = Time.get_ticks_msec() - 3_600_000
+	GameState.level_start_play = GameState._play_clock - 3600.0
 	return GameState.grade_level()
