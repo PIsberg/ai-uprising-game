@@ -726,6 +726,15 @@ func move_mult() -> float:
 	return BRACE_MOVE if _braced else 1.0
 
 ## Driven every frame by WeaponManager with the alt-fire button state.
+## Rounds spent by an alt-fire that fires no round of its own (SHOVE, NOVA,
+## DETONATE), announced like a shot's: the HUD counter and a salvage gun's
+## toss (WeaponManager.take_salvage) both listen to ammo_changed. These three
+## used to take the rounds silently, so the counter lagged until the next
+## trigger pull and a PALM Cannon shoved dry stayed in your hands (#375).
+func _spend_alt(n: int) -> void:
+	mag -= n
+	ammo_changed.emit(mag, reserve)
+
 func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) -> void:
 	var just := pressed and not _alt_prev
 	_alt_prev = pressed
@@ -795,7 +804,7 @@ func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) 
 		WeaponData.AltMode.DETONATE:
 			if just and _cooldown <= 0.0:
 				if mag >= DETONATE_COST and Cascade.trip(get_tree()) > 0:
-					mag -= DETONATE_COST
+					_spend_alt(DETONATE_COST)
 					_cooldown = DETONATE_REST
 					AudioBus.play_synth_ui("empty_click", -4.0, 1.9) # the clacker
 					if is_instance_valid(shooter) and shooter.has_method("shake"):
@@ -870,7 +879,7 @@ func _cancel_charge() -> void:
 func _fire_shove(camera: Camera3D, shooter: Node) -> void:
 	if not is_instance_valid(camera):
 		return
-	mag -= SHOVE_COST
+	_spend_alt(SHOVE_COST)
 	_cooldown = SHOVE_REST
 	var origin := camera.global_position
 	var fwd := -camera.global_basis.z
@@ -918,7 +927,7 @@ func _fire_shove(camera: Camera3D, shooter: Node) -> void:
 func _fire_nova(camera: Camera3D, shooter: Node) -> void:
 	if not is_instance_valid(camera):
 		return
-	mag -= NOVA_COST
+	_spend_alt(NOVA_COST)
 	_cooldown = NOVA_REST
 	var origin := camera.global_position
 	var space := camera.get_world_3d().direct_space_state

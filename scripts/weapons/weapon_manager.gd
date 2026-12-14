@@ -265,8 +265,10 @@ func take_salvage(scene: PackedScene) -> Weapon:
 	weapon_added.emit(w)
 	_equip(weapons.find(w))
 	w.ammo_changed.emit(w.mag, w.reserve)
-	w.fired.connect(func(_x) -> void:
-		if w.mag <= 0:
+	# Dry is dry however it got there: a shot, or an alt-fire that spends
+	# rounds without firing one (the PALM Cannon's SHOVE, #375).
+	w.ammo_changed.connect(func(m: int, _r: int) -> void:
+		if m <= 0:
 			_toss_salvage.call_deferred(w, true))
 	return w
 

@@ -131,8 +131,11 @@ func _run() -> void:
 	_check("the Tesla's alt mode is NOVA", mode_name == "NOVA", mode_name)
 	_check("a nova costs 30 of 90 cells, reaches 7 m, deals 90 and stuns 1.5 s", cost == 30 and w.alt_cost() == 30 and w.data.mag_size == 90 and is_equal_approx(radius, 7.0) and is_equal_approx(dmg, 90.0) and is_equal_approx(stun, 1.5), "cost %d, alt_cost %d, %.1f m, %.0f, %.1f s" % [cost, w.alt_cost(), radius, dmg, stun])
 
+	var told: Array = []
+	w.ammo_changed.connect(func(m: int, _r: int) -> void: told.append(m), CONNECT_ONE_SHOT)
 	await _tap()
 	_check("a tap on a full magazine spends NOVA_COST cells", w.mag == 60, "%d left" % w.mag)
+	_check("and tells the HUD at once (#375: it waited for the next shot)", told == [60], str(told))
 	_check("a robot 4 m in front takes NOVA_DAMAGE", is_equal_approx(_sum("front"), dmg) and dmg > 0.0, "%.0f" % _sum("front"))
 	_check("a robot 6 m behind the player takes it too", is_equal_approx(_sum("back"), dmg) and dmg > 0.0, "%.0f" % _sum("back"))
 	_check("both are switched off for NOVA_STUN", front.stuns == [stun] and back.stuns == [stun], "front %s, back %s" % [front.stuns, back.stuns])

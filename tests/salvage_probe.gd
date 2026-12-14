@@ -124,6 +124,29 @@ func _run() -> void:
 	_check("one salvage at a time", n_salvage == 1 and wm.weapons.size() == rack0 + 1, "%d salvage, rack %d" % [n_salvage, wm.weapons.size()])
 	_check("the newer one is armed", wm.current.scene_file_path == table["mech"]["scene"], wm.current.scene_file_path)
 
+	# 6b. Spent dry by its alt-fire alone: the PALM Cannon's SHOVE takes
+	# SHOVE_COST bolts a blast and fires no round, so the toss cannot wait on
+	# the gun's fired signal (#375: it sat in your hands empty).
+	var palm := wm.current
+	if palm.data.alt_mode == WeaponData.AltMode.SHOVE:
+		var told: Array = []
+		palm.ammo_changed.connect(func(m: int, _r: int) -> void: told.append(m))
+		var shoves := 0
+		for i in 20:
+			if not is_instance_valid(palm) or palm.mag < Weapon.SHOVE_COST:
+				break
+			palm._cooldown = 0.0
+			palm.try_alt_fire(true, 1.0 / 60.0, cam, player)
+			palm.try_alt_fire(false, 1.0 / 60.0, cam, player)
+			shoves += 1
+			await get_tree().physics_frame
+		_check("each shove tells the HUD the bolts it spent", told.size() >= shoves and shoves > 0 and (told.is_empty() or told.back() == 0), "%d shoves, told %s" % [shoves, str(told)])
+		await _frames(10)
+		_check("a salvage gun shoved dry is tossed", not is_instance_valid(palm) or not wm.weapons.has(palm), "%d shoves, rack %d" % [shoves, wm.weapons.size()])
+		_check("and your own gun is back", wm.current == own, wm.current.name if wm.current else "none")
+	else:
+		_check("the mech's salvage is the PALM Cannon (SHOVE)", false, str(palm.data.alt_mode))
+
 	# 7. Despawn.
 	var lone := Salvage.drop_at(self, Vector3(0, 0, 40), "gunner")
 	_check("drop_at spawned a pickup", lone != null)
