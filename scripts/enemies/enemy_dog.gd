@@ -57,12 +57,12 @@ const CIRCLE_R := 7.0 ## m from the prey the waiting dogs run their ring at
 const CIRCLE_RANGE := 13.0 ## a dog further out than this just runs in
 const CIRCLE_STEP := 0.6 ## rad ahead of itself on the ring a circling dog runs for
 ## Whose turn it is, per prey: target instance id -> {"dog": the EnemyDog that
-## last reared at it, "free_at": the physics frame a packmate may rear from}.
+## last reared at it, "free_at": the game time (GameState.game_time) a packmate may rear from}.
 static var _claims := {}
 var circling := false ## this tick it ran the ring instead of its own AI
 var _circle_dir := 1.0 ## +1 or -1: which way round
 var _circle_flip_cd := 0.0
-var _landed_frame := -100000 ## physics frame of this dog's last landing
+var _landed_t := -1.0e9 ## game time (GameState.game_time) of this dog's last landing
 
 @export var trot_gait: bool = false ## robot_dog_v2's leg parts trot (dog.tscn only)
 # Leg parts and hip axles as named in robot_dog_v2.glb (front is -z).
@@ -141,7 +141,7 @@ func _physics_process(delta: float) -> void:
 		var dist := global_position.distance_to(target.global_position)
 		if dist >= pounce_min and dist <= pounce_max and _can_see(target) and _turn_free():
 			if pack_hunt:
-				_claims[target.get_instance_id()] = {"dog": self, "free_at": 0}
+				_claims[target.get_instance_id()] = {"dog": self, "free_at": 0.0}
 			_pounce_windup_t = pounce_tell()
 			recoil = 0.6
 			AudioBus.play_synth_at("overlord_glitch", global_position, -8.0, 1.9)
@@ -171,9 +171,12 @@ func _turn_free() -> bool:
 		return true
 	# The dog that pounced longest ago goes first: one fresh off a pounce holds
 	# back up to a third of a second more, so the turn goes round the pack.
-	var now := Engine.get_physics_frames()
-	var hold := clampi(20 - (now - _landed_frame) / 20, 0, 20)
-	return now >= int(c["free_at"]) + hold
+	# Game time, not physics frames: frames tick at wall speed, so in bullet-time
+	# the gap shrank with the time scale (0.21 s of play at 0.3) and the pause
+	# menu spent it (tests/dog_pack_probe).
+	var now := GameState.game_time()
+	var hold := clampf(1.0 / 3.0 - (now - _landed_t) / 20.0, 0.0, 1.0 / 3.0)
+	return now >= float(c["free_at"]) + hold
 
 ## A dog waits its turn on the ring while a packmate's pounce is under way (or
 ## has just landed) and it is close enough to be part of the hunt. Nothing else
@@ -233,12 +236,12 @@ func _launch_pounce() -> void:
 func _land_bite() -> void:
 	if _visual_root:
 		_visual_root.rotation.x = _visual_base_rot.x
-	_landed_frame = Engine.get_physics_frames()
+	_landed_t = GameState.game_time()
 	# The pack's next pounce waits PACK_GAP from this landing.
 	if pack_hunt and target != null and is_instance_valid(target):
 		var c: Variant = _claims.get(target.get_instance_id())
 		if c != null and is_instance_valid(c["dog"]) and c["dog"] == self:
-			c["free_at"] = Engine.get_physics_frames() + int(PACK_GAP * Engine.physics_ticks_per_second)
+			c["free_at"] = GameState.game_time() + PACK_GAP
 	if target and is_instance_valid(target) \
 			and global_position.distance_to(target.global_position) <= 2.2:
 		var d = target.get_node_or_null("Damageable")

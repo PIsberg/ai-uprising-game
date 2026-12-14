@@ -14,7 +14,7 @@ extends Node3D
 ##     and pounces again after its own cooldown;
 ##   - a dog killed while rearing does not hold the pack's turn;
 ##   - ORB and ROLLER (which extend the dog) do not pack hunt.
-## Timed in physics frames.
+## Timed in physics frames, except the slow-motion case (game time).
 ##   godot --headless --path . --audio-driver Dummy res://tests/dog_pack_probe.tscn
 
 const GAP := 0.7 ## spec, mirrored by EnemyDog.PACK_GAP
@@ -148,6 +148,35 @@ func _run() -> void:
 	var mean_dist := wait_dist / maxf(1.0, float(wait_n))
 	_check("the dogs waiting their turn are on the move", wait_n > 200 and mean_speed > 3.0, "%.1f m/s mean over %d samples" % [mean_speed, wait_n])
 	_check("and run a ring round the prey, neither in its face nor gone", mean_dist > 4.5 and mean_dist < 10.0 and far < 16.0, "mean %.1f m, %.1f to %.1f m" % [mean_dist, near, far])
+	await _clear(pack)
+
+	# 1b. Slow motion: PACK_GAP is game time. Counted in physics frames, which
+	# tick at wall speed, it shrank with the time scale: 0.35 s of play at 0.5,
+	# 0.21 s in ADRENALINE's 0.3 bullet-time, so the pack piled in faster just
+	# when the game slowed down to help.
+	pack = await _stage(Vector3(30, 0, 0), [Vector3(8, 0, 0), Vector3(-8, 0, 0), Vector3(0, 0, 8), Vector3(0, 0, -8)])
+	Engine.time_scale = 0.5
+	var bt_was: Array = [false, false, false, false]
+	var bt_air: Array = [false, false, false, false]
+	var bt_land := -1.0
+	var bt_gap := INF
+	var bt_rears := 0
+	for f in 24 * 60:
+		await get_tree().physics_frame
+		for i in 4:
+			var d: Node = pack[i]
+			var b := _busy(d)
+			if b and not bt_was[i]:
+				bt_rears += 1
+				if bt_land >= 0.0:
+					bt_gap = minf(bt_gap, GameState.game_time() - bt_land)
+			var a := bool(d.get("_pouncing"))
+			if bt_air[i] and not a:
+				bt_land = GameState.game_time()
+			bt_was[i] = b
+			bt_air[i] = a
+	Engine.time_scale = 1.0
+	_check("in slow motion a dog still waits PACK_GAP of game time after a landing", bt_rears >= 3 and bt_gap >= GAP - 0.06, "shortest %.2f s of play, %d pounces at time scale 0.5" % [bt_gap, bt_rears])
 	await _clear(pack)
 
 	# 2. A lone dog is unchanged.
