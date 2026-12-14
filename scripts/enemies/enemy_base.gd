@@ -257,6 +257,28 @@ func _collect_meshes(n: Node) -> void:
 			_mesh_instances.append(c)
 		_collect_meshes(c)
 
+## A subclass's own tell (the wind-up before a leap, a beam, a burst) at the
+## difficulty tier's pace: longer on EASY, never under 0.85 of the authored one
+## on HARD. Its own rest between those moves, the same way with the tier's
+## cooldowns. The base scales only attack_cooldown (_sync_stats), so a timer a
+## subclass keeps itself ran at the authored length on every tier (the DOG's
+## pounce_tell/pounce_rest were the first; tests/tier_tells_probe).
+func tier_tell(t: float) -> float:
+	return t * clampf(_reaction_mult, 0.85, 1.6)
+
+func tier_rest(t: float) -> float:
+	return t * clampf(_cooldown_mult, 0.75, 1.6)
+
+## True while this base class runs a state ahead of any AI: thrown, EMP'd or
+## jailbroken, hijacked, rogue, rewritten or couriering. A subclass whose
+## _physics_process starts its own moves before calling super (a wind-up, a
+## leap, a beam, a grab) checks this first, drops what it has in flight and
+## hands the tick to super: otherwise an EMP never stopped a wind-up already
+## begun, and a MENDER, which replaces this loop, kept healing through one
+## (tests/emp_windup_probe, tests/mender_disable_probe).
+func base_owns_tick() -> bool:
+	return _launch_t > 0.0 or _emp_t > 0.0 or hijacked or rogue or reward_hack != "" or courier_goal != null
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
@@ -369,9 +391,9 @@ func _spawn_emp_fx() -> void:
 	p.position = Vector3(0, 0.7, 0)
 	add_child(p)
 	# Self-clean once the unit reboots.
-	get_tree().create_timer(maxf(_emp_t, 0.2)).timeout.connect(func() -> void:
-		if is_instance_valid(p):
-			p.queue_free())
+	# A bound call, not a lambda capturing p: freed with the robot, the lambda
+	# logged "Lambda capture at index 0 was freed" for every robot killed mid-EMP.
+	get_tree().create_timer(maxf(_emp_t, 0.2), false).timeout.connect(p.queue_free)
 
 # ---------- hijack (the player's robot-conversion counter-move) ----------
 ## Chassis with this much authored health are set-piece bosses — they resist
@@ -1078,7 +1100,7 @@ func _spawn_hijack_fx(color: Color = Color(0.35, 1.0, 0.55)) -> void:
 	p.mesh = mesh
 	p.position = Vector3(0, 0.7, 0)
 	add_child(p)
-	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
 		if is_instance_valid(p):
 			p.queue_free())
 
@@ -2601,7 +2623,7 @@ func _spawn_oil_spray(source_pos: Vector3) -> void:
 
 	var tree := get_tree()
 	if tree:
-		var t := tree.create_timer(1.0)
+		var t := tree.create_timer(1.0, false)
 		t.timeout.connect(oil.queue_free)
 		t.timeout.connect(sparks.queue_free)
 
@@ -3246,7 +3268,7 @@ func _stump_fx(socket: Vector3) -> void:
 	var ft := flash.create_tween()
 	ft.tween_property(flash, "light_energy", 0.0, 0.4)
 	ft.tween_callback(flash.queue_free)
-	get_tree().create_timer(1.2).timeout.connect(func() -> void:
+	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 		if is_instance_valid(p):
 			p.queue_free())
 

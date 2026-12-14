@@ -68,7 +68,9 @@ static func _bank(w: Weapon, dmg: float, now: int) -> float:
 static func on_enemy_hit(w: Weapon, target: Node, hit_pos: Vector3, dmg: float) -> void:
 	if w.mod_id == "" or not _is_robot(target):
 		return
-	var now := Time.get_ticks_msec()
+	# Game time: OVERRIDE's cooldown is a gameplay window (its 6 s steal runs on
+	# game time too), so slow motion and the pause menu must not re-arm it early.
+	var now := GameState.game_ms()
 	match w.mod_id:
 		"arc":
 			var banked := _bank(w, dmg, now)
@@ -83,7 +85,7 @@ static func on_enemy_hit(w: Weapon, target: Node, hit_pos: Vector3, dmg: float) 
 static func on_world_hit(w: Weapon, hit_pos: Vector3, normal: Vector3, dir: Vector3, dmg: float) -> void:
 	if w.mod_id != "ricochet":
 		return
-	var banked := _bank(w, dmg, Time.get_ticks_msec())
+	var banked := _bank(w, dmg, GameState.game_ms())
 	if banked <= 0.0:
 		return
 	var bounce := dir.bounce(normal).normalized()
@@ -130,7 +132,7 @@ static func _arc(w: Weapon, target: Node, hit_pos: Vector3, dmg: float) -> void:
 	if scene:
 		scene.add_child(root)
 		w._spawn_arc_overlay(root, hit_pos, to_pos, Color(0.45, 0.8, 1.0))
-		w.get_tree().create_timer(0.12).timeout.connect(root.queue_free)
+		w.get_tree().create_timer(0.12, false).timeout.connect(root.queue_free)
 	AudioBus.play_synth_at("charge", to_pos, -10.0, randf_range(1.8, 2.2))
 	GameState.apply_secondary_damage(_hp(best), dmg * ARC_FRACTION, w.get_active_shooter())
 

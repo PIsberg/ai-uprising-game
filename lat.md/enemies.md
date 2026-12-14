@@ -7,6 +7,7 @@ Enemies in the game inherit from a base CharacterBody3D and follow state-driven 
 The class `EnemyBase` (`scripts/enemies/enemy_base.gd`) implements a finite state machine:
 * **States:** `IDLE`, `PATROL`, `ALERT`, `CHASE`, `ATTACK`, `STAGGER`, `DEAD`
 * A `Damageable` node child manages enemy health, armor, and death callbacks.
+* **States the base runs first:** `_physics_process` handles a throw, an EMP or jailbreak, a hijack, a rogue fork, a reward rewrite and a courier run before any AI, and `base_owns_tick` says when one of them is on. A subclass that runs its own moves ahead of `super._physics_process` (a leap, a pounce, a slam wind-up, a beam, a grab) checks it first, drops the move in flight and hands the tick over, and GUNNER and WARMECH, which count their spin-up and burst down after it, check it too; MENDER and AEGIS, which replace the loop, do the same. Without it an EMP never stopped a wind-up already begun (`tests/emp_windup_probe`) and an EMP'd or hijacked MENDER kept healing (`tests/mender_disable_probe`).
 * **Deck posts:** a grounded, non-boss robot with a `preferred_range` of `POST_RANGE` (15 m) or more that first moves while more than `POST_MIN_Y` above the floor is posted there. `EnemyBase._leashed` pulls every `_move_toward` target into `POST_LEASH` (4 m) of the post, at its height, on the navmesh, so a sniper or gunner on a vantage deck stops backing off it once ramps reach it. A hijacked robot is free (#490, `tests/deck_post_probe`).
 
 ## Reasoning Traces
@@ -45,6 +46,7 @@ To prevent scaling values from being overwritten, subclasses must:
 1. Define base/initial values in `_ready` **after** calling `super._ready()`.
 2. Apply modifications (difficulty, elite scaling) using multipliers: `_health_mult`, `_speed_mult`, and `_cooldown_mult` deferred via `_sync_stats`.
 3. Avoid modifying basic properties directly before node initialization.
+4. Run any timer the subclass keeps itself (a wind-up tell, a rest between leaps or beams) through `tier_tell` / `tier_rest`, which apply `_reaction_mult` / `_cooldown_mult` within the tier clamps: `_sync_stats` scales only `attack_cooldown`, so such a timer otherwise runs at the authored length on every tier (`tests/tier_tells_probe`).
 
 ## Collisions and Hijacking
 Defines collision filtering rules and hijack-behavior mechanics.

@@ -28,7 +28,7 @@ func setup(cfg: Dictionary) -> void:
 
 func _ready() -> void:
 	# Capture the level's static lights once the build has settled.
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	var root := get_parent()
 	if root:
 		for l in root.find_children("*", "OmniLight3D", true, false):

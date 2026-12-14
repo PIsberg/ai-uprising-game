@@ -726,6 +726,15 @@ func move_mult() -> float:
 	return BRACE_MOVE if _braced else 1.0
 
 ## Driven every frame by WeaponManager with the alt-fire button state.
+## Rounds spent by an alt-fire that fires no round of its own (SHOVE, NOVA,
+## DETONATE), announced like a shot's: the HUD counter and a salvage gun's
+## toss (WeaponManager.take_salvage) both listen to ammo_changed. These three
+## used to take the rounds silently, so the counter lagged until the next
+## trigger pull and a PALM Cannon shoved dry stayed in your hands (#375).
+func _spend_alt(n: int) -> void:
+	mag -= n
+	ammo_changed.emit(mag, reserve)
+
 func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) -> void:
 	var just := pressed and not _alt_prev
 	_alt_prev = pressed
@@ -795,7 +804,7 @@ func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) 
 		WeaponData.AltMode.DETONATE:
 			if just and _cooldown <= 0.0:
 				if mag >= DETONATE_COST and Cascade.trip(get_tree()) > 0:
-					mag -= DETONATE_COST
+					_spend_alt(DETONATE_COST)
 					_cooldown = DETONATE_REST
 					AudioBus.play_synth_ui("empty_click", -4.0, 1.9) # the clacker
 					if is_instance_valid(shooter) and shooter.has_method("shake"):
@@ -870,7 +879,7 @@ func _cancel_charge() -> void:
 func _fire_shove(camera: Camera3D, shooter: Node) -> void:
 	if not is_instance_valid(camera):
 		return
-	mag -= SHOVE_COST
+	_spend_alt(SHOVE_COST)
 	_cooldown = SHOVE_REST
 	var origin := camera.global_position
 	var fwd := -camera.global_basis.z
@@ -918,7 +927,7 @@ func _fire_shove(camera: Camera3D, shooter: Node) -> void:
 func _fire_nova(camera: Camera3D, shooter: Node) -> void:
 	if not is_instance_valid(camera):
 		return
-	mag -= NOVA_COST
+	_spend_alt(NOVA_COST)
 	_cooldown = NOVA_REST
 	var origin := camera.global_position
 	var space := camera.get_world_3d().direct_space_state
@@ -960,7 +969,7 @@ func _fire_salvo(camera: Camera3D, shooter: Node) -> void:
 		_fire_once(camera, shooter, false)
 		if mag <= 0:
 			break
-		await get_tree().create_timer(SALVO_GAP).timeout
+		await get_tree().create_timer(SALVO_GAP, false).timeout
 		if not is_instance_valid(self) or not is_inside_tree():
 			return
 		if not visible or _reloading: # holstered, or a reload began
@@ -981,7 +990,7 @@ func _fire_volley(camera: Camera3D, shooter: Node, rounds: int = ALT_COST, rest:
 			break
 		_fire_once(camera, shooter, true)
 		if i < rounds - 1:
-			await get_tree().create_timer(0.07).timeout
+			await get_tree().create_timer(0.07, false).timeout
 			if not is_instance_valid(self) or not is_inside_tree():
 				return
 	_alt_tight = false
@@ -1285,7 +1294,7 @@ func _spawn_debris(scene: Node, pos: Vector3, dmg: float, is_head: bool) -> void
 	)
 	scene.add_child(p)
 	p.global_position = pos
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 func _spawn_projectile(origin: Vector3, dir: Vector3) -> void:
 	if data.projectile_scene == null:
@@ -1744,13 +1753,13 @@ func _eject_brass() -> void:
 	p.set_meta("shared_fx", "brass")
 	get_tree().current_scene.add_child(p)
 	p.global_position = global_position + cam.global_basis.x * 0.14 - cam.global_basis.y * 0.04
-	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(p.queue_free)
 	# The casing lands a beat later: a tiny pitched-up tink at the shooter's
 	# feet, timing-jittered so an automatic burst scatters into a tinkle
 	# instead of a metronome. The closure captures only the landing spot and
 	# the AudioBus autoload, so it still fires if this weapon is freed mid-drop.
 	var land := p.global_position - Vector3(0, 1.2, 0) + cam.global_basis.x * randf_range(0.3, 0.7)
-	get_tree().create_timer(randf_range(0.55, 0.8)).timeout.connect(
+	get_tree().create_timer(randf_range(0.55, 0.8), false).timeout.connect(
 		func() -> void: AudioBus.play_synth_at("brass_tink", land, -16.0, randf_range(0.85, 1.25)))
 
 ## A short puff of smoke off the muzzle after firing.
@@ -1793,7 +1802,7 @@ func _muzzle_smoke() -> void:
 	p.set_meta("shared_fx", "muzzle_smoke")
 	get_tree().current_scene.add_child(p)
 	p.global_position = muzzle.global_position
-	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.0, false).timeout.connect(p.queue_free)
 
 ## A burst of hot sparks/embers flung from the barrel on every shot — warm for
 ## ballistic guns, the round's energy colour for plasma/energy weapons. Spawned
@@ -1833,7 +1842,7 @@ func _muzzle_sparks() -> void:
 	)
 	get_tree().current_scene.add_child(p)
 	p.global_position = muzzle.global_position
-	get_tree().create_timer(0.6).timeout.connect(p.queue_free)
+	get_tree().create_timer(0.6, false).timeout.connect(p.queue_free)
 
 ## A thin air-pressure ring blown off the muzzle down the line of fire — only
 ## the heavy hitters (high recoil or splash rounds) earn it, so it reads as
@@ -1902,7 +1911,7 @@ func _play_fire_sound() -> void:
 			randf_range(0.94, 1.04))
 	if data.action_clack:
 		var at := muzzle.global_position
-		get_tree().create_timer(randf_range(0.045, 0.06)).timeout.connect(
+		get_tree().create_timer(randf_range(0.045, 0.06), false).timeout.connect(
 			func() -> void: AudioBus.play_synth_at("action_clack", at, -13.0, randf_range(0.92, 1.08)))
 
 func _play_empty() -> void:
@@ -2071,7 +2080,7 @@ func _vent_steam() -> void:
 	p.scale_amount_min = 0.8; p.scale_amount_max = 2.2
 	get_tree().current_scene.add_child(p)
 	p.global_position = muzzle.global_position
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 func _play_fire_anim() -> void:
 	if viewmodel == null or data == null:

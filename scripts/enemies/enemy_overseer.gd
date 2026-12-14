@@ -120,15 +120,15 @@ func _arrive() -> void:
 		if to.length() > 0.1:
 			out_dir = to.normalized()
 	global_position = entry - out_dir * 2.0
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	visible = true
 	AudioBus.play_synth_at("drone_shot", entry, 0.0, 0.5)
 	var emerge := entry + out_dir * 4.0
 	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "global_position", emerge, 0.7)
-	await get_tree().create_timer(0.75).timeout
+	await get_tree().create_timer(0.75, false).timeout
 	portal.close(0.5)
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	_finish_arrival()
 
 func _finish_arrival() -> void:

@@ -31,6 +31,7 @@ var scanning: bool = false
 var player: Node3D = null
 
 var _scan_ms := 0
+var _scan_freeze := 0 ## the scan's GameState.hit_stop id, ended when the scan is
 var _hud: CanvasLayer
 var _bar_fill: ColorRect
 var _bar_label: Label
@@ -189,7 +190,7 @@ func _start_scan() -> void:
 	scanning = true
 	_scan_ms = Time.get_ticks_msec()
 	_tint.visible = true
-	GameState.hit_stop(SCAN_SCALE, SCAN_MAX)
+	_scan_freeze = GameState.hit_stop(SCAN_SCALE, SCAN_MAX)
 	AudioBus.play_synth_ui("radio_static", -10.0, 1.6)
 
 func _end_scan(fire: bool) -> void:
@@ -198,7 +199,7 @@ func _end_scan(fire: bool) -> void:
 	_pick_label.visible = false
 	for m in _marks:
 		m.visible = false
-	GameState.hit_stop(1.0, 0.01) # a new hit_stop token: time snaps back now
+	GameState.end_hit_stop(_scan_freeze) # the scan's slow-mo ends now; any other beat runs on
 	if fire:
 		var t := pick_target()
 		if t:

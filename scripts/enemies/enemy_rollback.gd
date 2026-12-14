@@ -142,13 +142,13 @@ func _on_watched_died(_source: Node, e: EnemyBase) -> void:
 	checkpoints.append({
 		"scene": e.scene_file_path, "pos": e.global_position, "yaw": e.rotation.y,
 		"mults": [e._health_mult, e._speed_mult, e._cooldown_mult, e.reaction_time],
-		"at_ms": Time.get_ticks_msec(), "parent": e.get_parent(),
+		"at_ms": GameState.game_ms(), "parent": e.get_parent(), # game time: a pause does not age it
 	})
 
 ## The freshest checkpoint still inside its TTL and WATCH_RANGE ({} if none).
 ## Stale ones are dropped.
 func pick_checkpoint() -> Dictionary:
-	var now := Time.get_ticks_msec()
+	var now := GameState.game_ms()
 	checkpoints = checkpoints.filter(func(cp: Dictionary) -> bool:
 		return now - int(cp["at_ms"]) <= int(CHECKPOINT_TTL * 1000.0) \
 				and (cp["pos"] as Vector3).distance_to(global_position) <= WATCH_RANGE)
@@ -178,7 +178,7 @@ func _tick_channel(delta: float) -> void:
 	_face_spot()
 	var k := minf(_channel_t / CHANNEL_TIME, 1.0)
 	_status.text = "RESTORING  %d%%" % int(k * 100.0)
-	var since := float(int(_cp["at_ms"]) - Time.get_ticks_msec()) / 1000.0
+	var since := float(int(_cp["at_ms"]) - GameState.game_ms()) / 1000.0
 	if is_instance_valid(_timecode):
 		# The clock runs back from "now" to the second it died.
 		var t := absf(since) * (1.0 - k)

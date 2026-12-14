@@ -15,6 +15,10 @@ The hub of the entire application. It handles:
 * Scores, combos, and ultimate charge rates
 * Per-level difficulty scaling and the Bounty system
 * CLI boot logic (`_handle_cli_boot`) for debugging and testing
+* Slow motion (`hit_stop`, `end_hit_stop`, `boss_killcam`): every freeze keeps its own scale and real-time end, and `_apply_freezes` runs time at the slowest live one (the kill-cam ramp is one more input), so a kill's micro-freeze never cuts a longer beat short. `set_state` to a menu clears them all. `tests/hit_stop_probe`.
+* Gameplay timers pass `process_always = false` to `create_timer`, so the pause menu holds them (spawns, SALVO rounds, boss attack beats, the respawn grace); `tests/pause_timers_probe` enforces it outside `scripts/ui`, `editor` and `cutscene`.
+* The game clock (`game_time`, `game_ms`): seconds of play, advanced in its pausable `_process`, so a pause stops it and bullet-time slows it. Gameplay deadlines read it (the opening attack grace, `Attention`'s gaze hold, a ROLLBACK checkpoint's TTL); input double-taps, the hit-stop rate limit and the kill-cam stay on the wall clock. `tests/game_clock_probe`.
+* The level timer (`level_elapsed`): real seconds since `reset_level_stats` while the game runs, slow motion at the rate you live it, never the pause menu (`_play_clock`, advanced in `_process` with the time scale undone). It is the debrief's time, the par SPEED BONUS in `grade_level` and the personal board's time.
 
 ### AIDirector
 <!-- lat: { "require-code-mention": true } -->

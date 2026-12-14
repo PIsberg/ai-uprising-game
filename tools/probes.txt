@@ -489,3 +489,15 @@ res://tests/authored_glow_probe.tscn
 res://tests/eye_light_face_probe.tscn
 # Prompts name gamepad buttons on a pad: saved bindings regain their pad default, hint tokens, stick and trigger names, OVERLOAD READY, the controls list (#526).
 res://tests/pad_prompts_probe.tscn
+# Gameplay deadlines (attack grace, ATTENTION hold, ROLLBACK checkpoint) run on GameState.game_time: a pause stops them, slow-mo slows them (#372).
+res://tests/game_clock_probe.tscn
+# Overlapping slow motion: the slowest live freeze wins, a kill never cuts a breach scan, ADRENALINE or the boss kill-cam short (#395).
+res://tests/hit_stop_probe.tscn
+# The pause menu pauses gameplay timers: no delayed spawn or SALVO round in pause, and every gameplay create_timer passes process_always.
+res://tests/pause_timers_probe.tscn
+# An EMP stops a wind-up already begun, on all nine robots that act ahead of super._physics_process (base_owns_tick).
+res://tests/emp_windup_probe.tscn
+# EMP, jailbreak and HIJACK reach the MENDER and AEGIS, which replace the base loop.
+res://tests/mender_disable_probe.tscn
+# Leap, beam and spin-up tells and rests take the difficulty tier (EnemyBase.tier_tell/tier_rest).
+res://tests/tier_tells_probe.tscn

@@ -61,6 +61,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	if base_owns_tick(): # EMP'd, thrown, hijacked: no wind-up, leap or swipe lands
+		_windup = 0.0
+		_leaping = false
+		_swipe_t = -1.0
+		super._physics_process(delta)
+		return
 	_leap_cd = maxf(0.0, _leap_cd - delta)
 	if _swipe_t >= 0.0:
 		var before := _swipe_t
@@ -75,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		_leap_time += delta
 		if (is_on_floor() and _leap_time > 0.18) or _leap_time > 2.2:
 			_leaping = false
-			_leap_cd = leap_cooldown
+			_leap_cd = tier_rest(leap_cooldown)
 			_slam()
 		return
 	if _windup > 0.0:
@@ -95,11 +101,11 @@ func _physics_process(delta: float) -> void:
 			_begin_windup()
 
 func _begin_windup() -> void:
-	_windup = leap_windup
+	_windup = tier_tell(leap_windup)
 	recoil = 0.6
 	# The Jump clip's crouch (its first JUMP_TAKEOFF s) stretched over the wind-up.
 	if _visual_root and _visual_root.has_method("play_oneshot"):
-		_visual_root.play_oneshot(LEAP_CLIP, 0.1, JUMP_TAKEOFF / maxf(leap_windup, 0.05))
+		_visual_root.play_oneshot(LEAP_CLIP, 0.1, JUMP_TAKEOFF / maxf(_windup, 0.05))
 	AudioBus.play_synth_at("overlord_glitch", global_position, -5.0, 1.2)
 
 func _launch_leap() -> void:
@@ -179,7 +185,7 @@ func _slam_fx() -> void:
 	dust.mesh = puff
 	scene.add_child(dust)
 	dust.global_position = global_position
-	scene.get_tree().create_timer(1.2).timeout.connect(dust.queue_free)
+	scene.get_tree().create_timer(1.2, false).timeout.connect(dust.queue_free)
 
 func _process(_delta: float) -> void:
 	if state == State.DEAD:

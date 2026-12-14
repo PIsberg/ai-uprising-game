@@ -58,7 +58,7 @@ func on_projectile_hit(_proj: Node3D, pos: Vector3) -> void:
 	p.particle_flag_align_y = true
 	root.add_child(p)
 	p.global_position = pos
-	weapon.get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(0.8, false).timeout.connect(p.queue_free)
 
 ## Rides one rocket: swings its visible body round the true path and trails a
 ## smoke thread from it, and keeps a lock diamond on whatever it is homing on.

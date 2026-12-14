@@ -177,8 +177,8 @@ func _perform_attack() -> void:
 	if _sword_ready:
 		_combo_t = 0.0 # each hit lands mid-swing, on _tick_sword's (physics) clock
 	else:
-		get_tree().create_timer(CUT_TIME * 0.5).timeout.connect(_cut)
-		get_tree().create_timer(CUT2_AT + CUT_TIME * 0.5).timeout.connect(_cut)
+		get_tree().create_timer(CUT_TIME * 0.5, false).timeout.connect(_cut)
+		get_tree().create_timer(CUT2_AT + CUT_TIME * 0.5, false).timeout.connect(_cut)
 
 func _cut() -> void:
 	if state == State.DEAD or target == null or not is_instance_valid(target):

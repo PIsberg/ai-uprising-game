@@ -50,7 +50,7 @@ func _shock_train() -> void:
 		if i == 0:
 			_ring(root, at, fwd, col, grow, i)
 		else:
-			tree.create_timer(SHOCK_STAGGER * i).timeout.connect(func() -> void:
+			tree.create_timer(SHOCK_STAGGER * i, false).timeout.connect(func() -> void:
 				if is_instance_valid(root):
 					_ring(root, at, fwd, col, grow, i))
 
@@ -133,7 +133,7 @@ func _flare_mat(col: Color) -> StandardMaterial3D:
 
 func _case_later() -> void:
 	var w := weapon
-	w.get_tree().create_timer(CASE_DELAY).timeout.connect(func() -> void:
+	w.get_tree().create_timer(CASE_DELAY, false).timeout.connect(func() -> void:
 		if is_instance_valid(w) and w.is_inside_tree():
 			_hot_case())
 
@@ -208,7 +208,7 @@ func _hot_case() -> void:
 	s.mesh = sm
 	s.color_ramp = grad
 	node.add_child(s)
-	weapon.get_tree().create_timer(1.8).timeout.connect(node.queue_free)
+	weapon.get_tree().create_timer(1.8, false).timeout.connect(node.queue_free)
 	var land := node.global_position - Vector3(0, 1.2, 0) + right * 0.5
-	weapon.get_tree().create_timer(0.75).timeout.connect(
+	weapon.get_tree().create_timer(0.75, false).timeout.connect(
 		func() -> void: AudioBus.play_synth_at("brass_tink", land, -14.0, 0.7))

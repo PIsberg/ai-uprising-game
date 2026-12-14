@@ -332,12 +332,12 @@ func _boot() -> void:
 	# The brain glitches into being.
 	_bob.scale = Vector3.ZERO
 	_shield.visible = false
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_bob, "scale", Vector3.ONE, 0.8)
 	AudioBus.play_synth_at("broadcast_blip", global_position, -2.0, 0.5)
 	_boot_strike(Vector3(-2.8, 0, 1.8), hover_height + 6.0)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	pillar.close(0.5)
 
 	# Core ignites + shield snaps up — a ring of strikes surges in around it.
@@ -349,7 +349,7 @@ func _boot() -> void:
 	for a in 3:
 		var ang := float(a) / 3.0 * TAU
 		_boot_strike(Vector3(cos(ang) * 4.0, 0, sin(ang) * 4.0), hover_height + 5.0)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 
 	_mode = Mode.SHIELDED
 	set_physics_process(true)
@@ -432,7 +432,7 @@ func _spawn_wave(roster: Array) -> void:
 			0.0,
 			global_position.z + sin(ang) * 9.0)
 		_emit_minion(String(roster[i]), ground)
-		await get_tree().create_timer(0.28).timeout
+		await get_tree().create_timer(0.28, false).timeout
 	_spawning = false
 
 ## Open a gate at a ground point and birth one robot from it.
@@ -455,7 +455,7 @@ func _emit_minion(type: String, ground: Vector3) -> void:
 	gate.open(0.35)
 	AudioBus.play_synth_at("broadcast_blip", ground, -3.0, 1.1)
 
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	if state == State.DEAD or not is_inside_tree():
 		gate.close(0.4)
 		return
@@ -646,7 +646,7 @@ func _death_cascade() -> void:
 		(fx as Node3D).global_position = global_position + Vector3(
 			randf_range(-3, 3), hover_height + randf_range(-2, 2.5), randf_range(-3, 3))
 		AudioBus.play_synth_at("explosion", global_position, 2.0, randf_range(0.5, 0.8))
-		await get_tree().create_timer(0.16).timeout
+		await get_tree().create_timer(0.16, false).timeout
 	# Core implodes: the brain crushes down to a point and winks out.
 	if is_instance_valid(_bob):
 		var tw := create_tween()

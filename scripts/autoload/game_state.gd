@@ -498,6 +498,9 @@ func set_state(new_state: State) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		State.MENU, State.GAME_OVER, State.LEVEL_COMPLETE:
 			get_tree().paused = false
+			_freezes.clear()
+			_killcam_t0_ms = -1
+			_killcam_scale = 1.0
 			Engine.time_scale = 1.0 # never leave slow-mo running into a menu
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -534,15 +537,14 @@ const KILLCAM_HOLD := 0.55   ## real seconds held at depth before the ease-back
 const KILLCAM_DURATION := 2.3 ## total real seconds to full speed
 
 var _killcam_t0_ms: int = -1 ## wall-clock start of the running kill-cam; -1 = idle
-var _killcam_token: int = 0
+var _killcam_scale := 1.0 ## the kill-cam ramp's time scale; 1.0 while idle (one input to _apply_freezes)
 
 func boss_killcam(label: String = "TARGET") -> void:
 	if current_state != State.PLAYING:
 		return
-	_hitstop_token += 1 # void any pending flat-hitstop restore
-	_killcam_token = _hitstop_token
 	_killcam_t0_ms = Time.get_ticks_msec()
-	Engine.time_scale = KILLCAM_SCALE
+	_killcam_scale = KILLCAM_SCALE
+	_apply_freezes()
 	var p := get_tree().get_first_node_in_group("player")
 	if p and p.has_method("shake"):
 		p.shake(0.9)
@@ -550,22 +552,26 @@ func boss_killcam(label: String = "TARGET") -> void:
 
 ## The ramp, ticked from _process on WALL-CLOCK ms — deliberately not a tween:
 ## tween/timer stepping under a near-zero Engine.time_scale is exactly the kind
-## of engine subtlety that strands a game in slow motion. A newer hitstop/
-## kill-cam (token bump) or leaving PLAYING cancels it instantly; set_state
-## already restores time_scale = 1.0 on the way out to any menu.
+## of engine subtlety that strands a game in slow motion. Leaving PLAYING
+## cancels it; set_state restores time_scale = 1.0 on the way out to any menu.
+## The ramp is one input to _apply_freezes, so a kill's micro-freeze during it
+## deepens it briefly instead of cancelling it (it used to: the newest freeze
+## took the token, #395).
 func _tick_killcam() -> void:
 	if _killcam_t0_ms < 0:
 		return
-	if _killcam_token != _hitstop_token or current_state != State.PLAYING:
+	if current_state != State.PLAYING:
 		_killcam_t0_ms = -1
+		_killcam_scale = 1.0
 		return
 	var t := float(Time.get_ticks_msec() - _killcam_t0_ms) / 1000.0
 	if t >= KILLCAM_DURATION:
-		Engine.time_scale = 1.0
+		_killcam_scale = 1.0
 		_killcam_t0_ms = -1
 	elif t > KILLCAM_HOLD:
 		var f := (t - KILLCAM_HOLD) / (KILLCAM_DURATION - KILLCAM_HOLD)
-		Engine.time_scale = lerpf(KILLCAM_SCALE, 1.0, f * f * f) # cubic ease-in
+		_killcam_scale = lerpf(KILLCAM_SCALE, 1.0, f * f * f) # cubic ease-in
+	_apply_freezes()
 
 # ---------- RAMPAGE: kill-streak power escalation ----------
 ## A streak doesn't just multiply score — it cranks YOUR power. Chain kills inside
@@ -1145,7 +1151,7 @@ func _event_supply_flare() -> void:
 	tw.tween_property(beam, "light_energy", 1.8, 0.5)
 	tw.tween_property(beam, "light_energy", 5.0, 0.5)
 	# Gone in EVENT_SUPPLY_LIFETIME — urgency is the point.
-	get_tree().create_timer(EVENT_SUPPLY_LIFETIME).timeout.connect(func() -> void:
+	get_tree().create_timer(EVENT_SUPPLY_LIFETIME, false).timeout.connect(func() -> void:
 		if is_instance_valid(root):
 			root.queue_free())
 	skirmish_event.emit("SUPPLY FLARE", tr("A cache beacon just lit nearby — it burns out in %d seconds.") % int(EVENT_SUPPLY_LIFETIME))
@@ -1316,6 +1322,8 @@ func _reset_combo() -> void:
 		rampage_changed.emit(0, "") # rampage collapses when the streak breaks
 
 func _process(delta: float) -> void:
+	_game_time += delta
+	_play_clock += delta / maxf(Engine.time_scale, 0.001)
 	_tick_killcam() # wall-clock — runs correctly even while time_scale is near zero
 	if combo > 0:
 		combo_timer -= delta
@@ -1403,7 +1411,7 @@ var stat_scrapped: int = 0 ## robots an impact or a fall finished this level (no
 ## survive reset_level_stats() and be threaded through respawn_at_checkpoint's
 ## in-place path too, for a number the player mostly reads as "how long did
 ## THAT run take", which per-attempt already answers.
-var level_start_ms: int = 0
+var level_start_play: float = 0.0 ## _play_clock when the level's stats were reset (level_elapsed)
 ## Deaths this level attempt, surviving a TRY-AGAIN/RESPAWN retry so the
 ## debrief can show how rough the level actually was — see load_level()'s
 ## _deaths_level_id comparison for how retries are told apart from a genuine
@@ -1417,6 +1425,13 @@ var level_deaths: int = 0
 ## check would never fire. This field is only ever written inside load_level()
 ## itself, so it still reflects the level the counter was last reset for.
 var _deaths_level_id: String = ""
+
+## Seconds this level has been played: the debrief's time, the par SPEED BONUS
+## and the personal board's time. Real seconds while the game runs (slow motion
+## counts at the rate you live it), but not the pause menu: on the wall clock a
+## pause cost the speed bonus (tests/game_clock_probe).
+func level_elapsed() -> float:
+	return _play_clock - level_start_play
 
 func reset_level_stats() -> void:
 	stat_shots = 0
@@ -1433,7 +1448,7 @@ func reset_level_stats() -> void:
 	ultimate_changed.emit(0.0)
 	max_combo = 0
 	_reset_combo()
-	level_start_ms = Time.get_ticks_msec()
+	level_start_play = _play_clock
 	_nemesis_spawned_this_level = false # each level gets one shot at the grudge match
 	level_hijacks = 0
 	_event_cd = EVENT_FIRST_DELAY # skirmish events re-arm per level
@@ -1442,14 +1457,15 @@ func reset_level_stats() -> void:
 	_surge_t = 0.0
 	AIDirector.reset_profile() # the AI re-reads you fresh each level
 
-## Last player shot (ms): the muzzle flash gives a player in the dark away for
-## LightLevel.EXPOSE_MS.
+## Last player shot (GameState.game_ms): the muzzle flash gives a player in the
+## dark away for LightLevel.EXPOSE_MS of play, which slow motion and the pause
+## menu do not shorten (tests/shootable_light_probe).
 var _last_shot_ms: int = -100000
 signal shot_registered ## The player fired: an AdversarialPatch drops on it.
 
 func register_shot() -> void:
 	stat_shots += 1
-	_last_shot_ms = Time.get_ticks_msec()
+	_last_shot_ms = game_ms() # game time: LightLevel's EXPOSE_MS is a gameplay window
 	shot_registered.emit()
 	AIDirector.note_shot() # feed the adaptive director (shot count + weapon focus)
 
@@ -1458,6 +1474,25 @@ func register_hit() -> void:
 
 func register_damage_taken(amount: float) -> void:
 	stat_damage_taken += amount
+
+# ---------- the game clock ----------
+## Seconds of play since boot: advanced by this autoload's own _process, which
+## pauses with the tree and is scaled by Engine.time_scale, so the pause menu
+## stops it and bullet-time slows it. Gameplay deadlines read this, never
+## Time.get_ticks_msec(): a wall-clock deadline ran out behind the pause menu
+## (the opening attack grace, an ATTENTION hold, a ROLLBACK checkpoint) or in
+## slow-mo (a Cascade prime, #372). Real-time things stay on the wall clock:
+## input double-taps, the hit-stop rate limit, the kill-cam, the breach scan.
+## tests/game_clock_probe.
+var _game_time := 0.0
+var _play_clock := 0.0 ## real seconds the game has run unpaused (level_elapsed): delta undone from the time scale
+
+func game_time() -> float:
+	return _game_time
+
+## game_time() in whole milliseconds, for deadlines kept as ints.
+func game_ms() -> int:
+	return int(_game_time * 1000.0)
 
 # ---------- opening-seconds fairness (spawn / respawn attack grace) ----------
 var _attack_grace_until_ms: int = 0
@@ -1468,17 +1503,17 @@ var _attack_grace_until_ms: int = 0
 ## chase, and jockey for position during grace; they just hold off on
 ## starting a new telegraph/attack until it lapses.
 func start_attack_grace(seconds: float) -> void:
-	_attack_grace_until_ms = Time.get_ticks_msec() + int(seconds * 1000.0)
+	_attack_grace_until_ms = game_ms() + int(seconds * 1000.0)
 
 func attack_grace_active() -> bool:
-	return Time.get_ticks_msec() < _attack_grace_until_ms
+	return game_ms() < _attack_grace_until_ms
 
 ## Letter grade from accuracy, best combo, and damage soaked. Returns the grade
 ## plus a stats dict for the end screen.
 func grade_level() -> Dictionary:
 	var accuracy := (float(stat_hits) / float(stat_shots)) if stat_shots > 0 else 0.0
 	accuracy = clampf(accuracy, 0.0, 1.0)
-	var elapsed := float(Time.get_ticks_msec() - level_start_ms) / 1000.0
+	var elapsed := level_elapsed()
 	# 0..100 performance score: accuracy (45) + best combo (30) + survival (25).
 	var score_pts := accuracy * 45.0
 	score_pts += clampf(max_combo / 10.0, 0.0, 1.0) * 30.0
@@ -1782,22 +1817,38 @@ func _with_held_counter(hint: String, enemy_key: String) -> String:
 			tr(DamageMatrix.CLASS_NAMES[gun.damage_class])]
 
 ## Brief slow-motion payoff (e.g. boss death, area clear) AND the primitive
-## behind the per-hit combat punch. A guard token means overlapping freezes
-## don't restore early — the most recent freeze owns the restore — so a kill's
-## micro-freeze can't cut a cinematic beat short, and vice versa. Real-time
-## timer so it always restores even though the game clock is slowed.
-var _hitstop_token: int = 0
+## behind the per-hit combat punch. Every freeze is kept with its own scale
+## and its own real-time end; time runs at the slowest one still live and
+## returns to 1.0 only when none is. So a kill's micro-freeze inside a longer
+## beat deepens it for its 0.07 s and the beat carries on. Before, the newest
+## freeze owned the restore and a kill snapped a 3 s breach scan, the
+## ADRENALINE bullet-time or a boss-death beat back to full speed (#395).
+## Returns an id for end_hit_stop. Real-time timers, so a freeze always ends
+## even though the game clock is slowed. tests/hit_stop_probe.
+var _freezes := {} ## freeze id -> its time scale, while it lasts
+var _freeze_serial: int = 0
 var _last_punch_ms: int = 0
 
-func hit_stop(scale: float = 0.3, duration: float = 0.4) -> void:
-	Engine.time_scale = clampf(scale, 0.04, 1.0)
-	_hitstop_token += 1
-	var mine := _hitstop_token
+func hit_stop(scale: float = 0.3, duration: float = 0.4) -> int:
+	_freeze_serial += 1
+	var id := _freeze_serial
+	_freezes[id] = clampf(scale, 0.04, 1.0)
+	_apply_freezes()
 	# create_timer(sec, process_always, process_in_physics, ignore_time_scale)
-	var t := get_tree().create_timer(duration, true, false, true)
-	t.timeout.connect(func() -> void:
-		if mine == _hitstop_token:
-			Engine.time_scale = 1.0)
+	get_tree().create_timer(duration, true, false, true).timeout.connect(end_hit_stop.bind(id))
+	return id
+
+## End one freeze now (the breach scan's early exit). A freeze that has
+## already ended, or been cleared by a menu, is a no-op.
+func end_hit_stop(id: int) -> void:
+	if _freezes.erase(id):
+		_apply_freezes()
+
+func _apply_freezes() -> void:
+	var s := _killcam_scale
+	for v in _freezes.values():
+		s = minf(s, float(v))
+	Engine.time_scale = s
 
 ## Rapid-fire combat hit-stop (per kill / heavy hit). Wall-clock rate-limited
 ## (real ms, immune to the freeze itself) so a horde of kills can't stutter the

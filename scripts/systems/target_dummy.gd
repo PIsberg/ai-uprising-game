@@ -159,5 +159,5 @@ func _spark_burst() -> void:
 	p.mesh = mesh
 	add_child(p)
 	p.position = Vector3(0, 1.1, 0.1)
-	var t := get_tree().create_timer(1.0)
+	var t := get_tree().create_timer(1.0, false)
 	t.timeout.connect(p.queue_free)

@@ -28,6 +28,7 @@ const BEAM_DURATION := 1.0      ## short — a minion sting, not a sustained bos
 const BEAM_TURN := 1.1          ## rad/s sweep — slow enough to strafe out of
 const BEAM_COLOR := Color(1.0, 0.25, 0.15)
 const BEAM_COOLDOWN := 4.0
+var _beam_tell := BEAM_WINDUP ## this charge's length, BEAM_WINDUP at the tier's pace (tier_tell)
 const BEAM_TICK := 0.15         ## damage cadence while it's on you
 const BEAM_DPS := 7.0           ## full DPS only if you stand still in a slow, dodgeable sweep
 
@@ -74,6 +75,8 @@ func _physics_process(delta: float) -> void:
 	_beam_cd = maxf(0.0, _beam_cd - delta)
 	if state != State.DEAD:
 		_tick_rig(delta)
+	if base_owns_tick() and _beaming():
+		_end_beam() # EMP'd, thrown, hijacked: the cutting beam goes out
 	# The beam owns the unit while it's charging/firing — planted, no bolts.
 	if _beaming():
 		_process_beam(delta)
@@ -102,7 +105,8 @@ func _beaming() -> bool:
 
 ## Fire up the cutting beam: a brief charge, then a sweeping red laser.
 func _begin_beam() -> void:
-	_beam_windup = BEAM_WINDUP
+	_beam_tell = tier_tell(BEAM_WINDUP)
+	_beam_windup = _beam_tell
 	_beam_time = 0.0
 	_beam_tick_t = 0.0
 	if target:
@@ -146,7 +150,7 @@ func _process_beam(delta: float) -> void:
 	# Charge phase: locked onto the player, not yet lethal.
 	if _beam_windup > 0.0:
 		_beam_windup -= delta
-		_beam_charge = clampf(1.0 - _beam_windup / BEAM_WINDUP, 0.0, 1.0)
+		_beam_charge = clampf(1.0 - _beam_windup / _beam_tell, 0.0, 1.0)
 		_beam_dir = desired # lock straight onto the player at ignition
 		if _beam_windup <= 0.0:
 			_beam_time = BEAM_DURATION
@@ -190,7 +194,7 @@ func _end_beam() -> void:
 	_beam_windup = 0.0
 	_beam_time = 0.0
 	_beam_charge = 0.0
-	_beam_cd = BEAM_COOLDOWN
+	_beam_cd = tier_rest(BEAM_COOLDOWN)
 	if _beam:
 		_beam.deactivate()
 	if _beam2:

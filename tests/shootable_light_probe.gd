@@ -125,6 +125,21 @@ func _run() -> void:
 	_check("firing: the muzzle flash gives the player away", not LL.call("is_hidden", p) and _sees(far, p))
 	await _wait(2.5)
 	_check("firing: hidden again once the flash is past", LL.call("is_hidden", p))
+	# 4b. The flash is game time: 2 real s at time scale 0.3 (0.6 s of play)
+	# and a 2 s pause leave it showing (on the wall clock it was gone by then).
+	GameState.register_shot()
+	Engine.time_scale = 0.3
+	await _wall(2.0)
+	var slow_hidden: bool = LL.call("is_hidden", p)
+	Engine.time_scale = 1.0
+	get_tree().paused = true
+	await _wall(2.0)
+	get_tree().paused = false
+	var pause_hidden: bool = LL.call("is_hidden", p)
+	_check("firing in slow motion: still seen 0.6 s of play later", not slow_hidden)
+	_check("and a pause does not use the flash up", not pause_hidden)
+	await _wait(2.0)
+	_check("and it passes on game time", LL.call("is_hidden", p))
 	p.lamp_on = true
 	_check("a lit flashlight gives the player away", not LL.call("is_hidden", p))
 	p.lamp_on = false
@@ -187,3 +202,10 @@ func _run() -> void:
 
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+## Wait `s` seconds of wall clock, frame by frame (see tests/README: a long
+## frame makes one SceneTreeTimer return at once).
+func _wall(s: float) -> void:
+	var end := Time.get_ticks_msec() + int(s * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame

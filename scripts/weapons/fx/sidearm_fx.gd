@@ -134,4 +134,4 @@ func _breech_wisp() -> void:
 	p.set_meta("sig_fx", "breech_wisp")
 	root.add_child(p)
 	p.global_position = weapon.global_position + right * 0.04 + up * 0.05
-	weapon.get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(1.0, false).timeout.connect(p.queue_free)

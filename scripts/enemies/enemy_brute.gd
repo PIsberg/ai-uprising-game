@@ -257,6 +257,8 @@ func _physics_process(delta: float) -> void:
 	_ease_shield_arm(delta)
 	if state != State.DEAD and _tick_rush(delta):
 		return
+	if base_owns_tick(): # EMP'd, thrown, hijacked: the slam wind-up in flight is lost
+		_windup = 0.0
 	# Mid-windup: the brute is committed to the coil — hold ground with the
 	# shield flared bright as the tell, then slam when it expires. It does NOT
 	# track you during this window, so a sidestep beats it.
@@ -317,7 +319,7 @@ func _slam() -> void:
 ## True when nothing else has the body: an EMP, a hijack, a throw and the other
 ## takeovers in EnemyBase._physics_process all cancel a rush.
 func _rush_free() -> bool:
-	return _emp_t <= 0.0 and _launch_t <= 0.0 and not hijacked and not rogue 			and reward_hack == "" and courier_goal == null and state != State.STAGGER
+	return not base_owns_tick() and state != State.STAGGER
 
 ## Drives the SHIELD RUSH. Returns true on a tick it moved the body itself.
 func _tick_rush(delta: float) -> bool:

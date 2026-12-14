@@ -169,7 +169,7 @@ func _run() -> void:
 
 	# 5. TTL.
 	rb.checkpoints.append({"scene": ANDROID, "pos": Vector3(3, 0, 3), "yaw": 0.0, "mults": [1.0, 1.0, 1.0, 0.3],
-			"at_ms": Time.get_ticks_msec() - int((EnemyRollback.CHECKPOINT_TTL + 1.0) * 1000.0), "parent": self})
+			"at_ms": GameState.game_ms() - int((EnemyRollback.CHECKPOINT_TTL + 1.0) * 1000.0), "parent": self})
 	_check("a stale checkpoint is dropped", rb.pick_checkpoint().is_empty() and rb.checkpoints.is_empty())
 
 	# 6. Death mid-channel.

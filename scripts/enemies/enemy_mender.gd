@@ -116,6 +116,18 @@ func _apply_gravity(_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	# Thrown, EMP'd or jailbroken, hijacked, rogue, rewritten or couriering:
+	# EnemyBase runs those states ahead of any AI, and this loop replaces its
+	# AI, so hand the tick back to it. Without this an EMP'd MENDER kept
+	# healing, and a hijacked one healed robots and never burnt out
+	# (tests/mender_disable_probe).
+	if base_owns_tick():
+		_hide_beam()
+		_unfocus()
+		_support_lost()
+		_heal_target = null
+		super._physics_process(delta)
+		return
 	recoil = move_toward(recoil, 0.0, delta * 9.0)
 	_hover_phase += delta * 3.0
 	_repair_cd = maxf(0.0, _repair_cd - delta)

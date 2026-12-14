@@ -148,7 +148,7 @@ func _do_entrance() -> void:
 	for p in GameState.players():
 		if p.has_method("shake"):
 			p.shake(0.5)
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 	if state == State.DEAD:
 		return
 	# Beat 2 — WAKE-SLAM: it hammers the deck. Twin molten shock rings blast out,
@@ -286,6 +286,15 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _wake <= 0.0:
 			hp.invulnerable = false
+		return
+	if base_owns_tick(): # EMP'd or stunned by a HIJACK charge: the wind-up in flight is lost
+		_rake_windup_t = 0.0
+		_rake_lunge_t = 0.0
+		_smash_windup_t = 0.0
+		_slam_windup_t = 0.0
+		if _visual_root:
+			_visual_root.rotation.x = _visual_base_rot.x
+		super._physics_process(delta)
 		return
 	# Phase change: the reactor flares (the roar, quake and banner are
 	# EnemyBase._boss_phase_beat's).
@@ -525,4 +534,4 @@ func _spawn_death_explosions() -> void:
 		get_tree().current_scene.add_child(fx)
 		(fx as Node3D).global_position = global_position + Vector3(randf_range(-3, 3), randf_range(0.5, 9.0), randf_range(-3, 3))
 		AudioBus.play_synth_at("explosion", global_position, 2.0, randf_range(0.5, 0.8))
-		await get_tree().create_timer(0.18).timeout
+		await get_tree().create_timer(0.18, false).timeout

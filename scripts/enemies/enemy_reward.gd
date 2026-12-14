@@ -62,7 +62,9 @@ func _on_player_hurt(_amount: float, source: Node) -> void:
 		return
 	if e.score_value >= 1000 or e.global_position.distance_to(global_position) > REWARD_RANGE:
 		return
-	var now := Time.get_ticks_msec()
+	# Game time: on the wall clock bullet-time at 0.3 let the pack be rewarded
+	# every 0.24 s of play instead of 0.8, and the pause menu spent the gap.
+	var now := GameState.game_ms()
 	if now - _last_ms < int(REWARD_GAP * 1000.0):
 		return
 	var lvl := level_of(e)

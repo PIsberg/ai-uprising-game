@@ -447,6 +447,8 @@ func _physics_process(delta: float) -> void:
 		_process_rise(delta)
 		return
 	_beam_cd = maxf(0.0, _beam_cd - delta)
+	if base_owns_tick() and _beaming():
+		_end_beam() # EMP'd or stunned by a HIJACK charge: the lance goes out
 	# The lance owns the boss while it's charging/firing — planted, no bursts.
 	if _beaming():
 		_process_beam(delta)

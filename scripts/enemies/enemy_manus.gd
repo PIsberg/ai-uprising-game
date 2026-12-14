@@ -121,7 +121,7 @@ func _do_entrance() -> void:
 		for p in GameState.players():
 			if p.has_method("shake"):
 				p.shake(0.35)
-		await get_tree().create_timer(0.16).timeout
+		await get_tree().create_timer(0.16, false).timeout
 		if state == State.DEAD:
 			return
 	# Then it REARS and drives the whole fist down — a floor-quaking slam ring.
@@ -163,6 +163,14 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _wake <= 0.0:
 			hp.invulnerable = false
+		return
+	if base_owns_tick(): # EMP'd or stunned by a HIJACK charge: the wind-up is lost, the hand lets go
+		_sweep_windup_t = 0.0
+		_slam_windup_t = 0.0
+		_grabbed = null
+		if _visual_root:
+			_visual_root.rotation.x = _visual_base_rot.x
+		super._physics_process(delta)
 		return
 	# Phase change: the arm rears and the core rings out (the roar, quake and
 	# banner are EnemyBase._boss_phase_beat's).
@@ -283,13 +291,13 @@ func _begin_spike() -> void:
 ## ring for the windup, then the spears, shock ring, and the hit check.
 func _erupt_at(at: Vector3, delay: float) -> void:
 	if delay > 0.0:
-		await get_tree().create_timer(delay).timeout
+		await get_tree().create_timer(delay, false).timeout
 		if state == State.DEAD or not is_inside_tree():
 			return
 	var windup := _windup(spike_windup)
 	spawn_ground_warning(at, spike_radius, windup, Color(0.72, 0.95, 1.0))
 	AudioBus.play_synth_at("charge", at, -6.0, 0.7)
-	await get_tree().create_timer(windup).timeout
+	await get_tree().create_timer(windup, false).timeout
 	if state == State.DEAD or not is_inside_tree():
 		return
 	AudioBus.play_synth_at("mech_step", at, 2.0, 0.4)
@@ -393,7 +401,7 @@ func _begin_grab() -> void:
 	# tell lands and you're still inside its reach, it snatches and REELS you
 	# across the floor into the palm (the squeeze pull does the dragging).
 	spawn_ground_warning(target.global_position, 2.4, 0.55, Color(1.0, 0.5, 0.1))
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 	if state == State.DEAD or target == null or not is_instance_valid(target):
 		return
 	if global_position.distance_to(target.global_position) <= grab_reach + 2.0:
@@ -483,4 +491,4 @@ func _spawn_death_explosions() -> void:
 		(fx as Node3D).global_position = global_position \
 			+ Vector3(randf_range(-4, 4), randf_range(0.5, 3.5), randf_range(-4, 4))
 		AudioBus.play_synth_at("explosion", global_position, 2.0, randf_range(0.5, 0.8))
-		await get_tree().create_timer(0.18).timeout
+		await get_tree().create_timer(0.18, false).timeout

@@ -31,7 +31,7 @@ func _ready() -> void:
 		var pad := InputEventJoypadButton.new()
 		pad.button_index = JOY_BUTTON_Y
 		InputMap.action_add_event("jam_beacon", pad)
-	get_tree().create_timer(0.8).timeout.connect(_hint)
+	get_tree().create_timer(0.8, false).timeout.connect(_hint)
 
 func _hint() -> void:
 	if has_node("/root/GameState"):
@@ -115,7 +115,7 @@ func _beacon_stake(at: Vector3, normal: Vector3) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	# Retire the stake with a fade so old anchors don't litter the arena.
-	get_tree().create_timer(zone_lifetime).timeout.connect(func():
+	get_tree().create_timer(zone_lifetime, false).timeout.connect(func():
 		if is_instance_valid(mi):
 			mi.queue_free())
 

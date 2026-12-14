@@ -185,6 +185,21 @@ func _run() -> void:
 	a.hp.current_health = a.hp.max_health * 0.3
 	gun._do_hitscan(origin, dir)
 	_check("OVERRIDE turns a robot dropped under 25%%", a.get("hijacked") == true, "hp %.0f/%.0f" % [a.hp.current_health, a.hp.max_health])
+	# Its 8 s cooldown is game time, like the 6 s steal it grants: 4 real s at
+	# time scale 0.25 (1 s of play) and a 5 s pause leave it cooling. On the
+	# wall clock those 9 s re-armed it, so slow motion stacked stolen robots.
+	b.hp.current_health = b.hp.max_health * 0.2
+	Engine.time_scale = 0.25
+	await _wall(4.0)
+	Engine.time_scale = 1.0
+	get_tree().paused = true
+	await _wall(5.0)
+	get_tree().paused = false
+	WeaponMods.on_enemy_hit(gun, b, b.global_position, 5.0)
+	_check("OVERRIDE stays on cooldown through slow motion and a pause", b.get("hijacked") != true)
+	gun.mod_override_ms -= WeaponMods.OVERRIDE_COOLDOWN_MS # the rest of the 8 s of play
+	WeaponMods.on_enemy_hit(gun, b, b.global_position, 5.0)
+	_check("and re-arms once the cooldown's play time is over", b.get("hijacked") == true)
 
 	print("RESULT ", "PASS" if ok else "FAIL")
 	get_tree().quit()
@@ -202,3 +217,10 @@ func _robot(pos: Vector3, scene: String = ANDROID) -> EnemyBase:
 func _heal(es: Array) -> void:
 	for e in es:
 		(e as EnemyBase).hp.current_health = (e as EnemyBase).hp.max_health
+
+## Wait `s` seconds of wall clock, frame by frame (see tests/README: a long
+## frame makes one SceneTreeTimer return at once).
+func _wall(s: float) -> void:
+	var end := Time.get_ticks_msec() + int(s * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame

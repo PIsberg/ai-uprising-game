@@ -2174,7 +2174,7 @@ func _stand_up(health_frac: float) -> void:
 		hp.current_health = clampf(health_frac * hp.max_health, 1.0, hp.max_health)
 		hp.health_changed.emit(hp.current_health, hp.max_health) # heal() no-ops at 0 HP, so set + emit directly
 		hp.invulnerable = true # brief spawn grace, see RESPAWN_GRACE_TIME
-		var grace := get_tree().create_timer(RESPAWN_GRACE_TIME)
+		var grace := get_tree().create_timer(RESPAWN_GRACE_TIME, false)
 		grace.timeout.connect(func():
 			if is_instance_valid(self):
 				hp.invulnerable = _god) # respect god-mode if it was toggled independently

@@ -21,7 +21,7 @@ func _ready() -> void:
 	GameState.stat_shots = 41
 	GameState.stat_hits = 25          # 25/41 = 60.97% -> displays 61%
 	GameState.level_deaths = 1
-	GameState.level_start_ms = Time.get_ticks_msec() - 221000 # 3m41s ago
+	GameState.level_start_play = GameState._play_clock - 221.0 # 3m41s ago
 	GameState.on_level_complete() # drives grade_level() + the HUD's win menu, same as a real clear
 	await get_tree().create_timer(0.3).timeout
 	RenderingServer.force_draw(false)

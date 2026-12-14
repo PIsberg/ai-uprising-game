@@ -115,7 +115,7 @@ func _wad() -> void:
 	p.mesh = disc
 	root.add_child(p)
 	p.global_position = muzzle.global_position + p.direction * 0.1
-	weapon.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 ## A thick cloud rolling forward off the muzzle, swelling as it slows, hanging.
 func _rolling_smoke() -> void:
@@ -147,13 +147,13 @@ func _rolling_smoke() -> void:
 	p.set_meta("sig_fx", "blast_smoke")
 	root.add_child(p)
 	p.global_position = muzzle.global_position + fwd * 0.15
-	weapon.get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(2.0, false).timeout.connect(p.queue_free)
 
 ## The spent hull leaves on the pump stroke, a beat after the shot: a red tube
 ## with a brass base thrown out to the right and tumbling.
 func _hull_later() -> void:
 	var w := weapon
-	w.get_tree().create_timer(HULL_DELAY).timeout.connect(func() -> void:
+	w.get_tree().create_timer(HULL_DELAY, false).timeout.connect(func() -> void:
 		if is_instance_valid(w) and w.is_inside_tree():
 			_hull())
 
@@ -190,9 +190,9 @@ func _hull() -> void:
 	p.mesh = tube
 	root.add_child(p)
 	p.global_position = weapon.global_position + right * 0.1 + up * 0.03
-	weapon.get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+	weapon.get_tree().create_timer(1.6, false).timeout.connect(p.queue_free)
 	var land := p.global_position - Vector3(0, 1.2, 0) + right * randf_range(0.3, 0.6)
-	weapon.get_tree().create_timer(randf_range(0.6, 0.85)).timeout.connect(
+	weapon.get_tree().create_timer(randf_range(0.6, 0.85), false).timeout.connect(
 		func() -> void: AudioBus.play_synth_at("brass_tink", land, -18.0, randf_range(0.6, 0.8)))
 
 ## One burst per blast where the pellets land: a spray of hot dents off the

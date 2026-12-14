@@ -58,7 +58,7 @@ Press the patch key (`adversarial_patch`: T / D-pad left, rebindable) and robot 
 <!-- lat: { "require-code-mention": true } -->
 Hold the breach key (`breach`: B / D-pad right, rebindable) to slow time and mark every networked thing in view; release to take over the one under the crosshair.
 
-The scan runs at `SCAN_SCALE` (0.3) for up to `SCAN_MAX` (3 real s) and marks what is in range (35 m), in view (40 deg) and in line of sight; the pick is the nearest within 12 deg of the crosshair.
+The scan runs at `SCAN_SCALE` (0.3) for up to `SCAN_MAX` (3 real s), as a `GameState.hit_stop` freeze it ends with `end_hit_stop` (a kill mid-scan no longer snaps it back to full speed, #395), and marks what is in range (35 m), in view (40 deg) and in line of sight; the pick is the nearest within 12 deg of the crosshair.
 
 `NetworkBreach` (`scripts/systems/network_breach.gd`) is the player's `NetworkBreach` child; it pays from `bandwidth` (100, `REGEN` 7/s, paused while scanning).
 

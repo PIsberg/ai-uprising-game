@@ -4461,7 +4461,7 @@ func _build_lightning(def: Dictionary) -> void:
 	_schedule_lightning(flash)
 
 func _schedule_lightning(flash: DirectionalLight3D) -> void:
-	var t := get_tree().create_timer(randf_range(5.0, 13.0))
+	var t := get_tree().create_timer(randf_range(5.0, 13.0), false)
 	t.timeout.connect(func() -> void:
 		if not is_instance_valid(flash) or not is_inside_tree():
 			return
@@ -4490,7 +4490,7 @@ func _lightning_strike(flash: DirectionalLight3D) -> void:
 	tw.tween_property(flash, "light_energy", 0.0, 0.28)
 	# Thunder rolls in after the flash — later and softer for distant strikes.
 	var delay := 0.35 + dist * randf_range(0.010, 0.016)
-	var d := get_tree().create_timer(delay)
+	var d := get_tree().create_timer(delay, false)
 	d.timeout.connect(func() -> void:
 		if has_node("/root/AudioBus"):
 			AudioBus.play_synth_ui("thunder", -3.0 - dist * 0.02, randf_range(0.9, 1.1)))
@@ -5343,7 +5343,7 @@ func _reachable_task_pos(pos: Vector3, node: Node = null, radius: float = 0.0) -
 func _relocate_when_clear(node: Node3D, radius: float = 0.0) -> void:
 	if not is_inside_tree():
 		return
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	if is_instance_valid(node) and is_inside_tree() and node.is_inside_tree():
 		node.position = _reachable_task_pos(node.position, node, radius)
 
@@ -5702,7 +5702,7 @@ func request_nav_rebake() -> void:
 	if _rebake_queued:
 		return
 	_rebake_queued = true
-	get_tree().create_timer(0.4).timeout.connect(_rebake_nav)
+	get_tree().create_timer(0.4, false).timeout.connect(_rebake_nav)
 
 func _rebake_nav() -> void:
 	_rebake_queued = false

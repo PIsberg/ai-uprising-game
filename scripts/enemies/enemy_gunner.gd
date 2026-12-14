@@ -90,6 +90,10 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if base_owns_tick(): # EMP'd, thrown, hijacked: the spin-up and burst stop
+		_winding = false
+		_burst_left = 0
+		return
 	if _winding:
 		_windup_t -= delta
 		if _windup_t <= 0.0:
@@ -206,7 +210,7 @@ func _perform_attack() -> void:
 	if target == null or _winding or _burst_left > 0:
 		return
 	_winding = true
-	_windup_t = windup
+	_windup_t = tier_tell(windup)
 	AudioBus.play_synth_at("drone_hum", global_position, -1.0, 0.7) # barrel spin-up whine
 	_speak("atk", 0.4)
 
