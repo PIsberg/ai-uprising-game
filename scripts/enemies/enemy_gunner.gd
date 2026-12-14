@@ -210,7 +210,7 @@ func _perform_attack() -> void:
 	if target == null or _winding or _burst_left > 0:
 		return
 	_winding = true
-	_windup_t = windup
+	_windup_t = tier_tell(windup)
 	AudioBus.play_synth_at("drone_hum", global_position, -1.0, 0.7) # barrel spin-up whine
 	_speak("atk", 0.4)
 

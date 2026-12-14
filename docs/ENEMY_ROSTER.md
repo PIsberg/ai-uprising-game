@@ -155,6 +155,12 @@ had in flight and hands the tick to super. A new subclass that acts before super
 same, and so does one that acts after super returns (`tests/emp_windup_probe`,
 `tests/mender_disable_probe`).
 
+**Tier pacing of subclass timers.** `_sync_stats` scales only `attack_cooldown`. A tell or
+rest a subclass keeps itself goes through `EnemyBase.tier_tell` / `tier_rest`: RAVAGER, SPIDER
+and SKITTER leaps, the OPTIC beam, the GUNNER and WARMECH spin-ups
+(`tests/tier_tells_probe`). The DOG, DRONE, MAULER, SEEKER, BRUTE and the bosses have their
+own equivalents.
+
 ## Maintenance
 
 Adding a new enemy, a new `_on_died` / `_state_attack` override, or changing an override's

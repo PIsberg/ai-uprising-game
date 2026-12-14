@@ -257,6 +257,18 @@ func _collect_meshes(n: Node) -> void:
 			_mesh_instances.append(c)
 		_collect_meshes(c)
 
+## A subclass's own tell (the wind-up before a leap, a beam, a burst) at the
+## difficulty tier's pace: longer on EASY, never under 0.85 of the authored one
+## on HARD. Its own rest between those moves, the same way with the tier's
+## cooldowns. The base scales only attack_cooldown (_sync_stats), so a timer a
+## subclass keeps itself ran at the authored length on every tier (the DOG's
+## pounce_tell/pounce_rest were the first; tests/tier_tells_probe).
+func tier_tell(t: float) -> float:
+	return t * clampf(_reaction_mult, 0.85, 1.6)
+
+func tier_rest(t: float) -> float:
+	return t * clampf(_cooldown_mult, 0.75, 1.6)
+
 ## True while this base class runs a state ahead of any AI: thrown, EMP'd or
 ## jailbroken, hijacked, rogue, rewritten or couriering. A subclass whose
 ## _physics_process starts its own moves before calling super (a wind-up, a

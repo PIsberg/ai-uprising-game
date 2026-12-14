@@ -43,7 +43,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-628 probes total: **304** wired into the headless suite (`suite`), **87**
+629 probes total: **305** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -141,6 +141,7 @@ or GPU-timing probes; `--headless` renders these black).
 | pause_timers_probe | The pause menu pauses gameplay timers: a spawner with a 0.5 s delay, paused at once for 1.5 s, has spawned nothing and its robot arrives after unpausing; a Swarm SALVO started then paused for 1 s spends no rounds and carries on after; every create_timer call under scripts/ outside ui/, editor/ and cutscene/ passes process_always explicitly (red before: the robot spawned in the pause menu, the salvo emptied 8 rounds there, 88 timers were bare) | suite |
 | emp_windup_probe | An EMP stops a wind-up already begun: RAVAGER, SKITTER and SPIDER leaps, the DOG pounce, the BRUTE slam, the OPTIC and TERMINATOR beams, the SMASHER and MANUS slams and the GUNNER and WARMECH spin-ups (counted down after super) are each started toward a stand-in player one reach away and EMP'd on the same frame; the player takes nothing in 2.5 s, and the same wind-up without the EMP lands (a live control per case). Red before EnemyBase.base_owns_tick: every case landed (6 to 110 damage) | suite |
 | mender_disable_probe | EMP, jailbreak and HIJACK reach the support drones: an EMP'd MENDER heals nothing and heals again after it reboots, a jailbroken one heals nothing, a hijacked one heals no robots and burns out at the end of its 4 s, an EMP'd AEGIS drops its ward (each with a live check first). Red before: +32.5 HP through an EMP, the hijacked MENDER healed robots and never burnt out, the ward held | suite |
+| tier_tells_probe | Subclass tells and rests take the difficulty tier (EnemyBase.tier_tell / tier_rest): RAVAGER, SPIDER and SKITTER leap wind-ups and cooldowns, the OPTIC beam's charge and cooldown, the GUNNER and WARMECH spin-ups, one robot per tier given the tier's multipliers before add_child: EASY's tell is longer than NORMAL's, HARD keeps at least 0.85 of the authored tell, EASY rests longer (red before: every tier identical, e.g. RAVAGER 0.52 s tell and 2.00 s rest on all three) | suite |
 | quality_restart_probe | Dropping the quality tier below the one the session started at (`GraphicsSettings.launch_quality`) recommends a restart, and Settings shows a Restart-to-apply button exactly then, following the real stepper; raising it never does (#156) | suite |
 | radar_shape_probe | HUD radar blips differ by shape, not colour alone: renders the real radar x4 with an enemy, an elite and an objective, simulates protanopia and requires every pair of lit-pixel masks to overlap at most 0.5 (IoU); was 0.77 / 0.60 / 0.79 with same-shape dots | windowed |
 | colorblind_render_probe | Colourblind overlay on a real render: a menu swatch on layer 60 and a level swatch under a layer-0 screen read both come out as `colorblind_matrix(2) * colour` within 0.03, and unchanged when Off | windowed |

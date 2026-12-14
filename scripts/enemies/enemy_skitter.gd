@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 		_leap_time += delta
 		if (is_on_floor() and _leap_time > 0.15) or _leap_time > 2.0:
 			_leaping = false
-			_leap_cd = leap_cooldown
+			_leap_cd = tier_rest(leap_cooldown)
 			_bite_if_close()
 		return
 	if _windup > 0.0:
@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 			_begin_windup()
 
 func _begin_windup() -> void:
-	_windup = leap_windup
+	_windup = tier_tell(leap_windup)
 	AudioBus.play_synth_at("broadcast_blip", global_position, -6.0, 1.9)
 
 func _launch_leap() -> void:

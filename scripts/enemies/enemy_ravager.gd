@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		_leap_time += delta
 		if (is_on_floor() and _leap_time > 0.18) or _leap_time > 2.2:
 			_leaping = false
-			_leap_cd = leap_cooldown
+			_leap_cd = tier_rest(leap_cooldown)
 			_slam()
 		return
 	if _windup > 0.0:
@@ -101,11 +101,11 @@ func _physics_process(delta: float) -> void:
 			_begin_windup()
 
 func _begin_windup() -> void:
-	_windup = leap_windup
+	_windup = tier_tell(leap_windup)
 	recoil = 0.6
 	# The Jump clip's crouch (its first JUMP_TAKEOFF s) stretched over the wind-up.
 	if _visual_root and _visual_root.has_method("play_oneshot"):
-		_visual_root.play_oneshot(LEAP_CLIP, 0.1, JUMP_TAKEOFF / maxf(leap_windup, 0.05))
+		_visual_root.play_oneshot(LEAP_CLIP, 0.1, JUMP_TAKEOFF / maxf(_windup, 0.05))
 	AudioBus.play_synth_at("overlord_glitch", global_position, -5.0, 1.2)
 
 func _launch_leap() -> void:

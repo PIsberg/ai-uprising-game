@@ -46,6 +46,7 @@ To prevent scaling values from being overwritten, subclasses must:
 1. Define base/initial values in `_ready` **after** calling `super._ready()`.
 2. Apply modifications (difficulty, elite scaling) using multipliers: `_health_mult`, `_speed_mult`, and `_cooldown_mult` deferred via `_sync_stats`.
 3. Avoid modifying basic properties directly before node initialization.
+4. Run any timer the subclass keeps itself (a wind-up tell, a rest between leaps or beams) through `tier_tell` / `tier_rest`, which apply `_reaction_mult` / `_cooldown_mult` within the tier clamps: `_sync_stats` scales only `attack_cooldown`, so such a timer otherwise runs at the authored length on every tier (`tests/tier_tells_probe`).
 
 ## Collisions and Hijacking
 Defines collision filtering rules and hijack-behavior mechanics.

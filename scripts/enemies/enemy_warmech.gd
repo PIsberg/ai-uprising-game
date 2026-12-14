@@ -19,6 +19,7 @@ const CANNON_TIPS := [Vector3(-1.05, 2.52, -1.08), Vector3(1.05, 2.52, -1.08)]
 @export var salvo_count: int = 3
 @export var salvo_interval: float = 0.22
 @export var windup: float = 0.7
+var _tell := 0.7 ## this charge's length, windup at the tier's pace (tier_tell)
 
 var _salvo_left: int = 0
 var _salvo_t: float = 0.0
@@ -91,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	if _winding:
 		_windup_t -= delta
 		# A charge orb swells + brightens in each cannon as they spin up.
-		var prog := clampf(1.0 - _windup_t / maxf(windup, 0.01), 0.0, 1.0)
+		var prog := clampf(1.0 - _windup_t / maxf(_tell, 0.01), 0.0, 1.0)
 		for i in _charges.size():
 			var orb: MeshInstance3D = _charges[i]
 			if not is_instance_valid(orb):
@@ -126,7 +127,8 @@ func _perform_attack() -> void:
 	if target == null or _winding or _salvo_left > 0:
 		return
 	_winding = true
-	_windup_t = windup
+	_windup_t = tier_tell(windup)
+	_tell = _windup_t
 	recoil = 1.0   # snaps the model into its Shoot_Big pose during the charge
 	AudioBus.play_synth_at("overlord_glitch", global_position, -2.0, 0.6)
 	_begin_charge_fx()

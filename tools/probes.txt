@@ -499,3 +499,5 @@ res://tests/pause_timers_probe.tscn
 res://tests/emp_windup_probe.tscn
 # EMP, jailbreak and HIJACK reach the MENDER and AEGIS, which replace the base loop.
 res://tests/mender_disable_probe.tscn
+# Leap, beam and spin-up tells and rests take the difficulty tier (EnemyBase.tier_tell/tier_rest).
+res://tests/tier_tells_probe.tscn
