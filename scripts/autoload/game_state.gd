@@ -1457,14 +1457,15 @@ func reset_level_stats() -> void:
 	_surge_t = 0.0
 	AIDirector.reset_profile() # the AI re-reads you fresh each level
 
-## Last player shot (ms): the muzzle flash gives a player in the dark away for
-## LightLevel.EXPOSE_MS.
+## Last player shot (GameState.game_ms): the muzzle flash gives a player in the
+## dark away for LightLevel.EXPOSE_MS of play, which slow motion and the pause
+## menu do not shorten (tests/shootable_light_probe).
 var _last_shot_ms: int = -100000
 signal shot_registered ## The player fired: an AdversarialPatch drops on it.
 
 func register_shot() -> void:
 	stat_shots += 1
-	_last_shot_ms = Time.get_ticks_msec()
+	_last_shot_ms = game_ms() # game time: LightLevel's EXPOSE_MS is a gameplay window
 	shot_registered.emit()
 	AIDirector.note_shot() # feed the adaptive director (shot count + weapon focus)
 

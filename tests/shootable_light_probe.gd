@@ -125,6 +125,21 @@ func _run() -> void:
 	_check("firing: the muzzle flash gives the player away", not LL.call("is_hidden", p) and _sees(far, p))
 	await _wait(2.5)
 	_check("firing: hidden again once the flash is past", LL.call("is_hidden", p))
+	# 4b. The flash is game time: 2 real s at time scale 0.3 (0.6 s of play)
+	# and a 2 s pause leave it showing (on the wall clock it was gone by then).
+	GameState.register_shot()
+	Engine.time_scale = 0.3
+	await get_tree().create_timer(2.0, true, false, true).timeout
+	var slow_hidden: bool = LL.call("is_hidden", p)
+	Engine.time_scale = 1.0
+	get_tree().paused = true
+	await get_tree().create_timer(2.0, true, false, true).timeout
+	get_tree().paused = false
+	var pause_hidden: bool = LL.call("is_hidden", p)
+	_check("firing in slow motion: still seen 0.6 s of play later", not slow_hidden)
+	_check("and a pause does not use the flash up", not pause_hidden)
+	await _wait(2.0)
+	_check("and it passes on game time", LL.call("is_hidden", p))
 	p.lamp_on = true
 	_check("a lit flashlight gives the player away", not LL.call("is_hidden", p))
 	p.lamp_on = false

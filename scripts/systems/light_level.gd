@@ -82,7 +82,7 @@ static func is_hidden(node: Node3D) -> bool:
 	if node == null or not dark_capable():
 		return false
 	var gs := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameState")
-	if gs and Time.get_ticks_msec() - int(gs.get("_last_shot_ms")) < EXPOSE_MS:
+	if gs and int(gs.call("game_ms")) - int(gs.get("_last_shot_ms")) < EXPOSE_MS:
 		return false
 	if node.has_method("flashlight_on") and node.flashlight_on():
 		return false
