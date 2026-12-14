@@ -146,6 +146,15 @@ COLOSSUS, DRONE, MANUS, MECH, RAPTOR, SEEKER, SHARK, SMASHER, TERMINATOR). Overr
 correctly call super: `_on_died` — COLOSSUS, MANUS, OPTIC, ORB, SMASHER, TERMINATOR;
 `_state_attack` — OPTIC, RIPPER. `†` (stats set before `super._ready()`): 12 scripts.
 
+**Moves ahead of super.** MENDER (and AEGIS through it) replaces `_physics_process` without
+calling super. BRUTE, DOG, MANUS, OPTIC, RAVAGER, SKITTER, SMASHER, SPIDER and TERMINATOR run
+a wind-up, leap, beam or grab before calling it, and GUNNER and WARMECH count their spin-up and
+burst down after it returns. Each checks `EnemyBase.base_owns_tick()`
+first (thrown, EMP'd or jailbroken, hijacked, rogue, rewritten, couriering), drops what it
+had in flight and hands the tick to super. A new subclass that acts before super does the
+same, and so does one that acts after super returns (`tests/emp_windup_probe`,
+`tests/mender_disable_probe`).
+
 ## Maintenance
 
 Adding a new enemy, a new `_on_died` / `_state_attack` override, or changing an override's

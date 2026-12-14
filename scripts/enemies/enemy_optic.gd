@@ -74,6 +74,8 @@ func _physics_process(delta: float) -> void:
 	_beam_cd = maxf(0.0, _beam_cd - delta)
 	if state != State.DEAD:
 		_tick_rig(delta)
+	if base_owns_tick() and _beaming():
+		_end_beam() # EMP'd, thrown, hijacked: the cutting beam goes out
 	# The beam owns the unit while it's charging/firing — planted, no bolts.
 	if _beaming():
 		_process_beam(delta)

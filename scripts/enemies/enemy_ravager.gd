@@ -61,6 +61,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	if base_owns_tick(): # EMP'd, thrown, hijacked: no wind-up, leap or swipe lands
+		_windup = 0.0
+		_leaping = false
+		_swipe_t = -1.0
+		super._physics_process(delta)
+		return
 	_leap_cd = maxf(0.0, _leap_cd - delta)
 	if _swipe_t >= 0.0:
 		var before := _swipe_t

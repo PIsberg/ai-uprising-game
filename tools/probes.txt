@@ -495,3 +495,7 @@ res://tests/game_clock_probe.tscn
 res://tests/hit_stop_probe.tscn
 # The pause menu pauses gameplay timers: no delayed spawn or SALVO round in pause, and every gameplay create_timer passes process_always.
 res://tests/pause_timers_probe.tscn
+# An EMP stops a wind-up already begun, on all nine robots that act ahead of super._physics_process (base_owns_tick).
+res://tests/emp_windup_probe.tscn
+# EMP, jailbreak and HIJACK reach the MENDER and AEGIS, which replace the base loop.
+res://tests/mender_disable_probe.tscn

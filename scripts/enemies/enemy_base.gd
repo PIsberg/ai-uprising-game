@@ -257,6 +257,16 @@ func _collect_meshes(n: Node) -> void:
 			_mesh_instances.append(c)
 		_collect_meshes(c)
 
+## True while this base class runs a state ahead of any AI: thrown, EMP'd or
+## jailbroken, hijacked, rogue, rewritten or couriering. A subclass whose
+## _physics_process starts its own moves before calling super (a wind-up, a
+## leap, a beam, a grab) checks this first, drops what it has in flight and
+## hands the tick to super: otherwise an EMP never stopped a wind-up already
+## begun, and a MENDER, which replaces this loop, kept healing through one
+## (tests/emp_windup_probe, tests/mender_disable_probe).
+func base_owns_tick() -> bool:
+	return _launch_t > 0.0 or _emp_t > 0.0 or hijacked or rogue or reward_hack != "" or courier_goal != null
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
@@ -369,9 +379,9 @@ func _spawn_emp_fx() -> void:
 	p.position = Vector3(0, 0.7, 0)
 	add_child(p)
 	# Self-clean once the unit reboots.
-	get_tree().create_timer(maxf(_emp_t, 0.2), false).timeout.connect(func() -> void:
-		if is_instance_valid(p):
-			p.queue_free())
+	# A bound call, not a lambda capturing p: freed with the robot, the lambda
+	# logged "Lambda capture at index 0 was freed" for every robot killed mid-EMP.
+	get_tree().create_timer(maxf(_emp_t, 0.2), false).timeout.connect(p.queue_free)
 
 # ---------- hijack (the player's robot-conversion counter-move) ----------
 ## Chassis with this much authored health are set-piece bosses — they resist

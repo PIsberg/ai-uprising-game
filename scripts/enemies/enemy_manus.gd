@@ -164,6 +164,14 @@ func _physics_process(delta: float) -> void:
 		if _wake <= 0.0:
 			hp.invulnerable = false
 		return
+	if base_owns_tick(): # EMP'd or stunned by a HIJACK charge: the wind-up is lost, the hand lets go
+		_sweep_windup_t = 0.0
+		_slam_windup_t = 0.0
+		_grabbed = null
+		if _visual_root:
+			_visual_root.rotation.x = _visual_base_rot.x
+		super._physics_process(delta)
+		return
 	# Phase change: the arm rears and the core rings out (the roar, quake and
 	# banner are EnemyBase._boss_phase_beat's).
 	var ph := _phase()

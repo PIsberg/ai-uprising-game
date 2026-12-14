@@ -102,6 +102,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if trot_gait:
 		_tick_gait(delta)
+	if base_owns_tick(): # EMP'd, thrown, hijacked: no wind-up or pounce lands
+		_pouncing = false
+		if _pounce_windup_t > 0.0 and _visual_root:
+			_visual_root.rotation.x = _visual_base_rot.x
+		_pounce_windup_t = 0.0
+		super._physics_process(delta)
+		return
 	_pounce_cd = maxf(0.0, _pounce_cd - delta)
 	if _pouncing:
 		_apply_gravity(delta)
@@ -176,7 +183,7 @@ func _should_circle() -> bool:
 		return false
 	if state != State.CHASE and state != State.ATTACK:
 		return false
-	if _emp_t > 0.0 or _launch_t > 0.0 or hijacked or rogue or reward_hack != "" or courier_goal != null:
+	if base_owns_tick():
 		return false
 	if not is_on_floor() or _turn_free():
 		return false

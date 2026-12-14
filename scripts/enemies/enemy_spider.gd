@@ -58,6 +58,11 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_frozen = false
+	if base_owns_tick(): # EMP'd, thrown, hijacked: no wind-up or pounce lands
+		_windup = 0.0
+		_leaping = false
+		super._physics_process(delta)
+		return
 	_leap_cd = maxf(0.0, _leap_cd - delta)
 	if _leaping:
 		_apply_gravity(delta)

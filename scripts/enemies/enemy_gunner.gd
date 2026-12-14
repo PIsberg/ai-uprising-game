@@ -90,6 +90,10 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if base_owns_tick(): # EMP'd, thrown, hijacked: the spin-up and burst stop
+		_winding = false
+		_burst_left = 0
+		return
 	if _winding:
 		_windup_t -= delta
 		if _windup_t <= 0.0:

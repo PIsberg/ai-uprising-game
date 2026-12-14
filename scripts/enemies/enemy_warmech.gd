@@ -82,6 +82,12 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if base_owns_tick(): # EMP'd, thrown, hijacked: the charge and salvo stop
+		if _winding:
+			_clear_charges()
+		_winding = false
+		_salvo_left = 0
+		return
 	if _winding:
 		_windup_t -= delta
 		# A charge orb swells + brightens in each cannon as they spin up.
