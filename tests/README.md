@@ -192,7 +192,7 @@ or GPU-timing probes; `--headless` renders these black).
 | wind_shot | Water World's first SCRAM gantry from its start at eye height: a fresh calm (windsock hanging, no streaks; the first version waited on the level's initial calm and captured the warning), then mid-gust (sock straight out, streaks running) (`--out=<dir> [--level=<id>]`) | windowed |
 | weapon_rampage_probe | RAMPAGE charge: at tier 0 the rifle shoots its own colour with no rim; at tier 2 shots and the muzzle flash take GameState.RAMPAGE_COLORS[1], the flash grows by RAMPAGE_FLASH_GROW per tier and every viewmodel mesh wears the rim; a broken streak puts it all back | suite |
 | weapon_rampage_shot | The same rifle twice: tier 0 and tier 2 (red rim), before firing and with a flash each; `-- --out=<dir>` | windowed |
-| reward_probe | REWARD MODEL: wired into the level builder, codex, MISTRAL and the Claude vault; a robot near it that hurts the player is rewarded (cooldown x REWARD_CD, reward tag), not again inside REWARD_GAP, capped at REWARD_MAX; none for a robot out of range, a boss-sized one or sourceless damage; its death revokes every reward | suite |
+| reward_probe | REWARD MODEL: wired into the level builder, codex, MISTRAL and the Claude vault; a robot near it that hurts the player is rewarded (cooldown x REWARD_CD, reward tag), not again inside REWARD_GAP, nor after 0.3 s of play in slow motion plus a 1 s pause (REWARD_GAP is game time; red on the wall clock), capped at REWARD_MAX; none for a robot out of range, a boss-sized one or sourceless damage; its death revokes every reward | suite |
 | overlord_holo_probe | The overlord's sky face: on every open-sky level (22-34 deg up from the arena, 25+ deg off the landmark), none indoors or with `"kind": "none"`; Skyline keeps far towers out of FACE_CLEAR and near towers within FACE_FRAME under FRAME_H; a HUD taunt sends GameState.overlord_spoke (not with callouts off); speaking runs the mouth for the line's length then stops; pupils lead toward a viewer who steps aside, centre once the head has turned, drop for a viewer below | suite |
 | overlord_holo_shot | Each open-sky level from its spawn at eye height, turned toward the overlord's face mid-sentence; `-- --out=<dir> [--levels=...] [--wide]` | windowed |
 | special_clip_probe | A special-move clip is held, not taken back by idle/walk next tick (#242): the SNIPER's `_perform_attack` keeps "Charge" current on 80%+ of the next 60 frames even after a 900 ms frame stall (the hold counts game time), the RAPTOR's `_try_rake` keeps "CharacterArmature|Attack" current on 80%+ of the next 30 (its belly-gun Shoot must not cut it), and `IntroCutscene.strike_clip` holds each intro cast robot's combat clip (the mech's Punch) with its AI off | suite |
@@ -706,6 +706,12 @@ Learned the hard way (see root `CLAUDE.md` and probe post-mortems):
 - **Sample with short timer loops (0.25–0.3 s)**, not one long
   `SceneTreeTimer` await — a single long await stalls autoload `_process`
   ticking headless.
+- **A wait that must cover wall-clock time loops on the clock.** One long frame
+  (a scene building its materials on first use) hands a `SceneTreeTimer` a delta
+  longer than the whole wait, so `create_timer(1.6, true, false, true)` returned
+  after 2 ms in `reward_probe`. Loop `await process_frame` until
+  `Time.get_ticks_msec()` passes the end (`reward_probe._wall`), and assert the
+  game time that really passed (`GameState.game_time()`) where the check depends on it.
 - **A `SCRIPT ERROR` fails the probe even after `RESULT PASS`.** A runtime
   error aborts only the coroutine it happens in, so `_ready` can still print
   `RESULT PASS` with half the checks never run (#267: a typed `_gone(n: Node)`

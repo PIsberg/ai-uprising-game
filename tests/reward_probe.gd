@@ -18,6 +18,14 @@ func _check(label: String, cond: bool, detail: String = "") -> void:
 	if not cond:
 		ok = false
 
+## Wait `ms` of wall clock, frame by frame: one long frame (the reward tag and
+## beam build their materials) hands a SceneTreeTimer a delta longer than the
+## whole wait, which then returns at once.
+func _wall(ms: int) -> void:
+	var end := Time.get_ticks_msec() + ms
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
@@ -86,6 +94,20 @@ func _run() -> void:
 	_check("it wears a reward tag", near.get_node_or_null("RewardTag") is Label3D)
 	php.apply_damage(5.0, near)
 	_check("not again inside REWARD_GAP", EnemyReward.level_of(near) == 1)
+	# REWARD_GAP is game time: 1.2 real s at time scale 0.25 (0.3 s of play)
+	# and a 1 s pause leave it closed. On the wall clock it reopened, so the
+	# pack was rewarded 4 times as often per second of play in bullet-time.
+	var g0 := GameState.game_time()
+	Engine.time_scale = 0.25
+	await _wall(1200)
+	Engine.time_scale = 1.0
+	get_tree().paused = true
+	await _wall(1000)
+	get_tree().paused = false
+	var played := GameState.game_time() - g0
+	php.apply_damage(5.0, near)
+	_check("nor after 0.3 s of play in slow motion and a pause", EnemyReward.level_of(near) == 1 and played < EnemyReward.REWARD_GAP,
+			"level %d after %.2f s of play" % [EnemyReward.level_of(near), played])
 	for i in EnemyReward.REWARD_MAX + 2:
 		await _frames(int(EnemyReward.REWARD_GAP * 60.0) + 3)
 		php.apply_damage(5.0, near)
