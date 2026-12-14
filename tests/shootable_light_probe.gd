@@ -129,11 +129,11 @@ func _run() -> void:
 	# and a 2 s pause leave it showing (on the wall clock it was gone by then).
 	GameState.register_shot()
 	Engine.time_scale = 0.3
-	await get_tree().create_timer(2.0, true, false, true).timeout
+	await _wall(2.0)
 	var slow_hidden: bool = LL.call("is_hidden", p)
 	Engine.time_scale = 1.0
 	get_tree().paused = true
-	await get_tree().create_timer(2.0, true, false, true).timeout
+	await _wall(2.0)
 	get_tree().paused = false
 	var pause_hidden: bool = LL.call("is_hidden", p)
 	_check("firing in slow motion: still seen 0.6 s of play later", not slow_hidden)
@@ -202,3 +202,10 @@ func _run() -> void:
 
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+## Wait `s` seconds of wall clock, frame by frame (see tests/README: a long
+## frame makes one SceneTreeTimer return at once).
+func _wall(s: float) -> void:
+	var end := Time.get_ticks_msec() + int(s * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame

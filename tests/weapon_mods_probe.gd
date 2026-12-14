@@ -190,10 +190,10 @@ func _run() -> void:
 	# wall clock those 9 s re-armed it, so slow motion stacked stolen robots.
 	b.hp.current_health = b.hp.max_health * 0.2
 	Engine.time_scale = 0.25
-	await get_tree().create_timer(4.0, true, false, true).timeout
+	await _wall(4.0)
 	Engine.time_scale = 1.0
 	get_tree().paused = true
-	await get_tree().create_timer(5.0, true, false, true).timeout
+	await _wall(5.0)
 	get_tree().paused = false
 	WeaponMods.on_enemy_hit(gun, b, b.global_position, 5.0)
 	_check("OVERRIDE stays on cooldown through slow motion and a pause", b.get("hijacked") != true)
@@ -217,3 +217,10 @@ func _robot(pos: Vector3, scene: String = ANDROID) -> EnemyBase:
 func _heal(es: Array) -> void:
 	for e in es:
 		(e as EnemyBase).hp.current_health = (e as EnemyBase).hp.max_health
+
+## Wait `s` seconds of wall clock, frame by frame (see tests/README: a long
+## frame makes one SceneTreeTimer return at once).
+func _wall(s: float) -> void:
+	var end := Time.get_ticks_msec() + int(s * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame

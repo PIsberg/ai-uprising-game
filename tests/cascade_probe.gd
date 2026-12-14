@@ -163,11 +163,11 @@ func _run() -> void:
 	_set_hp(ring5[0], 400.0)
 	gun._do_hitscan(ring5[0].global_position + Vector3(0, 1.2, 10), Vector3(0, 0, -1))
 	Engine.time_scale = 0.25
-	await get_tree().create_timer(3.0, true, false, true).timeout # 3 real s = 0.75 game s
+	await _wall(3.0) # 3 real s = 0.75 game s
 	Engine.time_scale = 1.0
 	_check("3 real seconds of bullet-time (0.25) leave the prime live", Cascade.is_primed(ring5[0]))
 	get_tree().paused = true
-	await get_tree().create_timer(3.0, true, false, true).timeout
+	await _wall(3.0)
 	get_tree().paused = false
 	await _frames(2)
 	_check("and so do 3 seconds of pause", Cascade.is_primed(ring5[0]))
@@ -267,3 +267,10 @@ func _robot(pos: Vector3, scene: String = ANDROID) -> EnemyBase:
 	e.process_mode = Node.PROCESS_MODE_INHERIT
 	e.set_physics_process(false)
 	return e
+
+## Wait `s` seconds of wall clock, frame by frame (see tests/README: a long
+## frame makes one SceneTreeTimer return at once).
+func _wall(s: float) -> void:
+	var end := Time.get_ticks_msec() + int(s * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame

@@ -26,7 +26,11 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _real(s: float) -> void:
-	await get_tree().create_timer(s, true, false, true).timeout
+	# A loop on the clock, not one SceneTreeTimer: a long frame hands a timer a
+	# delta longer than the whole wait, which then returns at once (tests/README).
+	var end := Time.get_ticks_msec() + int(s * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
 
 func _run() -> void:
 	for i in 20:
