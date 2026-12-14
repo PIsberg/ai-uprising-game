@@ -491,3 +491,5 @@ res://tests/eye_light_face_probe.tscn
 res://tests/pad_prompts_probe.tscn
 # Gameplay deadlines (attack grace, ATTENTION hold, ROLLBACK checkpoint) run on GameState.game_time: a pause stops them, slow-mo slows them (#372).
 res://tests/game_clock_probe.tscn
+# Overlapping slow motion: the slowest live freeze wins, a kill never cuts a breach scan, ADRENALINE or the boss kill-cam short (#395).
+res://tests/hit_stop_probe.tscn
