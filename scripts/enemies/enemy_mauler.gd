@@ -20,6 +20,15 @@ extends EnemyBase
 @export var overload_damage: float = 42.0
 @export var overload_radius: float = 4.5
 
+## The body kit (kit_mauler.glb): a piston gauntlet over each fist, drawn back
+## and heating through the windup, that fires as the pound lands and stays out
+## while the fists are stuck; and a boiler on its back whose doors swing open on
+## the furnace when it overloads.
+const RAM_AXIS := {"L": Vector3(-0.337, -0.592, -0.732), "R": Vector3(0.259, -0.732, -0.630)} ## elbow to fist at rest, body frame
+const RAM_BACK := 0.1   ## m drawn back at the end of the windup
+const RAM_OUT := 0.4    ## m the strike drives it
+const DOOR_OPEN := 2.0  ## rad
+
 const POUND_WINDUP := 0.75 ## s between the ring appearing and the fists landing
 const POUND_RADIUS := 2.0 ## m around the mark: a walking player (5.5 m/s) clears it in 0.36 s
 const POUND_STUCK := 0.9 ## s the fists stay buried after a pound that hit nobody
@@ -50,6 +59,10 @@ var _swung := false ## this windup's fists have started up
 var _ring: Node3D ## the floor telegraph, a child of the scene so it stays on the mark
 var _ring_fill: MeshInstance3D
 
+var _kit: BodyKit
+var _ram: float = 0.0   ## m along the forearm, + toward the target
+var _ram_fire: float = 0.0
+var _doors: float = 0.0
 var _overloading: bool = false
 var _fuse_t: float = 0.0
 var _glow_light: OmniLight3D
@@ -68,6 +81,7 @@ func _ready() -> void:
 	score_value = 175
 	stagger_threshold = 130.0
 	super._ready()
+	_kit = ($Model as RobotModel).body_kit
 	hp.died.connect(_drop_ring.unbind(1))
 	tree_exiting.connect(_drop_ring)
 
@@ -80,6 +94,33 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_tick_overload(delta)
+
+func _process(delta: float) -> void:
+	_tick_kit(delta)
+
+func _tick_kit(delta: float) -> void:
+	if _kit == null or state == State.DEAD:
+		return
+	var heat := 0.0
+	if pound == Pound.WINDUP:
+		heat = clampf(1.0 - _pound_t / maxf(_windup_len, 0.01), 0.0, 1.0)
+	_ram_fire = maxf(0.0, _ram_fire - delta)
+	if _ram_fire > 0.0 or pound == Pound.STUCK:
+		_ram = move_toward(_ram, RAM_OUT, delta * 12.0)
+	else:
+		_ram = move_toward(_ram, -RAM_BACK * heat, delta * 1.2)
+	_doors = move_toward(_doors, 1.0 if _overloading else 0.0, delta * 3.0)
+	for n: String in RAM_AXIS:
+		_kit.slide("Ram" + n, (RAM_AXIS[n] as Vector3) * _ram)
+		_kit.lamp("Ram" + n, maxf(0.08 + heat * 1.5, _ram_fire * 5.0))
+	_kit.turn("FlapL", Vector3.UP, -DOOR_OPEN * _doors)
+	_kit.turn("FlapR", Vector3.UP, DOOR_OPEN * _doors)
+	var roar := 0.0
+	if _overloading: # the furnace beats with the core's pulse, faster as the fuse burns
+		var t := overload_fuse - _fuse_t
+		roar = 1.0 + 0.8 * absf(sin(t * (6.0 + t * 4.0)))
+	_kit.lamp("Boiler", maxf(0.3 + heat * 0.5, roar))       # the furnace
+	_kit.lamp("Boiler", maxf(0.12 + heat * 0.8, roar), 1)   # the stacks
 
 func _tick_overload(delta: float) -> void:
 	if not _overloading and hp and hp.current_health / hp.max_health <= overload_at:
@@ -184,6 +225,7 @@ func _tick_pound(delta: float) -> bool:
 ## outward; a pound that hits nobody leaves the fists buried.
 func _slam() -> void:
 	_drop_ring()
+	_ram_fire = 0.3
 	var hit := false
 	if target != null and is_instance_valid(target):
 		var off := target.global_position - _pound_at

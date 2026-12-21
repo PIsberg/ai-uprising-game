@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bojdyp2oog84e"
-path="res://.godot/imported/quaternius_bot_fierce.glb-d3c0266bc2b4266607c174ad1cd95f1f.scn"
+uid="uid://b68f6srrk8xx1"
+path="res://.godot/imported/kit_rollback.glb-ea988205efe5a8ee60f14cdb6c00656d.scn"
 
 [deps]
 
-source_file="res://assets/models/robots/quaternius_bot_fierce.glb"
-dest_files=["res://.godot/imported/quaternius_bot_fierce.glb-d3c0266bc2b4266607c174ad1cd95f1f.scn"]
+source_file="res://assets/models/robots/kits/kit_rollback.glb"
+dest_files=["res://.godot/imported/kit_rollback.glb-ea988205efe5a8ee60f14cdb6c00656d.scn"]
 
 [params]
 
@@ -35,11 +35,11 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path=""
+import_script/path="res://tools/import/compress_meshes.gd"
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=2
-gltf/texture_map_mode=0
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1

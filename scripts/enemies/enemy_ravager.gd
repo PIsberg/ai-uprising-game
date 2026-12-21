@@ -21,6 +21,17 @@ const SWIPE_T := 1.0          ## s the 1.67 s rear-back-and-lunge clip is squeez
 const SWIPE_HIT := 0.24       ## s into the swipe the lunge peaks (0.4 s of the clip): the hit
 const JUMP_TAKEOFF := 0.17    ## clip s where the crouch ends and it springs
 
+## The body kit (kit_ravager.glb): two jump jets that spool up through the
+## crouch and burn through the take-off, a ram under the belly that cocks in
+## the air and drives into the floor on landing, jaws that open for the leap and
+## snap on the swipe's hit.
+const RAM_COCK := 0.16       ## m up
+const RAM_DRIVE := 0.45      ## m down: its face meets the floor under the standing body
+const RAM_T := 0.45          ## s from the strike until it is home again
+const JAW_OPEN := 0.6        ## rad each side
+const JAW_SHUT := -0.22
+const JET_BURN := 0.4        ## s of full burn after take-off
+
 @export var slam_damage: float = 20.0
 @export var slam_radius: float = 4.2 ## Landing shockwave — clips you even if the leap overshoots.
 
@@ -37,6 +48,11 @@ var _leap_time: float = 0.0
 var _windup: float = 0.0
 var _leap_cd: float = 0.0
 var _swipe_t: float = -1.0 ## time into a swipe; -1 = none
+var _kit: BodyKit
+var _jet: float = 0.0
+var _jaw: float = 0.0
+var _ram: float = 0.0       ## m from rest, + up
+var _ram_t: float = 0.0     ## > 0: the strike and its way home
 
 @onready var _eye_light: OmniLight3D = $EyeLight
 
@@ -55,6 +71,37 @@ func _ready() -> void:
 	super._ready()
 	hp.max_health = max_health
 	hp.current_health = max_health
+	_kit = ($Model as RobotModel).body_kit
+
+func _tick_kit(delta: float) -> void:
+	if _kit == null or state == State.DEAD:
+		return
+	var jet := 0.0
+	if _windup > 0.0:
+		jet = 0.3
+	elif _leaping:
+		jet = 1.0 if _leap_time < JET_BURN else 0.2
+	_jet = move_toward(_jet, jet, delta * (6.0 if jet > _jet else 3.0))
+	var jaw := 0.0
+	if _windup > 0.0 or _leaping or (_swipe_t >= 0.0 and _swipe_t < SWIPE_HIT):
+		jaw = JAW_OPEN
+	elif _swipe_t >= SWIPE_HIT and _swipe_t < SWIPE_HIT + 0.3:
+		jaw = JAW_SHUT
+	_jaw = move_toward(_jaw, jaw, delta * (14.0 if jaw < _jaw and _swipe_t >= 0.0 else 5.0))
+	_ram_t = maxf(0.0, _ram_t - delta)
+	if _ram_t > RAM_T * 0.5:
+		_ram = -RAM_DRIVE # it lands in one frame
+	else:
+		_ram = move_toward(_ram, RAM_COCK if _windup > 0.0 or _leaping else 0.0, delta * 2.0)
+	_kit.slide("Ram", Vector3.UP * _ram)
+	_kit.lamp("Ram", 1.6 if _ram_t > 0.0 or _leaping else 0.2)
+	var flick := _jet * randf_range(0.85, 1.1)
+	for s in [-1.0, 1.0]:
+		var n: String = "L" if s < 0.0 else "R"
+		_kit.turn("Jaw" + n, Vector3.UP, -s * _jaw)
+		_kit.lamp("Jaw" + n, 0.2 + absf(_jaw) * 2.0)
+		_kit.lamp("Jet" + n, 0.12 + _jet * 1.3)
+		_kit.flame("Blast" + n, flick)
 
 ## Lumber-then-bound: closes on the player, then telegraphs and springs in a high
 ## ballistic arc, ground-slamming on landing. Falls back to the base ground AI.
@@ -130,6 +177,7 @@ func _launch_leap() -> void:
 ## Ground-slam: a heavy AoE thump on landing — hits the player if they're inside
 ## the shockwave, so leaping into a crowd is the Ravager's whole game.
 func _slam() -> void:
+	_ram_t = RAM_T
 	AudioBus.play_synth_at("impact_metal", global_position, -1.0, 0.6)
 	if _eye_light:
 		_eye_light.light_energy = 5.0
@@ -187,9 +235,10 @@ func _slam_fx() -> void:
 	dust.global_position = global_position
 	scene.get_tree().create_timer(1.2, false).timeout.connect(dust.queue_free)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	_tick_kit(delta)
 	if _eye_light:
 		var tell := 3.5 if _windup > 0.0 else 0.0
 		_eye_light.light_energy = lerpf(_eye_light.light_energy, 1.7 + recoil * 2.0 + tell, 0.2)

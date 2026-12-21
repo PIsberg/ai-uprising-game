@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/systems/damageable.gd" id="2_dmg"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="3_rm"]
 [ext_resource type="PackedScene" uid="uid://csnwdoai7smma" path="res://assets/models/robots/quaternius_mech.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://b68f6srrk8xx1" path="res://assets/models/robots/kits/kit_rollback.glb" id="9_kit"]
 
 [sub_resource type="BoxShape3D" id="Box_col"]
 size = Vector3(1.5, 2.6, 1.5)
@@ -26,6 +27,7 @@ anim_stagger = "RobotArmature|HitRecieve_1"
 walk_speed_scale = 1.1
 tint = Color(0.88, 0.97, 1.0, 1)
 menace_color = Color(0.35, 0.95, 1, 1)
+kit = ExtResource("9_kit")
 
 [node name="Mesh" parent="Model" instance=ExtResource("4_model")]
 transform = Transform3D(-1.0, 0, 0, 0, 1.0, 0, 0, 0, -1.0, 0, 0, 0)

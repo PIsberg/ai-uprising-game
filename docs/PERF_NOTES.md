@@ -76,6 +76,23 @@ is not CPU-bound on the dev machine. Single ticks peak at 5-8 ms (spawn
 telegraphs instantiating). The GPU side (draw calls and lights per tier with 60
 robots) still needs a windowed run.
 
+## Body kits, 2026-12-21
+
+Eight copies of a robot on a bare floor under one shadowed sun, windowed at 3840x2400 on the dev laptop
+(Arc A370M), with and without the kit; medians of 150 frames, render CPU from two runs each:
+
+| robot | draws, no kit / kit | render CPU ms, no kit | render CPU ms, kit | GPU ms, no kit / kit |
+|---|---|---|---|---|
+| SNIPER | 85 / 1125 | 0.52-0.65 | 1.46-1.69 | 47.4 / 47.7 |
+| WARMECH | 53 / 1733 | 0.56-0.66 | 1.82-1.84 | 47.8 / 48.2 |
+| ROLLBACK (before its VU bars shared a material) | 49 / 1497 | 0.56-0.88 | 1.58-1.66 | 47.9 / 48.0 |
+| SPIDER | 85 / 1285 | 0.58-0.67 | 1.53-1.57 | 47.4 / 47.1 |
+
+So a kit costs about 0.1-0.16 ms of render CPU per robot in view, plus 18-41 us of script a frame, and no GPU
+time this could tell from noise. The draws are mostly the sun's shadow passes: a kit has 18-36 surfaces and each
+is its own material. Kit parts without shadows gave back 0.2-0.4 ms for the eight; they keep them. Fewer
+materials per kit is the lever if a crowd of these ever shows up in a profile.
+
 ## Graphics tiers (GPU), 2026-10-08
 
 `tools/perf_tiers.tscn` (windowed) builds a level per tier with render scale

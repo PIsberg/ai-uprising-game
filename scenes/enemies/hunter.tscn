@@ -3,11 +3,12 @@
 [ext_resource type="Script" path="res://scripts/enemies/enemy_hunter.gd" id="1_hun"]
 [ext_resource type="Script" path="res://scripts/systems/damageable.gd" id="2_dmg"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="3_rm"]
-[ext_resource type="PackedScene" uid="uid://b5ewlgwc31fh0" path="res://assets/models/robots/quaternius_gunner_bladed.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://cynjfahdp6i0m" path="res://assets/models/robots/quaternius_gunner.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://cd3olygep56jc" path="res://assets/models/robots/kits/kit_hunter.glb" id="9_kit"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule_col"]
-radius = 0.45
-height = 1.6
+radius = 0.6
+height = 2.1
 
 [node name="Hunter" type="CharacterBody3D" groups=["enemy"]]
 collision_layer = 4
@@ -18,7 +19,7 @@ muzzle_bone_offset = Vector3(-0.749, 0.314, 1.627)
 muzzle_bone_offset_alt = Vector3(0.749, 0.314, 1.627)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 shape = SubResource("Capsule_col")
 
 [node name="Model" type="Node3D" parent="."]
@@ -30,12 +31,13 @@ anim_stagger = ""
 walk_speed_scale = 1.5
 tint = Color(1, 0.72, 0.4, 1)
 menace_color = Color(1, 0.4, 0.1, 1)
+kit = ExtResource("9_kit")
 
 [node name="Mesh" parent="Model" instance=ExtResource("4_model")]
-transform = Transform3D(-2.7, 0, 0, 0, 2.7, 0, 0, 0, -2.7, 0, 0, 0)
+transform = Transform3D(-2.7, 0, 0, 0, 2.7, 0, 0, 0, -2.7, 0, 0, 0.148)
 
 [node name="EyeLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -1.2)
 light_color = Color(1, 0.55, 0.12, 1)
 light_energy = 1.6
 omni_range = 5.5

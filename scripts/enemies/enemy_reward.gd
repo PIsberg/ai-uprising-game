@@ -14,9 +14,25 @@ const REWARD_MAX := 3
 const REWARD_GAP := 0.8 ## seconds between rewards from one model
 const GOLD := Color(1.0, 0.8, 0.25)
 
+## The body kit (kit_reward.glb) stands where its gun was (`hide_bones`): a
+## dish that swings onto the robot it pays, and a halo with a coin for each
+## stack it can give. The coin it pays with is gone from the halo and minted
+## again over MINT_T.
+const HALO_IDLE := 0.7 ## rad/s
+const HALO_PAY := 9.0
+const MINT_T := 0.8
+
 var _rewarded: Array[EnemyBase] = []
 var _player_hp: Damageable = null
 var _last_ms := -100000
+var _kit: BodyKit
+var _pay_t := 0.0               ## > 0: the dish holds on the robot it just paid
+var _pay_dir := Vector3.FORWARD ## toward it, body frame
+var _dish := Quaternion.IDENTITY
+var _halo_a := 0.0
+var _halo_v := HALO_IDLE
+var _mint := [1.0, 1.0, 1.0]    ## each coin, 0 spent to 1 whole
+var _scan := randf() * TAU
 
 ## Reward stacks on `e` (0 when none, or freed).
 static func level_of(e: Object) -> int:
@@ -24,6 +40,7 @@ static func level_of(e: Object) -> int:
 
 func _ready() -> void:
 	super._ready()
+	_kit = ($Model as RobotModel).body_kit
 	max_health = 90.0
 	move_speed = 5.0
 	preferred_range = 18.0 # hangs back behind the pack it feeds
@@ -34,6 +51,36 @@ func _ready() -> void:
 	hp.current_health = max_health
 	hp.died.connect(func(_s: Node) -> void: revoke_all())
 	_hook_player()
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	_tick_kit(delta)
+
+func _tick_kit(delta: float) -> void:
+	if _kit == null or state == State.DEAD:
+		return
+	_pay_t = maxf(0.0, _pay_t - delta)
+	_scan += delta
+	# Idle, the dish sweeps the pack for something worth paying.
+	var look := _pay_dir if _pay_t > 0.0 else Vector3(sin(_scan * 0.7) * 0.8, 0.05, -1.0)
+	if look.length_squared() > 0.001 and absf(look.normalized().y) < 0.99:
+		var want := Basis.looking_at(look, Vector3.UP).get_rotation_quaternion()
+		_dish = _dish.slerp(want, 1.0 - exp(-(16.0 if _pay_t > 0.0 else 3.0) * delta))
+	_kit.pose("Dish", Basis(_dish))
+	_kit.lamp("Dish", 0.35 + _pay_t * 2.0)
+	_halo_v = lerpf(_halo_v, HALO_PAY if _pay_t > 0.0 else HALO_IDLE, 1.0 - exp(-5.0 * delta))
+	_halo_a = wrapf(_halo_a + _halo_v * delta, -PI, PI)
+	_kit.pose("Halo", Basis(Vector3.RIGHT, 0.13 * sin(_scan * 0.9)) * Basis(Vector3.UP, _halo_a))
+	_kit.lamp("Halo", 0.5 + _pay_t * 1.2)
+	for i in 3:
+		_mint[i] = minf(1.0, float(_mint[i]) + delta / MINT_T)
+		_kit.grow("Coin%d" % i, smoothstep(0.0, 1.0, _mint[i]))
+
+## The dish swings onto the robot being paid and spends coin `lvl`.
+func _pay(e: EnemyBase, lvl: int) -> void:
+	_pay_t = 1.0
+	_pay_dir = global_transform.basis.orthonormalized().inverse() * (e.global_position + Vector3.UP - global_position)
+	_mint[clampi(lvl - 1, 0, 2)] = 0.0
 
 ## It rewards; it does not shoot.
 func _perform_attack() -> void:
@@ -78,6 +125,7 @@ func _on_player_hurt(_amount: float, source: Node) -> void:
 	e.set_meta(&"reward_level", lvl)
 	e.attack_cooldown = float(e.get_meta(&"reward_base_cd")) * pow(REWARD_CD, lvl)
 	_tag(e, lvl)
+	_pay(e, lvl)
 	_beam(e)
 	AudioBus.play_synth_at("pickup_clink", e.global_position + Vector3.UP, -4.0, 0.9 + lvl * 0.12)
 	e._think("reward")
@@ -121,7 +169,7 @@ func _beam(e: EnemyBase) -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
-	var a := global_position
+	var a := _kit.part("Dish").global_position if _kit and _kit.has("Dish") else global_position
 	var b := e.global_position + Vector3.UP * 1.0
 	var mi := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/systems/damageable.gd" id="2_dmg"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="3_rm"]
 [ext_resource type="PackedScene" uid="uid://2eda02avuegv" path="res://assets/models/robots/Enemy_QuadShell.gltf" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://csm3a8rmc2cpj" path="res://assets/models/robots/kits/kit_sniper.glb" id="9_kit"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_sniper"]
 radius = 0.5
@@ -26,6 +27,7 @@ run_speed = 3.0
 anim_attack = "Attack"
 anim_stagger = "Hit"
 walk_speed_scale = 1.2
+kit = ExtResource("9_kit")
 
 [node name="Mesh" parent="Model" instance=ExtResource("4_model")]
 transform = Transform3D(-1.4, 0, 0, 0, 1.4, 0, 0, 0, -1.4, 0, 0, 0)

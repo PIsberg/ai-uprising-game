@@ -14,6 +14,12 @@ extends EnemyBase
 
 const BARRELS := ["Gun.L", "Gun.R"]
 const BARREL_FWD := 0.83    ## Gun bone to the barrel's front face (m, body forward)
+## The body kit (kit_sniper.glb): twin rails that run out of each barrel's
+## shroud while it charges, a coil lighting for every quarter of the charge.
+const RAIL_TIP := 0.77      ## the retracted rails' front, ahead of the barrel's front face (m)
+const RAIL_OUT := 0.6       ## how far they run out
+const RAIL_KICK := -0.3     ## share of RAIL_OUT the shot drives them back past rest
+const SCOPE_UP := 0.24      ## the periscope rises to take the shot (m)
 const SCOOT_MIN := 6.0      ## sideways relocation after a shot (m)
 const SCOOT_MAX := 9.0
 const SCOOT_MULT := 3.0     ## x chase speed: 1.6 -> 4.8 m/s on its long legs
@@ -27,6 +33,9 @@ var _beam_mat: StandardMaterial3D
 var _barrel_att: Array = [] ## BoneAttachment3D per barrel
 var _barrel_off: Array = [] ## each barrel's front face in its bone's frame
 var _barrel_i: int = 0
+var _kit: BodyKit
+var _rail := [0.0, 0.0]     ## each barrel's rails, 0 in to 1 run out
+var _scope: float = 0.0
 var _scoot_to: Vector3
 var _scoot_t: float = 0.0   ## >0: walking to _scoot_to
 var _scoot_wait: float = 0.0 ## >0: still planted after the shot, walk pending
@@ -43,6 +52,7 @@ func _ready() -> void:
 	telegraph_time = 0.0 # the charged beam is its own (longer) tell — no generic wind-up
 	score_value = 220
 	super._ready()
+	_kit = ($Model as RobotModel).body_kit
 	_rig_barrels()
 
 ## One unscaled muzzle (muzzle_on_bone) that hops between the two barrels: the
@@ -70,8 +80,47 @@ func _use_barrel(i: int) -> void:
 		return
 	_barrel_i = i
 	_muzzle_bone = _barrel_att[i]
-	_muzzle_offset = _barrel_off[i]
+	_muzzle_offset = _rail_tip(i)
 	muzzle.global_position = bone_point(_muzzle_bone, _muzzle_offset)
+
+## Where barrel `i`'s beam leaves the model, in its bone's frame: the front of
+## its rails as they stand, or the barrel's own front without the kit.
+func _rail_tip(i: int) -> Vector3:
+	var front: Vector3 = _barrel_off[i]
+	if _kit == null:
+		return front
+	return front + front.normalized() * (RAIL_TIP + RAIL_OUT * float(_rail[i]))
+
+## Where the shot is traced from: the barrel's front, as before the rails. They
+## reach 1.4 m further, and a ray from their tips would start behind the cover
+## the sniper is standing against.
+func _shot_from() -> Vector3:
+	if _barrel_off.is_empty():
+		return muzzle.global_position
+	return bone_point(_muzzle_bone, _barrel_off[_barrel_i])
+
+func _process(delta: float) -> void:
+	_tick_kit(delta)
+
+func _tick_kit(delta: float) -> void:
+	if _kit == null or state == State.DEAD:
+		return
+	var k := clampf(_charge_t / charge_time, 0.0, 1.0) if _charging else 0.0
+	for i in 2:
+		var live: bool = _charging and i == _barrel_i
+		_rail[i] = move_toward(_rail[i], smoothstep(0.0, 0.7, k) if live else 0.0, delta * (3.5 if live else 1.4))
+		var part: String = "RailL" if i == 0 else "RailR"
+		_kit.slide(part, BodyKit.FORWARD * RAIL_OUT * float(_rail[i]))
+		# Surface order as built: the core strip, then the four coils.
+		_kit.lamp(part, 0.12 + (k * 1.4 if live else 0.0))
+		for c in 4:
+			_kit.lamp(part, clampf(k * 4.0 - c, 0.0, 1.0) * 1.5 if live else 0.0, c + 1)
+	if not _barrel_off.is_empty():
+		_muzzle_offset = _rail_tip(_barrel_i)
+	_scope = move_toward(_scope, 1.0 if _charging else 0.0, delta * 3.0)
+	_kit.slide("Scope", Vector3.UP * SCOPE_UP * _scope)
+	_kit.lamp("Scope", 0.4 + _scope * 1.2)
+	_kit.lamp("Cells", 1.2 - k)      # the charge drains the cells into the rails
 
 ## Shoot and scoot: a walk in progress owns the body (the charge never starts
 ## mid-walk, since the base attack logic is skipped); a stagger or losing the
@@ -213,7 +262,7 @@ func _fire_beam() -> void:
 	if target == null or muzzle == null:
 		_hide_beam()
 		return
-	var from: Vector3 = muzzle.global_position # the barrel the beam is drawn from
+	var from := _shot_from()
 	var to: Vector3 = target.global_position + Vector3.UP * 0.4
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(from, to)
@@ -231,6 +280,7 @@ func _fire_beam() -> void:
 		if ab.has_method("play_synth_at"):
 			ab.play_synth_at("rifle_fire", muzzle.global_position, 2.0, 0.7)
 	recoil = 1.0
+	_rail[_barrel_i] = RAIL_KICK
 	_start_scoot()
 	# Flash fades out fast.
 	var tw := _beam.create_tween()
