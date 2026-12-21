@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **A release build no longer ships what lies in `build/`.** The folder is git-ignored but Godot imports everything in it, and no export preset skipped it: 315 leftover comparison screenshots made a local Windows build 936 MB instead of 265. All four presets exclude it now, and `check_import_budget.py` fails in CI when one does not.
 - **The game runs on Godot 4.8.** The project, CI, the release scripts and the docs move from 4.7.2 to 4.8-stable; building a release needs the 4.8 export templates. The untouched code passes all 307 suite probes on 4.8.
 - **The DRONE's strafing run knows what difficulty you picked.** Its eye flared for 0.25 s before the first round on every tier. It now follows the robot's reaction time: 0.4 s on EASY, 0.29 s on NORMAL, 0.21 s on HARD; the rounds, their spacing and damage are unchanged (#485, `drone_strafe_probe`).
 - **The MAULER's ground pound knows what difficulty you picked.** The ring stood for 0.75 s before the fists came down on every tier. It now follows the robot's reaction time like the BRUTE's tell: 1.2 s on EASY, 0.86 s on NORMAL, 0.64 s on HARD (a walking player clears the 2 m ring in 0.36 s). Damage is unchanged (#502, `mauler_pound_probe`).

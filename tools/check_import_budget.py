@@ -40,6 +40,11 @@ every mesh for the shadow and depth passes: 19.2 MB of the 220.4 shipped on
 8 or 16 copies under two shadowed lights: at most 0.04 ms either way, inside the
 run-to-run noise, where the shadow passes themselves cost 7.8 ms).
 
+Also fails on an export preset whose exclude_filter leaves out build/. The folder
+is git-ignored, so nothing above sees it, but Godot imports whatever lies in it:
+315 comparison screenshots left there by the texture-cap tool put 671 MB into a
+release build on 2026-12-22 (936 MB instead of about 265).
+
     python tools/check_import_budget.py     # needs a populated .godot (run --import first)
 """
 import os
@@ -109,6 +114,15 @@ def shadow_meshes_on(shipped: list) -> list:
     return out
 
 
+def presets_shipping_build() -> list:
+    """Export presets whose exclude_filter does not skip build/."""
+    with open(os.path.join(ROOT, "export_presets.cfg"), encoding="utf-8") as f:
+        text = f.read()
+    names = re.findall(r'^name="([^"]*)"', text, re.M)
+    filters = re.findall(r'^exclude_filter="([^"]*)"', text, re.M)
+    return [n for n, f in zip(names, filters) if "build/*" not in f.split(",")]
+
+
 def main() -> int:
     out = subprocess.run(["git", "ls-files", "*.import"], cwd=ROOT, capture_output=True, text=True, check=True)
     total = 0
@@ -146,6 +160,7 @@ def main() -> int:
         return 1
     rows.sort(reverse=True)
     errors = ["%s: tracked, but its source file is gone (git rm it)" % s for s in stale]
+    errors += ['export preset "%s": exclude_filter must hold build/*' % n for n in presets_shipping_build()]
     if total > TOTAL_BUDGET:
         errors.append("shipped imports total %.1f MB, budget %d MB" % (total / MB, TOTAL_BUDGET // MB))
     for size, src in lossless:
