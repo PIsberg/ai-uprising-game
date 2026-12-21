@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-AI Uprising — a 3D FPS in **Godot 4.7+ (Forward+, GDScript, Standard build — not .NET)**. Nearly everything (level geometry, enemies, weapons, FX, audio, cutscenes) is generated in code or from compact data, so the repo is almost all text and validates headlessly. 4.7 is a hard floor: the lighting uses `AreaLight3D` (4.7-only) and scripts fail to parse on 4.6.
+AI Uprising — a 3D FPS in **Godot 4.8+ (Forward+, GDScript, Standard build — not .NET)**. Nearly everything (level geometry, enemies, weapons, FX, audio, cutscenes) is generated in code or from compact data, so the repo is almost all text and validates headlessly. 4.7 is a hard floor: the lighting uses `AreaLight3D` (4.7-only) and scripts fail to parse on 4.6.
 
 ## Commands
 
-Set `GODOT_BIN` (or pass paths explicitly) to a Godot 4.7 console binary. On the primary dev machine it lives at `C:\Users\isber\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
+Set `GODOT_BIN` (or pass paths explicitly) to a Godot 4.8 console binary. On the primary dev machine it lives at `C:\Users\isber\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`.
 
 ```sh
 godot --path .                                  # run the game (main menu)
@@ -30,7 +30,7 @@ godot --headless --path . --audio-driver Dummy res://tests/<name>_probe.tscn
 python tools/check_licences.py      # run with --commercial before any build that is sold (#406)
 
 # Release build (Windows + Linux single-file binaries into build/)
-pwsh tools/build_release.ps1        # needs 4.7 export templates; -InstallTemplates downloads them
+pwsh tools/build_release.ps1        # needs 4.8 export templates; -InstallTemplates downloads them
 
 # Publish / update on itch.io (rebuilds fresh, runs the loading-screen race check, then butler-pushes
 # both channels; live immediately). A failed race check aborts before anything is pushed.

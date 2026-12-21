@@ -7,7 +7,7 @@ This plan outlines the steps to integrate `lat.md` (Agent Lattice) into the [ai-
 ## 🎯 Objectives
 1. **Reduce Context Overhead:** Allow AI agents to quickly find relevant code paths using semantic searches and explicit wiki links.
 2. **Prevent Documentation Drift:** Enforce referential integrity using `lat check` so that as features evolve, documentation is updated.
-3. **Standardize GDScript Integration:** Establish clean guidelines for linking Godot 4.7+ components (autoloads, scenes, scripts) back to architectural specs.
+3. **Standardize GDScript Integration:** Establish clean guidelines for linking Godot 4.8+ components (autoloads, scenes, scripts) back to architectural specs.
 4. **Deepen AI Tools Integration:** Configure MCP (Model Context Protocol) to let Antigravity query the knowledge graph dynamically.
 
 ---

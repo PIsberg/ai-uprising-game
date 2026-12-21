@@ -1,7 +1,7 @@
 # Releasing **AI Uprising** to itch.io
 
 A step-by-step guide to build, package, and publish the game on
-[itch.io](https://itch.io). Written for the current project (Godot 4.7,
+[itch.io](https://itch.io). Written for the current project (Godot 4.8,
 `config/version = 1.0.0`, **Forward+** renderer).
 
 > TL;DR
@@ -55,12 +55,12 @@ Both desktop presets already **embed the PCK** (one self-contained file) and
 
 ## 2. Prerequisites (one-time)
 
-1. **Godot 4.7.2** (you have it). Note the console binary path; the scripts use
+1. **Godot 4.8** (you have it). Note the console binary path; the scripts use
    `GODOT_BIN`:
    ```powershell
-   $env:GODOT_BIN = "C:\Users\isber\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+   $env:GODOT_BIN = "C:\Users\isber\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe"
    ```
-2. **Export templates** for 4.7 — required to export. In the Godot editor:
+2. **Export templates** for 4.8 — required to export. In the Godot editor:
    *Editor → Manage Export Templates → Download and Install*.
    (They're likely already installed since `build/` exists.)
 3. **An itch.io account** → https://itch.io/register
@@ -80,7 +80,7 @@ Both desktop presets already **embed the PCK** (one self-contained file) and
 From the project root:
 
 ```powershell
-$env:GODOT_BIN = "C:\Users\isber\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+$env:GODOT_BIN = "C:\Users\isber\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe"
 pwsh tools/package_release.ps1                # runs tests, exports, zips
 # or skip the test gate:
 pwsh tools/package_release.ps1 -SkipTests
@@ -200,7 +200,7 @@ project. Set the page **Public** when ready.
 
 ```powershell
 # one-time
-$env:GODOT_BIN = "C:\Users\isber\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+$env:GODOT_BIN = "C:\Users\isber\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe"
 butler login
 
 # every release

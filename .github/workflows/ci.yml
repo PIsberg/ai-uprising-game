@@ -13,9 +13,9 @@ concurrency:
 
 env:
   # Patch releases keep a uniform naming scheme, so one string drives the
-  # release tag (4.7.2-stable), the binary (Godot_v4.7.2-stable_*) and the
-  # export-templates directory (4.7.2.stable).
-  GODOT_VERSION: "4.7.2"
+  # release tag (4.8-stable), the binary (Godot_v4.8-stable_*) and the
+  # export-templates directory (4.8.stable).
+  GODOT_VERSION: "4.8"
 
 jobs:
   # GDScript isn't compiled, so "build" for this project means: import all

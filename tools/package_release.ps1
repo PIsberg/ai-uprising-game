@@ -1,11 +1,11 @@
 # Package AI Uprising release builds for itch.io (Windows + Linux).
 # Exports the existing presets headlessly, then zips each build into dist/.
 #
-#   $env:GODOT_BIN = "C:\Users\isber\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+#   $env:GODOT_BIN = "C:\Users\isber\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe"
 #   pwsh tools/package_release.ps1            # build + zip Windows and Linux
 #   pwsh tools/package_release.ps1 -SkipTests # skip the probe suite gate
 #
-# Requires: export templates for Godot 4.7 installed (Editor > Manage Export
+# Requires: export templates for Godot 4.8 installed (Editor > Manage Export
 # Templates, or it's already set up since build/ exists).
 param(
   [string]$Godot = $env:GODOT_BIN,

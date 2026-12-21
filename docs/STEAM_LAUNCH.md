@@ -25,9 +25,9 @@ manual review — those can't be scripted).
 - **Build script**: `tools/build_release.ps1`
   - `pwsh tools/build_release.ps1` — exports both targets.
   - `pwsh tools/build_release.ps1 -InstallTemplates` — first run on a clean
-    machine: downloads + installs the matching **4.7 export templates** automatically.
+    machine: downloads + installs the matching **4.8 export templates** automatically.
   - `-Godot <path>` if your Godot binary isn't the default Downloads location.
-- **Builds verified**: both export and the Windows build boots clean (Godot 4.7,
+- **Builds verified**: both export and the Windows build boots clean (Godot 4.8,
   Vulkan, main menu). Output goes to `build/` (gitignored — don't commit 300 MB exes).
 - **Steam upload config**: `tools/steam/app_build.vdf` (SteamPipe content-build
   script). You only fill in three IDs and run `steamcmd` (Part E).
@@ -125,7 +125,7 @@ The game ships fine without these — but if you want the Steam **overlay**,
 Steam SDK via **GodotSteam** (the SDK isn't bundled here because it's a
 platform-specific GDExtension binary that has to match your Godot build):
 
-1. Get **GodotSteam GDExtension** for Godot 4.7 (<https://godotsteam.com>), drop
+1. Get **GodotSteam GDExtension** for Godot 4.8 (<https://godotsteam.com>), drop
    `addons/godotsteam/` into the project.
 2. Put a `steam_appid.txt` (your App ID) next to the editor + the exported exe for
    local testing (do **not** ship it in the public depot).

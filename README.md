@@ -2,9 +2,9 @@
 
 ![AI Uprising title screen](docs/screenshots/title_screen.png)
 
-**[Play it on itch.io](https://gotrex.itch.io/ai-uprising)** (Windows and Linux builds) · or run it from source with Godot 4.7, below.
+**[Play it on itch.io](https://gotrex.itch.io/ai-uprising)** (Windows and Linux builds) · or run it from source with Godot 4.8, below.
 
-A 3D first-person shooter built in **Godot 4.7** (Forward+). The machines we trusted turned on us. Fight back through a 24-level campaign of rogue drones, androids, spiders, shielded brutes, kamikaze seekers, leaping skitters, siege mechs and towering bosses, including hazard arenas fought on catwalks over a molten sea and a flooded reactor, against an enemy AI that adapts to how you play, narrated by comic-book briefings and scored by adaptive synth music.
+A 3D first-person shooter built in **Godot 4.8** (Forward+). The machines we trusted turned on us. Fight back through a 24-level campaign of rogue drones, androids, spiders, shielded brutes, kamikaze seekers, leaping skitters, siege mechs and towering bosses, including hazard arenas fought on catwalks over a molten sea and a flooded reactor, against an enemy AI that adapts to how you play, narrated by comic-book briefings and scored by adaptive synth music.
 
 Nearly everything in the game (geometry, enemies, weapons, FX, audio, cutscenes) is **generated in code or from compact data**, so the whole project is small, version-controllable as text, and validated headlessly.
 
@@ -52,11 +52,11 @@ In-engine captures from the game, HUD included.
 ## Running the game
 
 **Requirements**
-- [Godot Engine 4.7+](https://godotengine.org/download) — *Standard* build (GDScript; not the .NET/C# build)
+- [Godot Engine 4.8+](https://godotengine.org/download) — *Standard* build (GDScript; not the .NET/C# build)
 - A GPU that supports the **Forward+** renderer
 
 **Play**
-1. Install Godot 4.7+.
+1. Install Godot 4.8+.
 2. Launch Godot → **Import** → select this repo's `project.godot` → **Import & Edit**.
 3. Press **F5**. The main scene (`scenes/ui/main_menu.tscn`) opens → **Begin Operation** → pick a difficulty.
    - The mouse is captured on play; press **Esc** to pause / release it.
@@ -77,7 +77,7 @@ godot --headless --path . res://scenes/levels/level_gpt.tscn --quit-after 120
 
 To play **without the Godot editor**, export the project to a self-contained executable. The repo already ships export presets (`export_presets.cfg`) for **Windows Desktop** and **Linux**; both embed the game data (PCK) into a single file and exclude the `tests/` probes.
 
-**One-time setup — export templates** (the engine code that gets bundled into your build). They must match your Godot version (4.7.x):
+**One-time setup — export templates** (the engine code that gets bundled into your build). They must match your Godot version (4.8.x):
 - In the editor: **Editor → Manage Export Templates → Download and Install**, *or*
 - CLI: `godot --headless --install-export-templates` (4.7+), or download the `.tpz` from the Godot site and install it.
 
@@ -160,7 +160,7 @@ Sensitivity, FOV, invert-Y, framerate cap, graphics tier (Low/Medium/High/Ultra)
 
 | | |
 |---|---|
-| **Engine** | Godot 4.7, Forward+ renderer |
+| **Engine** | Godot 4.8, Forward+ renderer |
 | **Language** | GDScript (statically typed; the project compiles with warnings-as-errors) |
 | **Art** | Primitive meshes assembled + tinted in code/scenes, plus **CC0 low-poly models** (Quaternius robots, Kenney blaster kit) and CC0/CC-BY PBR textures — all listed in `CREDITS.md` |
 | **Audio** | 100% procedural — `SoundSynth` generates every sound (guns, impacts, music, ambience, UI) as `AudioStreamWAV` at startup (a music theme as four synced stems in an `AudioStreamSynchronized`); real samples can override them |
