@@ -28,6 +28,7 @@ const PROJECTILE := preload("res://scenes/weapons/projectile_drone.tscn")
 var _burst_left: int = 0
 var _burst_t: float = 0.0
 var _dash_cd: float = 0.0
+var _slashes := {} ## "L"/"R" -> the MotionTrail of a dash in progress
 var _raked: bool = false
 var _kit: BodyKit
 var _scythe: float = 0.0   ## 0 swept back, 1 pointing ahead
@@ -77,6 +78,18 @@ func _tick_kit(delta: float) -> void:
 		_kit.turn("Thruster" + n, Vector3.UP, _gimbal)
 		_kit.lamp("Thruster" + n, 0.2 + _thrust)
 		_kit.flame("Flame" + n, flick)
+		_slash(n, s, dashing)
+
+
+## The sheet of light each scythe sweeps out through the dash.
+func _slash(n: String, s: float, dashing: bool) -> void:
+	var t: MotionTrail = _slashes.get(n) if is_instance_valid(_slashes.get(n)) else null
+	if dashing and t == null:
+		_slashes[n] = MotionTrail.blade(_kit.part("Scythe" + n), Color(1.0, 0.5, 0.14, 0.5),
+				Vector3(0.28 * s, 0.1, 1.05), Vector3(1.16 * s, 0.34, 2.12), 0.16)
+	elif not dashing and t:
+		t.release()
+		_slashes.erase(n)
 
 
 func _physics_process(delta: float) -> void:

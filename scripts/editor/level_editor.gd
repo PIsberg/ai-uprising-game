@@ -875,6 +875,7 @@ func _build_environment() -> void:
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
+	sun.shadow_contact_shadows_allow = false
 	sun.rotation_degrees = Vector3(-55, -40, 0)
 	sun.light_energy = 1.0
 	add_child(sun)
@@ -1250,6 +1251,7 @@ func _build_nav_gizmo(layer: CanvasLayer) -> void:
 	gcam.fov = 40.0
 	_nav_sub.add_child(gcam)
 	var glight := DirectionalLight3D.new()
+	glight.shadow_contact_shadows_allow = false
 	glight.rotation_degrees = Vector3(-40, -35, 0)
 	glight.light_energy = 1.3
 	_nav_sub.add_child(glight)

@@ -80,6 +80,7 @@ func _setup_dawn_sky() -> void:
 func _build_lights() -> void:
 	# Cold ambient key while the brain is dead — a moonlit cathedral.
 	var key := DirectionalLight3D.new()
+	key.shadow_contact_shadows_allow = false
 	key.rotation_degrees = Vector3(-50, 25, 0)
 	key.light_color = Color(0.4, 0.5, 0.7)
 	key.light_energy = 0.3
@@ -90,6 +91,7 @@ func _build_lights() -> void:
 	# A sunrise you look INTO is the shot; a sunrise that just tints everything
 	# orange is a sepia filter.
 	_sun = DirectionalLight3D.new()
+	_sun.shadow_contact_shadows_allow = false
 	_sun.rotation_degrees = Vector3(-5, 178, 0) # skimming the horizon, from behind
 	_sun.light_color = Color(0.5, 0.55, 0.7)
 	_sun.light_energy = 0.0

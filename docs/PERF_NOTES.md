@@ -93,6 +93,26 @@ time this could tell from noise. The draws are mostly the sun's shadow passes: a
 is its own material. Kit parts without shadows gave back 0.2-0.4 ms for the eight; they keep them. Fewer
 materials per kit is the lever if a crowd of these ever shows up in a profile.
 
+## Godot 4.8, 2026-12-22
+
+What 4.8-stable adds that could help this game, measured on the dev laptop (Arc A370M, 1080p HIGH unless said)
+and taken or left:
+
+| 4.8 feature | measured | verdict |
+|---|---|---|
+| `Trail3D` (`MotionTrail`) | 40 moving rounds at 1600x900: frame 40.24-40.31 ms with ribbons, 40.10-40.17 with the old 32 ember particles each, 39.92-40.01 with neither; 40 draws either way | taken: rounds, drones, HUNTER scythes, RONIN katana |
+| Contact shadows (directional lights only) | GPU: level 01 +2.0 ms, frostbreak +1.8, desert +0.8, suburb +0.7. The desert shows shadows back under feet and thin legs; level 01 and suburb show nothing above noise; frostbreak's picture was not judged | taken for the desert (env `contact_shadows`), HIGH and up; off on every other light |
+| Theme sounds | n/a | taken: every button and slider |
+| Full-screen shortcut | n/a | the action is taken, the engine's handler is off: it bypasses the saved window mode and lets the Enter through to the campaign map, which launches a level on it |
+| `ignore_joypad_on_unfocused_application` | n/a | taken (a project setting, not probed) |
+| Multi-bounce AO | about 0.05% of pixels change, 0 to +0.45 ms | left |
+| Texture streaming | the desert's file textures seen by its materials are 25 MB of about 2.1 GB of texture memory, and textures inside GLBs cannot stream | left |
+| `intersect_ray_into` | 0.7-1.0 us a ray against 2.2-2.4 for `intersect_ray`. A robot's sight ray runs at about 12 Hz, so 40 robots would save about 12 us a tick | left |
+| Balloon focus strategy | reaches the same controls as the default in the main menu, settings, encyclopedia and codex, and 2 fewer moves in each of settings and codex can be undone by the opposite key | left |
+
+Contact shadow length stays at 1: `shadow_length=4` logs "This compute pipeline requires (0) bytes of push
+constant data" every time on this GPU (2 runs of 2; 1 and 2 are clean).
+
 ## Graphics tiers (GPU), 2026-10-08
 
 `tools/perf_tiers.tscn` (windowed) builds a level per tier with render scale

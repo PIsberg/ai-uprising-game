@@ -43,7 +43,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-630 probes total: **307** wired into the headless suite (`suite`), **87**
+634 probes total: **311** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -544,6 +544,10 @@ or GPU-timing probes; `--headless` renders these black).
 | playtest_probe | Real AI live: skitters hop, Ravager leap+slam, Warmech lob salvos; facing/scale/tint/projectiles | windowed |
 | pointblank_los_probe | An enemy whose eye sits INSIDE the player's capsule still sees the player and keeps attacking (LOS ray now reports the shape it starts in at point-blank); a skitter pinned at zero distance: 0 bites and stuck in CHASE before, 5 bites in 6 s after | suite |
 | preset_probe | `GraphicsSettings.apply_preset()`/`set_window_mode()` batch-applies the quality/render-scale/feature-toggle matrix per tier | windowed |
+| motion_trail_probe | The ribbons fast things leave (`MotionTrail`, Godot 4.8 `Trail3D`): a round drags one as long as it flew in TRAIL_LIFE, beside it in the tree; it outlives the round, runs out and frees itself; a parked round's runs out; the HUNTER's real dash sweeps one sheet along each scythe and none before or after; the RONIN's cut sweeps one along the blade; a drone's streak goes with it. Forces draws, since a trail grows only when a frame is drawn | suite |
+| menu_sound_probe | The menu sounds in the default theme (`AudioBus._setup_theme_sounds`): every button and slider type resolves them, on the SFX bus; a hover, a press and a press on a disabled button each put their own sound on that bus (a tone of a known level, read with AudioEffectCapture); no button of the main menu, campaign map, encyclopedia or codex is mute; the ticks are quiet | suite |
+| fullscreen_key_probe | Alt+Enter (`GraphicsSettings._input`): to a window and back to the full-screen kind last used, once per press, while paused too, without the Enter in it reaching a menu (the campaign map launches a level on it; a bare Enter does reach it), and the settings menu's picker follows. Red with the event left unhandled | suite |
+| contact_shadow_probe | Which lights draw Godot 4.8 contact shadows: in every level only the sun of one that asks (env `contact_shadows`), none at MEDIUM, a tier change switches it, and every DirectionalLight3D made in code says which it is (the engine's default is on, and each one is a full-screen pass) | suite |
 | projectile_fx_probe | Heavy projectile rounds (incl. glowing head-orb FX): launch, fly, detonate, trail head built, no errors | suite |
 | promo_3d | Cinematic promo: fierce-enemy showcase, Tempest chain lightning, Vortex grenade implosion. Every promo_* script writes to the gitignored `docs/screenshots/promo/` (`promo_out.gd`); copy a still from there to refresh the README gallery (#272) | windowed |
 | promo_boss | GOLIATH-IX's sky-drop planetfall over Maple Grove Plaza | windowed |

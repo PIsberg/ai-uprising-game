@@ -35,6 +35,7 @@ var _sample_cache: Dictionary = {}
 func _ready() -> void:
 	# Buses must exist before players reference them by name.
 	_setup_buses()
+	_setup_theme_sounds.call_deferred() # after SoundSynth, a later autoload, is up
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer3D.new()
 		p.max_distance = 80.0
@@ -116,6 +117,24 @@ func _ensure_bus(bus_name: String) -> void:
 	AudioServer.add_bus(idx)
 	AudioServer.set_bus_name(idx, bus_name)
 	AudioServer.set_bus_send(idx, "Master")
+
+# ---------- menu sounds ----------
+# Godot 4.8 themes carry sounds. They go in the default theme, so every button,
+# slider and list in the game clicks without its own menu wiring it. The bus is
+# audio/buses/gui_theme_bus ("SFX", so the SFX slider scales them). A menu that
+# wants something else sets a theme sound of its own.
+
+func _setup_theme_sounds() -> void:
+	var th := ThemeDB.get_default_theme()
+	var tick := synth("ui_hover")
+	var press := synth("ui_press")
+	var locked := synth("ui_locked")
+	for pair: Array in [["hover_sound", tick], ["focus_sound", tick], ["pressed_sound", press], ["pressed_disabled_sound", locked]]:
+		th.set_sound(pair[0], "BaseButton", pair[1])
+	for pair: Array in [["focus_sound", tick], ["value_changed_sound", tick], ["value_change_rejected_sound", locked], ["drag_ended_sound", press]]:
+		th.set_sound(pair[0], "Slider", pair[1])
+	for pair: Array in [["item_hovered_sound", tick], ["item_activated_sound", press], ["item_activated_disabled_sound", locked]]:
+		th.set_sound(pair[0], "PopupMenu", pair[1])
 
 ## Transparent brick-wall limiter on Master so a peak moment — stacked
 ## explosions + gunfire + a full horde + the music swell — can't sum past 0 dB

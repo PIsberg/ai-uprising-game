@@ -238,6 +238,7 @@ func _build_preview(vb: VBoxContainer) -> void:
 	_subvp.add_child(_cam)
 	# Orientation is set per-weapon in _frame_model (look_at needs the cam in-tree).
 	var key := DirectionalLight3D.new()
+	key.shadow_contact_shadows_allow = false
 	key.rotation_degrees = Vector3(-42, -36, 0)
 	key.light_energy = 2.8
 	_subvp.add_child(key)
@@ -525,8 +526,7 @@ func _bar_row(key: String, ratio: float, col: Color) -> void:
 # ---------- selection ----------
 
 func _select(i: int) -> void:
-	_index = i
-	AudioBus.play_synth_ui("broadcast_blip", -16.0, 1.6)
+	_index = i # the press tick is the theme's
 	_refresh()
 
 func _step(d: int) -> void:

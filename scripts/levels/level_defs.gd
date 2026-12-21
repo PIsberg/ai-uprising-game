@@ -6688,6 +6688,7 @@ static func _desert() -> Dictionary:
 			"sky_contribution": 0.55, "glow": 1.05, "glow_threshold": 1.05, "fog_density": 0.013,
 			"fog_aerial": 0.5,
 			"sun_color": Color(1.0, 0.82, 0.52), "sun_energy": 1.9, "sun_rot": Vector3(-34, 42, 0),
+			"contact_shadows": true, # thin legs on pale sand: the shadow map alone lets go of the feet
 			"contrast": 1.16, "saturation": 1.24, "brightness": 1.02,
 		},
 		# Low sun pools warm light down the central mast; a cool fill lifts the shade.

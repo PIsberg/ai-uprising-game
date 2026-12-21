@@ -71,34 +71,9 @@ func _ready() -> void:
 	_setup_hum()
 	_make_exhaust()
 
-## A faint world-space thruster trail that streaks behind the drone as it swoops.
+## The faint streak its thruster draws as it swoops; nothing while it hovers.
 func _make_exhaust() -> void:
-	var p := CPUParticles3D.new()
-	p.amount = 16
-	p.lifetime = 0.5
-	p.local_coords = false
-	p.direction = Vector3(0, -1, 0)
-	p.spread = 18.0
-	p.initial_velocity_min = 0.3
-	p.initial_velocity_max = 0.9
-	p.gravity = Vector3.ZERO
-	var curve := Curve.new()
-	curve.add_point(Vector2(0.0, 1.0)); curve.add_point(Vector2(1.0, 0.0))
-	p.scale_amount_curve = curve
-	p.scale_amount_min = 0.5; p.scale_amount_max = 0.9
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.05; mesh.height = 0.1; mesh.radial_segments = 6; mesh.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.5, 0.3, 0.5)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.45, 0.2)
-	mat.emission_energy_multiplier = 3.0
-	mesh.material = mat
-	p.mesh = mesh
-	add_child(p)
-	p.position = Vector3(0, -0.15, 0)
+	MotionTrail.behind(self, Color(1.0, 0.45, 0.2, 0.4), 0.16, 0.4, Vector3(0, -0.15, 0))
 
 
 func _process(_delta: float) -> void:

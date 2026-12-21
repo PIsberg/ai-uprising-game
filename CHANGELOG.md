@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **Rounds, drones and blades leave a ribbon.** A plasma bolt or a rocket used to shed 32 loose ember spheres, and a drone a puff of them. Each now drags one glowing ribbon that bends with its path and runs out behind it (0.28 s for a round, 0.4 s for a drone). The HUNTER's two scythes, which swept through a dash with nothing to show for it, cut a sheet of light each, and the RONIN's katana sheet follows the blade itself. Built on Godot 4.8's Trail3D; 40 moving rounds cost the same as before within 0.2 ms (`motion_trail_probe`).
+- **Every menu clicks.** Most buttons were silent: a few menus played a blip of their own and the rest nothing. Pointing at, pressing and pressing a locked button now each have a quiet sound, and a slider ticks on keyboard and gamepad, all scaled by the SFX volume (Godot 4.8 theme sounds, `menu_sound_probe`).
+- **Alt+Enter switches full screen.** It goes to a window and back to the full-screen kind you last used, in the pause menu too, is saved, and the Enter in it does not launch the level selected on the campaign map (`fullscreen_key_probe`).
+- **The desert's robots stand on the sand.** At HIGH and ULTRA the sun draws contact shadows there, so thin legs and feet keep their shadow down to the ground (Godot 4.8, +0.8 ms at 1080p; `contact_shadow_probe`).
+- **A gamepad no longer plays the game while another window has focus.**
 - **A release build no longer ships what lies in `build/`.** The folder is git-ignored but Godot imports everything in it, and no export preset skipped it: 315 leftover comparison screenshots made a local Windows build 936 MB instead of 265. All four presets exclude it now, and `check_import_budget.py` fails in CI when one does not.
 - **The game runs on Godot 4.8.** The project, CI, the release scripts and the docs move from 4.7.2 to 4.8-stable; building a release needs the 4.8 export templates. The untouched code passes all 307 suite probes on 4.8.
 - **The DRONE's strafing run knows what difficulty you picked.** Its eye flared for 0.25 s before the first round on every tier. It now follows the robot's reaction time: 0.4 s on EASY, 0.29 s on NORMAL, 0.21 s on HARD; the rounds, their spacing and damage are unchanged (#485, `drone_strafe_probe`).

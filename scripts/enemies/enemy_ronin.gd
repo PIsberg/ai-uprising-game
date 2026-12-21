@@ -84,8 +84,7 @@ var _blade_rest := Transform3D.IDENTITY
 var _drawn := false
 var _away_t := 0.0
 var _combo_t := -1.0                   ## s into the two-cut combo, < 0 idle
-var _trail: MeshInstance3D
-var _trail_pts: Array[Vector3] = []
+var _trail: MotionTrail
 
 func _ready() -> void:
 	super._ready()
@@ -404,52 +403,16 @@ func _apply_sword() -> void:
 		PartRig.pose(p, _sword_xf)
 	_blade.transform = _sword_xf * _blade_rest
 
-## The slash trail: a ribbon over the outer blade's path while it swings, then
-## fading out.
+## The slash trail: the sheet the outer half of the blade sweeps out while it
+## swings, then it runs out.
 func _trail_tick(swinging: bool) -> void:
-	if not swinging:
-		if _trail != null:
-			var tr := _trail
-			_trail = null
-			var tw := tr.create_tween()
-			tw.tween_property(tr, "transparency", 1.0, 0.22)
-			tw.tween_callback(tr.queue_free)
-		return
-	if _trail == null:
-		var scene := get_tree().current_scene
-		if scene == null:
-			return
-		_trail = MeshInstance3D.new()
-		_trail.mesh = ImmediateMesh.new()
-		_trail.top_level = true
-		_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.vertex_color_use_as_albedo = true
-		_trail.material_override = mat
-		scene.add_child(_trail)
-		_trail_pts.clear()
-	var bx := _blade.global_transform
-	_trail_pts.append(bx * Vector3(0, -BLADE_LEN * 0.05, 0))
-	_trail_pts.append(bx * Vector3(0, -BLADE_LEN * 0.5, 0))
-	var im := _trail.mesh as ImmediateMesh
-	im.clear_surfaces()
-	var n := _trail_pts.size() / 2
-	if n < 2:
-		return
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in n - 1:
-		var ca := Color(1.0, 0.6, 0.45, 0.06 + 0.34 * float(i) / n)
-		var cb := Color(1.0, 0.6, 0.45, 0.06 + 0.34 * float(i + 1) / n)
-		var quad := [[_trail_pts[i * 2], ca], [_trail_pts[i * 2 + 1], ca], [_trail_pts[i * 2 + 3], cb],
-			[_trail_pts[i * 2], ca], [_trail_pts[i * 2 + 3], cb], [_trail_pts[i * 2 + 2], cb]]
-		for v in quad:
-			im.surface_set_color(v[1])
-			im.surface_add_vertex(v[0])
-	im.surface_end()
+	var live := is_instance_valid(_trail)
+	if swinging and not live:
+		_trail = MotionTrail.blade(_blade, Color(1.0, 0.5, 0.35, 0.5),
+				Vector3(0, -BLADE_LEN * 0.05, 0), Vector3(0, -BLADE_LEN * 0.5, 0), 0.2)
+	elif not swinging and live:
+		_trail.release()
+		_trail = null
 
 ## Cut the leg meshes by side and find the hem each bundle swings from, once
 ## RobotModel's fit has landed.
