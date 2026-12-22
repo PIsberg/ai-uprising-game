@@ -53,6 +53,9 @@ func is_punching() -> bool:
 	return _punch_t > 0.0
 
 
+func _drop_moves() -> void:
+	_throw_t = 0.0
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if state == State.DEAD:

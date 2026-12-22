@@ -72,6 +72,9 @@ func _ready() -> void:
 	stagger_threshold = 52.0
 	super._ready()
 
+func _drop_moves() -> void:
+	_throw_t = -1.0
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if state == State.DEAD:
@@ -79,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	_tick_whirl(delta)
 	_tick_rig(delta)
 	_cleaver_cd = maxf(0.0, _cleaver_cd - delta)
-	if target and is_instance_valid(target) and _cleaver_cd <= 0.0 and _throw_t < 0.0 \
+	if target and is_instance_valid(target) and not base_owns_tick() and _cleaver_cd <= 0.0 and _throw_t < 0.0 \
 			and state in [State.CHASE, State.ATTACK] and _can_see(target):
 		var dist := global_position.distance_to(target.global_position)
 		if dist > attack_range * 1.2 and dist < 16.0:

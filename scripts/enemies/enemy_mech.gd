@@ -93,6 +93,12 @@ func is_leaping() -> bool:
 	return _leap != Leap.NONE
 
 
+func _drop_moves() -> void:
+	_burst_left = 0
+	if _leap == Leap.WINDUP or _leap == Leap.AIR:
+		_leap = Leap.RECOVER # comes down without the kick
+		_leap_t = 0.0
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if state == State.DEAD:

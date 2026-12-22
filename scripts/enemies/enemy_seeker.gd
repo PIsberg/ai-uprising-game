@@ -221,9 +221,12 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if state == State.DEAD or _detonated:
 		return
-	# Knocked out of the fight (EMP, stagger, lost its target): the run is off.
-	if state != State.CHASE and state != State.ATTACK:
+	# Knocked out of the fight (EMP, stagger, lost its target): the run is off,
+	# and out cold it does not go off either. An EMP leaves the state as it was.
+	if state != State.CHASE and state != State.ATTACK or base_owns_tick():
 		_dive = Dive.NONE
+	if _emp_t > 0.0 or _launch_t > 0.0:
+		return
 	# A dive that meets the world goes off there.
 	if _dive == Dive.DIVE and get_slide_collision_count() > 0:
 		_detonate(true)

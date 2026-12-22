@@ -161,7 +161,11 @@ a wind-up, leap, beam or grab before calling it, and GUNNER and WARMECH count th
 burst down after it returns. Each checks `EnemyBase.base_owns_tick()`
 first (thrown, EMP'd or jailbroken, hijacked, rogue, rewritten, couriering), drops what it
 had in flight and hands the tick to super. A new subclass that acts before super does the
-same, and so does one that acts after super returns (`tests/emp_windup_probe`,
+same. One that counts an attack down after super returns (a burst, a charge, a throw, a beam)
+clears it in `_drop_moves()`, which the base calls on every tick it takes over: ALIEN, ANDROID
+and its subclasses, BOWLER, BREAKER, COLOSSUS, TITAN, ENFORCER, HOWITZER, HUNTER, MECH, OVERSEER,
+RAPTOR, RONIN, SENTINEL, SERVER, SNIPER, VACUUM; HUNTER, ENFORCER, SERVER, RONIN and OVERSEER also
+ask `base_owns_tick()` before they start one there (`tests/emp_windup_probe`: add a case;
 `tests/mender_disable_probe`).
 
 **Tier pacing of subclass timers.** `_sync_stats` scales only `attack_cooldown`. A tell or

@@ -200,6 +200,10 @@ func _start_scoot() -> void:
 			_scoot_wait = SCOOT_DELAY
 			return
 
+func _drop_moves() -> void:
+	if _charging:
+		_on_staggered() # the shot fizzles, the beam goes out
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_tick_charge(delta)

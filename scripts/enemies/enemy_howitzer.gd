@@ -78,6 +78,9 @@ func _ready() -> void:
 	hp.current_health = max_health
 	hp.armor = 6.0
 
+func _drop_moves() -> void:
+	_winding = false
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_lay_gun(delta)

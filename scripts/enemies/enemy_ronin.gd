@@ -104,10 +104,17 @@ func _ready() -> void:
 	hp.current_health = max_health
 	hp.armor = 1.0
 
+func _drop_moves() -> void:
+	_dash_t = 0.0
+	_shot_pending = false
+	_combo_t = -1.0
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		super._physics_process(delta)
 		return
+	if base_owns_tick():
+		_drop_moves() # before its guns, sword and dash, which run ahead of super
 	_tick_guns(delta)
 	_tick_sword(delta)
 	_tick_gait(delta)
@@ -123,7 +130,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	super._physics_process(delta)
-	if target == null or not is_instance_valid(target) or state not in [State.CHASE, State.ATTACK]:
+	if base_owns_tick() or target == null or not is_instance_valid(target) or state not in [State.CHASE, State.ATTACK]:
 		return
 	var dist := global_position.distance_to(target.global_position)
 	# Closing from mid range: a sudden angled dash — in and OFF your crosshair.

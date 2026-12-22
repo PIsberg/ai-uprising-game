@@ -142,6 +142,10 @@ const ARM_SWING := 0.5     ## arm counter-swing as a fraction of the leg stride
 const BLINK_BEAM_TELL := 0.55
 var _blink_beam_delay: float = 0.0
 
+func _drop_moves() -> void:
+	super._drop_moves()
+	_blink_beam_delay = 0.0 # the beam it was charging after a blink
+
 func _process(delta: float) -> void:
 	super._process(delta)
 	_drive_gait()

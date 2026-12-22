@@ -314,6 +314,13 @@ func _follow_rig(speed: float) -> void:
 				AudioBus.play_synth_at("mech_step", global_transform * foot, 1.0, randf_range(0.6, 0.75))
 				_footfall_quake(global_transform * foot)
 
+func _drop_moves() -> void:
+	# The beam rests as if it had run its length; the slam leaves its ring empty.
+	if _beam_time > 0.0:
+		_beam_time = 0.0
+		_beam_cd = beam_rest()
+	_slam_windup = 0.0
+
 func _physics_process(delta: float) -> void:
 	if _descending:
 		_process_descent(delta)

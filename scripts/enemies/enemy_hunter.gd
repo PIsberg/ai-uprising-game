@@ -92,10 +92,16 @@ func _slash(n: String, s: float, dashing: bool) -> void:
 		_slashes.erase(n)
 
 
+func _drop_moves() -> void:
+	_burst_left = 0
+	_lunge_time = 0.0
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	super._physics_process(delta)
+	if base_owns_tick():
+		return # nor does it start a dash
 	if _burst_left > 0:
 		_burst_t -= delta
 		if _burst_t <= 0.0:

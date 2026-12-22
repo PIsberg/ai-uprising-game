@@ -286,6 +286,9 @@ func _fly_to(dest: Vector3, delta: float) -> void:
 		_face_dir(d, delta)
 	velocity.y = move_toward(velocity.y, (ty - global_position.y) * 4.0, 30.0 * delta)
 
+func _drop_moves() -> void:
+	_burst_left = 0
+
 func _physics_process(delta: float) -> void:
 	if _dying:
 		_fall_dead(delta)
