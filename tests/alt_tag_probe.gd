@@ -90,6 +90,20 @@ func _draw(path: String) -> Weapon:
 			return wm.weapons[i]
 	return null
 
+## How bright the tag's letters are drawn (0..1), alpha included.
+func _light() -> float:
+	var t := _tag()
+	return t.modulate.get_luminance() * t.modulate.a if t else 0.0
+
+## WCAG contrast between the letters and their outline, both drawn over `bg`.
+func _contrast(t: Label, bg: Color) -> float:
+	var line := t.get_theme_color("font_outline_color") * t.modulate
+	var behind := bg.lerp(Color(line.r, line.g, line.b), line.a)
+	var ink := behind.lerp(Color(t.modulate.r, t.modulate.g, t.modulate.b), t.modulate.a)
+	var a := ink.srgb_to_linear().get_luminance() + 0.05
+	var b := behind.srgb_to_linear().get_luminance() + 0.05
+	return maxf(a, b) / minf(a, b)
+
 func _run() -> void:
 	GameState.reset_run()
 	GameState.set_state(GameState.State.PLAYING)
@@ -158,26 +172,39 @@ func _run() -> void:
 
 	# 4. Dim when one use costs more than the magazine holds.
 	var plasma := await _draw("res://scenes/weapons/plasma.tscn")
-	var lit := _tag().modulate.a if _tag() else 0.0
+	var lit := _light()
 	plasma.mag = 2
 	plasma.ammo_changed.emit(plasma.mag, plasma.reserve)
 	await _frames(2)
-	var dim := _tag().modulate.a if _tag() else 0.0
+	var dim := _light()
 	plasma.mag = 3
 	plasma.ammo_changed.emit(plasma.mag, plasma.reserve)
 	await _frames(2)
-	var relit := _tag().modulate.a if _tag() else 0.0
-	_check("the tag dims at 2 rounds on a 3-round CHARGE and lights again at 3", lit > 0.9 and dim < 0.5 and relit > 0.9, "%.2f, %.2f, %.2f" % [lit, dim, relit])
+	var relit := _light()
+	_check("the tag dims at 2 rounds on a 3-round CHARGE and lights again at 3", lit > dim + 0.15 and is_equal_approx(lit, relit), "%.2f, %.2f, %.2f" % [lit, dim, relit])
 	var shot := await _draw("res://scenes/weapons/shotgun.tscn")
 	shot.mag = 1
 	shot.ammo_changed.emit(shot.mag, shot.reserve)
 	await _frames(2)
-	var one := _tag().modulate.a if _tag() else 0.0
+	var one := _light()
 	shot.mag = 0
 	shot.ammo_changed.emit(shot.mag, shot.reserve)
 	await _frames(2)
-	var none := _tag().modulate.a if _tag() else 0.0
-	_check("a SLUG needs one shell: lit at 1, dim at 0", one > 0.9 and none < 0.5, "%.2f, %.2f" % [one, none])
+	var none := _light()
+	_check("a SLUG needs one shell: lit at 1, dim at 0", one > none + 0.15, "%.2f, %.2f" % [one, none])
+	shot.mag = 4
+	shot.ammo_changed.emit(shot.mag, shot.reserve)
+	await _frames(2)
+
+	# 4b. Lit or dim, over a black floor or a white one, the letters stand out from
+	# what is right behind them: the outline over that floor (#505).
+	for rounds: int in [4, 0]:
+		shot.mag = rounds
+		shot.ammo_changed.emit(shot.mag, shot.reserve)
+		await _frames(2)
+		var on_white := _contrast(_tag(), Color.WHITE)
+		var on_black := _contrast(_tag(), Color.BLACK)
+		_check("the %s tag has a contrast of 3 or more on any floor" % ("lit" if rounds > 0 else "dim"), minf(on_white, on_black) >= 3.0, "%.1f on white, %.1f on black" % [on_white, on_black])
 	shot.mag = 4
 	shot.ammo_changed.emit(shot.mag, shot.reserve)
 

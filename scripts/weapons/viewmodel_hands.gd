@@ -27,7 +27,18 @@ const ELBOW_RIGHT := Vector3(0.2, -0.48, 0.3)
 const ELBOW_LEFT := Vector3(-0.74, -0.5, 0.12)
 ## How far (radians) a reload swings the support arm down about its elbow: the
 ## hand drops off the gun, out to the belt for a fresh magazine.
-const SUPPORT_DROP := 0.6
+const SUPPORT_DROP := 0.35
+## and how far the elbow itself goes down with it (m). A bigger swing alone lifts
+## the sleeve's far end into view.
+const ELBOW_DROP := Vector3(0.0, -0.2, 0.0)
+## How far past the elbow the sleeve runs on (m).
+const SLEEVE_PAST := 0.5
+## A fanned round (slap): the off palm strikes back across the hammer as the shot
+## goes, STRUCK from it, then draws off to COCKED for the next beat, out to the
+## side: straight up it would cover the crosshair when aimed. Viewmodel metres.
+const SLAP_COCKED := Vector3(-0.115, 0.0, -0.05)
+const SLAP_STRUCK := Vector3(-0.025, 0.005, 0.03)
+const SLAP_TIME := 0.03 ## s from wherever the hand is to the hammer
 ## The grip's rake: a hand closes round it tilted top-forward.
 const GRIP_RAKE := -0.2
 ## How far ahead of the viewmodel origin (z, metres) Weapon parks a gun's grip:
@@ -59,9 +70,12 @@ var _squeezed := false
 ## The support hand and its forearm hang off this pivot at ELBOW_LEFT, so a
 ## reload can swing the whole arm off the gun about the elbow (support_off).
 var support_arm: Node3D = null
+## Carries support_arm; turned about the palm by steady_elbow.
+var _shoulder: Node3D = null
 var _support_wrist: Node3D = null
 var _swing_tw: Tween = null
 var _ends: Array[Node3D] = []
+var _stops: Array[Node3D] = []
 
 static var _glove_mat: StandardMaterial3D
 static var _plate_mat: StandardMaterial3D
@@ -91,9 +105,25 @@ static func hand_scale(box: AABB) -> float:
 func forearm_ends() -> Array[Node3D]:
 	return _ends
 
+## Where each sleeve stops, past its elbow: a flat cut that must stay off screen.
+func sleeve_ends() -> Array[Node3D]:
+	return _stops
+
 ## Where the support forearm meets its hand.
 func support_wrist() -> Node3D:
 	return _support_wrist
+
+## Keep the left elbow at the player's side while the gun itself is tipped by
+## `tilt` (its transform off its resting place): the arm turns about the palm, so
+## the hand keeps its hold. Rolling with the gun, a shotgun reload lifted the elbow
+## 0.4 m and the sleeve's cut end into the default view (#379).
+func steady_elbow(tilt: Transform3D) -> void:
+	if _shoulder == null:
+		return
+	var palm := ELBOW_LEFT + support_hand.position
+	var want := tilt.affine_inverse() * ELBOW_LEFT
+	var turn := Quaternion((ELBOW_LEFT - palm).normalized(), (want - palm).normalized())
+	_shoulder.transform = Transform3D(Basis(turn), palm - turn * palm)
 
 ## Swing the support arm down off the gun about the elbow over `secs` (the
 ## reload's mag-out beat), or back onto it (support_on). The hand and forearm
@@ -104,16 +134,40 @@ func support_off(secs: float) -> void:
 	# Rotating elbow->hand about (elbow->hand x up) by a negative angle tips it
 	# down, away from the gun.
 	var d := support_hand.position.normalized()
-	_swing(Quaternion(d.cross(Vector3.UP).normalized(), -SUPPORT_DROP), secs)
+	_swing(Quaternion(d.cross(Vector3.UP).normalized(), -SUPPORT_DROP), secs, ELBOW_LEFT + ELBOW_DROP)
 
 func support_on(secs: float) -> void:
 	_swing(Quaternion.IDENTITY, secs)
+
+## One fanned round: the palm across `hammer` (viewmodel space), then up to
+## strike again `beat` seconds from now. support_on brings the hand home.
+func slap(hammer: Vector3, beat: float) -> void:
+	if support_arm == null:
+		return
+	var struck := _arm_to(hammer + SLAP_STRUCK)
+	var cocked := _arm_to(hammer + SLAP_COCKED)
+	_swing(struck.basis.get_rotation_quaternion(), SLAP_TIME, struck.origin)
+	var rise := maxf(0.02, beat - SLAP_TIME)
+	_swing_tw.tween_property(support_arm, "quaternion", cocked.basis.get_rotation_quaternion(), rise) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_swing_tw.parallel().tween_property(support_arm, "position", cocked.origin, rise) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+## Where the support arm stands with its palm at `palm`: turned about the elbow,
+## and the elbow moved by what the arm's fixed length leaves over.
+func _arm_to(palm: Vector3) -> Transform3D:
+	var hand := support_hand.position
+	var turn := Quaternion(hand.normalized(), (palm - ELBOW_LEFT).normalized())
+	return Transform3D(Basis(turn), palm - turn * hand)
 
 ## A quick dip off the gun and back: a shell thumbed into the loading port.
 func support_dip(secs: float) -> void:
 	support_off(secs * 0.45)
 	if _swing_tw:
-		_swing_tw.tween_property(support_arm, "quaternion", Quaternion.IDENTITY, secs * 0.55) 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		_swing_tw.tween_property(support_arm, "quaternion", Quaternion.IDENTITY, secs * 0.55) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		_swing_tw.parallel().tween_property(support_arm, "position", ELBOW_LEFT, secs * 0.55) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 ## Hold the trigger back: call every frame the trigger is down. The finger pulls
 ## through over PULL_TIME and lets go over RELEASE_TIME once the calls stop
@@ -144,7 +198,7 @@ func _process(delta: float) -> void:
 	if _pull <= 0.0:
 		set_process(false)
 
-func _swing(to: Quaternion, secs: float) -> void:
+func _swing(to: Quaternion, secs: float, at := ELBOW_LEFT) -> void:
 	if support_arm == null:
 		return
 	if _swing_tw and _swing_tw.is_valid():
@@ -152,9 +206,12 @@ func _swing(to: Quaternion, secs: float) -> void:
 	_swing_tw = null
 	if secs <= 0.0:
 		support_arm.quaternion = to
+		support_arm.position = at
 		return
 	_swing_tw = create_tween()
 	_swing_tw.tween_property(support_arm, "quaternion", to, secs) 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_swing_tw.parallel().tween_property(support_arm, "position", at, secs) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 ## Where the hands close, from the gun's vertices in viewmodel space:
 ##   grip   the trigger hand: centred on the grip (vertices in the rear half
@@ -279,7 +336,10 @@ func _build_support_hand(fore: Vector3, fore_w: float, k: float, accent: Color) 
 	support_arm = Node3D.new()
 	support_arm.name = "SupportArm"
 	support_arm.position = ELBOW_LEFT
-	add_child(support_arm)
+	_shoulder = Node3D.new()
+	_shoulder.name = "Shoulder"
+	add_child(_shoulder)
+	_shoulder.add_child(support_arm)
 	var hand := Node3D.new()
 	hand.name = "SupportHand"
 	hand.position = fore - ELBOW_LEFT
@@ -308,7 +368,10 @@ func _build_cup_hand(grip_w: float, k: float, accent: Color) -> void:
 	support_arm = Node3D.new()
 	support_arm.name = "SupportArm"
 	support_arm.position = ELBOW_LEFT
-	add_child(support_arm)
+	_shoulder = Node3D.new()
+	_shoulder.name = "Shoulder"
+	add_child(_shoulder)
+	_shoulder.add_child(support_arm)
 	var hand := Node3D.new()
 	hand.name = "SupportHand"
 	hand.transform = Transform3D(trigger_hand.transform.basis, trigger_hand.transform * palm - ELBOW_LEFT)
@@ -332,7 +395,7 @@ func _forearm(parent: Node3D, wrist: Vector3, elbow: Vector3, k: float, accent: 
 	var dir := (elbow - wrist).normalized()
 	var at := func(d: float) -> Vector3: return wrist + dir * d * k
 	_tube(parent, at.call(-0.02), at.call(0.05), 0.031 * k, 0.034 * k, _glove())
-	_tube(parent, at.call(0.04), elbow + dir * 0.08, 0.038 * k, 0.052 * k, _sleeve())
+	_tube(parent, at.call(0.04), elbow + dir * SLEEVE_PAST, 0.038 * k, 0.052 * k, _sleeve())
 	_tube(parent, at.call(0.075), at.call(0.2), 0.042 * k, 0.046 * k, _plate())
 	var band := StandardMaterial3D.new()
 	band.albedo_color = accent * 0.3
@@ -347,6 +410,11 @@ func _forearm(parent: Node3D, wrist: Vector3, elbow: Vector3, k: float, accent: 
 	end.position = elbow
 	parent.add_child(end)
 	_ends.append(end)
+	var stop := Node3D.new()
+	stop.name = "SleeveEnd"
+	stop.position = elbow + dir * SLEEVE_PAST
+	parent.add_child(stop)
+	_stops.append(stop)
 	if parent == support_arm:
 		_support_wrist = Node3D.new()
 		_support_wrist.name = "Wrist"

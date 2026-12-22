@@ -110,8 +110,8 @@ via `GameState.announce_boss`.
 
 **Boss presence:** every boss has a `boss_name` and a `boss_epithet` (translated; the
 strings check fails on an epithet without a row). On `announce_boss` the HUD's
-`BossPresence` (`scripts/ui/boss_presence.gd`) plays an intro card: letterbox, warning
-header, name, epithet. A phased boss lists the HP fractions where its fight escalates in
+`BossPresence` (`scripts/ui/boss_presence.gd`) plays an intro card: letterbox (not when
+another robot is already on the player: the bars hide 22 % of the view), warning header, name, epithet. A phased boss lists the HP fractions where its fight escalates in
 `boss_phase_marks()` (66 % and 33 %; ARCHON 67 % and 34 %; TERMINATOR one, 50 %, its OVERCLOCK) and its
 `_phase()` returns `boss_phase()`, so the boss bar's notches sit exactly where it really
 escalates. Crossing a mark fires `EnemyBase._boss_phase_beat` off `hp.health_changed`

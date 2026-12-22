@@ -190,8 +190,19 @@ func _run() -> void:
 	await _wait(0.8) # the draw
 	var free_speed: float = player.call("_current_speed")
 	_check("the chaingun is in the player's hand", gun != null and wm.current == gun, str(wm.current))
+	var hip := wm.position
 	Input.action_press("alt_fire")
 	await _wait(0.3)
+	# The stance shows (#535), and it does not bring an arm's cut end into view.
+	var sunk := wm.position - hip
+	_check("braced, the gun comes in and down", sunk.x < -0.06 and sunk.y < -0.03, "moved %s" % sunk)
+	var eye := wm.camera
+	eye.make_current()
+	var seen := 0
+	for end in gun.hands.forearm_ends():
+		if eye.is_position_in_frustum(end.global_position):
+			seen += 1
+	_check("and both forearms still run out of the view", seen == 0 and gun.hands.forearm_ends().size() == 2, "%d ends seen" % seen)
 	var braced_speed: float = player.call("_current_speed")
 	_check("the player with the braced chaingun moves at BRACE_MOVE of its speed", free_speed > 1.0 and absf(braced_speed - free_speed * brace_move) < 0.01, "%.2f against %.2f free" % [braced_speed, free_speed])
 	# Put it away with the button still down: the stance stays with the gun.
@@ -202,6 +213,7 @@ func _run() -> void:
 	await _wait(0.8)
 	var away_speed: float = player.call("_current_speed")
 	_check("and at full speed with the gun put away, button still down", wm.current != gun and absf(away_speed - free_speed) < 0.01, "%.2f against %.2f" % [away_speed, free_speed])
+	_check("the gun drawn instead is not posed for it", (wm.position - hip).length() < 0.02, "%s off" % (wm.position - hip))
 	Input.action_release("alt_fire")
 
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))

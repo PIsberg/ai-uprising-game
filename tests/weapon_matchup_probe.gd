@@ -132,6 +132,16 @@ func _run() -> void:
 	_tagged(shotgun, drone, 10.0)
 	var weak_num := _last_number()
 	_check("counter damage number is cyan", weak_num != null and weak_num.modulate.is_equal_approx(Damageable.WEAK_TINT))
+	# The mark says it without the colour: to a protanope the cyan is a plain hit's
+	# white, and a headshot's gold or a kill's red covers either tint (#350).
+	_check("resisted number is marked ▼", resist_num != null and resist_num.text.begins_with("▼"), resist_num.text if resist_num else "none")
+	_check("counter number is marked ▲", weak_num != null and weak_num.text.begins_with("▲"), weak_num.text if weak_num else "none")
+	_tagged(rifle, gunner, 10.0, true)
+	var crit_num := _last_number()
+	_check("a resisted headshot keeps its ▼ and its !", crit_num != null and crit_num.text.begins_with("▼") and crit_num.text.ends_with("!"), crit_num.text if crit_num else "none")
+	_tagged(rifle, android, 10.0)
+	var plain_num := _last_number()
+	_check("a neutral number has no mark", plain_num != null and plain_num.text.is_valid_int(), plain_num.text if plain_num else "none")
 
 	# The real hit paths carry the gun to the table (Damageable.matchup is the
 	# multiplier the last hit actually took).
@@ -280,10 +290,10 @@ func _splash(w: Weapon, e: EnemyBase) -> float:
 
 ## `amount` through e's Damageable with `w` tagged on the hit, the way every
 ## weapon path applies it; the damage that came off.
-func _tagged(w: Weapon, e: EnemyBase, amount: float) -> float:
+func _tagged(w: Weapon, e: EnemyBase, amount: float, crit := false) -> float:
 	var h := e.hp.current_health
 	KillFx.tag(e.hp, 0, w.data)
-	e.hp.apply_damage(amount, w._active_shooter)
+	e.hp.apply_damage(amount, w._active_shooter, crit)
 	KillFx.untag(e.hp)
 	return h - e.hp.current_health
 

@@ -11,6 +11,10 @@ extends Node3D
 ##     the gun's front;
 ##   - every forearm runs back out of view: its far end is outside the camera
 ##     frustum at hip and at full ADS, so no arm ever ends in mid-air on screen;
+##   - the sleeve's cut end stays out of view up to WIDEST_FOV (127 degrees, 21:9)
+##     in every pose the holder takes (sprint, melee jab, slide, mantle, wall-run,
+##     braced), with the arm on the gun, reloading and fanning, and through every
+##     frame of a real reload (#379);
 ##   - the hands cast no shadow and take no RAMPAGE rim (rim_meshes skips them);
 ##   - on a reload of each style (MAG rifle, SHELLS shotgun, CELL plasma, TUBE
 ##     swarm) the support hand leaves the gun, dropping at least RELOAD_DROP
@@ -23,6 +27,10 @@ const RELOAD_DROP := 0.1
 const RELOAD_GUNS := ["rifle", "shotgun", "plasma", "swarm", "pistol"]
 ## How far (metres, per unit of hand scale) a cupping hand may sit from the trigger hand.
 const CUP_REACH := 0.07
+## The settings' widest view (110), sprinting (+8) through the dash's kick (+9): the
+## widest the game holds for more than a blink. OVERLOAD's +16 lasts 0.3 s.
+const WIDEST_FOV := 127.0
+const ULTRAWIDE := 21.0 / 9.0
 
 var ok := true
 
@@ -51,7 +59,7 @@ func _run() -> void:
 	player.set_physics_process(false)
 	player.set_process(false) # the camera-feel pass would rewrite our fov
 	var cam := player.get_node("Head/Camera3D") as Camera3D
-	var wm: Node = player.get_node("Head/Camera3D/WeaponHolder")
+	var wm := player.get_node("Head/Camera3D/WeaponHolder") as WeaponManager
 	var guns: Array = GameState.WEAPON_ORDER.duplicate()
 	for k in Salvage.TABLE:
 		guns.append(String(Salvage.TABLE[k]["scene"]))
@@ -111,6 +119,7 @@ func _run() -> void:
 		_check("%s hands cast no shadow" % id, shadowless)
 		var rim := w.rim_meshes()
 		_check("%s hands take no rampage rim" % id, not meshes.any(func(m: Node) -> bool: return m in rim))
+	_ends_check(wm, cam)
 	_check("several guns are long two-handers", two_handed >= 8, str(two_handed))
 	for id: String in RELOAD_GUNS:
 		await _reload_check(wm, "res://scenes/weapons/%s.tscn" % id, id)
@@ -128,6 +137,71 @@ func _run() -> void:
 			"%.3f m off" % _support_pos(rifle).distance_to(home))
 	print("RESULT ", "PASS" if ok else "FAIL")
 	get_tree().quit()
+
+## Every gun, in every pose the holder takes, with the arms where a reload and the
+## fan swing them, at the widest view the game makes: a sleeve that stops in
+## mid-air must never be seen (#379). Placed by hand, so no frame has to be caught.
+func _ends_check(wm: WeaponManager, cam: Camera3D) -> void:
+	wm.set_process(false)
+	var poses := {
+		"hip": [Vector3.ZERO, Vector3.ZERO],
+		"sprint": [WeaponManager.SPRINT_POSE_POS, WeaponManager.SPRINT_POSE_ROT],
+		"melee jab": [Vector3(0, -0.05, -0.14), Vector3.ZERO],
+		"slide": [Vector3(0, -0.03, 0.1), Vector3.ZERO],
+		"mantle": [Vector3(0, -0.09, 0.05), Vector3.ZERO],
+		"wall-run left": [Vector3.ZERO, Vector3(0, 0, deg_to_rad(10.0))],
+		"wall-run right": [Vector3.ZERO, Vector3(0, 0, -deg_to_rad(10.0))],
+	}
+	var seen := {} # what -> the narrowest view it shows in
+	for w: Weapon in wm.weapons:
+		var h := w.hands
+		var home_pos := w.viewmodel.position
+		var reload: Array = Weapon.RELOAD_POSES[clampi(w.data.reload_style, 0, Weapon.RELOAD_POSES.size() - 1)]
+		var d := h.support_hand.position.normalized()
+		var dropped := Transform3D(Basis(d.cross(Vector3.UP).normalized(), -ViewmodelHands.SUPPORT_DROP), ViewmodelHands.ELBOW_LEFT + ViewmodelHands.ELBOW_DROP)
+		# [name, support arm, gun position, gun rotation]
+		var arms := [["", Transform3D(Basis(), ViewmodelHands.ELBOW_LEFT), Vector3.ZERO, Vector3.ZERO],
+			[" reloading", dropped, reload[0], reload[1]]]
+		if w.data.alt_mode == WeaponData.AltMode.FAN:
+			for at: Vector3 in [ViewmodelHands.SLAP_COCKED, ViewmodelHands.SLAP_STRUCK]:
+				arms.append([" fanning", h._arm_to(w.hammer_point() + at), Vector3.ZERO, Vector3.ZERO])
+		var all := poses.duplicate()
+		if w.data.alt_mode == WeaponData.AltMode.BRACE:
+			all["braced"] = [WeaponManager.BRACE_POSE_POS, WeaponManager.BRACE_POSE_ROT]
+		for pose: String in all:
+			for arm: Array in arms:
+				wm.position = wm._hip_position + all[pose][0]
+				wm.rotation = all[pose][1]
+				w.viewmodel.position = home_pos + arm[2]
+				w.viewmodel.rotation = arm[3]
+				h.steady_elbow(Transform3D(w.viewmodel.basis, arm[2]))
+				h.support_arm.transform = arm[1]
+				for stop: Node3D in h.sleeve_ends():
+					var c: Vector3 = cam.global_transform.affine_inverse() * stop.global_position
+					var need := _fov_to_see(c)
+					if need <= WIDEST_FOV:
+						var key := "%s%s, %s arm" % [pose, arm[0], "left" if stop.get_parent() == h.support_arm else "right"]
+						seen[key] = minf(seen.get(key, 999.0), need)
+		w.viewmodel.position = home_pos
+		w.viewmodel.rotation = Vector3.ZERO
+		h.steady_elbow(Transform3D.IDENTITY)
+		h.support_on(0.0)
+	for key: String in seen:
+		print("       cut sleeve in view: %s from %.0f deg" % [key, seen[key]])
+	_check("no sleeve's cut end is ever in view, up to %.0f degrees" % WIDEST_FOV, seen.is_empty(), "%d poses show one" % seen.size())
+	wm.position = wm._hip_position
+	wm.rotation = Vector3.ZERO
+	wm.set_process(true)
+
+## The vertical view angle (deg) from which the disc that closes a sleeve at `c`
+## (camera space) starts to show on an ultrawide screen; INF behind the eye.
+func _fov_to_see(c: Vector3) -> float:
+	if c.z > -0.02:
+		return INF
+	var r := 0.052 * 1.5 # the thickest sleeve
+	var up := maxf(0.0, absf(c.y) - r) / -c.z
+	var side := maxf(0.0, absf(c.x) - r) / -c.z / ULTRAWIDE
+	return rad_to_deg(2.0 * atan(maxf(up, side)))
 
 ## Equip the rack's copy of the gun at `p` and return it.
 func _equip(wm: Node, p: String) -> Weapon:
@@ -162,16 +236,21 @@ func _reload_check(wm: Node, p: String, id: String) -> void:
 	w.start_reload()
 	var drop := 0.0
 	var worst_attach := 0.0
+	var cut_seen := INF
+	var view: Camera3D = wm.camera
 	var t0 := Time.get_ticks_msec()
 	while w._reloading and Time.get_ticks_msec() - t0 < 8000:
 		var off := home - _support_pos(w)
 		drop = maxf(drop, off.y)
 		var g: float = w.hands.support_hand.global_position.distance_to(w.hands.support_wrist().global_position)
 		worst_attach = maxf(worst_attach, absf(g - grip0))
+		for stop: Node3D in w.hands.sleeve_ends():
+			cut_seen = minf(cut_seen, _fov_to_see(view.global_transform.affine_inverse() * stop.global_position))
 		await get_tree().process_frame
 	await _wait(0.4)
 	print("   %-8s reload: hand dropped %.2f m, wrist drift %.4f m, back within %.3f m" % [id, drop, worst_attach, _support_pos(w).distance_to(home)])
 	_check("%s reload takes the support hand off the gun" % id, drop >= RELOAD_DROP, "%.2f m" % drop)
+	_check("%s reload never shows a sleeve's cut end" % id, cut_seen > WIDEST_FOV, "needs %.0f deg" % cut_seen)
 	_check("%s support hand stays on its forearm" % id, worst_attach < 0.002, "%.4f m" % worst_attach)
 	_check("%s support hand is back on the gun after the reload" % id,
 			_support_pos(w).distance_to(home) < 0.01, "%.3f m" % _support_pos(w).distance_to(home))
