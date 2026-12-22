@@ -2,8 +2,9 @@ extends Node3D
 ## Probe: the SNIPER (sniper.tscn, Quaternius "QuadShell": a shell on four long
 ## walking legs with a short gun barrel on each side, bones Gun.L / Gun.R)
 ## fights like it looks:
-## (1) every charged beam leaves the front of one of its two barrels (0.83 m
-##     ahead of that Gun bone), and successive shots alternate barrels;
+## (1) every charged beam leaves the front of one of its two barrels (the end
+##     of that barrel's run-out rails, measured on the kit's mesh as it fires),
+##     and successive shots alternate barrels;
 ## (2) shoot and scoot: after a shot it walks 4+ m to a new spot on its legs,
 ##     without closing on the player, on its Run clip (not Walk sped past its
 ##     stride) whenever it moves 3+ m/s.
@@ -23,6 +24,21 @@ func _ready() -> void:
 func _gun(e: Node3D, bone: String) -> Vector3:
 	var sk: Skeleton3D = e.find_children("*", "Skeleton3D", true, false)[0]
 	return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone)).origin
+
+## The muzzle end of a barrel's rails as drawn: the centre of their front 6 cm.
+func _rail_front(e: Node3D, part: String) -> Vector3:
+	var mi := (e.get_node("Model") as RobotModel).body_kit.part(part)
+	var pts := PackedVector3Array()
+	var front := 99.0
+	for s in mi.mesh.get_surface_count():
+		for p: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+			pts.append(p)
+			front = minf(front, p.z)
+	var box := AABB()
+	for p in pts:
+		if p.z < front + 0.06:
+			box = AABB(p, Vector3.ZERO) if box == AABB() else box.expand(p)
+	return mi.global_transform * box.get_center()
 
 func _run() -> void:
 	var nav := NavigationRegion3D.new()
@@ -78,14 +94,15 @@ func _run() -> void:
 	sn.set_state(EnemyBase.State.ATTACK)
 
 	# Each hit on the player: which barrel the muzzle was at, and how far ahead of it.
-	var shots: Array = [] # [nearest gun bone, distance to it, muzzle is ahead of the body's centre]
+	var shots: Array = [] # [nearest gun bone, distance to its rails' front, muzzle is ahead of the body's centre]
 	var moves: Array = [] # per shot: [farthest it got from the firing spot in 3 s, top speed, closest to player]
 	var on_hit := func(_amount: float, _src: Variant = null) -> void:
 		var m: Vector3 = sn.muzzle.global_position
 		var dl := m.distance_to(_gun(sn, "Gun.L"))
 		var dr := m.distance_to(_gun(sn, "Gun.R"))
 		var fwd: float = (m - sn.global_position).dot(-sn.global_transform.basis.z)
-		shots.append(["L" if dl < dr else "R", minf(dl, dr), fwd])
+		var side := "L" if dl < dr else "R"
+		shots.append([side, m.distance_to(_rail_front(sn, "Rail" + side)), fwd])
 		moves.append([sn.global_position, 0.0, 0.0, 999.0])
 	pdmg.damaged.connect(on_hit)
 	var anim: AnimationPlayer = sn.find_children("*", "AnimationPlayer", true, false)[0]
@@ -111,7 +128,7 @@ func _run() -> void:
 	var sides := ""
 	var alternate := shots.size() >= 2
 	for i in shots.size():
-		off_ok = off_ok and absf(float(shots[i][1]) - 0.83) < 0.15 and float(shots[i][2]) > 0.5
+		off_ok = off_ok and float(shots[i][1]) < 0.2 and float(shots[i][2]) > 0.5
 		sides += String(shots[i][0])
 		if i > 0 and shots[i][0] == shots[i - 1][0]:
 			alternate = false
@@ -121,7 +138,7 @@ func _run() -> void:
 	var fwds := []
 	for s in shots:
 		fwds.append(snappedf(float(s[2]), 0.01))
-	_check("each beam leaves the front of a barrel", off_ok, "shots=%d muzzle-to-gun-bone %s m, ahead of centre %s m" % [shots.size(), dists, fwds])
+	_check("each beam leaves the front of a barrel", off_ok, "shots=%d muzzle to the rails' front %s m, ahead of centre %s m" % [shots.size(), dists, fwds])
 	_check("successive shots alternate barrels", alternate, "barrels %s" % sides)
 	var scoot := moves.size() >= 1
 	var far := []

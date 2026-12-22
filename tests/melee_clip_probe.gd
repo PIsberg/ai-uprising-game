@@ -82,7 +82,9 @@ func _run() -> void:
 		if _clip(r) != EnemyRavager.LEAP_CLIP:
 			jump_in_windup = false
 	_check("leap wind-up plays the Jump clip", jump_in_windup, "(%s)" % _clip(r))
-	_check("it crouches through the wind-up", crouch >= 0.4, "(body down %.2f m)" % crouch)
+	# A share of the body's height, so the check follows the model's scale (it was
+	# 0.4 m on the 2.86 m high body the RAVAGER had before it fitted its hitbox).
+	_check("it crouches through the wind-up", crouch >= 0.14 * body_rest.y, "(body down %.2f of %.2f m)" % [crouch, body_rest.y])
 	# (2) flight
 	t = 0.0
 	while t < 0.3 and not bool(r.get("_leaping")):

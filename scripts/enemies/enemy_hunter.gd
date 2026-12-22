@@ -1,15 +1,15 @@
 class_name EnemyHunter
 extends EnemyBase
 ## Sleek, fast skirmisher with shoulder cannons. Circle-strafes at mid range and
-## fires rapid bolt bursts. Visuals from a real robot model in hunter.tscn.
+## fires rapid bolt bursts. The body kit (kit_hunter.glb) is its two moves: a
+## pair of scythes carried swept back like wings, thrown forward to scissor shut
+## on the blade dash, and two thrusters on gimbals that lean into the strafe.
 
 @export var proj_speed: float = 46.0
 @export var proj_damage: float = 7.0
 @export var burst_count: int = 3
 
-## BLADE DASH: the chassis (quaternius_gunner_bladed) carries prominent arm
-## blades that never did anything — this was a pure ranged strafer. On a
-## cooldown, from mid range, it commits: a fast gap-closing dash that rakes
+## BLADE DASH: on a cooldown, from mid range, it commits: a fast gap-closing dash that rakes
 ## the blades on arrival, then kicks back out to strafing bolt bursts. Rides
 ## the base lunge machinery, stretched into a real dash.
 @export var dash_cooldown: float = 6.5
@@ -17,12 +17,23 @@ const DASH_CLIP := "CharacterArmature|Attack" ## the rig's rear-back-and-lunge, 
 const DASH_CLIP_T := 0.9
 @export var rake_damage: float = 16.0
 
+const SCYTHE_SWING := 2.55  ## rad from swept back, out past the side, to pointing ahead
+const SCYTHE_SNAP := 0.4    ## rad further the blades close as they land
+const SCYTHE_RATE := 5.5    ## 1/s forward: across the target about 0.2 s into the dash
+const SCYTHE_FOLD := 1.8    ## 1/s back
+const GIMBAL := 0.75        ## rad a full-speed strafe leans the nozzles
+
 const PROJECTILE := preload("res://scenes/weapons/projectile_drone.tscn")
 
 var _burst_left: int = 0
 var _burst_t: float = 0.0
 var _dash_cd: float = 0.0
 var _raked: bool = false
+var _kit: BodyKit
+var _scythe: float = 0.0   ## 0 swept back, 1 pointing ahead
+var _snap: float = 0.0     ## 1 as the blades land, easing off
+var _thrust: float = 0.0   ## 0..1 flame
+var _gimbal: float = 0.0
 
 
 func _ready() -> void:
@@ -39,6 +50,33 @@ func _ready() -> void:
 	combat_strafe = true # circle-strafe skirmisher: stays mobile + banks into it (was a static plinker, unlike the stationary android)
 	_dash_cd = randf_range(2.0, 5.0) # stagger a pack's first dashes
 	super._ready()
+	_kit = ($Model as RobotModel).body_kit
+
+
+func _process(delta: float) -> void:
+	_tick_kit(delta)
+
+
+func _tick_kit(delta: float) -> void:
+	if _kit == null or state == State.DEAD:
+		return
+	var dashing := _lunge_time > 0.0
+	_snap = move_toward(_snap, 0.0, delta * 3.5)
+	var out := dashing or _snap > 0.3
+	_scythe = move_toward(_scythe, 1.0 if out else 0.0, delta * (SCYTHE_RATE if out else SCYTHE_FOLD))
+	var swing := smoothstep(0.0, 1.0, _scythe) * SCYTHE_SWING + _snap * SCYTHE_SNAP
+	var lv := global_transform.basis.inverse() * velocity
+	var pace := clampf(Vector2(lv.x, lv.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
+	_thrust = move_toward(_thrust, 1.0 if dashing else pace * 0.45, delta * 5.0)
+	_gimbal = lerpf(_gimbal, -clampf(lv.x / maxf(move_speed, 0.1), -1.0, 1.0) * GIMBAL, 1.0 - exp(-8.0 * delta))
+	var flick := _thrust * randf_range(0.85, 1.1)
+	for s in [-1.0, 1.0]:
+		var n: String = "L" if s < 0.0 else "R"
+		_kit.turn("Scythe" + n, Vector3.UP, s * swing)
+		_kit.lamp("Scythe" + n, 0.25 + _scythe * 1.6)
+		_kit.turn("Thruster" + n, Vector3.UP, _gimbal)
+		_kit.lamp("Thruster" + n, 0.2 + _thrust)
+		_kit.flame("Flame" + n, flick)
 
 
 func _physics_process(delta: float) -> void:
@@ -72,6 +110,7 @@ func _physics_process(delta: float) -> void:
 		var d = (target as Node).get_node_or_null("Damageable")
 		if d and d.has_method("apply_damage"):
 			d.apply_damage(rake_damage, self)
+		_snap = 1.0  # the scythes close on it
 		recoil = 1.0 # swing the blade clip
 		AudioBus.play_synth_at("impact_metal", global_position, -2.0, 0.75)
 

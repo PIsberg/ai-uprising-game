@@ -14,6 +14,22 @@ const SHELL := preload("res://scenes/weapons/projectile_warmech.tscn")
 const CANNON_BONE := "Torso"
 const CANNON_TIPS := [Vector3(-1.05, 2.52, -1.08), Vector3(1.05, 2.52, -1.08)]
 
+## The body kit (kit_warmech.glb). It digs in to fire: two recoil spades swing
+## from upright on its back to the floor behind it, run out and bite, and each
+## shell drives its long barrel back in the cradle. The barrels reach MOUTH past
+## the model's own cannons, so a shell starts at the mouth only when nothing
+## solid stands between the two (_shell_from): it must not begin behind cover.
+const SPADE_SWING := 2.61    ## rad from upright to dug in, back and down
+const SPADE_RUN := 0.95      ## m the foot can run out of the leg
+const SPADE_SOLE := 1.63     ## m from the hinge to the sole of the foot, run in
+const SPADE_DOWN_T := 0.32   ## s to dig in: inside the shortest charge
+const SPADE_UP_T := 0.8
+const SPADE_HOLD := 0.45     ## s it stays dug in after the last shell
+const BARREL_KICK := 0.42    ## m a shell drives the barrel back
+const KICK_T := 0.05         ## s back
+const KICK_HOME := 0.45      ## s home again
+const MOUTH := 0.87          ## the kit barrels' mouths, ahead of CANNON_TIPS
+
 @export var shell_speed: float = 26.0
 @export var shell_damage: float = 34.0
 @export var salvo_count: int = 3
@@ -28,6 +44,12 @@ var _winding: bool = false
 var _charges: Array = []    ## one charge orb per cannon while winding up
 var _cannon_off: Array = [] ## each cannon's muzzle in the Torso bone's frame
 var _cannon_i: int = 0
+var _kit: BodyKit
+var _cannon_ahead := Vector3.ZERO ## body forward in the Torso bone's frame at rest
+var _dug: float = 0.0       ## 0 spades up to 1 dug in
+var _dug_hold: float = 0.0
+var _kick := [INF, INF]     ## s since each barrel fired
+var _heat: float = 0.0      ## the radiator: a salvo fills it, the rest drains it
 
 @onready var _eye_light: OmniLight3D = $EyeLight
 
@@ -48,6 +70,7 @@ func _ready() -> void:
 	hp.max_health = max_health
 	hp.current_health = max_health
 	hp.armor = 6.0
+	_kit = ($Model as RobotModel).body_kit
 	_rig_cannons()
 
 ## One unscaled muzzle on the Torso bone that switches between the two cannons
@@ -58,6 +81,7 @@ func _rig_cannons() -> void:
 	var sk := _muzzle_bone.get_parent() as Skeleton3D
 	var pose: Transform3D = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(CANNON_BONE))
 	var inv := pose.basis.orthonormalized().inverse()
+	_cannon_ahead = inv * (global_transform.basis.orthonormalized() * Vector3.FORWARD)
 	for tip: Vector3 in CANNON_TIPS:
 		_cannon_off.append(inv * (global_transform * tip - pose.origin))
 	_use_cannon(0)
@@ -74,9 +98,61 @@ func _cannon_tip(i: int) -> Vector3:
 		return muzzle.global_position if muzzle else global_position
 	return bone_point(_muzzle_bone, _cannon_off[i])
 
-func _process(_delta: float) -> void:
+## Where the charge gathers: the barrel's mouth.
+func _cannon_mouth(i: int) -> Vector3:
+	if _kit == null or _cannon_off.is_empty() or _muzzle_bone == null:
+		return _cannon_tip(i)
+	return bone_point(_muzzle_bone, (_cannon_off[i] as Vector3) + _cannon_ahead * MOUTH)
+
+## How far a spade's foot has to run out to stand on the floor under the body:
+## the recoil clip tips the torso, so the distance is not a constant.
+func _spade_reach(leg: String) -> float:
+	var mi := _kit.part(leg)
+	if mi == null:
+		return 0.0
+	var down := mi.global_basis.y.normalized()
+	if down.y > -0.2:
+		return 0.0 # still swinging
+	var to_floor := (mi.global_position.y - global_position.y) / -down.y / maxf(scale.y, 0.01)
+	return clampf(to_floor - SPADE_SOLE, 0.0, SPADE_RUN)
+
+func _shell_from() -> Vector3:
+	var tip := muzzle.global_position
+	var mouth := _cannon_mouth(_cannon_i)
+	if mouth.is_equal_approx(tip):
+		return tip
+	var q := PhysicsRayQueryParameters3D.create(tip, mouth + (mouth - tip).normalized() * 0.3, 1)
+	return mouth if get_world_3d().direct_space_state.intersect_ray(q).is_empty() else tip
+
+func _tick_kit(delta: float) -> void:
+	if _kit == null:
+		return
+	var firing := _winding or _salvo_left > 0
+	_dug_hold = SPADE_HOLD if firing else maxf(0.0, _dug_hold - delta)
+	var was := _dug
+	_dug = move_toward(_dug, 1.0 if _dug_hold > 0.0 else 0.0, delta / (SPADE_DOWN_T if _dug_hold > 0.0 else SPADE_UP_T))
+	if was < 1.0 and _dug >= 1.0 and is_inside_tree():
+		AudioBus.play_synth_at("mech_step", global_position, 1.0, 0.55) # both spades bite
+	# The leg swings through the first two thirds, then the foot runs out.
+	var swing := smoothstep(0.0, 0.7, _dug)
+	var run := smoothstep(0.55, 1.0, _dug)
+	_heat = move_toward(_heat, 0.0, delta * 0.3)
+	var prog := clampf(1.0 - _windup_t / maxf(_tell, 0.01), 0.0, 1.0) if _winding else 0.0
+	for i in 2:
+		var s: String = "L" if i == 0 else "R"
+		_kit.turn("Spade" + s, Vector3.RIGHT, SPADE_SWING * swing)
+		_kit.slide("SpadeFoot" + s, Vector3.UP * _spade_reach("Spade" + s) * run)
+		_kick[i] += delta
+		var k := smoothstep(0.0, KICK_T, _kick[i]) * (1.0 - smoothstep(KICK_T, KICK_T + KICK_HOME, _kick[i]))
+		_kit.slide("Barrel" + s, Vector3.BACK * BARREL_KICK * k)
+		for c in 3:
+			_kit.lamp("Barrel" + s, maxf(clampf(prog * 3.0 - c, 0.0, 1.0) * 1.4, _heat * 0.6), c)
+	_kit.lamp("Radiator", _heat)
+
+func _process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	_tick_kit(delta)
 	if _eye_light:
 		_eye_light.light_energy = 1.4 + recoil * 2.0 + (4.0 if _winding else 0.0) \
 			+ (1.5 if is_enraged() else 0.0)
@@ -97,7 +173,7 @@ func _physics_process(delta: float) -> void:
 			var orb: MeshInstance3D = _charges[i]
 			if not is_instance_valid(orb):
 				continue
-			orb.global_position = _cannon_tip(i)
+			orb.global_position = _cannon_mouth(i)
 			orb.scale = Vector3.ONE * lerpf(0.15, 1.1, prog)
 			var cm := orb.material_override as StandardMaterial3D
 			if cm:
@@ -155,7 +231,7 @@ func _begin_charge_fx() -> void:
 		orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		orb.scale = Vector3.ONE * 0.15
 		add_child(orb) # an unscaled child of the body, placed on its cannon each tick
-		orb.global_position = _cannon_tip(i)
+		orb.global_position = _cannon_mouth(i)
 		_charges.append(orb)
 
 func _clear_charges() -> void:
@@ -172,12 +248,15 @@ func _fire_shell() -> void:
 		return
 	var proj := SHELL.instantiate()
 	scene.add_child(proj)
-	(proj as Node3D).global_position = muzzle.global_position
-	var dir := (target.global_position + Vector3.UP * 0.6 - muzzle.global_position).normalized()
+	var from := _shell_from()
+	(proj as Node3D).global_position = from
+	var dir := (target.global_position + Vector3.UP * 0.6 - from).normalized()
 	dir = scatter_aim(dir, 3.0)   # heavy ordnance walks a little — gives you room to juke
 	if proj.has_method("launch"):
 		proj.launch(dir * shell_speed, self, shell_damage, 0.0, 0.0)
 	recoil = 1.0
+	_kick[_cannon_i] = 0.0
+	_heat = minf(1.0, _heat + 0.4)
 	if _eye_light:
 		_eye_light.light_energy = 7.0
 	AudioBus.play_synth_at("impact_metal", muzzle.global_position, -3.0, 0.7)

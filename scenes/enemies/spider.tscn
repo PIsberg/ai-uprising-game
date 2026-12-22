@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/systems/damageable.gd" id="2_dmg"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="3_rm"]
 [ext_resource type="PackedScene" uid="uid://blt7s13gfcdpf" path="res://assets/models/robots/Enemy_Trilobite.gltf" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://d2sxkfb4n61ir" path="res://assets/models/robots/kits/kit_spider.glb" id="9_kit"]
 
 [sub_resource type="BoxShape3D" id="Box_col"]
 size = Vector3(0.9, 0.7, 1.0)
@@ -23,6 +24,7 @@ anim_walk = "Run"
 anim_attack = "Attack"
 anim_stagger = "Hit"
 walk_speed_scale = 1.8
+kit = ExtResource("9_kit")
 
 [node name="Mesh" parent="Model" instance=ExtResource("4_model")]
 transform = Transform3D(-0.5, 0, 0, 0, 0.5, 0, 0, 0, -0.5, 0, 0, 0)

@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://brjhjgmjftjyu" path="res://assets/models/aliens/robot_flyer.glb" id="5_model"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_col"]
-radius = 0.6
+radius = 0.75
 
 [node name="Fishbot" type="CharacterBody3D" groups=["enemy"]]
 collision_layer = 4

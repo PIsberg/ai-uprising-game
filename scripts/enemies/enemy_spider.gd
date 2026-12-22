@@ -8,6 +8,20 @@ extends EnemyBase
 ## crawler_pounce_probe): it used to go through all of them stiff as a
 ## board, with only the eye flaring.
 
+## The body kit (kit_spider.glb, spider.tscn only): six more legs round the
+## disc that walk in two alternating threes, fangs that spread for the pounce
+## and close on the bite, and an abdomen that lifts. In the wind-up the front
+## pair rears, a spider's own threat display; dead, the legs curl under.
+const LEG_AZ := [28.0, 78.0, 148.0] ## deg from ahead, per pair (left, right)
+const STRIDE := 1.5         ## m of ground per leg cycle
+const LEG_SWING := 0.42     ## rad fore and aft at speed
+const LEG_LIFT := 0.38      ## rad the swinging foot comes up
+const REAR := 1.0           ## rad the front pair rears in the wind-up
+const LEG_RATE := 16.0      ## 1/s
+const CURL := -1.0          ## rad the legs fold under when it dies
+const FANG_OPEN := 0.55
+const FANG_SHUT := -0.2
+
 @export var bite_damage: float = 20.0
 @export var lunge_speed: float = 13.5
 
@@ -31,6 +45,12 @@ var _scuttle_t: float = 0.0
 var _assessing: bool = false
 var _frozen: bool = false ## this tick's assess freeze (the Look clip)
 var _pounce: CrawlerPounce
+var _kit: BodyKit
+var _gait: float = randf() * TAU
+var _leg_yaw := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _leg_lift := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _fang: float = 0.0
+var _tail: float = 0.0
 
 
 func _ready() -> void:
@@ -50,6 +70,7 @@ func _ready() -> void:
 	hp.max_health = max_health
 	hp.current_health = max_health
 	_pounce = CrawlerPounce.new(self)
+	_kit = ($Model as RobotModel).body_kit if get_node_or_null("Model") is RobotModel else null
 
 # Leap-pounce: scuttles up, crouches into a brief telegraphed windup, then springs
 # in a ballistic arc at the player. The whole pounce is the threat — and the shot
@@ -150,7 +171,54 @@ func _pounce_phase() -> String:
 		return "assess"
 	return "ground"
 
+func _tick_kit(delta: float) -> void:
+	if _kit == null:
+		return
+	var lv := global_transform.basis.inverse() * velocity
+	var speed := Vector2(lv.x, lv.z).length()
+	var phase := "dead" if state == State.DEAD else _pounce_phase()
+	var walk := clampf(speed / 4.0, 0.0, 1.0) if phase == "ground" else 0.0
+	_gait = wrapf(_gait + speed / STRIDE * TAU * delta, 0.0, TAU)
+	var ease_in := 1.0 - exp(-LEG_RATE * delta)
+	for i in 6:
+		var pair := i >> 1
+		var s := -1.0 if i % 2 == 0 else 1.0
+		var ph := _gait + (PI if (pair + i) % 2 == 0 else 0.0)
+		var yaw := LEG_SWING * cos(ph) * walk * (-1.0 if lv.z > 0.5 else 1.0) # + is toward the front
+		var lift := LEG_LIFT * maxf(0.0, -sin(ph)) * walk
+		match phase:
+			"windup":
+				lift = REAR if pair == 0 else -0.08 # braced on the rest
+				yaw = 0.15 if pair == 0 else 0.0
+			"flight":
+				lift = 0.6 if pair == 0 else 0.35
+				yaw = 0.3 if pair == 0 else -0.45 # reaching ahead, trailing behind
+			"dead":
+				lift = CURL
+				yaw = 0.0
+		_leg_yaw[i] = lerpf(_leg_yaw[i], yaw, ease_in)
+		_leg_lift[i] = lerpf(_leg_lift[i], lift, ease_in)
+		var az := deg_to_rad(LEG_AZ[pair])
+		var along := Vector3(sin(az) * s, 0.0, -cos(az))
+		_kit.pose("Leg%d" % i, Basis(Vector3.UP, s * float(_leg_yaw[i])) * Basis(along.cross(Vector3.UP).normalized(), _leg_lift[i]))
+	var open := FANG_OPEN if phase in ["windup", "flight"] else 0.0
+	if recoil > 0.4:
+		open = FANG_SHUT
+	_fang = move_toward(_fang, open, delta * (14.0 if open < _fang else 5.0))
+	_kit.turn("FangL", Vector3.UP, _fang)
+	_kit.turn("FangR", Vector3.UP, -_fang)
+	_tail = lerpf(_tail, 0.4 if phase == "windup" else 0.0, 1.0 - exp(-8.0 * delta))
+	_kit.turn("Abdomen", Vector3.RIGHT, -_tail + 0.05 * sin(_gait * 2.0) * walk)
+	if state == State.DEAD:
+		return # RobotModel fades the lamps
+	var hot := 1.0 if phase in ["windup", "flight"] else 0.0
+	_kit.lamp("FangL", 0.3 + hot * 1.4)
+	_kit.lamp("FangR", 0.3 + hot * 1.4)
+	_kit.lamp("Eyes", 0.7 + hot)
+	_kit.lamp("Abdomen", 0.5 + hot * 1.2)
+
 func _process(delta: float) -> void:
+	_tick_kit(delta)
 	if state == State.DEAD:
 		return
 	if _pounce:

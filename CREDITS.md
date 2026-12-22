@@ -47,12 +47,15 @@ released under **CC0 1.0** — no attribution required, credited here as courtes
   released under **CC0 1.0**.
 
 - **Blender forks** of the Quaternius models above, edited for this game (extra
-  weapons, masts, shields, wings): `quaternius_bot_armed.glb`, `quaternius_bot_fierce.glb`
-  and `quaternius_bot_hive.glb` (from `quaternius_bot.glb`), `quaternius_gunner_armed.glb`,
-  `quaternius_gunner_bladed.glb` and `quaternius_gunner_siege.glb` (from
+  weapons, masts, shields, wings): `quaternius_bot_armed.glb`
+  and `quaternius_bot_hive.glb` (from `quaternius_bot.glb`), `quaternius_gunner_armed.glb`
+  and `quaternius_gunner_siege.glb` (from
   `quaternius_gunner.glb`), `quaternius_flyergun_armed.glb` and
   `quaternius_flyergun_strike.glb` (from `quaternius_flyergun.glb`), and
   `quaternius_mech_armed.glb` (from `quaternius_mech.glb`). CC0 like their originals.
+- **Body kits** (`assets/models/robots/kits/`): `kit_sniper.glb`, `kit_warmech.glb`, `kit_hunter.glb`,
+  `kit_ravager.glb`, `kit_rollback.glb`, `kit_reward.glb`, `kit_spider.glb` and `kit_mauler.glb`, built
+  for this game from primitives by `tools/blender/build_kits.py`. No third-party material.
 
 All Quaternius packs/models are released under **CC0 1.0** (public domain)
 — no attribution required, credited here as courtesy.

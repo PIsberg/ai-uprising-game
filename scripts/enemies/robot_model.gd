@@ -43,6 +43,13 @@ extends Node3D
 @export var fit_height: float = 0.0
 @export var fit_yaw_deg: float = 0.0 ## Yaw applied after fitting (180 if the model faces +Z).
 @export var fit_ground: bool = true ## Stand feet on the floor; false = center vertically (flyers).
+## Bolt-on parts that ride the rig's bones and are moved by the enemy's script
+## (BodyKit). Not for a fitted model (`fit_height`): the parts are modelled
+## against the authored transform.
+@export var kit: PackedScene
+@export var hide_bones: PackedStringArray = [] ## Stock parts to fold away (BoneHideModifier).
+
+var body_kit: BodyKit ## `kit` once mounted, null without one.
 
 var _anim: AnimationPlayer
 var _parent: EnemyBase
@@ -77,6 +84,9 @@ func _ready() -> void:
 	add_to_group("robot_models")
 	_parent = get_parent() as EnemyBase
 	_anim = find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_hide_stock_parts()
+	if kit and _parent:
+		body_kit = BodyKit.mount(self, _parent, kit, _anim, anim_idle)
 	_apply_materials()
 	if fit_height <= 0.0:
 		_build_menace_glow() # fitted models build it once fitted (_apply_fit)
@@ -110,6 +120,15 @@ func _ready() -> void:
 			_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	if _anim.has_animation(anim_idle):
 		_anim.play(anim_idle)
+
+func _hide_stock_parts() -> void:
+	var sk := find_child("Skeleton3D", true, false) as Skeleton3D
+	if hide_bones.is_empty() or sk == null:
+		return
+	var h := BoneHideModifier.new()
+	h.name = "HideStock"
+	h.bones = hide_bones
+	sk.add_child(h)
 
 ## Scale the imported mesh so it stands `fit_height` metres tall, centred on
 ## x/z, feet on the floor (or vertically centred for flyers), then yaw it. The
@@ -295,6 +314,8 @@ func update_advanced_materials() -> void:
 			for s in mi.mesh.get_surface_count():
 				mi.set_surface_override_material(s, null)
 	_apply_materials()
+	if body_kit:
+		body_kit.forget_lamps()
 
 func _apply_materials() -> void:
 	var use_triplanar := bool(GraphicsSettings.get("robot_triplanar_enabled"))
@@ -530,6 +551,8 @@ func quench_glow() -> void:
 ## Power-down on death: the core light dies and the ember sheen drains so the
 ## topple reads as a dark wreck, not a still-live machine.
 func _extinguish() -> void:
+	if body_kit:
+		body_kit.douse()
 	if _eye_tween and _eye_tween.is_valid():
 		_eye_tween.kill()
 	for em in _eye_mats:

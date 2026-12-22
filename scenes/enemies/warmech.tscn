@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://scripts/enemies/enemy_warmech.gd" id="1_wm"]
 [ext_resource type="Script" path="res://scripts/systems/damageable.gd" id="2_dmg"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="3_rm"]
-[ext_resource type="PackedScene" uid="uid://blkvgdw76vwrl" path="res://assets/models/robots/quaternius_mech_armed.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://csnwdoai7smma" path="res://assets/models/robots/quaternius_mech.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://mwavph4phoi" path="res://assets/models/robots/kits/kit_warmech.glb" id="9_kit"]
 
 [sub_resource type="BoxShape3D" id="Box_col"]
 size = Vector3(1.7, 2.8, 1.7)
@@ -26,6 +27,7 @@ anim_stagger = "RobotArmature|HitRecieve_1"
 walk_speed_scale = 1.0
 tint = Color(0.6, 0.63, 0.68, 1)
 menace_color = Color(1, 0.12, 0.08, 1)
+kit = ExtResource("9_kit")
 
 [node name="Mesh" parent="Model" instance=ExtResource("4_model")]
 transform = Transform3D(-1.1, 0, 0, 0, 1.1, 0, 0, 0, -1.1, 0, 0, 0)

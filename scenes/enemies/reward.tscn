@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://b0proj0drone01" path="res://scenes/weapons/projectile_drone.tscn" id="3_proj"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="4_rm"]
 [ext_resource type="PackedScene" uid="uid://c1saf84nw04v7" path="res://assets/models/robots/quaternius_flyergun.glb" id="5_model"]
+[ext_resource type="PackedScene" uid="uid://djlgilw15bo70" path="res://assets/models/robots/kits/kit_reward.glb" id="9_kit"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_col"]
 radius = 0.62
@@ -24,6 +25,8 @@ anim_attack = ""
 tint = Color(1, 0.92, 0.7, 1)
 menace_color = Color(1, 0.8, 0.25, 1)
 anim_stagger = ""
+kit = ExtResource("9_kit")
+hide_bones = PackedStringArray("Gun")
 
 [node name="Mesh" parent="Model" instance=ExtResource("5_model")]
 transform = Transform3D(-1.6, 0, 0, 0, 1.6, 0, 0, 0, -1.6, 0, -0.2, 0)

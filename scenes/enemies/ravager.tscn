@@ -3,11 +3,12 @@
 [ext_resource type="Script" path="res://scripts/enemies/enemy_ravager.gd" id="1_rav"]
 [ext_resource type="Script" path="res://scripts/systems/damageable.gd" id="2_dmg"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="3_rm"]
-[ext_resource type="PackedScene" uid="uid://bojdyp2oog84e" path="res://assets/models/robots/quaternius_bot_fierce.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://k64au6q6wdpc" path="res://assets/models/robots/quaternius_bot.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://cd4pfaim8hvto" path="res://assets/models/robots/kits/kit_ravager.glb" id="9_kit"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule_col"]
-radius = 0.6
-height = 2.4
+radius = 0.75
+height = 2.8
 
 [node name="Ravager" type="CharacterBody3D" groups=["enemy"]]
 collision_layer = 4
@@ -15,7 +16,7 @@ collision_mask = 1
 script = ExtResource("1_rav")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 shape = SubResource("Capsule_col")
 
 [node name="Model" type="Node3D" parent="."]
@@ -27,12 +28,13 @@ anim_stagger = ""
 walk_speed_scale = 1.2
 tint = Color(0.58, 0.6, 0.66, 1)
 menace_color = Color(1, 0.1, 0.06, 1)
+kit = ExtResource("9_kit")
 
 [node name="Mesh" parent="Model" instance=ExtResource("4_model")]
-transform = Transform3D(-7.6, 0, 0, 0, 7.6, 0, 0, 0, -7.6, 0, 0, 0)
+transform = Transform3D(-4.6, 0, 0, 0, 4.6, 0, 0, 0, -4.6, 0, 0, 0)
 
 [node name="EyeLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -1.1)
 light_color = Color(1, 0.18, 0.12, 1)
 light_energy = 2.2
 omni_range = 6.5

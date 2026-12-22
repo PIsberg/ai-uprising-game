@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/systems/damageable.gd" id="2_dmg"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="3_rm"]
 [ext_resource type="PackedScene" uid="uid://31lpx1h0kqga" path="res://assets/models/robots/RobotExpressive.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://n1tfd51a4udu" path="res://assets/models/robots/kits/kit_mauler.glb" id="9_kit"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule_col"]
 radius = 0.6
@@ -29,6 +30,7 @@ anim_stagger = ""
 walk_speed_scale = 1.0
 tint = Color(0.92, 0.7, 0.42, 1)
 menace_color = Color(1, 0.3, 0.08, 1)
+kit = ExtResource("9_kit")
 
 [node name="Mesh" parent="Model" instance=ExtResource("4_model")]
 transform = Transform3D(-0.72, 0, 0, 0, 0.72, 0, 0, 0, -0.72, 0, 0, 0)

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b5ewlgwc31fh0"
-path="res://.godot/imported/quaternius_gunner_bladed.glb-1609fd3669e89d526acdff2ca7cc2ce1.scn"
+uid="uid://csm3a8rmc2cpj"
+path="res://.godot/imported/kit_sniper.glb-0d3ffe6d2a6662d93d21a6cffbb92d66.scn"
 
 [deps]
 
-source_file="res://assets/models/robots/quaternius_gunner_bladed.glb"
-dest_files=["res://.godot/imported/quaternius_gunner_bladed.glb-1609fd3669e89d526acdff2ca7cc2ce1.scn"]
+source_file="res://assets/models/robots/kits/kit_sniper.glb"
+dest_files=["res://.godot/imported/kit_sniper.glb-0d3ffe6d2a6662d93d21a6cffbb92d66.scn"]
 
 [params]
 
@@ -35,11 +35,11 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path=""
+import_script/path="res://tools/import/compress_meshes.gd"
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=2
-gltf/texture_map_mode=0
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1

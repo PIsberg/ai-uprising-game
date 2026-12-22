@@ -41,6 +41,12 @@ const VHS_SHADER := preload("res://shaders/vhs_rewind.gdshader")
 ## comes back as its own children.
 const NEVER := ["res://scenes/enemies/forkbomb.tscn"]
 
+## The body kit (kit_rollback.glb) is a tape machine: the reels over its
+## shoulders record at a walk, and run backwards at speed through a restore.
+const REEL_PLAY := 1.5     ## rad/s
+const REEL_REWIND := 24.0
+const TAPE_MIN := 0.45     ## a spent supply reel's tape, share of a full one
+
 var checkpoints: Array = [] ## [{scene, pos, yaw, mults, at_ms, parent}]
 var restores_left := RESTORES_MAX
 var channeling := false
@@ -55,9 +61,14 @@ var _beam_mat: StandardMaterial3D
 var _rewind: Node3D
 var _timecode: Label3D
 var _status: Label3D
+var _kit: BodyKit
+var _reel_v := 0.0   ## rad/s, + recording
+var _reel_a := 0.0
+var _wound := 0.0    ## 0..1 of the restores' tape run back onto the supply reel
 
 func _ready() -> void:
 	super._ready()
+	_kit = ($Model as RobotModel).body_kit
 	max_health = 160.0
 	move_speed = 4.6
 	sight_range = 34.0
@@ -81,6 +92,32 @@ func _ready() -> void:
 	_status.text = ""
 	add_child(_status)
 	_status.position = Vector3.UP * STATUS_H
+
+func _process(delta: float) -> void:
+	_tick_kit(delta)
+
+func _tick_kit(delta: float) -> void:
+	if _kit == null or state == State.DEAD:
+		return
+	var k := clampf(_channel_t / CHANNEL_TIME, 0.0, 1.0) if channeling else 0.0
+	var v := REEL_PLAY
+	if _emp_t > 0.0 or restores_left <= 0:
+		v = 0.0 # jammed, or out of tape
+	if channeling:
+		v = -REEL_REWIND * (0.4 + 0.6 * smoothstep(0.0, 0.4, k))
+	_reel_v = move_toward(_reel_v, v, delta * 60.0)
+	_reel_a = wrapf(_reel_a + _reel_v * delta, -PI, PI)
+	# One restore's worth of tape crosses per channel, reel to reel.
+	var spent := (float(RESTORES_MAX - restores_left) + k) / float(RESTORES_MAX)
+	_wound = lerpf(_wound, clampf(spent, 0.0, 1.0), 1.0 - exp(-6.0 * delta))
+	for s in ["L", "R"]:
+		_kit.turn("Reel" + s, Vector3.BACK, _reel_a)
+		_kit.lamp("Reel" + s, 0.4 + absf(_reel_v) / REEL_REWIND * 1.4)
+		var full := lerpf(1.0, TAPE_MIN, _wound) if s == "R" else lerpf(TAPE_MIN, 1.0, _wound)
+		_kit.pose("Tape" + s, Basis.IDENTITY, Vector3.ZERO, Vector3(full, full, 1.0))
+		_kit.lamp("Lens" + s, 1.3 + 0.5 * sin(_channel_t * 37.0) if channeling else 0.3)
+	_kit.lamp("Deck", 1.8 if channeling else 0.6 + 0.25 * sin(_reel_a * 3.0)) # the VU bars
+	_kit.lamp("Deck", 1.8 if channeling else 0.4, 1)                         # the playhead
 
 ## No gun: it restores, it does not shoot.
 func _start_burst() -> void:
