@@ -39,6 +39,13 @@ literal or tr() description) with no row. The HUD shows `tr(title) - tr(desc)`;
 until #331 a dozen toasts had no row, and three formatted their number into the
 English text before tr() saw it, so no row could ever have matched.
 
+Also fails on what the player reads during a mission (#135): any tr("...")
+literal with no row; any pickup message or HUD toast that hands its English
+straight to the screen (notify_pickup / _show_toast with a literal that spells a
+word, outside tr()); the convoy's orders, the laser cues and the combat
+directives with no row. Forty of these shipped in English in every language
+until 2026-12-22. The menus are not covered yet.
+
     python tools/check_strings_csv.py
 """
 import csv
@@ -215,6 +222,46 @@ def skirmish_toasts() -> dict:
     return out
 
 
+_LIT = r'"((?:[^"\\]|\\.)+)"'
+# A literal handed to the toast line as it is: English in every language.
+_RAW = re.compile(r'\b(?:notify_pickup|_show_toast|pickup_message\.emit|objective_blocked\.emit)\(\s*\(*' + _LIT)
+_WORD = re.compile(r'[A-Za-z]{3}')
+_CHEATS = ("☢ GOD MODE", "★ IMBA")  # developer cheats stay English
+# (file, regex): in-mission text the HUD or a Label3D translates by itself, or a
+# helper passes through tr().
+MISSION_SOURCES = [
+    ("scripts/levels/convoy_ride.gd", r'\b_toast\(\s*' + _LIT),
+    ("scripts/systems/laser_sweep.gd", r'cue\.text = "([A-Z]+)"'),
+    ("scripts/systems/laser_sweep.gd", r'cue\.text = [^\n]* else "([A-Z]+)"'),
+    ("scripts/systems/laser_gate.gd", r'cue\.text = [^\n]* else "([A-Z]+)"'),
+    ("scripts/autoload/game_state.gd", r'\{"id": "[a-z_]+", "name": "([A-Z ]+)",\s*\n\s*"desc": "[^"]+", "(?:damage|incoming|pickup|move|bounty_interval)"'),
+    ("scripts/autoload/game_state.gd", r'\{"id": "[a-z_]+", "name": "[A-Z ]+",\s*\n\s*"desc": "([^"]+)", "(?:damage|incoming|pickup|move|bounty_interval)"'),
+]
+
+
+def mission_text() -> tuple:
+    """(text that needs a row -> file, "file:line text" handed over untranslated)."""
+    need, raw = {}, []
+    for dirpath, _dirs, files in os.walk(os.path.join(ROOT, "scripts")):
+        for fn in files:
+            if not fn.endswith(".gd"):
+                continue
+            path = os.path.join(dirpath, fn)
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            with open(path, encoding="utf-8") as f:
+                src = re.sub(r"(?m)^[ \t]*#.*$", "", f.read())
+            for m in re.finditer(r'\btr\(\s*' + _LIT + r'\s*\)', src):
+                need.setdefault(m.group(1).replace("\\n", "\n").replace('\\"', '"'), rel)
+            for m in _RAW.finditer(src):
+                if _WORD.search(m.group(1)) and not m.group(1).startswith(_CHEATS):
+                    raw.append("%s:%d %r" % (rel, src.count("\n", 0, m.start()) + 1, m.group(1)))
+            for source, pattern in MISSION_SOURCES:
+                if source == rel:
+                    for m in re.finditer(pattern, src):
+                        need.setdefault(m.group(1), rel)
+    return need, raw
+
+
 def key_tokens() -> dict:
     """The keys HUD.fill_keys replaces, read from HUD.KEY_TOKENS: token -> the
     tokens that stand for the same action. "[V]" or, where a hint spells the key
@@ -271,6 +318,12 @@ def main() -> int:
     for toast, rel in sorted(skirmish_toasts().items()):
         if toast not in seen:
             errors.append("no row for skirmish toast %r (%s)" % (toast, rel))
+    need, raw = mission_text()
+    for text, rel in sorted(need.items()):
+        if text not in seen:
+            errors.append("no row for %r (%s)" % (text, rel))
+    for where in raw:
+        errors.append("shown in English in every language, wrap it in tr(): " + where)
     if errors:
         print("strings.csv: %d problem(s)" % len(errors))
         for e in errors:

@@ -515,7 +515,7 @@ func _explode_at(pos: Vector3, radius: float, damage: float) -> void:
 func _toast(text: String) -> void:
 	for pl in GameState.players():
 		if pl.has_method("notify_pickup"):
-			pl.notify_pickup(text)
+			pl.notify_pickup(tr(text))
 
 # --- chase swarm ---
 

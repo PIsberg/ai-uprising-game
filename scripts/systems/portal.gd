@@ -300,12 +300,12 @@ func _deny(body: Node) -> void:
 			continue
 		if t["id"] == "kill_all":
 			var n := _alive_enemies()
-			parts.append("1 hostile remains" if n == 1 else "%d hostiles remain" % n)
+			parts.append(tr("1 hostile remains") if n == 1 else tr("%d hostiles remain") % n)
 		else:
-			parts.append(t["label"])
-	var msg := "⚠ Portal sealed — objective incomplete"
+			parts.append(tr(t["label"]))
+	var msg := tr("⚠ Portal sealed — objective incomplete")
 	if not parts.is_empty():
-		msg = "⚠ Portal sealed — " + "; ".join(PackedStringArray(parts))
+		msg = tr("⚠ Portal sealed — %s") % "; ".join(PackedStringArray(parts))
 	GameState.objective_blocked.emit(msg)
 
 func complete() -> void:

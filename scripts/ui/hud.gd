@@ -224,7 +224,7 @@ func _ready() -> void:
 			player.grenades_changed.connect(_on_grenades_changed)
 			_on_grenades_changed(player.grenades)
 		if player.has_signal("pickup_message"):
-			player.pickup_message.connect(_show_toast)
+			player.pickup_message.connect(func(text: String) -> void: _show_toast(fill_keys(text)))
 	GameState.score_changed.connect(func(s): score_label.text = tr("Score: %d") % s)
 	score_label.text = "Score: 0"
 	objective_label.text = "Eliminate the AI and reach the green beacon"
@@ -241,9 +241,9 @@ func _ready() -> void:
 	# One-off coaching toasts (elite affixes, hazards), translated here like the
 	# skirmish toasts: they reached the toast as English keys until #317.
 	GameState.teach_hint.connect(func(text: String) -> void: _show_hint(fill_keys(tr(text))))
-	GameState.checkpoint_set.connect(func(): _show_toast("⚑ CHECKPOINT"))
+	GameState.checkpoint_set.connect(func(): _show_toast(tr("⚑ CHECKPOINT")))
 	# OVERLORD LOCKOUT: say why the trigger went dead (the dry click alone reads as ammo).
-	AIDirector.lockout_started.connect(func(gun: String) -> void: _show_toast("⚠ OVERLORD LOCKOUT  %s JAMMED" % gun))
+	AIDirector.lockout_started.connect(func(gun: String) -> void: _show_toast(tr("⚠ OVERLORD LOCKOUT  %s JAMMED") % gun))
 	GameState.objective_unlocked.connect(_on_objective_unlocked)
 	GameState.tasks_changed.connect(_render_objective)
 	GameState.task_completed.connect(_on_task_completed)
@@ -257,14 +257,14 @@ func _ready() -> void:
 	GameState.ultimate_ready.connect(_on_ultimate_ready)
 	GameState.ultimate_fired.connect(_on_ultimate_fired)
 	GameState.directive_set.connect(_on_directive_set)
-	GameState.bounty_marked.connect(func(label: String): _show_toast("◆ BOUNTY: " + label + " — down it for a prize"))
-	GameState.bounty_claimed.connect(func(points: int): _show_toast("◆ BOUNTY CLAIMED  +%d" % points))
+	GameState.bounty_marked.connect(func(label: String): _show_toast(tr("◆ BOUNTY: %s — down it for a prize") % label))
+	GameState.bounty_claimed.connect(func(points: int): _show_toast(tr("◆ BOUNTY CLAIMED  +%d") % points))
 	GameState.rogue_deleted.connect(func(points: int, left: int):
 		_show_toast(("⌁ %s  +%d" % [tr("FORK CONTAINED"), points]) if left == 0
 				else ("⌁ %s  +%d · %d %s" % [tr("FORK DELETED"), points, left, tr("REMAINING")])))
-	GameState.nemesis_spawned.connect(func(title: String): _show_toast("☠ NEMESIS: %s HAS RETURNED FOR YOU" % title))
-	GameState.nemesis_down.connect(func(title: String, points: int): _show_toast("☠ GRUDGE SETTLED: %s DESTROYED  +%d" % [title, points]))
-	GameState.boss_killcam_started.connect(func(label: String, _dur: float): _show_toast("☠ %s NEUTRALIZED" % label))
+	GameState.nemesis_spawned.connect(func(title: String): _show_toast(tr("☠ NEMESIS: %s HAS RETURNED FOR YOU") % title))
+	GameState.nemesis_down.connect(func(title: String, points: int): _show_toast(tr("☠ GRUDGE SETTLED: %s DESTROYED  +%d") % [title, points]))
+	GameState.boss_killcam_started.connect(func(label: String, _dur: float): _show_toast(tr("☠ %s NEUTRALIZED") % label))
 	# tr() both halves: firewall breaches send their def "label" as the desc.
 	GameState.skirmish_event.connect(func(title: String, desc: String): _show_toast("⚡ %s — %s" % [tr(title), tr(desc)]))
 	GameState.wave_incoming.connect(func(label: String): _show_toast("☢ " + tr(label)))
@@ -1023,7 +1023,7 @@ func _on_ultimate_fired() -> void:
 func _on_directive_set(dir_name: String, desc: String) -> void:
 	if dir_name == "":
 		return
-	_show_toast("⚡ DIRECTIVE · " + dir_name + " — " + desc)
+	_show_toast(tr("⚡ DIRECTIVE · %s — %s") % [tr(dir_name), tr(desc)])
 
 ## Big arcade-style word that punches in when a kill-streak milestone is crossed.
 func _build_streak_label() -> void:
@@ -2294,7 +2294,7 @@ static func restart_label(checkpoint: bool) -> String:
 
 ## The OVERLOAD meter's label once it is full, naming the live key or button.
 static func overload_ready_text() -> String:
-	return "OVERLOAD READY  [%s]" % action_key("ultimate", "X")
+	return "%s  [%s]" % [TranslationServer.translate("OVERLOAD READY"), action_key("ultimate", "X")]
 
 ## The keys a hint may name, and the action each stands for. Hint text is a
 ## translation key, so it is written with the default key and every language

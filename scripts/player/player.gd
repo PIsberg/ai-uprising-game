@@ -1281,7 +1281,7 @@ func _cycle_grenade() -> void:
 	grenade_type = (grenade_type + 1) % grenade_kinds.size()
 	_sync_grenades()
 	AudioBus.play_synth_at("broadcast_blip", global_position, -8.0, 1.4)
-	pickup_message.emit("%s GRENADE" % grenade_kinds[grenade_type]["name"])
+	pickup_message.emit(tr("%s GRENADE") % grenade_kinds[grenade_type]["name"])
 
 func _sync_grenades() -> void:
 	grenades = grenade_counts[grenade_type]
@@ -1290,7 +1290,7 @@ func _sync_grenades() -> void:
 func _throw_grenade() -> void:
 	if grenade_counts[grenade_type] <= 0:
 		if _grenade_cd <= 0.0:
-			notify_pickup("OUT OF GRENADES")
+			notify_pickup(tr("OUT OF GRENADES"))
 			_grenade_cd = 0.5 # Small cooldown so it doesn't spam the message every frame if held
 			AudioBus.play_synth_ui("empty_click", -6.0, 1.2)
 		return
