@@ -152,7 +152,11 @@ func _spawn_damage_number(amount: float, pos: Vector3, killed: bool, crit: bool 
 	if scene == null:
 		return
 	var lbl := Label3D.new()
-	lbl.text = (str(roundi(amount)) + "!") if crit else str(roundi(amount))
+	# ▲ the right gun, ▼ the wrong one, as in the matchup hints. The tint alone was
+	# lost on every headshot and kill, and to a protanope the cyan is a plain hit's
+	# white (CIE76 7, against 50 with full colour vision).
+	var mark := "▲" if matchup >= DamageMatrix.WEAK_AT else ("▼" if matchup <= DamageMatrix.RESIST_AT else "")
+	lbl.text = mark + str(roundi(amount)) + ("!" if crit else "")
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.no_depth_test = true
 	lbl.fixed_size = true
