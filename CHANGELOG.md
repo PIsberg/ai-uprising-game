@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **BEHEMOTH-X and MANUS no longer hit you twice for one dodge.** Each of their attacks ran on its own timer, so a smash could be followed by a slam half a second later, while your dash needs 1.1 seconds to come back. That happened on every tier, at full health too. A blow now lands at least 1.2 seconds after the last one, which costs BEHEMOTH-X 7 to 15 % of its blows at arm's length and a wounded MANUS up to 23 % (#147, #73, `boss_blow_gap_probe`).
 - **An armed ARC MINE shows where it goes off.** The Tempest Coil's mine was a small pulsing orb and nothing told you its reach. A ring on the floor now marks it, rides along on a moving platform and goes when the mine does (#539, `arc_mine_probe`).
 - **The NOVA shows its reach and hits what you can see.** The Tesla Projector's discharge gave no sign of how far it goes: a ring now runs out across the floor to its 7 metres. It and the PALM Cannon's SHOVE also looked for a robot 0.9 m over its feet, so one floating high in plain sight, like the OVERSEER, was missed when a crate hid the floor under it. Both now aim at the body (#542, #547, `nova_fire_probe`).
 - **DRONEs take turns diving.** Nothing kept a pack's strafing runs apart, so up to six rows of rounds could land at once. Runs at the same target now start at least half a second apart, and every drone still gets its dive (#485, `drone_strafe_probe`).

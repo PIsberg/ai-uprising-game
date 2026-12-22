@@ -2522,6 +2522,22 @@ func _on_staggered() -> void:
 func boss_phase_marks() -> Array:
 	return []
 
+## Seconds from one booked blow to the next: the player's dash (0.16 s of
+## invulnerability) is back 1.1 s after it started, and their own.
+const BLOW_GAP := 1.2
+var _blow_until := -INF ## game time at which the last booked blow is over
+
+## A boss asks before it starts an attack that lands `windup` seconds from now
+## and goes on for `lasts`. False when that is less than BLOW_GAP after the last
+## one: each attack has its own cooldown, and nothing else keeps two of them from
+## landing half a second apart. True books it (tests/boss_blow_gap_probe).
+func book_blow(windup: float, lasts: float = 0.0) -> bool:
+	var lands := GameState.game_time() + windup
+	if lands - _blow_until < BLOW_GAP:
+		return false
+	_blow_until = lands + lasts
+	return true
+
 ## 1 + how many of boss_phase_marks() current health has fallen to.
 func boss_phase() -> int:
 	if hp == null or hp.max_health <= 0.0:
