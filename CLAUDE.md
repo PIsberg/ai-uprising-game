@@ -23,7 +23,9 @@ tools/run_tests.sh
 # --fixed-fps 60 so it is not in the suite). Run it after touching ramps, stairs, towers or decks
 godot --headless --path . --audio-driver Dummy --fixed-fps 60 res://tests/ramp_walk_triage.tscn   # -- levels=01,gpt
 
-# Single probe — every logic probe prints "RESULT PASS" / "RESULT FAIL"
+# Single probe — every logic probe prints "RESULT PASS" / "RESULT FAIL". Run by hand it uses the real
+# user:// folder (save, records, settings); the suite runners give the probes a throwaway one. Never run
+# two probes at once on the real one: point APPDATA (Windows) / XDG_DATA_HOME (Linux) at a temp folder
 godot --headless --path . --audio-driver Dummy res://tests/<name>_probe.tscn
 
 # Licence audit of CREDITS.md (CI). --commercial also fails on anything a paid build may not carry

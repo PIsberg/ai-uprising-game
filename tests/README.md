@@ -30,11 +30,13 @@ below disagree):
 ```sh
 tools/run_tests.sh          # bash / CI
 tools/run_tests.ps1         # Windows
+# Both give the probes a throwaway user:// folder: they save, load and clear games and records.
+# A probe run on its own uses your real one; two at once there can lose your save.
 ```
 
 For a probe that fails, both runners print its script errors (first 10), then
-every line of its output that starts with `FAIL ` (first 20), then its last 20
-lines. So print a failed check as a line starting with `FAIL `: a long probe's
+every line of its output that starts with `FAIL `, indented or not (first 20),
+then its last 20 lines. So print a failed check as such a line: a long probe's
 failing line is otherwise above the tail and the CI log cannot be read.
 
 `GODOT_BIN` overrides the binary (defaults to `godot` on PATH). A handful of

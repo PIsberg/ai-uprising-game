@@ -20,7 +20,15 @@ $probes = @(Get-Content $manifest | ForEach-Object { ($_ -split '#')[0].Trim() }
 Write-Host "== importing project =="
 & $Godot --headless --path . --import 2>$null | Out-Null
 
+# The probes save, load and clear games, records and settings: give them a user
+# folder of their own, or they do it in the player's (see run_tests.sh).
+$realAppData = $env:APPDATA
+$probeHome = Join-Path ([System.IO.Path]::GetTempPath()) ("aiu_probes_" + [System.IO.Path]::GetRandomFileName())
+New-Item -ItemType Directory -Path $probeHome | Out-Null
+$env:APPDATA = $probeHome
+
 $failed = 0
+try {
 foreach ($p in $probes) {
   $log = [System.IO.Path]::GetTempFileName()
   $err = [System.IO.Path]::GetTempFileName()
@@ -46,11 +54,15 @@ foreach ($p in $probes) {
     $lines = $out -split "`r?`n"
     $lines | Where-Object { $_ -match "SCRIPT ERROR|ERROR:|Parse Error" } | Select-Object -First 10 | ForEach-Object { Write-Host "      $_" }
     # Then the checks that failed: a long probe buries them above the tail (see run_tests.sh).
-    $lines | Where-Object { $_ -cmatch "^FAIL " } | Select-Object -First 20 | ForEach-Object { Write-Host "      $_" }
+    $lines | Where-Object { $_ -cmatch "^ *FAIL " } | Select-Object -First 20 | ForEach-Object { Write-Host "      $_" }
     Write-Host "      --- last 20 lines ---"
     $lines | Select-Object -Last 20 | ForEach-Object { Write-Host "      $_" }
     $failed++
   }
+}
+} finally {
+  $env:APPDATA = $realAppData
+  Remove-Item -LiteralPath $probeHome -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if ($failed -ne 0) {
