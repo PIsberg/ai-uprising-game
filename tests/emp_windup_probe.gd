@@ -97,7 +97,7 @@ func _run() -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(400, 1, 60)
+	bs.size = Vector3(600, 1, 60) # the cases run from x = -180 to 240
 	cs.shape = bs
 	cs.position = Vector3(0, -0.5, 0)
 	body.add_child(cs)
