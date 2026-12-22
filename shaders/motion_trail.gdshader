@@ -5,6 +5,7 @@ render_mode blend_add, depth_draw_never, unshaded, cull_disabled, shadows_disabl
 // never picks up; this one multiplies them by `energy`.
 uniform float energy = 2.6;
 uniform float core = 0.25; // how far a white-hot middle reaches across the ribbon
+uniform float near_fade = 2.2; // m from the camera at which it is at full strength
 
 void vertex() {
 	// Trail3D's billboarding: CUSTOM0 is the ribbon's tangent and half width.
@@ -19,5 +20,7 @@ void fragment() {
 	float across = 1.0 - abs(UV.y * 2.0 - 1.0); // 0 at the edges, 1 along the middle
 	float hot = smoothstep(1.0 - core, 1.0, across);
 	ALBEDO = mix(COLOR.rgb, vec3(1.0), hot * 0.35 * COLOR.a) * energy;
-	ALPHA = COLOR.a * smoothstep(0.0, 0.55, across);
+	// A round that reaches the player would pull its ribbon across the whole view.
+	float near = smoothstep(0.3, near_fade, length(VERTEX));
+	ALPHA = COLOR.a * smoothstep(0.0, 0.55, across) * near;
 }
