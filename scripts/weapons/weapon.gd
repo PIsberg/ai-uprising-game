@@ -60,6 +60,7 @@ var _trigger_held_last: bool = false
 
 # Cached for animation
 var _viewmodel_home: Vector3
+var _elbow_tilt := Vector3.ZERO ## the gun tilt the left elbow was last steadied for
 var _slide_home: Vector3
 var _pump_home: Vector3
 var _slide_node: Node3D
@@ -487,6 +488,9 @@ func _build_heat_glow() -> void:
 func _process(delta: float) -> void:
 	_update_heat(delta)
 	_sig.on_process(delta)
+	if hands and viewmodel and viewmodel.rotation != _elbow_tilt:
+		_elbow_tilt = viewmodel.rotation
+		hands.steady_elbow(Transform3D(viewmodel.basis, viewmodel.position - _viewmodel_home))
 	if _ammo_label and readout_low():
 		# Low-mag pulse: the warning breathes at 3 Hz instead of sitting still.
 		_ammo_label.modulate.a = 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.0094))
