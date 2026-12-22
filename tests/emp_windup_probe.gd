@@ -63,6 +63,8 @@ func _wind(e: EnemyBase, how: String, p: Node3D) -> void:
 		"spin": # a burst, a charge or a throw begun in _perform_attack that counts on after super
 			e.call("_perform_attack")
 		"burst":
+			if "_phase" in e:
+				e.set("_phase", 2) # VACUUM, up on its legs
 			e.set("_burst_left", 4)
 			e.set("_burst_t", 0.0)
 		"charge":
@@ -78,6 +80,12 @@ func _wind(e: EnemyBase, how: String, p: Node3D) -> void:
 			e.set("_dash_cd", 99.0)
 		"dash": # the HUNTER's own, off cooldown
 			e.set("_dash_cd", 0.0)
+		"ram": # ROLLER, which ran a copy of the base tick: the takeover tried on it is a hijack
+			e.set("_ram_windup_t", 0.35)
+		"ride": # LEECH, on the player's back
+			e.call("latch", p)
+		"overload": # MAULER, its core about to go at arm's length
+			e.call("_begin_overload")
 		"own": # begun by their own tick: ENFORCER's laser, SERVER's cleaver
 			for cd in ["_laser_cd", "_cleaver_cd"]:
 				if cd in e:
@@ -120,7 +128,10 @@ func _case(scene: String, how: String, x: float, dist: float, emp: bool) -> floa
 	var before := php.current_health
 	_wind(e, how, p)
 	if emp:
-		e.emp_disable(3.0)
+		if how == "ram":
+			e.hijack(5.0)
+		else:
+			e.emp_disable(3.0)
 		if how in ["beam", "blink"]: # a thin sweep can miss by luck: see that it is out
 			for i in 12:
 				await get_tree().physics_frame
@@ -134,6 +145,30 @@ func _case(scene: String, how: String, x: float, dist: float, emp: bool) -> floa
 	p.queue_free()
 	await get_tree().physics_frame
 	return took
+
+## A VACUUM still a disc on the floor runs its own tick instead of the base's.
+func _disc() -> void:
+	var gone := {}
+	for emp: bool in [false, true]:
+		var p := _player(Vector3(0, 0.1, 30))
+		var e: EnemyBase = (load("res://scenes/enemies/vacuum.tscn") as PackedScene).instantiate()
+		e.position = Vector3(0, 0.5, 0)
+		add_child(e)
+		await _wait(0.5)
+		if emp:
+			e.emp_disable(4.0)
+			await _wait(0.5) # rolls to a stop
+		var at := e.global_position
+		var far := 0.0
+		for i in 8:
+			await _wait(0.25)
+			far = maxf(far, Vector2(e.global_position.x - at.x, e.global_position.z - at.z).length())
+		gone[emp] = far
+		e.queue_free()
+		p.queue_free()
+		await get_tree().physics_frame
+	_check("vacuum: the disc roams the floor (the case is live)", gone[false] > 0.5, "%.2f m" % gone[false])
+	_check("vacuum: an EMP'd disc stays put", gone[true] < 0.1, "%.2f m" % gone[true])
 
 func _run() -> void:
 	var body := StaticBody3D.new()
@@ -176,8 +211,13 @@ func _run() -> void:
 		["res://scenes/enemies/bowler.tscn", "throw", 10.0],
 		["res://scenes/enemies/overseer.tscn", "barrage", 12.0],
 		["res://scenes/enemies/enforcer.tscn", "own", 8.0],
-		["res://scenes/enemies/ronin.tscn", "slug", 10.0],
+		["res://scenes/enemies/ronin.tscn", "slug", 13.0], # he draws beyond 9 m only, and walks in
+		["res://scenes/enemies/roller.tscn", "ram", 5.0],
+		["res://scenes/enemies/leech.tscn", "ride", 4.0],
+		["res://scenes/enemies/mauler.tscn", "overload", 2.0],
 		["res://scenes/enemies/server.tscn", "own", 9.0],
+		["res://scenes/enemies/breaker.tscn", "spin", 1.8],
+		["res://scenes/enemies/vacuum.tscn", "burst", 8.0],
 		["res://scenes/enemies/seeker.tscn", "fuse", 50.0],
 	]
 	var x := -290.0
@@ -191,12 +231,13 @@ func _run() -> void:
 			await get_tree().physics_frame
 		x += 20.0
 		var control: float = took[false]
-		for retry in 2: # rockets and slugs scatter: one barrage may bracket a still player
+		for retry in 4: # rockets and slugs scatter: one barrage may bracket a still player
 			if control > 0.5:
 				break
 			control = await _case(c[0], c[1], x, c[2], false)
 		var held: float = took[true]
 		_check("%s: the %s lands without an EMP (the case is live)" % [name, c[1]], control > 0.5, "player took %.1f" % control)
-		_check("%s: an EMP'd %s lands nothing" % [name, c[1]], held < 0.5, "player took %.1f" % held)
+		_check("%s: %s %s lands nothing" % [name, "a hijacked" if c[1] == "ram" else "an EMP'd", c[1]], held < 0.5, "player took %.1f" % held)
+	await _disc()
 	print("RESULT ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)

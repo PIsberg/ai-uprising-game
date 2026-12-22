@@ -76,12 +76,11 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_tick_rig(delta)
-	if _emp_t > 0.0:
-		_emp_t = maxf(0.0, _emp_t - delta)
-		velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
-		_apply_gravity(delta)
-		move_and_slide()
+	# EMP'd, thrown, hijacked: the base's own tick, which EnemyDog hands straight on.
+	if base_owns_tick():
+		_ramming = false
+		_ram_windup_t = 0.0
+		super._physics_process(delta)
 		return
 	_ram_cd = maxf(0.0, _ram_cd - delta)
 	if _ramming:

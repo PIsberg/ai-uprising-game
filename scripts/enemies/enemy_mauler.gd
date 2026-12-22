@@ -125,6 +125,8 @@ func _tick_kit(delta: float) -> void:
 func _tick_overload(delta: float) -> void:
 	if not _overloading and hp and hp.current_health / hp.max_health <= overload_at:
 		_begin_overload()
+	if _emp_t > 0.0 or _launch_t > 0.0:
+		return # an EMP or a throw holds the fuse where it was, as with the SEEKER's
 	if _overloading:
 		_fuse_t -= delta
 		# Rising red pulse + accelerating beeps sell the countdown.

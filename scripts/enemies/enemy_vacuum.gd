@@ -202,6 +202,10 @@ func _drop_moves() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	# The disc and the rise run their own ticks: an EMP, a hijack or a throw never reached them.
+	if base_owns_tick():
+		super._physics_process(delta)
+		return
 	match _phase:
 		Phase.GROUND:
 			_ground_tick(delta)
