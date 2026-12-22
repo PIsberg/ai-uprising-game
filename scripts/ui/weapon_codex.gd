@@ -28,6 +28,7 @@ const FIRE_NAMES := ["SEMI", "AUTO", "BURST", "BEAM"]
 const DMG_NAMES := ["HITSCAN", "PROJECTILE"]
 const ALT_NAMES := ["", " · CHARGE alt", " · VOLLEY alt", " · SLUG alt", " · FAN alt", " · DOUBLE TAP alt", " · PUNCH-THROUGH alt", " · BRACE alt", " · SALVO alt", " · ARC MINE alt", " · NOVA alt", " · DETONATE alt", " · SHOVE alt"]
 const ACCENT := Color(0.5, 0.8, 1.0)
+const FRAME_FILL := 0.9 ## the most of the preview box's height a turning gun fills
 
 var _weapons: Array = []   # [{id, data}]
 var _index: int = 0
@@ -292,8 +293,18 @@ func _show_model(scene_path: String) -> void:
 	if ps == null:
 		return
 	var w := ps.instantiate()
+	# The scene file holds grey boxes; Weapon._ready swaps in the real gun and puts
+	# hands on it. So let it get ready here, idle, and take the hands off again.
+	w.process_mode = Node.PROCESS_MODE_DISABLED
+	_turntable.add_child(w)
 	var vm := w.get_node_or_null("Viewmodel") as Node3D
 	if vm:
+		if w is Weapon and (w as Weapon).hands:
+			(w as Weapon).hands.visible = false
+		var readout := vm.get_node_or_null("AmmoReadout") as Node3D
+		if readout:
+			readout.visible = false # the player's round counter, a loose speck from the side
+		vm.transform = Transform3D.IDENTITY # its place in the player's view
 		w.remove_child(vm)
 		vm.owner = null # detach from the freed weapon scene's ownership
 		_model = vm
@@ -311,14 +322,48 @@ func _frame_model() -> void:
 	var ctr := aabb.position + aabb.size * 0.5
 	_model.position = -ctr # spin around the model's own centre
 	var radius: float = maxf(aabb.size.length() * 0.5, 0.14)
-	var dist := radius / tan(deg_to_rad(_cam.fov) * 0.5) * 0.78 # tighter so the gun fills the box
+	var tan_half := tan(deg_to_rad(_cam.fov) * 0.5)
+	var dist := radius / tan_half * 0.78
 	# Side-on 3/4 view (barrel runs across the frame) — the iconic gun profile; it
-	# spins from here so every angle shows.
-	_cam.position = Vector3(dist * 0.82, dist * 0.34, dist * 0.42)
-	_cam.look_at(Vector3.ZERO, Vector3.UP)
+	# spins from here so every angle shows. The box is wide and low, so what decides
+	# is how high the gun reaches over a whole turn: centre that, and back off until
+	# it fits FRAME_FILL of the box. By radius alone the M9 stood a third taller than
+	# its box. Never closer than the radius says: a long barrel turns past the lens.
+	var corners := _model_corners()
+	_cam.v_offset = 0.0
+	for pass_i in 4:
+		_cam.position = Vector3(dist * 0.82, dist * 0.34, dist * 0.42)
+		_cam.look_at(Vector3.ZERO, Vector3.UP)
+		var to_cam := _cam.transform.affine_inverse()
+		var top := -INF
+		var low := INF
+		for k in 12:
+			var turn := Basis(Vector3.UP, TAU * k / 12.0)
+			for c in corners:
+				var p := to_cam * (turn * c)
+				var y := (p.y - _cam.v_offset) / (maxf(-p.z, 0.01) * tan_half)
+				top = maxf(top, y)
+				low = minf(low, y)
+		_cam.v_offset += (top + low) * 0.5 * dist * tan_half
+		dist *= maxf((top - low) * 0.5 / FRAME_FILL, 1.0)
 	# Remember the framed rest position so the recoil kick can spring back to it.
 	_model_base_pos = _model.position
 	_recoil_kick = 0.0
+
+## The corners of every visible mesh of the framed model, around the turntable's
+## axis (its rotation left out).
+func _model_corners() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var inv := _turntable.global_transform.affine_inverse()
+	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		for i in 8:
+			out.append(inv * (mi.global_transform * mi.mesh.get_aabb().get_endpoint(i)))
+	if out.is_empty():
+		for i in 8:
+			out.append(AABB(Vector3.ONE * -0.15, Vector3.ONE * 0.3).get_endpoint(i))
+	return out
 
 func _model_aabb(root: Node3D) -> AABB:
 	var merged := AABB()
@@ -326,7 +371,7 @@ func _model_aabb(root: Node3D) -> AABB:
 	var inv := root.global_transform.affine_inverse()
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		if m.mesh == null:
+		if m.mesh == null or not m.is_visible_in_tree():
 			continue
 		var a: AABB = (inv * m.global_transform) * m.mesh.get_aabb()
 		merged = a if first else merged.merge(a)

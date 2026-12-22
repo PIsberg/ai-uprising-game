@@ -43,7 +43,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-644 probes total: **321** wired into the headless suite (`suite`), **87**
+645 probes total: **322** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -678,6 +678,7 @@ or GPU-timing probes; `--headless` renders these black).
 | warm_cache_probe | The main menu warms the first (or saved) level on the loading screen's threaded path (GameState.warm_level_cache): after the real menu's _ready the load is in flight, and once done the loading screen's own request finds it LOADED in 0.00 s instead of paying ~13 s for the shared robot-model chunk | suite |
 | weakpoint_probe | Shot-up android bares a glowing crit core on first panel shed; near-core hits read the bonus multiplier; core doesn't survive the wreck | headless |
 | weapon_codex_probe | Weapon Codex layout/stats screenshotted | windowed |
+| weapon_codex_frame_probe | The weapon codex shows the gun the player holds (Weapon.REAL_MODELS), without the hands, and each of the 14 stays inside the preview box through a whole turn (red before: grey stand-in boxes for all 14, and 6 of them taller than the box, the M9 by a third) | suite |
 | weapon_fx_probe | Laser-beam-into-wall and rocket-in-flight FX, mid-flight and post-detonation | windowed |
 | weapon_lineup | Every player weapon scene with real models, rendered in a grid | windowed |
 | weapon_mods_probe | Weapon mods: `GameState.BASE_LOADOUT` matches `player.tscn`'s rack; buy / fit / refit rules, projectile guns refused, save + load round trip; through the rifle's real hitscan, CHAIN ARC hits a robot 4 m away (not one at 22 m), THERMITE burns exactly 30% over 3 s through an armour-4 gunner and 30% of both of two hits inside one proc interval, RICOCHET bounces off a wall into a robot, OVERRIDE turns a robot under 25% and its 8 s cooldown is game time (1 s of play plus a 5 s pause leave it cooling: re-armed on the wall clock), re-arming once its play time is over, mod damage is not a hit for accuracy, procs are rate-limited but a hit inside the interval arcs with the next proc | suite |
