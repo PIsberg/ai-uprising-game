@@ -56,7 +56,10 @@ static func _make(radius: float, color: Color) -> ReachRing:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(color.r * 2.0, color.g * 2.0, color.b * 2.0, 0.85) # over 1 blooms
+	# Deep in hue, or a pale gun colour washes out to white on a pale floor; a
+	# little over 1, so it blooms on a dark one.
+	var c := Color.from_hsv(color.h, maxf(color.s, 0.85), 1.0)
+	m.albedo_color = Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 0.9)
 	r.material_override = m
 	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return r

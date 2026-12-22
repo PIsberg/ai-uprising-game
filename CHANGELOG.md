@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **An armed ARC MINE shows where it goes off.** The Tempest Coil's mine was a small pulsing orb and nothing told you its reach. A ring on the floor now marks it, rides along on a moving platform and goes when the mine does (#539, `arc_mine_probe`).
 - **The NOVA shows its reach and hits what you can see.** The Tesla Projector's discharge gave no sign of how far it goes: a ring now runs out across the floor to its 7 metres. It and the PALM Cannon's SHOVE also looked for a robot 0.9 m over its feet, so one floating high in plain sight, like the OVERSEER, was missed when a crate hid the floor under it. Both now aim at the body (#542, #547, `nova_fire_probe`).
 - **DRONEs take turns diving.** Nothing kept a pack's strafing runs apart, so up to six rows of rounds could land at once. Runs at the same target now start at least half a second apart, and every drone still gets its dive (#485, `drone_strafe_probe`).
 - **A K-9 pack no longer runs in a heap.** The dogs waiting their turn circle you, and which way each went round came down to chance: in about one pack of three in four they all went the same way and piled up, on top of each other for up to 3 seconds. They now go alternate ways, and one that catches up with another hangs back (#509, `dog_pack_probe`).
