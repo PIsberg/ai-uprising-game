@@ -136,6 +136,8 @@ res://tests/boss_phase_probe.tscn
 res://tests/boss_blow_gap_probe.tscn
 # A warning ring lies on the deck or ramp the player stands on, not at the world's zero.
 res://tests/floor_mark_probe.tscn
+# A first-time hint fits the screen, is held long enough to read and survives other toasts.
+res://tests/hint_read_probe.tscn
 # Revived 2026-10-08: had gone stale outside the suite (firewall layer, callout text, retunes).
 res://tests/content_probe.tscn
 res://tests/dash_probe.tscn

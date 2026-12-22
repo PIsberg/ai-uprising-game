@@ -43,7 +43,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-637 probes total: **314** wired into the headless suite (`suite`), **87**
+638 probes total: **315** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -92,6 +92,7 @@ or GPU-timing probes; `--headless` renders these black).
 | boss_entrance_probe | GOLIATH-IX sky-drop and OVERSEER portal entrances; timed frames | windowed |
 | boss_ingame_probe | Real boss scene, entrance cancelled, screenshots idle + walking; lists animation clips | windowed |
 | boss_move_probe | COLOSSUS seismic footfall crush/fling and TERMINATOR circle-strafe (lateral velocity) signatures | headless |
+| hint_read_probe | A first-time hint can be read (#505), through the real HUD at 4x speed: in each of the five languages the longest hint fits on the screen (red: 2,417 px wide on 1,920 in English, 3,151 in German) and stands at full brightness for its length at 20 characters a second (red: 1.4 s for 161 to 206 characters); a short toast still leaves after 2.4 s; a hint another toast cuts off comes back, one that was read does not; two hints in one frame are both shown; the alt-fire hint waits while a robot chases or attacks, 30 s at most | suite |
 | floor_mark_probe | A warning on the floor lies on the floor the player stands on (#502): `EnemyBase.spawn_ground_warning`, `spawn_shockwave_ring`, the MAULER's pound ring and an armed mine's `ReachRing`, each asked for on a deck 3 m up and / or a 25 degree ramp, the rim sampled at eight points against the plane of that floor (within 0.15 m); a 10 m ring stays level; the ground floor is unchanged. Red before `ReachRing.lay`: the boss warning lay 2.94 m under the deck, the MAULER's ring stood 0.88 m and the mine's 1.09 m off the ramp | suite |
 | boss_blow_gap_probe | BEHEMOTH-X and MANUS never land two different blows closer together than the player's dash (`dash_cooldown`, 1.1 s) comes back (#147, #73): nine arenas side by side (tier, health, 4 / 8 / 12 m), each boss against its own stand-in held at that distance for 24 s, blows read from the stand-in's Damageable. Red in all nine before `EnemyBase.book_blow`: a smash then a slam 0.53 to 0.82 s apart, a sweep then a slam 0.62 s, a grab on top of an eruption 0.10 s; 1.18 s or more since | suite |
 | boss_phase_probe | Every boss other than MANUS (which has `manus_phase_probe`) escalates in what it does as it is wounded: OVERSEER volley 3 -> 5 bolts plus a phase-3 Seeker and a bigger barrage; COLOSSUS volley 3 -> 5 and, at the same range, artillery / beam / slam by phase; TITAN blinks only once wounded; ARCHON's 30% wave is bigger; TERMINATOR's beam sweeps faster; SMASHER's attacks come back faster, and take the difficulty tier (#147; they took none: a wounded smash came back in 1.49 s after a 0.50 s windup on all three, red): 2.38 / 1.61 / 1.49 s back and 0.80 / 0.57 / 0.50 s of windup on EASY / NORMAL / HARD, HARD being the authored numbers | suite |

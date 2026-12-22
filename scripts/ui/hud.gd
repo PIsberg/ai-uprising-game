@@ -240,7 +240,7 @@ func _ready() -> void:
 	GameState.objective_blocked.connect(_show_toast)
 	# One-off coaching toasts (elite affixes, hazards), translated here like the
 	# skirmish toasts: they reached the toast as English keys until #317.
-	GameState.teach_hint.connect(func(text: String) -> void: _show_toast(fill_keys(tr(text))))
+	GameState.teach_hint.connect(func(text: String) -> void: _show_hint(fill_keys(tr(text))))
 	GameState.checkpoint_set.connect(func(): _show_toast("⚑ CHECKPOINT"))
 	# OVERLORD LOCKOUT: say why the trigger went dead (the dry click alone reads as ammo).
 	AIDirector.lockout_started.connect(func(gun: String) -> void: _show_toast("⚠ OVERLORD LOCKOUT  %s JAMMED" % gun))
@@ -1154,6 +1154,7 @@ func _on_task_completed(label: String) -> void:
 
 ## Polls the hostiles a few times a second and tells AudioBus whether the player
 ## is in active combat, so the score swells during fights and settles when clear.
+var _fighting := 0 ## robots chasing or attacking at the last poll
 func _update_combat_music(delta: float) -> void:
 	_combat_poll -= delta
 	if _combat_poll > 0.0:
@@ -1167,6 +1168,7 @@ func _update_combat_music(delta: float) -> void:
 			if e is EnemyBase and (e.state == EnemyBase.State.CHASE or e.state == EnemyBase.State.ATTACK):
 				if e.hp != null and e.hp.is_alive():
 					fighting += 1
+	_fighting = fighting
 	AudioBus.set_combat_heat(clampf(float(fighting) / 6.0, 0.0, 1.0))
 
 ## Objective cleared: rewrite the goal line and cheer it on the toast.
@@ -1418,7 +1420,10 @@ func _process(delta: float) -> void:
 	if _toast_time > 0.0:
 		_toast_time = maxf(0.0, _toast_time - delta)
 		toast.modulate.a = clampf(_toast_time, 0.0, 1.0) # hold full, then fade
-	_tick_alt_teach()
+	elif not _hints_waiting.is_empty():
+		_hint = ""
+		_show_hint(_hints_waiting.pop_front())
+	_tick_alt_teach(delta)
 	if _combo_label:
 		_combo_alpha = move_toward(_combo_alpha, 0.0, delta * 0.6)
 		_combo_pop = move_toward(_combo_pop, 0.0, delta * 4.0)
@@ -1866,8 +1871,30 @@ func _fill_death_recap() -> void:
 			_recap_label.text += "\n" + (tr("REBOOTED  ·  %d left") % int(GameState.uprising["lives"]))
 
 func _show_toast(text: String) -> void:
+	_shelve_hint()
+	_put_toast(text, TOAST_TIME, 30)
+
+const TOAST_TIME := 2.4 ## s: 1.4 held + 1 of fade
+const HINT_CPS := 20.0 ## characters a second a hint is held for: the pace of subtitles
+var _hint := "" ## the hint on the toast line, "" while news is
+var _hints_waiting: Array[String] = [] ## cut off by other toasts before they could be read
+
+## A first-time hint: shown once per run, so it is held as long as it takes to
+## read, and comes back if another toast cuts it off (tests/hint_read_probe).
+func _show_hint(text: String) -> void:
+	_shelve_hint()
+	_hint = text
+	_put_toast(text, maxf(TOAST_TIME, text.length() / HINT_CPS + 1.0), 24)
+
+func _shelve_hint() -> void:
+	if _hint != "" and _toast_time > 1.0 and not _hints_waiting.has(_hint):
+		_hints_waiting.append(_hint) # not yet fading: it had not had its time
+	_hint = ""
+
+func _put_toast(text: String, seconds: float, font_size: int) -> void:
+	toast.add_theme_font_size_override("font_size", font_size)
 	toast.text = text
-	_toast_time = 2.4 # ~1.4s held + ~1s fade
+	_toast_time = seconds
 
 var _hp_fill: StyleBoxFlat
 
@@ -2314,10 +2341,20 @@ func _input(event: InputEvent) -> void:
 
 ## The first-time hint for the held gun's alt mode waits here until no other
 ## toast is showing: a pickup's "WEAPON ACQUIRED" lands in the same frame as
-## the switch and the toast line holds one message.
-func _tick_alt_teach() -> void:
-	if _alt_teach == "" or _toast_time > 0.0:
+## the switch and the toast line holds one message. It also waits out a fight,
+## up to ALT_TEACH_WAIT: nobody reads with a robot on them, and the tag under
+## the gun's name is there meanwhile (#505).
+const ALT_TEACH_WAIT := 30.0
+var _alt_waited := 0.0
+func _tick_alt_teach(delta: float) -> void:
+	if _alt_teach == "":
 		return
+	if _fighting > 0 and _alt_waited < ALT_TEACH_WAIT:
+		_alt_waited += delta
+		return
+	if _toast_time > 0.0:
+		return
+	_alt_waited = 0.0
 	var key := _alt_teach
 	_alt_teach = ""
 	GameState.teach_once(key, GameState.MECHANIC_HINTS.get(key, ""))
