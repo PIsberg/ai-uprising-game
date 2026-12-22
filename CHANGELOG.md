@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **DRONEs take turns diving.** Nothing kept a pack's strafing runs apart, so up to six rows of rounds could land at once. Runs at the same target now start at least half a second apart, and every drone still gets its dive (#485, `drone_strafe_probe`).
 - **A K-9 pack no longer runs in a heap.** The dogs waiting their turn circle you, and which way each went round came down to chance: in about one pack of three in four they all went the same way and piled up, on top of each other for up to 3 seconds. They now go alternate ways, and one that catches up with another hangs back (#509, `dog_pack_probe`).
 - **The alt-fire tag reads over a bright floor.** With too few rounds left it faded to a third, outline and all: contrast 1.3 to 1 over white. It now turns grey instead (4.2 to 1) and the text is 15 px, up from 13 (#505, `alt_tag_probe`).
 - **No more sawn-off sleeve in a reload.** Tipping the gun for a reload rolled the left elbow with it, and on the Breacher the sleeve's cut end stood in the corner of the screen at the default field of view. The elbow now stays at your side while the gun tips, the arm goes down to the belt as a whole, and no arm ends in view up to 127 degrees on a 21:9 screen (#379, `viewmodel_hands_probe`).

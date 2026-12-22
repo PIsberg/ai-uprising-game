@@ -11,6 +11,7 @@ extends Node3D
 ##   - the eye's warning takes the difficulty tier (#485): STRAFE_LEAD was 0.25 s
 ##     on EASY as on HARD. With EASY's reaction multiplier the first round comes
 ##     later than with NORMAL's, and HARD keeps at least 0.85 of STRAFE_LEAD.
+##   - six drones whose dives come due together start them one after the other.
 ## Timed in physics frames.
 ##   godot --headless --path . --audio-driver Dummy res://tests/drone_strafe_probe.tscn
 
@@ -153,6 +154,38 @@ func _run() -> void:
 	_check("EASY's eye warns longer than NORMAL's", lead[N] > 0.0 and lead[E] > lead[N] + 0.07, "%.2f vs %.2f s" % [lead[E], lead[N]])
 	_check("HARD keeps most of STRAFE_LEAD", lead[H] >= EnemyDrone.STRAFE_LEAD * 0.85 - 0.03, "%.2f s" % lead[H])
 	get_tree().node_added.disconnect(_on_node)
+	# A pack (#485): six drones whose dives all come due on the same tick.
+	drone._dive_timer = 999.0
+	var six: Array = []
+	for i in 6:
+		var e: EnemyDrone = (load("res://scenes/enemies/drone.tscn") as PackedScene).instantiate()
+		add_child(e)
+		var a := TAU * i / 6.0
+		e.global_position = player.global_position + Vector3(cos(a) * 11.0, 2.5, sin(a) * 11.0)
+		e.target = player
+		e.set_state(EnemyBase.State.ATTACK)
+		e._dive_timer = 999.0
+		six.append(e)
+	for i in 30:
+		await get_tree().physics_frame
+	for e in six:
+		e._dive_timer = 0.0
+	var dived := {} # drone -> frame its first dive started
+	var from := frame
+	while dived.size() < 6 and frame - from < 60 * 6:
+		await get_tree().physics_frame
+		for e in six:
+			if e.state != EnemyBase.State.ATTACK:
+				e.set_state(EnemyBase.State.ATTACK)
+			if e._diving and not dived.has(e):
+				dived[e] = frame
+	var starts: Array = dived.values()
+	starts.sort()
+	var nearest := INF
+	for i in range(1, starts.size()):
+		nearest = minf(nearest, (starts[i] - starts[i - 1]) / 60.0)
+	_check("six drones due at once all get their dive", starts.size() == 6, "%d in %.1f s" % [starts.size(), (frame - from) / 60.0])
+	_check("one after the other, so the rows can be read", nearest > 0.45, "%.2f s between the closest two" % nearest)
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
 
