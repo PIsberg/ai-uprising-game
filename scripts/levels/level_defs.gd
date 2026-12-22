@@ -4651,6 +4651,7 @@ static func _gemini() -> Dictionary:
 			"ground": Color(0.06, 0.05, 0.09), "fog": Color(0.44, 0.36, 0.38),
 			"ambient": Color(0.6, 0.63, 0.85), "ambient_energy": 0.6,
 			"sky_contribution": 0.7, "glow": 1.07, "fog_density": 0.008,
+			"contact_shadows": true, # SPIDER and SNIPER legs on a pale floor (tools/contact_shadow_ab)
 			"sun_color": Color(1.0, 0.62, 0.45), "sun_energy": 1.25,
 			"contrast": 1.14, "saturation": 1.08, "brightness": 0.88,
 		},
@@ -5143,6 +5144,7 @@ static func _grok() -> Dictionary:
 			"ground": Color(0.06, 0.02, 0.02), "fog": Color(0.28, 0.12, 0.13),
 			"ambient": Color(0.78, 0.52, 0.5), "ambient_energy": 0.6,
 			"sky_contribution": 0.6, "glow": 1.17, "fog_density": 0.008,
+			"contact_shadows": true, # SPIDER and SNIPER legs on a pale floor (tools/contact_shadow_ab)
 			"sun_color": Color(1.0, 0.72, 0.6), "sun_energy": 0.8,
 			"contrast": 1.15, "saturation": 1.13, "brightness": 0.92,
 		},
