@@ -177,9 +177,9 @@ func shake(amount: float) -> void:
 
 ## A heavy round's blast widening the view for a beat (WeaponData.fov_punch,
 ## from WeaponManager._on_fired). Rides the same _fov_kick impulse dash and
-## landings use, scaled by the Screen Shake setting so it can be turned off.
+## landings use; _handle_camera_feel scales it by the Screen Shake setting.
 func fov_punch(degrees: float) -> void:
-	_fov_kick = maxf(_fov_kick, degrees * GraphicsSettings.screen_shake)
+	_fov_kick = maxf(_fov_kick, degrees)
 
 ## Live look-sensitivity update (e.g. the pause-menu slider) so it takes effect
 ## immediately, not just on the next spawn.
@@ -1948,7 +1948,9 @@ func _handle_camera_feel(delta: float) -> void:
 	# Speed-of-motion widen (suppressed while aiming so the zoom holds steady).
 	var widen := clampf(horizontal_speed / 9.0, 0.0, 1.0) \
 		* (8.0 if input.pressed("sprint") else 3.0)
-	camera.fov = fov + (widen * (1.0 - ads)) + _fov_kick
+	# The kick is scaled here, not by each of the dozen moves that set it: they
+	# forgot, and Screen Shake at 0 still jolted a player it makes ill.
+	camera.fov = fov + (widen * (1.0 - ads)) + _fov_kick * GraphicsSettings.screen_shake
 	if is_on_floor() and horizontal_speed > 0.5:
 		_bob_phase += delta * bob_frequency * (horizontal_speed / walk_speed)
 	else:
@@ -1998,7 +2000,7 @@ func _check_landing() -> void:
 		# long drop slams it down with a deep thud and a kick of shake — so the new
 		# verticality (towers, sky-bridges) actually feels high.
 		var impact := clampf(_fall_speed / 16.0, 0.0, 1.0)   # ~16 m/s = full slam
-		_land_offset = -land_kick * (0.4 + impact * 1.5)
+		_land_offset = -land_kick * (0.4 + impact * 1.5) * GraphicsSettings.screen_shake
 		AudioBus.play_synth_at("footstep", global_position, lerpf(-10.0, -2.0, impact), lerpf(0.95, 0.65, impact))
 		if impact > 0.45:
 			shake(0.12 + impact * 0.24)

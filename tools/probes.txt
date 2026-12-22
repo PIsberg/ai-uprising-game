@@ -23,6 +23,8 @@ res://tests/elite_marker_probe.tscn
 res://tests/weapon_stats_probe.tscn
 res://tests/emp_probe.tscn
 res://tests/synth_probe.tscn
+# A heavy gun is not quieter than the starter pistol on a laptop speaker, and no report clips.
+res://tests/gun_report_probe.tscn
 # Layered music: four synced stems per theme, faded by combat heat, RAMPAGE and a live boss.
 res://tests/music_layers_probe.tscn
 res://tests/codex_count_probe.tscn
@@ -189,6 +191,8 @@ res://tests/deepfake_probe.tscn
 res://tests/overfitter_probe.tscn
 res://tests/weapon_matchup_probe.tscn
 res://tests/weapon_feel_probe.tscn
+# Screen Shake at 0 stills every jolt of the view: dash, OVERLOAD, shot, landing.
+res://tests/camera_comfort_probe.tscn
 res://tests/muzzle_ring_probe.tscn
 res://tests/viewmodel_hands_probe.tscn
 res://tests/muzzle_flash_probe.tscn

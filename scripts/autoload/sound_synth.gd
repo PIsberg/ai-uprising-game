@@ -68,7 +68,7 @@ func _register_jobs() -> void:
 	_job("music_techno", _techno_loop)
 	_job("pistol_fire", _gun_fire.bind(0.22, 240.0, 0.9, 1.6, false))
 	_job("rifle_fire", _gun_fire.bind(0.18, 180.0, 0.7, 1.4, false))
-	_job("shotgun_fire", _gun_fire.bind(0.35, 120.0, 1.2, 2.0, true))
+	_job("shotgun_fire", _gun_fire.bind(0.35, 120.0, 1.2, 4.0, true))
 	_job("plasma_fire", _plasma_fire.bind(0.4))
 	_job("drone_shot", _laser_zap.bind(0.18, 1400.0, 600.0))
 	_job("rocket_fire", _rocket_fire.bind(0.55))
@@ -432,6 +432,15 @@ static func _echo(buf: PackedFloat32Array, delay: float, gain: float, lp_k: floa
 		lp = lerpf(lp, src[i - d], lp_k)
 		buf[i] += lp * gain
 
+## Lay a crack of mid-band noise (a few hundred Hz to 3 kHz) over the front of
+## `buf`: the part of a big report a small speaker can play. The body and the
+## thump are under 150 Hz, where a laptop or a TV has nothing. (tests/gun_report_probe)
+static func _crack(buf: PackedFloat32Array, rng: RandomNumberGenerator, gain: float, decay: float) -> void:
+	var lp := 0.0
+	for i in buf.size():
+		lp = lerpf(lp, rng.randf() * 2.0 - 1.0, 0.25)
+		buf[i] += lp * gain * exp(-float(i) / SR * decay)
+
 ## .50 Maelstrom: a deep hand-cannon crack with two slap-back echoes rolling off.
 func _hand_cannon(duration: float) -> AudioStreamWAV:
 	var rng := _rng()
@@ -445,6 +454,7 @@ func _hand_cannon(duration: float) -> AudioStreamWAV:
 		var body := sin(ph) * 1.3 * exp(-t * 16.0)
 		var crack := (rng.randf() * 2.0 - 1.0) * (2.2 * exp(-t * 260.0) + 0.5 * exp(-t * 40.0))
 		buf[i] = body + crack
+	_crack(buf, rng, 3.2, 35.0)
 	_echo(buf, 0.11, 0.45, 0.2)
 	_echo(buf, 0.24, 0.25, 0.12)
 	return _from_floats(buf)
@@ -516,6 +526,7 @@ func _longshot_fire(duration: float) -> AudioStreamWAV:
 		lp = lerpf(lp, rng.randf() * 2.0 - 1.0, 0.06)
 		var roll := lp * 1.6 * exp(-t * 3.2) * (1.0 - exp(-t * 30.0))
 		buf[i] = boom + crack + roll
+	_crack(buf, rng, 4.2, 30.0)
 	_echo(buf, 0.18, 0.35, 0.1)
 	return _from_floats(buf)
 
@@ -537,6 +548,7 @@ func _swarm_fire(duration: float) -> AudioStreamWAV:
 			s += (rng.randf() * 2.0 - 1.0) * 0.9 * exp(-u * 120.0)
 		lp = lerpf(lp, rng.randf() * 2.0 - 1.0, 0.2)
 		buf[i] = s + lp * 0.5 * sin(PI * minf(1.0, t / duration))
+	_crack(buf, rng, 2.4, 25.0)
 	return _from_floats(buf)
 
 ## TPX-9 Tempest: a thunderclap - a split-second crack, a falling zap and the
@@ -596,6 +608,7 @@ func _devastator_fire(duration: float) -> AudioStreamWAV:
 		var motor := lp * 1.1 * pow(sin(PI * clampf(t / duration, 0.0, 1.0)), 0.5) * (1.0 - exp(-t * 25.0))
 		var pop := (rng.randf() * 2.0 - 1.0) * 1.8 * exp(-t * 180.0)
 		buf[i] = thump + motor + pop
+	_crack(buf, rng, 4.0, 25.0)
 	return _from_floats(buf)
 
 ## Sub-bass chest thump layered under heavy reports (WeaponData.fire_thump).
