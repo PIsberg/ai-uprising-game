@@ -41,6 +41,7 @@ const LINK_SEGS := 6
 class Chain extends RefCounted:
 	var pops := 0
 	var serial := 0
+	var robots := {} ## instance ids: one that is set off and then dies goes off twice
 	var origin := Vector3.ZERO
 
 static func _hp(n: Node) -> Damageable:
@@ -83,24 +84,30 @@ static func prime(robot: Node, damage: float, radius: float, source: Node, gen: 
 	c.mark()
 
 ## Set off every live charge in the scene now, POP_DELAY apart so they read as
-## pop-pop-pop. Returns how many went off.
+## pop-pop-pop, as one chain: together they are one chain reaction (#545).
+## Returns how many went off.
 static func trip(tree: SceneTree) -> int:
 	if tree == null:
 		return 0
 	var n := 0
+	var chain := Chain.new()
 	for e in tree.get_nodes_in_group("enemy"):
 		if not _hostile(e):
 			continue
 		var c := (e as Node).get_node_or_null("CascadeCharge") as CascadeCharge
-		if c != null and c.pop(POP_DELAY * (n + 1)):
+		if c == null or not c.live():
+			continue
+		c.chain = chain
+		if c.pop(POP_DELAY * (n + 1)):
 			n += 1
 	return n
 
 ## The blast at `pos`: prime everything in range one generation deeper, then hit it.
-static func _detonate(tree: SceneTree, pos: Vector3, damage: float, radius: float, source: Node, gen: int, chain: Chain) -> void:
-	chain.pops += 1
+static func _detonate(tree: SceneTree, pos: Vector3, damage: float, radius: float, source: Node, gen: int, chain: Chain, robot: int) -> void:
+	chain.robots[robot] = true
+	chain.pops = chain.robots.size()
 	chain.serial += 1
-	if chain.pops == 1:
+	if chain.serial == 1:
 		chain.origin = pos
 	_blast_fx(tree, pos, radius, gen)
 	var src = source if is_instance_valid(source) else null
@@ -278,11 +285,12 @@ class CascadeCharge extends Node3D:
 		if tree == null:
 			return false
 		var pos := (get_parent() as Node3D).global_position
+		var robot := get_parent().get_instance_id()
 		var dmg := damage
 		var r := radius
 		var src := source
 		var g := gen
 		var ch := chain
 		tree.create_timer(delay, false).timeout.connect(func() -> void:
-				Cascade._detonate(tree, pos, dmg, r, src, g, ch))
+				Cascade._detonate(tree, pos, dmg, r, src, g, ch, robot))
 		return true

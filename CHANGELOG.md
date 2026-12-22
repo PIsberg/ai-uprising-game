@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **DETONATE counts as one chain.** Every robot a tap of the Cascade's alt-fire set off was its own chain of one, so popping a whole pack showed no CASCADE callout, paid nothing and did not count for STACK OVERFLOW. And a chain counted explosions, so one robot tapped twice was a chain of three. One tap is one chain now, and it counts robots (#545, `cascade_detonate_probe`).
 - **The grapple pulls you up onto a ledge.** It let go 2.6 m short of where it bit, with your feet still under the edge: fired from the street at the lip of level 1's GRAPPLE PAD with nothing else held, 14 of 15 shots dropped you back where you started. A tether that bites a ledge's face, or its underside near the edge, now lifts you over the edge and sets you down on top. The rims of 1 m walls are not ledges. The first ledge you look at from below teaches the hook, which nothing did before (#521, `grapple_ledge_probe`).
 - **The crosswind hint names the right key.** It said to crouch with C, which fires the grapple; crouch is Ctrl.
 - **2.8 MB less to install.** Imported models are packed at Zstd level 19 instead of 3: the shipped imports go from 162.3 to 159.5 MB with the same mesh data. A big robot takes 2 to 7 ms longer to load. The size gate is lowered to 161 MB in all and 12 MB a file (#56).
