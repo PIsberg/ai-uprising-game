@@ -128,8 +128,10 @@ func _run_free() -> bool:
 	var id := target.get_instance_id()
 	var now := GameState.game_time()
 	var free_at: float = _next_run.get(id, -INF)
-	# A run further off than the stagger is a clock that started over.
-	if now < free_at and free_at - now <= STRAFE_STAGGER:
+	# A run much further off than the stagger is a clock that started over. Not
+	# "more than the stagger": (now + 0.5) - now rounds to a hair over 0.5 on some
+	# ticks, and two drones went at once.
+	if now < free_at and free_at - now < STRAFE_STAGGER * 2.0:
 		return false
 	_next_run[id] = now + STRAFE_STAGGER
 	return true

@@ -185,6 +185,17 @@ func _run() -> void:
 	for i in range(1, starts.size()):
 		nearest = minf(nearest, (starts[i] - starts[i - 1]) / 60.0)
 	_check("six drones due at once all get their dive", starts.size() == 6, "%d in %.1f s" % [starts.size(), (frame - from) / 60.0])
+	# Whatever the clock reads: a second claim on the same tick is refused.
+	var both := 0
+	var clock_was: float = GameState._game_time
+	for i in 2000:
+		GameState._game_time = 1.0 + i * 0.01637 # (t + 0.5) - t rounds up just below 4, 8, 16, 32
+		EnemyDrone._next_run.clear()
+		var first: bool = six[0]._run_free()
+		if first and six[1]._run_free():
+			both += 1
+	GameState._game_time = clock_was
+	_check("two never claim the same run, whatever the clock reads", both == 0, "%d of 2000 times" % both)
 	_check("one after the other, so the rows can be read", nearest > 0.45, "%.2f s between the closest two" % nearest)
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
