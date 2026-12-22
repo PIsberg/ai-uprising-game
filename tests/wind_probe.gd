@@ -83,6 +83,10 @@ func _run() -> void:
 	print("cycle:")
 	await _reset()
 	_check(_hints.has(WindZone.TEACH_TEXT), "stepping in teaches the rule")
+	# It said "crouch [C]": C is the grapple.
+	var ev := GraphicsSettings._factory_default_events("crouch")[0] as InputEventKey
+	var key := OS.get_keycode_string(ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode)
+	_check(WindZone.TEACH_TEXT.contains("(%s)" % key), "and names the crouch key (%s)" % key)
 	await _until(WindZone.Phase.CALM)
 	await _seconds(0.3)
 	var calm_y := _sock_y()

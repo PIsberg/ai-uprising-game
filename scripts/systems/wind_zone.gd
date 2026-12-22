@@ -15,7 +15,7 @@ extends Node3D
 enum Phase { CALM, WARN, GUST }
 
 const STREAKS := 14
-const TEACH_TEXT := "CROSSWIND: gusts shove you sideways. The windsocks lift before each one: crouch [C] to brace, or lean into it."
+const TEACH_TEXT := "CROSSWIND: gusts shove you sideways. The windsocks lift before each one: crouch (Ctrl) to brace, or lean into it."
 
 @export var size := Vector2(8, 8)
 @export var height := 5.0

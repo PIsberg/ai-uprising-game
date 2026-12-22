@@ -2303,7 +2303,7 @@ static func overload_ready_text() -> String:
 ## a key in brackets or, where the hint spells it in parentheses, in those;
 ## the swap keeps the token's own brackets.
 const KEY_TOKENS := {"[V]": "alt_fire", "[E]": "interact", "[N]": "night_vision", "[T]": "adversarial_patch",
-	"[X]": "ultimate", "[F]": "melee", "(Ctrl)": "crouch", "(Strg)": "crouch"}
+	"[X]": "ultimate", "[F]": "melee", "[C]": "grapple", "(Ctrl)": "crouch", "(Strg)": "crouch"}
 ## A token whose text is not the name its key prints under (German "Strg" is
 ## the Ctrl key): what it stands for, so a default binding leaves it as written.
 const TOKEN_DEFAULTS := {"(Strg)": "CTRL"}

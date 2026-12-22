@@ -1441,8 +1441,8 @@ func _handle_mantle(delta: float) -> void:
 		return
 	# Pull up: just enough upward velocity to crest the lip with margin, plus a
 	# forward carry so you flow onto the platform instead of catching the edge.
-	if _grappling and _zip_anchor != null:
-		return # a scripted zipline owns the ride — don't crest random lips mid-cable
+	if _grappling and (_zip_anchor != null or _ledge_in != Vector3.ZERO):
+		return # a zipline, or a tether already pulling onto a ledge, owns the ride
 	_wall_running = false  # a mantle takes priority over an in-progress wall-run
 	if _grappling:
 		_end_grapple() # grapple to a ledge lip → crest it instead of winching into the face
@@ -1579,6 +1579,7 @@ func _handle_grapple(delta: float) -> void:
 	if _gv_t <= 0.0:
 		_gv_t = 0.12
 		_grapple_valid = _grapple_cd <= 0.0 and not _stamina_exhausted and not GameState.carrying and not _grapple_ray().is_empty()
+		_teach_grapple()
 	if _grapple_cd > 0.0 or not input.just_pressed("grapple"):
 		return
 	# No tether while exhausted — you don't have the arm strength to rappel —
@@ -1593,6 +1594,10 @@ func _handle_grapple(delta: float) -> void:
 	_grappling = true
 	_wall_running = false # tether overrides an in-progress wall-run
 	_grapple_point = hit["position"]
+	var ledge := _grapple_ledge(hit)
+	_ledge_in = Vector3.ZERO if ledge.is_empty() else ledge[1]
+	if not ledge.is_empty():
+		_grapple_point = ledge[0]
 	_grapple_valid = false
 	_build_tether()
 	_fov_kick = maxf(_fov_kick, 6.0)
@@ -1614,6 +1619,7 @@ func zipline_to(anchor: Node3D) -> void:
 	_grappling = true
 	_wall_running = false
 	_zip_anchor = anchor
+	_ledge_in = Vector3.ZERO
 	_grapple_point = anchor.global_position
 	_grapple_valid = false
 	# Launch pop: shed ground momentum and hop clear of deck clutter (cargo
@@ -1633,6 +1639,92 @@ func _grapple_ray() -> Dictionary:
 	q.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
+## A tether that bites a ledge carries you onto it. It used to let go 2.6 m from
+## the bite, feet still under the edge, and with nothing held you fell back to
+## where you fired from (#521). tests/grapple_ledge_probe.
+const LEDGE_SNAP := 1.2 ## m: how far over a bite on a face the ledge's top may be
+const LEDGE_UNDER := 2.2 ## m: how far behind the edge a bite on the underside may be
+const LEDGE_DEPTH := 1.3 ## m of floor there must be behind the edge
+var _ledge_in := Vector3.ZERO ## level, from the ledge's edge onto it; ZERO: the bite is no ledge
+
+## Where `hit` can pull you up to, if it is on the face of a ledge or on its
+## underside near the edge: [the top of the edge, the level direction onto it].
+## Empty if it is not.
+func _grapple_ledge(hit: Dictionary) -> Array[Vector3]:
+	if hit.is_empty():
+		return []
+	var space := get_world_3d().direct_space_state
+	var at: Vector3 = hit["position"]
+	var n: Vector3 = hit["normal"]
+	if n.y < -0.7: # the underside: the edge this side of the bite
+		var fwd := at - global_position
+		fwd.y = 0.0
+		if fwd.length() < 0.5:
+			return []
+		fwd = fwd.normalized()
+		var eq := PhysicsRayQueryParameters3D.create(at - fwd * LEDGE_UNDER + Vector3.UP * 0.05, at + Vector3.UP * 0.05, 1)
+		eq.exclude = [get_rid()]
+		var edge := space.intersect_ray(eq)
+		if edge.is_empty():
+			return []
+		at = edge["position"]
+		n = edge["normal"]
+	if absf(n.y) > 0.4:
+		return []
+	var into := Vector3(-n.x, 0.0, -n.z).normalized()
+	var over := at + into * 0.4 + Vector3.UP * (LEDGE_SNAP + 0.05)
+	var dq := PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * LEDGE_SNAP, 1)
+	dq.exclude = [get_rid()]
+	var top := space.intersect_ray(dq)
+	if top.is_empty() or (top["normal"] as Vector3).y < 0.7:
+		return []
+	# A floor, not the rim of a wall: the arena's walls and the route gates are
+	# 1 m thick, and the tether must not help anyone over them.
+	var deep: Vector3 = Vector3(at.x, (top["position"] as Vector3).y + 0.2, at.z) + into * LEDGE_DEPTH
+	var fq := PhysicsRayQueryParameters3D.create(deep, deep + Vector3.DOWN * 0.5, 1)
+	fq.exclude = [get_rid()]
+	if space.intersect_ray(fq).is_empty():
+		return []
+	# Room to stand there. A ray cannot tell: one that starts inside a taller
+	# wall meets nothing.
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = stand_height * 0.9
+	q.shape = cap
+	q.transform = Transform3D(Basis.IDENTITY, (top["position"] as Vector3) + Vector3.UP * (stand_height * 0.5 + 0.1))
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	if not space.intersect_shape(q, 1).is_empty():
+		return []
+	return [Vector3(at.x, (top["position"] as Vector3).y, at.z), into]
+
+## The first time the player looks at a ledge the hook reaches, well over their
+## head, it is taught: nothing in play mentioned it (#521).
+const LEDGE_TEACH := 3.0 ## m up
+var _ledge_seen := 0 ## _grapple_valid checks in a row (0.12 s apart) that saw one
+func _teach_grapple() -> void:
+	if _ledge_seen < 0:
+		return
+	var ledge: Array[Vector3] = _grapple_ledge(_grapple_ray()) if _grapple_valid else ([] as Array[Vector3])
+	_ledge_seen = _ledge_seen + 1 if not ledge.is_empty() and ledge[0].y - global_position.y >= LEDGE_TEACH else 0
+	if _ledge_seen >= 4:
+		_ledge_seen = -1
+		GameState.teach_once("grapple", GameState.MECHANIC_HINTS["grapple"])
+
+## The pull onto a ledge: up outside its edge, never under it, then over.
+func _winch_to_ledge(delta: float) -> void:
+	var out := _grapple_point - global_position
+	if out.y < -0.1 and Vector2(out.x, out.z).length() < 1.3:
+		velocity = _ledge_in * (walk_speed + 2.0) + Vector3.UP * 2.5 # clear of the rim, not on it
+		_end_grapple()
+		return
+	var to := out - _ledge_in * 0.6 + Vector3.UP * 0.35
+	var speed := clampf(to.length() * 6.0, 6.0, grapple_winch_speed)
+	velocity = velocity.move_toward(to.normalized() * speed, grapple_winch_accel * (3.0 if speed < grapple_winch_speed else 1.0) * delta)
+	_wall_lean = 0.0
+	_update_tether()
+
 func _update_grapple(delta: float) -> void:
 	# A zipline anchor can move (the truck) — track it every frame.
 	if _zip_anchor != null:
@@ -1646,6 +1738,9 @@ func _update_grapple(delta: float) -> void:
 	# Ziplines ride all the way in (the anchor may be fleeing on the truck);
 	# the free-form grapple keeps its early let-go for fling jumps.
 	var min_d := 1.2 if _zip_anchor != null else grapple_min_dist
+	if _ledge_in != Vector3.ZERO and not (input.just_pressed("grapple") or jump_pressed):
+		_winch_to_ledge(delta)
+		return
 	if dist <= min_d or input.just_pressed("grapple") or jump_pressed:
 		if jump_pressed:
 			velocity.y = maxf(velocity.y, jump_velocity * 0.9) # release pop off the arc

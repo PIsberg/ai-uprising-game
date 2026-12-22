@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **The grapple pulls you up onto a ledge.** It let go 2.6 m short of where it bit, with your feet still under the edge: fired from the street at the lip of level 1's GRAPPLE PAD with nothing else held, 14 of 15 shots dropped you back where you started. A tether that bites a ledge's face, or its underside near the edge, now lifts you over the edge and sets you down on top. The rims of 1 m walls are not ledges. The first ledge you look at from below teaches the hook, which nothing did before (#521, `grapple_ledge_probe`).
+- **The crosswind hint names the right key.** It said to crouch with C, which fires the grapple; crouch is Ctrl.
 - **2.8 MB less to install.** Imported models are packed at Zstd level 19 instead of 3: the shipped imports go from 162.3 to 159.5 MB with the same mesh data. A big robot takes 2 to 7 ms longer to load. The size gate is lowered to 161 MB in all and 12 MB a file (#56).
 - **Screen Shake at 0 means a still view.** The setting quieted the shake and a gun's recoil, but a dash still threw the view 9 degrees wider, an OVERLOAD 16, and every landing dropped the camera up to 0.3 m. All of them follow the setting now (#350, `camera_comfort_probe`).
 - **The big guns are heard on small speakers.** What a laptop or a TV can play starts around 200 Hz, and the heavy reports had all their weight under it: up there the MK-VII Longshot was 4.8 dB quieter than the starter pistol, the Swarm Launcher 3.3, the .50 Maelstrom 2.5. Those three, the Devastator and the Breacher now carry a mid-range crack over the boom, and none of them clips (#350, `gun_report_probe`).
