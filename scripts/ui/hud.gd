@@ -2021,6 +2021,10 @@ func _make_upgrade_chip(glyph: String, color: Color, lvl: int) -> Control:
 const AMMO_SEGS := 12
 var _ammo_big: Label
 var _ammo_small: Label
+## The tag when one use costs more than the magazine holds. Grey, not see-through:
+## at a third of its alpha the outline went with it, and over a bright floor
+## nothing was left to read (#505).
+const ALT_TAG_DIM := Color(0.58, 0.6, 0.62, 0.95)
 var _alt_tag: Label ## "ALT: CHARGE  [V]" under the weapon name; hidden on a gun with no alt mode
 var _alt_teach := "" ## MECHANIC_HINTS key of an alt-fire hint waiting for a free toast
 var _segs: Array[ColorRect] = []
@@ -2047,7 +2051,7 @@ func _build_ammo_block() -> void:
 	# Under the name: the held gun's alt-fire mode and the key it is on.
 	_alt_tag = Label.new()
 	_alt_tag.name = "AltTag"
-	_alt_tag.add_theme_font_size_override("font_size", 13)
+	_alt_tag.add_theme_font_size_override("font_size", 15)
 	_alt_tag.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_alt_tag.add_theme_constant_override("outline_size", 4)
 	_alt_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -2130,7 +2134,7 @@ func _refresh_alt_tag() -> void:
 	_alt_tag.visible = true
 	_alt_tag.text = "%s  [%s]" % [tr(WeaponData.ALT_TAGS[w.data.alt_mode]), alt_fire_key()]
 	var ready := w.mag >= w.alt_cost()
-	_alt_tag.modulate = Color(_reticle_base.r, _reticle_base.g, _reticle_base.b, 0.95) if ready else Color(1, 1, 1, 0.32)
+	_alt_tag.modulate = Color(_reticle_base.r, _reticle_base.g, _reticle_base.b, 0.95) if ready else ALT_TAG_DIM
 
 ## The key the alt-fire is on, as the tag prints it.
 static func alt_fire_key() -> String:
