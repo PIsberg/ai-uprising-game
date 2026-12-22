@@ -110,6 +110,9 @@ and taken or left:
 | `intersect_ray_into` | 0.7-1.0 us a ray against 2.2-2.4 for `intersect_ray`. A robot's sight ray runs at about 12 Hz, so 40 robots would save about 12 us a tick | left |
 | Balloon focus strategy | reaches the same controls as the default in the main menu, settings, encyclopedia and codex, and 2 fewer moves in each of settings and codex can be undone by the opposite key | left |
 
+The threaded-load deadlock (#139) is still in 4.8: `threaded_load_probe -- nowarm` hung in 3 of 132 runs, so
+`GameState.warm_scripts` stays.
+
 Contact shadow length stays at 1: `shadow_length=4` logs "This compute pipeline requires (0) bytes of push
 constant data" every time on this GPU (2 runs of 2; 1 and 2 are clean).
 
