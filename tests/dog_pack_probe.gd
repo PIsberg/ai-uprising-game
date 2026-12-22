@@ -9,6 +9,7 @@ extends Node3D
 ##   - the pack still pounces (4 or more) and every dog gets a turn;
 ##   - the dogs waiting their turn run a ring round the prey: on the move, and
 ##     neither in its face nor gone;
+##   - four dogs that come from one side spread out on the ring (#509);
 ## and
 ##   - a lone dog is unchanged: it rears at once, closes to bite afterwards,
 ##     and pounces again after its own cooldown;
@@ -19,6 +20,7 @@ extends Node3D
 
 const GAP := 0.7 ## spec, mirrored by EnemyDog.PACK_GAP
 const POUNCE := 22.0
+const CLUMP := 1.8 ## m between two dogs that read as one on top of the other
 
 var ok := true
 var player: CharacterBody3D
@@ -148,6 +150,41 @@ func _run() -> void:
 	var mean_dist := wait_dist / maxf(1.0, float(wait_n))
 	_check("the dogs waiting their turn are on the move", wait_n > 200 and mean_speed > 3.0, "%.1f m/s mean over %d samples" % [mean_speed, wait_n])
 	_check("and run a ring round the prey, neither in its face nor gone", mean_dist > 4.5 and mean_dist < 10.0 and far < 16.0, "mean %.1f m, %.1f to %.1f m" % [mean_dist, near, far])
+	await _clear(pack)
+
+	# 1a. A pack that comes from one side spreads out on the ring (#509). Every
+	# waiting dog chose its way round by instance id and never looked at the
+	# others, so two of three ran on top of each other.
+	pack = await _stage(Vector3(0, 0, 0), [Vector3(10, 0, 0), Vector3(12, 0, 0), Vector3(14, 0, 0), Vector3(16, 0, 0)])
+	var ways := 0.0
+	for d in pack:
+		ways += d._circle_dir
+		d._circle_dir = 1.0 # the worst case: all one way
+	_check("four dogs are dealt two each way round", is_zero_approx(ways), "sum %.0f" % ways)
+	var pairs := 0
+	var tight := 0
+	var together := {} # pair -> frames in a row nearer than CLUMP
+	var longest := 0
+	for f in 14 * 60:
+		await get_tree().physics_frame
+		if f < 120: # let them reach the ring
+			continue
+		for i in 4:
+			for j in range(i + 1, 4):
+				var key := i * 4 + j
+				if not (pack[i].circling and pack[j].circling):
+					together[key] = 0
+					continue
+				pairs += 1
+				if pack[i].global_position.distance_to(pack[j].global_position) < CLUMP:
+					tight += 1
+					together[key] = int(together.get(key, 0)) + 1
+					longest = maxi(longest, together[key])
+				else:
+					together[key] = 0
+	var share := 100.0 * tight / maxf(1.0, float(pairs))
+	_check("waiting dogs from one side spread out on the ring", pairs > 200 and share < 10.0, "%.0f %% of %d pair samples within %.1f m" % [share, pairs, CLUMP])
+	_check("and no two stay together for over half a second", longest <= 30, "%.2f s" % (longest / 60.0))
 	await _clear(pack)
 
 	# 1b. Slow motion: PACK_GAP is game time. Counted in physics frames, which
