@@ -91,7 +91,10 @@ Eight copies of a robot on a bare floor under one shadowed sun, windowed at 3840
 So a kit costs about 0.1-0.16 ms of render CPU per robot in view, plus 18-41 us of script a frame, and no GPU
 time this could tell from noise. The draws are mostly the sun's shadow passes: a kit has 18-36 surfaces and each
 is its own material. Kit parts without shadows gave back 0.2-0.4 ms for the eight; they keep them. Fewer
-materials per kit is the lever if a crowd of these ever shows up in a profile.
+materials per kit is the lever if a crowd of these ever shows up in a profile. Its ceiling, counted from the
+eight GLBs (#580): one merged unlit material per part takes 220 surfaces to 114 (52 of them lamps, which stay
+separate), so at most about half of the 0.1-0.16 ms, and it would fold 4 to 6 metal and roughness pairs per kit
+into a palette the damage shader cannot vary.
 
 ## Contact shadows level by level, 2026-12-22
 
