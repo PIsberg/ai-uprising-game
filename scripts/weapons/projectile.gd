@@ -26,6 +26,9 @@ const MINE_TRIGGER := 2.5 ## m; inside the Tempest's 2.8 m splash
 const MINE_LIFE := 10.0   ## s armed before it goes off by itself
 const MINE_SCAN := 0.1    ## s between looks for a robot
 
+const TRAIL_WIDTH := 0.22 ## m, as wide as the head
+const TRAIL_LIFE := 0.28  ## s: 5.6 m of ribbon at 20 m/s
+
 const SMALL_BLAST := preload("res://scenes/fx/enemy_explosion.tscn")
 const BIG_BLAST := preload("res://scenes/fx/grenade_explosion.tscn")
 
@@ -64,36 +67,11 @@ func launch(velocity: Vector3, shooter: Node, damage: float, splash_radius: floa
 	if exhaust_flame:
 		_make_exhaust()
 
-## A glowing world-space trail of embers streaming off the round.
+## The ribbon the round draws through the air, and the glowing head on its nose.
 func _make_trail() -> void:
-	var p := CPUParticles3D.new()
-	p.amount = 32
-	p.lifetime = 0.5
-	p.local_coords = false
-	p.spread = 6.0
-	p.initial_velocity_min = 0.0
-	p.initial_velocity_max = 0.4
-	p.gravity = Vector3.ZERO
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.2
-	var curve := Curve.new()
-	curve.add_point(Vector2(0.0, 1.0)); curve.add_point(Vector2(1.0, 0.0))
-	p.scale_amount_curve = curve
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.07; mesh.height = 0.14; mesh.radial_segments = 6; mesh.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = trail_color
-	mat.emission_enabled = true
-	mat.emission = trail_color
-	mat.emission_energy_multiplier = 7.0
-	mesh.material = mat
-	p.mesh = mesh
-	add_child(p)
+	MotionTrail.behind(self, trail_color, TRAIL_WIDTH, TRAIL_LIFE)
 	# A bright glowing head riding the nose so the round reads as a hot energy bolt,
-	# not just a trail of embers.
+	# not just a streak.
 	var head := MeshInstance3D.new()
 	var hsm := SphereMesh.new()
 	hsm.radius = 0.12; hsm.height = 0.24; hsm.radial_segments = 8; hsm.rings = 5

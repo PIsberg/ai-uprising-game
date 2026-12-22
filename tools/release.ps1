@@ -12,7 +12,7 @@
     hangs or fails a preload(). That hang class only shows in an exported pack,
     never in the headless suite, so this is the one gate that can see it (~5 min).
     The build and the gate use the same Godot binary (-Godot, else $env:GODOT,
-    else the 4.7.2 console binary in Downloads).
+    else the 4.8 console binary in Downloads).
 
     One-time setup (you must do this — it needs your login, opens a browser):
         C:\Users\isber\butler\butler.exe login
@@ -26,7 +26,7 @@ param(
     [string]$ItchTarget = 'gotrex/ai-uprising',        # itch.io user/game
     [switch]$SkipBuild,                                 # re-push existing build/ without rebuilding
     [switch]$SkipRaceCheck,                             # skip the exported-pack loading-screen race gate
-    [string]$Godot = $env:GODOT,                        # Godot 4.7.2 console binary (build + race gate)
+    [string]$Godot = $env:GODOT,                        # Godot 4.8 console binary (build + race gate)
     [string]$Version,                                  # override the auto version stamp
     [string]$Butler = 'C:\Users\isber\butler\butler.exe'
 )
@@ -51,7 +51,7 @@ if (-not $Version) { $Version = Get-VersionStamp }
 # One binary for the build and the race gate: the gate must export its pack with
 # the same engine that builds the shipped binaries.
 if (-not $Godot -or -not (Test-Path $Godot)) {
-    $guess = "C:\Users\$env:USERNAME\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+    $guess = "C:\Users\$env:USERNAME\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe"
     if (Test-Path $guess) { $Godot = $guess }
     else { throw "Godot binary not found. Pass -Godot <path> or set `$env:GODOT." }
 }

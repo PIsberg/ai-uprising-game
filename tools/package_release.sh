@@ -2,7 +2,7 @@
 # Package AI Uprising release builds for itch.io (Windows + Linux).
 # Exports the existing presets headlessly, then zips each build into dist/.
 #   GODOT_BIN=/path/to/godot ./tools/package_release.sh [version]
-# Requires Godot 4.7 export templates installed.
+# Requires Godot 4.8 export templates installed.
 set -euo pipefail
 GODOT="${GODOT_BIN:-godot}"
 VERSION="${1:-1.0.0}"

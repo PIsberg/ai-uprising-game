@@ -385,8 +385,7 @@ func _hover_node(i: int) -> void:
 	_hover_idx = i
 	_sel = i                 # keep the keyboard cursor in step with the mouse
 	_ping_t = 0.0
-	_set_intel(i)
-	AudioBus.play_synth_ui("broadcast_blip", -17.0, 1.7)  # faint sonar tick on hover
+	_set_intel(i) # the hover tick is the theme's
 
 func _unhover_node(i: int) -> void:
 	if _hover_idx == i:

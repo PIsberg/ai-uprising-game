@@ -317,6 +317,7 @@ func _add_window_mode_row() -> void:
 		opt.add_item(tr(label))
 	opt.selected = int(GraphicsSettings.window_mode)
 	opt.item_selected.connect(func(idx: int): GraphicsSettings.set_window_mode(idx))
+	GraphicsSettings.window_mode_changed.connect(opt.select) # Alt+Enter
 	row.add_child(lbl)
 	row.add_child(opt)
 	_grid.add_child(row)

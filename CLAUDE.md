@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-AI Uprising — a 3D FPS in **Godot 4.7+ (Forward+, GDScript, Standard build — not .NET)**. Nearly everything (level geometry, enemies, weapons, FX, audio, cutscenes) is generated in code or from compact data, so the repo is almost all text and validates headlessly. 4.7 is a hard floor: the lighting uses `AreaLight3D` (4.7-only) and scripts fail to parse on 4.6.
+AI Uprising — a 3D FPS in **Godot 4.8+ (Forward+, GDScript, Standard build — not .NET)**. Nearly everything (level geometry, enemies, weapons, FX, audio, cutscenes) is generated in code or from compact data, so the repo is almost all text and validates headlessly. 4.8 is a hard floor: the ribbons behind rounds, blades and drones extend `Trail3D` (4.8-only) and those scripts fail to parse on 4.7.
 
 ## Commands
 
-Set `GODOT_BIN` (or pass paths explicitly) to a Godot 4.7 console binary. On the primary dev machine it lives at `C:\Users\isber\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
+Set `GODOT_BIN` (or pass paths explicitly) to a Godot 4.8 console binary. On the primary dev machine it lives at `C:\Users\isber\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`.
 
 ```sh
 godot --path .                                  # run the game (main menu)
@@ -30,7 +30,7 @@ godot --headless --path . --audio-driver Dummy res://tests/<name>_probe.tscn
 python tools/check_licences.py      # run with --commercial before any build that is sold (#406)
 
 # Release build (Windows + Linux single-file binaries into build/)
-pwsh tools/build_release.ps1        # needs 4.7 export templates; -InstallTemplates downloads them
+pwsh tools/build_release.ps1        # needs 4.8 export templates; -InstallTemplates downloads them
 
 # Publish / update on itch.io (rebuilds fresh, runs the loading-screen race check, then butler-pushes
 # both channels; live immediately). A failed race check aborts before anything is pushed.
@@ -82,6 +82,10 @@ Probe-writing rules learned the hard way:
 **Enemies.** `EnemyBase` (`scripts/enemies/enemy_base.gd`) is a CharacterBody3D state machine (IDLE/PATROL/ALERT/CHASE/ATTACK/STAGGER/DEAD) with a `Damageable` child node for health. Critical convention: subclasses hardcode stats in `_ready` AFTER `super._ready()`, so elite/difficulty scaling must go through `_health_mult`/`_speed_mult`/`_cooldown_mult` (applied deferred by `_sync_stats`) — writing stats directly pre-add gets clobbered. Several subclasses override `_on_died`/`_state_attack` **without calling super** — hook `hp.died`/`hp.damaged` signals instead of extending those methods. `Elite.apply`/`apply_nemesis` must run **before** `add_child`. A subclass whose `_physics_process` runs its own move (a wind-up, a leap, a beam, a burst) before or after `super._physics_process` checks `base_owns_tick()` and drops it, or an EMP, hijack or throw never stops that move (`tests/emp_windup_probe`).
 
 **Body kits.** Parts that move with a robot's attack (recoil spades, scythes, rails) are a small GLB on `RobotModel.kit`, built by `tools/blender/build_kits.py` and driven from the enemy's `_tick_kit`; they are visual only. `docs/blender_model_editing.md` has the workflow; look at the result with `godot --path . res://tools/robot_portrait.tscn -- enemies=<id> pose=rest+<phase> out=<dir>`.
+
+**Motion trails.** `MotionTrail` (`scripts/fx/motion_trail.gd`, a `Trail3D`) draws the ribbon behind a round or a drone (`behind`) and the sheet a blade sweeps (`blade`). It is a sibling of what it follows and frees itself; never parent one to the thing that moves, since a trail clears when it leaves the tree. A trail only grows when a frame is drawn, so a headless probe has to call `RenderingServer.force_draw` (`tests/motion_trail_probe`).
+
+**Menu sounds** sit in the default theme (`AudioBus._setup_theme_sounds`): a new button clicks by itself, so play a sound by hand only for an outcome (bought, denied, saved).
 
 **Collision layers:** 1 = world, 2 = player, 4 = enemies, 8 = grenades. Enemy hitscans/LOS mask world+player; player fire masks world+enemy. `Damageable.apply_damage` blocks enemy→enemy damage unless the two are on opposite hijack sides. A hijacked robot swaps to layer 2 (see `EnemyBase.hijack`).
 

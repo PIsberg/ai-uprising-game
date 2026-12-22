@@ -17,7 +17,7 @@ change. The viewer (`viewer.html` beside this file) plays pairs side by side, as
 flip, and turns each PR into a timeline **marker**.
 
 Work in `build/changelog/<slug>/` (gitignored). Needs a window, ffmpeg, and `GODOT_BIN` set to the
-4.7 console binary. Run the scripts from Git Bash.
+4.8 console binary. Run the scripts from Git Bash.
 
 ## Steps
 

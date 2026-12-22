@@ -40,7 +40,7 @@ which rebuilds fresh Windows + Linux binaries and pushes them to itch.io with `b
      loading screen, ~5 min; unless `-SkipRaceCheck`). Any hang or failed `preload()` aborts
      the release before the push. **Report a failure to the user with the run lines it
      printed and stop**; the hang it guards never reproduces in the headless suite.
-     Build and gate use one Godot binary (`-Godot`, else `$env:GODOT`, else the 4.7.2 one).
+     Build and gate use one Godot binary (`-Godot`, else `$env:GODOT`, else the 4.8 one).
    - `butler push`es both channels (`:windows`, `:linux`) with a version stamp derived from
      the date + git short SHA.
 

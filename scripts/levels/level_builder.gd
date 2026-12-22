@@ -588,6 +588,10 @@ func _build_environment(def: Dictionary) -> void:
 	sun.light_angular_distance = 1.2 # sun disc size -> soft penumbra shadows
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.4
+	var key_sun := bool(e.get("contact_shadows", false))
+	sun.shadow_contact_shadows_allow = key_sun and GraphicsSettings.contact_shadows()
+	if key_sun:
+		sun.add_to_group(GraphicsSettings.KEY_SUN)
 	# Outdoors the sky refills shadowed ground — full-opacity sun shadows read
 	# as black holes at street level (interiors keep theirs pitch dark).
 	if def.get("open_sky", false):
@@ -4453,6 +4457,7 @@ func _build_lightning(def: Dictionary) -> void:
 	var fs: Vector2 = def.get("floor_size", Vector2(40, 40))
 	_storm_base = maxf(fs.x, fs.y) * 0.5
 	var flash := DirectionalLight3D.new()
+	flash.shadow_contact_shadows_allow = false
 	flash.light_color = Color(0.82, 0.86, 1.0)
 	flash.light_energy = 0.0
 	flash.rotation_degrees = Vector3(-62, 35, 0)

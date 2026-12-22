@@ -2188,7 +2188,8 @@ var _warm_held: Array[Script] = []
 ## the cache mutex; a `preload()` in it (convoy_ride.gd -> brute.tscn) is spawned as a
 ## new pool task, which needs the same mutex for its own script, while the loader
 ## sleep-waits for it without yielding. Compiling on the main thread first means no
-## worker ever compiles, so no worker holds that mutex while it waits.
+## worker ever compiles, so no worker holds that mutex while it waits. Still there
+## on 4.8-stable: 3 hangs in 132 runs of `threaded_load_probe -- nowarm`.
 func warm_scripts(path: String) -> void:
 	_warm_scripts(path, {})
 

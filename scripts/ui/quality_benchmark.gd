@@ -104,6 +104,7 @@ func _build_scene() -> SubViewport:
 	viewport.add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
+	sun.shadow_contact_shadows_allow = false
 	sun.rotation_degrees = Vector3(-50, -30, 0)
 	sun.shadow_enabled = true
 	viewport.add_child(sun)

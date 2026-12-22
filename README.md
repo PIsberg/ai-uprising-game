@@ -2,9 +2,9 @@
 
 ![AI Uprising title screen](docs/screenshots/title_screen.png)
 
-**[Play it on itch.io](https://gotrex.itch.io/ai-uprising)** (Windows and Linux builds) · or run it from source with Godot 4.7, below.
+**[Play it on itch.io](https://gotrex.itch.io/ai-uprising)** (Windows and Linux builds) · or run it from source with Godot 4.8, below.
 
-A 3D first-person shooter built in **Godot 4.7** (Forward+). The machines we trusted turned on us. Fight back through a 24-level campaign of rogue drones, androids, spiders, shielded brutes, kamikaze seekers, leaping skitters, siege mechs and towering bosses, including hazard arenas fought on catwalks over a molten sea and a flooded reactor, against an enemy AI that adapts to how you play, narrated by comic-book briefings and scored by adaptive synth music.
+A 3D first-person shooter built in **Godot 4.8** (Forward+). The machines we trusted turned on us. Fight back through a 24-level campaign of rogue drones, androids, spiders, shielded brutes, kamikaze seekers, leaping skitters, siege mechs and towering bosses, including hazard arenas fought on catwalks over a molten sea and a flooded reactor, against an enemy AI that adapts to how you play, narrated by comic-book briefings and scored by adaptive synth music.
 
 Nearly everything in the game (geometry, enemies, weapons, FX, audio, cutscenes) is **generated in code or from compact data**, so the whole project is small, version-controllable as text, and validated headlessly.
 
@@ -52,11 +52,11 @@ In-engine captures from the game, HUD included.
 ## Running the game
 
 **Requirements**
-- [Godot Engine 4.7+](https://godotengine.org/download) — *Standard* build (GDScript; not the .NET/C# build)
+- [Godot Engine 4.8+](https://godotengine.org/download) — *Standard* build (GDScript; not the .NET/C# build)
 - A GPU that supports the **Forward+** renderer
 
 **Play**
-1. Install Godot 4.7+.
+1. Install Godot 4.8+.
 2. Launch Godot → **Import** → select this repo's `project.godot` → **Import & Edit**.
 3. Press **F5**. The main scene (`scenes/ui/main_menu.tscn`) opens → **Begin Operation** → pick a difficulty.
    - The mouse is captured on play; press **Esc** to pause / release it.
@@ -77,7 +77,7 @@ godot --headless --path . res://scenes/levels/level_gpt.tscn --quit-after 120
 
 To play **without the Godot editor**, export the project to a self-contained executable. The repo already ships export presets (`export_presets.cfg`) for **Windows Desktop** and **Linux**; both embed the game data (PCK) into a single file and exclude the `tests/` probes.
 
-**One-time setup — export templates** (the engine code that gets bundled into your build). They must match your Godot version (4.7.x):
+**One-time setup — export templates** (the engine code that gets bundled into your build). They must match your Godot version (4.8.x):
 - In the editor: **Editor → Manage Export Templates → Download and Install**, *or*
 - CLI: `godot --headless --install-export-templates` (4.7+), or download the `.tpz` from the Godot site and install it.
 
@@ -143,7 +143,7 @@ Sensitivity, FOV, invert-Y, framerate cap, graphics tier (Low/Medium/High/Ultra)
 - **53 hostiles** including **7 bosses** — the recon **drone**, infantry **android**, leaping **spider**, hopping **skitter** swarms, heavy **mech**, suppressing **gunner**, **sniper** sentry (charged beam), kamikaze **seeker**, flying **raptor**, shielded **bulwark brute**, healer **mender**, shield drone **aegis**, back-riding telemetry **leech**, the fierce **Ravager** (a leaping ground-slammer) and **Warmech** (a long-range siege walker), the robotic-fish **Angler Unit** of the flooded basins, and a late wave of AI-themed machines (**DEEPFAKE**, **FORK BOMB**, **OVERFITTER**, **ATTENTION HEAD**, **MIXTURE OF EXPERTS**, **REWARD MODEL**, **DIFFUSION**, **ROLLBACK**, **QUANTIZER**) — up to the **TERMINATOR**, sky-dropping **GOLIATH-IX**, hovering **OVERSEER**, the arm boss **MANUS**, **BEHEMOTH-X**, **PROMETHEUS-0** and **ARCHON**. Every hostile has a discoverable **bestiary** entry, and the elite-affix system can up-tier any spawn (shielded / volatile / swift / warden / splitter).
 - **Adaptive AI Director — the enemy *learns you*.** The rogue AI is an intelligence, so it fights like one: a director quietly profiles **how you play** — camp or keep moving, brawl up close or snipe from range, headshot rate, which gun you lean on — and **counters it** through the Elite affix system. Snipe from afar and it fields **SWIFT** rushers to close the gap; out-aim it and it fields **WARDEN** units you can't stagger (so you must *dodge*, not suppress); spam one weapon and it fields **SHIELDED** armour that shrugs it off; lean on frag grenades and it fields **RETURNER**s that catch them and throw them back (shoot one mid-wind-up and it drops your grenade on its own squad). The overlord's taunts read your actual behaviour back to you (*"You like your distance. I'm closing it."*, *"The Shotgun again. I've patched for it."*). The per-level read resets each sector, but **the overlord remembers you across runs**: every cleared level is folded into a long-term dossier, so the swarm comes pre-adapted, a gun you lean on for three levels gets a firmware **countermeasure** (85% damage until you rotate off it), and the overlord opens levels by citing your deaths, your killers and your habits. Inside a level it strikes back too: hold the gun that carries 72% of your shots and the overlord jams it for 1.5 s (the trigger dry-clicks and a toast reads OVERLORD LOCKOUT), at most three times a level and 20 s apart.
 - **Game feel** — trauma camera shake, dynamic FOV, dash/slide, recoil, tracers, muzzle flash & smoke, ejected casings, surface-aware impacts, **bullet-hole + scorch decals**, debris, oil/spark sprays on robots, hit-stop, enemy flinch/stagger/last-stand, death topples.
-- **Premium Graphics Upgrades (Forward+)** — GPU-accelerated sparks and debris with rigid body collision physics, volumetric noise-animated light shafts (god-rays), triplanar metal shell shading on robots displaying exposed glowing electrical damage grids, dynamic hexagonal-grid energy shields with real-time hit ripple distortion on the Brute and Archon boss, procedural wind waves & concentric rain drip puddles, and anamorphic blue/cyan lens flares combined with fisheye speed-warp barrel distortion during high-velocity dashes/sprints. **Godot 4.7** adds soft **AreaLight3D** ceiling luminaires, HDR-punch emissives, improved clearcoat metal, and velocity-stretched GPU particles.
+- **Premium Graphics Upgrades (Forward+)** — GPU-accelerated sparks and debris with rigid body collision physics, volumetric noise-animated light shafts (god-rays), triplanar metal shell shading on robots displaying exposed glowing electrical damage grids, dynamic hexagonal-grid energy shields with real-time hit ripple distortion on the Brute and Archon boss, procedural wind waves & concentric rain drip puddles, and anamorphic blue/cyan lens flares combined with fisheye speed-warp barrel distortion during high-velocity dashes/sprints. **Godot 4.7** adds soft **AreaLight3D** ceiling luminaires, HDR-punch emissives, improved clearcoat metal, and velocity-stretched GPU particles; **Godot 4.8** adds **Trail3D** ribbons behind rounds, blades and drones.
 - **Mood** — themed per-level lighting + fog, cinematic post (vignette / chromatic aberration / film grain / sharpen), AgX tonemap, glow, SSAO/SSIL/SSR, soft shadows, ambient dust, **adaptive combat music** (layered: exploring you hear a bed and a faint lead, a fight brings in the drums and lead, a RAMPAGE streak or a boss adds a hot sixteenth line), and an "area cleared" slow-mo.
 - **Cutscenes** — a **comic-panel story intro** (peaceful green-eyed helper robots → the signal → they arm and turn red) and a reusable, choreographed cutscene system used for the per-level briefings, which preview each level's *new* hostiles before you drop in.
 - **One story, start to finish**: the campaign is a six-act trace of the 03:14 command back to whoever sent it. Every comic briefing carries the act, a red thread through all 24 levels and a trace-log card saying what the last level uncovered (`scripts/systems/story_arc.gd`).
@@ -160,7 +160,7 @@ Sensitivity, FOV, invert-Y, framerate cap, graphics tier (Low/Medium/High/Ultra)
 
 | | |
 |---|---|
-| **Engine** | Godot 4.7, Forward+ renderer |
+| **Engine** | Godot 4.8, Forward+ renderer |
 | **Language** | GDScript (statically typed; the project compiles with warnings-as-errors) |
 | **Art** | Primitive meshes assembled + tinted in code/scenes, plus **CC0 low-poly models** (Quaternius robots, Kenney blaster kit) and CC0/CC-BY PBR textures — all listed in `CREDITS.md` |
 | **Audio** | 100% procedural — `SoundSynth` generates every sound (guns, impacts, music, ambience, UI) as `AudioStreamWAV` at startup (a music theme as four synced stems in an `AudioStreamSynchronized`); real samples can override them |

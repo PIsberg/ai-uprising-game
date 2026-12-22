@@ -145,6 +145,9 @@ func _register_jobs() -> void:
 	# calls were silent no-ops.
 	_job("ui_deny", _ui_deny.bind(0.24))
 	_job("ui_back", _ui_back.bind(0.16))
+	_job("ui_hover", _ui_tick.bind(0.05, 1900.0, 0.05))
+	_job("ui_press", _ui_tick.bind(0.09, 1150.0, 0.16))
+	_job("ui_locked", _ui_tick.bind(0.12, 210.0, 0.2))
 	_job("ambience_drone", _ambient_drone.bind(4.0))
 	_job("ambience_wind", _ambient_wind.bind(4.0))
 	_job("breathing", _breathing.bind(4.0))
@@ -1480,6 +1483,17 @@ func _ui_deny(duration: float) -> AudioStreamWAV:
 		var g2 := sin(PI * clampf((t - 0.13) / 0.09, 0.0, 1.0))
 		var buzz := sin(TAU * 190.0 * t) * 0.5 + sin(TAU * 380.0 * t) * 0.2
 		_write(bytes, i, tanh(buzz * (g1 + g2) * 1.4) * 0.6)
+	return _to_stream(bytes)
+
+## The menu ticks AudioBus puts in the default theme (hover, press, locked).
+## Theme sounds have no volume of their own, so the level is in the sample.
+func _ui_tick(duration: float, hz: float, gain: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var env := exp(-t * 4.5 / duration) * (1.0 - exp(-t * 900.0))
+		_write(bytes, i, (sin(TAU * hz * t) + 0.35 * sin(TAU * hz * 2.7 * t)) * env * gain)
 	return _to_stream(bytes)
 
 ## Back/cancel: a soft descending blip — the falling counterpart of the rising

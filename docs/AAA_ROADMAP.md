@@ -48,7 +48,7 @@ Every metric that got worse traced to an artifact of the broken render, so no le
 - ✅ **Tier-gated + accessible** — the whole pass rides the existing Advanced Post-Process toggle, so LOW/MEDIUM tiers and motion-sensitive players opt out through a control that already exists.
 - ✅ **Verified** — `tests/screen_shock_probe` (suite) covers ring lifecycle/eviction/projection/glitch decay. `tests/screen_shock_shot` + `tests/screen_shock_verify` unit-test the shader against a static checker (grain/warp/glitch zeroed so it is time-invariant) and assert the ring lands at the expected crest: peak 9536× median, bin 11 vs expected 10.
 
-> **Godot 4.8 check (dev-2, 2026-07-26):** of the 46 merged PRs in the 4.8 milestone labelled `topic:rendering`, every one is a bug fix. The only additive graphics items in the whole 4.8 line so far are ASTC 6x6 compression profiles (GH-115003), a shader `bool`→`float` implicit conversion (GH-120715) and skipping shadow rendering for inactive particles (GH-118449). Nothing there justifies moving a shipped build onto a pre-release snapshot — staying on 4.7.1.
+> **Godot 4.8 (moved to it 2026-12-22):** the July check of 4.8-dev2 found only rendering bug fixes and stayed on 4.7. The stable release added more, and the project now runs on it: the untouched code passes all 307 suite probes on 4.8-stable. What was taken and what was measured and left alone is in `docs/PERF_NOTES.md`, "Godot 4.8".
 
 ## ✅ Fluids integrated with the floor (2026-07-27)
 Water and lava beds read as slabs laid ON the ground rather than liquid filling it. Measured cause: a hard-cut plane ~6 cm above an unbroken floor, wrapped in a rim box standing 12 cm proud with vertical sides.

@@ -25,6 +25,7 @@ func _build_set() -> void:
 
 	# Dim, cool key light.
 	var key := DirectionalLight3D.new()
+	key.shadow_contact_shadows_allow = false
 	key.rotation = Vector3(deg_to_rad(-55), deg_to_rad(28), 0)
 	key.light_color = Color(0.5, 0.7, 0.85)
 	key.light_energy = 0.55

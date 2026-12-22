@@ -146,6 +146,7 @@ func _flat(c: Color, rough: float) -> StandardMaterial3D:
 func _build_lights_and_sky() -> void:
 	# Calm, cool daylight key (gets killed when it all turns).
 	_calm_sun = DirectionalLight3D.new()
+	_calm_sun.shadow_contact_shadows_allow = false
 	_calm_sun.rotation_degrees = Vector3(-42, -30, 0)
 	_calm_sun.light_color = Color(0.85, 0.92, 1.0)
 	_calm_sun.light_energy = 1.5

@@ -200,6 +200,8 @@ var language: String = "en"
 enum WindowMode { FULLSCREEN, BORDERLESS, WINDOWED }
 const WINDOW_MODE_LABELS := ["Fullscreen", "Borderless", "Windowed"]
 var window_mode: WindowMode = WindowMode.BORDERLESS
+var _last_full: WindowMode = WindowMode.BORDERLESS ## where toggle_fullscreen goes back to
+signal window_mode_changed(mode: int)
 
 # ---------- key rebinding ----------
 #
@@ -440,6 +442,16 @@ func _ready() -> void:
 	_apply_window_mode.call_deferred()
 	Engine.max_fps = max_fps
 	_build_colorblind_overlay()
+	process_mode = Node.PROCESS_MODE_ALWAYS # Alt+Enter works in the pause menu too
+
+## Alt+Enter (the engine's ui_toggle_fullscreen action, new in 4.8). The engine's
+## own handler is off (display/window/size/enable_toggle_fullscreen_shortcut): it
+## knows nothing of the saved window mode, and it lets the key through, so the
+## Enter in it also launched the level selected on the campaign map.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_toggle_fullscreen", false, true):
+		get_viewport().set_input_as_handled()
+		toggle_fullscreen()
 
 ## The full-screen correction pass. Its screen read sees the finished frame
 ## even though the level post-process (layer 0) already sampled the screen:
@@ -841,9 +853,19 @@ func _apply_hdr_output() -> void:
 
 ## Switches window presentation live and persists it.
 func set_window_mode(m: int) -> void:
+	if window_mode != WindowMode.WINDOWED:
+		_last_full = window_mode
 	window_mode = clampi(m, 0, WindowMode.size() - 1) as WindowMode
 	_apply_window_mode()
 	_save_settings()
+	window_mode_changed.emit(int(window_mode))
+
+## Windowed and back to the full-screen mode the player last used.
+func toggle_fullscreen() -> void:
+	if window_mode == WindowMode.WINDOWED:
+		set_window_mode(_last_full)
+	else:
+		set_window_mode(WindowMode.WINDOWED)
 
 ## Applies window_mode via DisplayServer. Guarded for headless (import runs,
 ## the probe/CI harness) — there's no real window there, and calling these on
@@ -1117,6 +1139,18 @@ func _apply_shadow_quality() -> void:
 	var vp := get_viewport()
 	if vp:
 		vp.positional_shadow_atlas_size = [2048, 4096, 4096, 8192][int(quality)]
+	for sun in get_tree().get_nodes_in_group(KEY_SUN):
+		(sun as DirectionalLight3D).shadow_contact_shadows_allow = contact_shadows()
+
+## Screen-space contact shadows (4.8) draw the last centimetres of a sun shadow,
+## where the shadow map lets go of a thin leg or a foot. They cost 0.7 to 2 ms at
+## 1080p (docs/PERF_NOTES.md, "Godot 4.8") and in most levels nothing shows, so a
+## level asks for them (env "contact_shadows"): level_builder puts that level's
+## sun, and no other light, in this group.
+const KEY_SUN := &"key_sun"
+
+func contact_shadows() -> bool:
+	return quality >= Quality.HIGH
 
 # ---------- environment-level (applies at level load) ----------
 

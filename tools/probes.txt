@@ -505,3 +505,11 @@ res://tests/tier_tells_probe.tscn
 res://tests/body_kit_probe.tscn
 # The robot you see is where the robot you can hit is: shots at the eye, head and body meet the hitbox.
 res://tests/model_on_hitbox_probe.tscn
+# Ribbons behind rounds, scythes, the katana and drones: length, blade alignment, and they free themselves.
+res://tests/motion_trail_probe.tscn
+# Theme sounds: every button and slider has them, and hover/press/locked are heard on the SFX bus.
+res://tests/menu_sound_probe.tscn
+# Alt+Enter: window and back, once a press, saved mode kept, the Enter in it reaches no menu.
+res://tests/fullscreen_key_probe.tscn
+# Contact shadows: only the sun of a level that asks, HIGH and up.
+res://tests/contact_shadow_probe.tscn
