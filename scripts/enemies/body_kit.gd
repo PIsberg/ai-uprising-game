@@ -97,6 +97,16 @@ func turn(part_name: String, axis: Vector3, angle: float, offset := Vector3.ZERO
 func slide(part_name: String, offset: Vector3) -> void:
 	pose(part_name, Basis.IDENTITY, offset)
 
+## Metres (of the body's own scale) of free space ahead of `from` along `dir`,
+## up to `reach`, for a part that would otherwise stand through a wall. The look
+## starts `behind` m back, inside the robot: a ray that begins past a wall's face
+## does not see it.
+static func clear_ahead(body: Node3D, from: Vector3, dir: Vector3, reach: float, behind: float) -> float:
+	var size := maxf(body.scale.z, 0.01)
+	var q := PhysicsRayQueryParameters3D.create(from - dir * behind * size, from + dir * reach * size, 1)
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
+	return reach if hit.is_empty() else ((hit["position"] as Vector3) - from).dot(dir) / size
+
 ## A jet's flame at `size` of its built length. The wreck puts it out (`douse`).
 func flame(part_name: String, size: float) -> void:
 	_flames[part_name] = true

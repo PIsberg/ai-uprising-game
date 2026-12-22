@@ -29,6 +29,9 @@ const BARREL_KICK := 0.42    ## m a shell drives the barrel back
 const KICK_T := 0.05         ## s back
 const KICK_HOME := 0.45      ## s home again
 const MOUTH := 0.87          ## the kit barrels' mouths, ahead of CANNON_TIPS
+const BARREL_IN := 0.6      ## how far a wall ahead pushes a barrel back (m)
+const WALL_LOOK := 0.1       ## s between looks for one
+const CANNON_LEN := 1.0      ## m of the robot behind a cannon's tip: where the look starts
 
 @export var shell_speed: float = 26.0
 @export var shell_damage: float = 34.0
@@ -48,6 +51,9 @@ var _kit: BodyKit
 var _cannon_ahead := Vector3.ZERO ## body forward in the Torso bone's frame at rest
 var _dug: float = 0.0       ## 0 spades up to 1 dug in
 var _dug_hold: float = 0.0
+var _spade_lift := [0.0, 0.0] ## rad each leg stops short of SPADE_SWING (+) or swings past it, to meet a slope
+var _in := [0.0, 0.0]       ## m each barrel is pushed back by a wall
+var _look_t := randf() * WALL_LOOK
 var _kick := [INF, INF]     ## s since each barrel fired
 var _heat: float = 0.0      ## the radiator: a salvo fills it, the rest drains it
 
@@ -102,19 +108,57 @@ func _cannon_tip(i: int) -> Vector3:
 func _cannon_mouth(i: int) -> Vector3:
 	if _kit == null or _cannon_off.is_empty() or _muzzle_bone == null:
 		return _cannon_tip(i)
-	return bone_point(_muzzle_bone, (_cannon_off[i] as Vector3) + _cannon_ahead * MOUTH)
+	return bone_point(_muzzle_bone, (_cannon_off[i] as Vector3) + _cannon_ahead * (MOUTH - float(_in[i])))
 
-## How far a spade's foot has to run out to stand on the floor under the body:
-## the recoil clip tips the torso, so the distance is not a constant.
-func _spade_reach(leg: String) -> float:
-	var mi := _kit.part(leg)
+## Set spade `i` on the floor it points at, and return how far its foot runs
+## out for that. Not the floor under the body: on a ramp the spades stood 0.8 m
+## off the ground or as deep in it, and past a deck's edge the foot ran out into
+## the air. The recoil clip tips the torso too, so the distance is no constant.
+## Ground that rises behind the robot is nearer than the leg is long: the leg
+## then stops short of its full swing, where its sole meets the slope. Ground
+## that falls away is further than the leg runs out: it swings on to upright.
+func _spade_reach(i: int, delta: float) -> float:
+	var mi := _kit.part("SpadeL" if i == 0 else "SpadeR")
 	if mi == null:
 		return 0.0
 	var down := mi.global_basis.y.normalized()
 	if down.y > -0.2:
 		return 0.0 # still swinging
-	var to_floor := (mi.global_position.y - global_position.y) / -down.y / maxf(scale.y, 0.01)
-	return clampf(to_floor - SPADE_SOLE, 0.0, SPADE_RUN)
+	var size := maxf(scale.y, 0.01)
+	var hinge := mi.global_position
+	var back := global_basis.z.normalized()
+	# The leg's angle back from straight down, and what a full swing would make it.
+	var full := atan2(down.dot(back), -down.y) - float(_spade_lift[i])
+	var hit := _floor_along(hinge, back * sin(full) + Vector3.DOWN * cos(full), size)
+	var lift := 0.0
+	if hit.is_empty(): # ground that falls away is in reach of a steeper leg, if at all
+		hit = _floor_along(hinge, Vector3.DOWN, size)
+		if hit.is_empty():
+			_spade_lift[i] = move_toward(_spade_lift[i], 0.0, delta * 3.0)
+			return 0.0 # nothing to stand on
+		lift = -full
+	var n: Vector3 = hit["normal"]
+	var off := (hinge - (hit["position"] as Vector3)).dot(n) / size # m from the ground, square to it
+	if lift == 0.0:
+		var slope := atan2(-n.dot(back), n.y)
+		lift = clampf(slope + acos(clampf(off / SPADE_SOLE, 0.0, 1.0)) - full, 0.0, 1.0)
+	_spade_lift[i] = move_toward(_spade_lift[i], lift, delta * 3.0)
+	return clampf(off / maxf(-down.dot(n), 0.2) - SPADE_SOLE, 0.0, SPADE_RUN)
+
+func _floor_along(hinge: Vector3, dir: Vector3, size: float) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(hinge, hinge + dir * (SPADE_SOLE + SPADE_RUN) * size, 1))
+
+## The barrels reach 1.2 m past the body's collision.
+func _look_for_walls(delta: float) -> void:
+	_look_t -= delta
+	if _look_t > 0.0 or _cannon_off.is_empty() or _muzzle_bone == null:
+		return
+	_look_t = WALL_LOOK
+	var ahead := (bone_point(_muzzle_bone, _cannon_ahead) - bone_point(_muzzle_bone, Vector3.ZERO)).normalized()
+	for i in 2:
+		var free := BodyKit.clear_ahead(self, _cannon_tip(i), ahead, MOUTH + 0.05, CANNON_LEN)
+		_in[i] = clampf(MOUTH + 0.05 - free, 0.0, BARREL_IN)
 
 func _shell_from() -> Vector3:
 	var tip := muzzle.global_position
@@ -136,15 +180,17 @@ func _tick_kit(delta: float) -> void:
 	# The leg swings through the first two thirds, then the foot runs out.
 	var swing := smoothstep(0.0, 0.7, _dug)
 	var run := smoothstep(0.55, 1.0, _dug)
+	_look_for_walls(delta)
 	_heat = move_toward(_heat, 0.0, delta * 0.3)
 	var prog := clampf(1.0 - _windup_t / maxf(_tell, 0.01), 0.0, 1.0) if _winding else 0.0
 	for i in 2:
 		var s: String = "L" if i == 0 else "R"
-		_kit.turn("Spade" + s, Vector3.RIGHT, SPADE_SWING * swing)
-		_kit.slide("SpadeFoot" + s, Vector3.UP * _spade_reach("Spade" + s) * run)
+		var reach := _spade_reach(i, delta)
+		_kit.turn("Spade" + s, Vector3.RIGHT, (SPADE_SWING - float(_spade_lift[i])) * swing)
+		_kit.slide("SpadeFoot" + s, Vector3.UP * reach * run)
 		_kick[i] += delta
 		var k := smoothstep(0.0, KICK_T, _kick[i]) * (1.0 - smoothstep(KICK_T, KICK_T + KICK_HOME, _kick[i]))
-		_kit.slide("Barrel" + s, Vector3.BACK * BARREL_KICK * k)
+		_kit.slide("Barrel" + s, Vector3.BACK * maxf(BARREL_KICK * k, float(_in[i])))
 		for c in 3:
 			_kit.lamp("Barrel" + s, maxf(clampf(prog * 3.0 - c, 0.0, 1.0) * 1.4, _heat * 0.6), c)
 	_kit.lamp("Radiator", _heat)

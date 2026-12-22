@@ -49,6 +49,9 @@ var _kit: BodyKit
 var _gait: float = randf() * TAU
 var _leg_yaw := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var _leg_lift := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _hold_yaw := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  ## the wind-up, flight or death pose, eased into
+var _hold_lift := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _walk: float = 0.0 ## 0 standing to 1 stepping, eased
 var _fang: float = 0.0
 var _tail: float = 0.0
 
@@ -180,12 +183,17 @@ func _tick_kit(delta: float) -> void:
 	var walk := clampf(speed / 4.0, 0.0, 1.0) if phase == "ground" else 0.0
 	_gait = wrapf(_gait + speed / STRIDE * TAU * delta, 0.0, TAU)
 	var ease_in := 1.0 - exp(-LEG_RATE * delta)
+	# The poses ease in; the steps go on top as they are. Eased with the rest they
+	# lagged behind their own cycle and swung a third of the arc at full speed.
+	_walk = lerpf(_walk, walk, ease_in)
 	for i in 6:
 		var pair := i >> 1
 		var s := -1.0 if i % 2 == 0 else 1.0
 		var ph := _gait + (PI if (pair + i) % 2 == 0 else 0.0)
-		var yaw := LEG_SWING * cos(ph) * walk * (-1.0 if lv.z > 0.5 else 1.0) # + is toward the front
-		var lift := LEG_LIFT * maxf(0.0, -sin(ph)) * walk
+		var step_yaw := LEG_SWING * cos(ph) * _walk * (-1.0 if lv.z > 0.5 else 1.0) # + is toward the front
+		var step_lift := LEG_LIFT * maxf(0.0, -sin(ph)) * _walk
+		var yaw := 0.0
+		var lift := 0.0
 		match phase:
 			"windup":
 				lift = REAR if pair == 0 else -0.08 # braced on the rest
@@ -195,9 +203,10 @@ func _tick_kit(delta: float) -> void:
 				yaw = 0.3 if pair == 0 else -0.45 # reaching ahead, trailing behind
 			"dead":
 				lift = CURL
-				yaw = 0.0
-		_leg_yaw[i] = lerpf(_leg_yaw[i], yaw, ease_in)
-		_leg_lift[i] = lerpf(_leg_lift[i], lift, ease_in)
+		_hold_yaw[i] = lerpf(_hold_yaw[i], yaw, ease_in)
+		_hold_lift[i] = lerpf(_hold_lift[i], lift, ease_in)
+		_leg_yaw[i] = float(_hold_yaw[i]) + step_yaw
+		_leg_lift[i] = float(_hold_lift[i]) + step_lift
 		var az := deg_to_rad(LEG_AZ[pair])
 		var along := Vector3(sin(az) * s, 0.0, -cos(az))
 		_kit.pose("Leg%d" % i, Basis(Vector3.UP, s * float(_leg_yaw[i])) * Basis(along.cross(Vector3.UP).normalized(), _leg_lift[i]))

@@ -166,7 +166,9 @@ separate, each hung on a bone and moved by the enemy's script.
 4. **Wire it:** `kit = ExtResource(...)` on the scene's `Model` node (`hide_bones` folds a stock part
    away). In the script: `_kit = ($Model as RobotModel).body_kit`, and a `_tick_kit(delta)` called from
    `_process` that returns when it is null or the robot is dead.
-5. **Look at it in each phase:** add the phase to `POSES` in `tools/robot_portrait.gd` and shoot it. Then
+   A part that stands past the body's collision asks `BodyKit.clear_ahead` how far it may (the SNIPER's
+   rails), and one that touches the ground looks for it where the part is (the WARMECH's spades).
+5. **Look at it in each phase** (`slope=18` tilts the floor): add the phase to `POSES` in `tools/robot_portrait.gd` and shoot it. Then
    assert the motion in `tests/body_kit_probe` through the attack's real entry point.
 
 ## Rig modes (`"rig"` in the config)

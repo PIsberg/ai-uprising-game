@@ -19,6 +19,8 @@ const BARREL_FWD := 0.83    ## Gun bone to the barrel's front face (m, body forw
 const RAIL_TIP := 0.77      ## the retracted rails' front, ahead of the barrel's front face (m)
 const RAIL_OUT := 0.6       ## how far they run out
 const RAIL_KICK := -0.3     ## share of RAIL_OUT the shot drives them back past rest
+const RAIL_IN := -0.45      ## how far a wall ahead pushes them back into the shroud (m)
+const WALL_LOOK := 0.1      ## s between looks for one
 const SCOPE_UP := 0.24      ## the periscope rises to take the shot (m)
 const SCOOT_MIN := 6.0      ## sideways relocation after a shot (m)
 const SCOOT_MAX := 9.0
@@ -35,6 +37,8 @@ var _barrel_off: Array = [] ## each barrel's front face in its bone's frame
 var _barrel_i: int = 0
 var _kit: BodyKit
 var _rail := [0.0, 0.0]     ## each barrel's rails, 0 in to 1 run out
+var _room := [RAIL_OUT, RAIL_OUT] ## how far each barrel's rails may stand out here
+var _look_t := randf() * WALL_LOOK
 var _scope: float = 0.0
 var _scoot_to: Vector3
 var _scoot_t: float = 0.0   ## >0: walking to _scoot_to
@@ -89,7 +93,25 @@ func _rail_tip(i: int) -> Vector3:
 	var front: Vector3 = _barrel_off[i]
 	if _kit == null:
 		return front
-	return front + front.normalized() * (RAIL_TIP + RAIL_OUT * float(_rail[i]))
+	return front + front.normalized() * (RAIL_TIP + _rail_out(i))
+
+## Where barrel `i`'s rails stand, m from their rest: run out by the charge,
+## held back by a wall.
+func _rail_out(i: int) -> float:
+	return minf(RAIL_OUT * float(_rail[i]), float(_room[i]))
+
+## The rails reach 1.3 m past the body's collision, so a sniper against a wall
+## showed them on the other side of it.
+func _look_for_walls(delta: float) -> void:
+	_look_t -= delta
+	if _look_t > 0.0 or _barrel_off.is_empty():
+		return
+	_look_t = WALL_LOOK
+	for i in 2:
+		var front := bone_point(_barrel_att[i], _barrel_off[i])
+		var ahead := (front - bone_point(_barrel_att[i], Vector3.ZERO)).normalized()
+		var free := BodyKit.clear_ahead(self, front, ahead, RAIL_TIP + RAIL_OUT + 0.05, BARREL_FWD)
+		_room[i] = clampf(free - RAIL_TIP - 0.05, RAIL_IN, RAIL_OUT)
 
 ## Where the shot is traced from: the barrel's front, as before the rails. They
 ## reach 1.4 m further, and a ray from their tips would start behind the cover
@@ -106,11 +128,12 @@ func _tick_kit(delta: float) -> void:
 	if _kit == null or state == State.DEAD:
 		return
 	var k := clampf(_charge_t / charge_time, 0.0, 1.0) if _charging else 0.0
+	_look_for_walls(delta)
 	for i in 2:
 		var live: bool = _charging and i == _barrel_i
 		_rail[i] = move_toward(_rail[i], smoothstep(0.0, 0.7, k) if live else 0.0, delta * (3.5 if live else 1.4))
 		var part: String = "RailL" if i == 0 else "RailR"
-		_kit.slide(part, BodyKit.FORWARD * RAIL_OUT * float(_rail[i]))
+		_kit.slide(part, BodyKit.FORWARD * _rail_out(i))
 		# Surface order as built: the core strip, then the four coils.
 		_kit.lamp(part, 0.12 + (k * 1.4 if live else 0.0))
 		for c in 4:

@@ -4,7 +4,8 @@ extends Node3D
 ## (front three-quarter, side, rear three-quarter, front).
 ##   godot --path . res://tools/robot_portrait.tscn -- enemies=sniper,mauler out=C:/tmp/shots [kit=0] [pose=<phase>]
 ## `kit=0` strips the body kit (the before picture), `hitbox=1` draws the
-## collision shape. `pose` names phases from POSES below ("rest+charge"): the
+## collision shape, `slope=18` tilts the floor under it (deg, + rises behind it).
+## `pose` names phases from POSES below ("rest+charge"): the
 ## state a fight would have put the robot in, with its kit settled there.
 
 const CELL := Vector2i(640, 640)
@@ -42,7 +43,7 @@ func _ready() -> void:
 	var vp := Node3D.new() # the stage, off the scene origin where one-shot effects first draw
 	vp.position = Vector3(40, 0, 40)
 	add_child(vp)
-	_studio(vp)
+	_studio(vp, float(args.get("slope", "0")))
 	var cam := Camera3D.new()
 	cam.fov = 32.0
 	vp.add_child(cam)
@@ -126,7 +127,7 @@ func _bounds(e: Node3D) -> AABB:
 			ab = ab.merge(mi.global_transform * mi.mesh.get_aabb())
 	return ab
 
-func _studio(root: Node) -> void:
+func _studio(root: Node, slope: float) -> void:
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -154,6 +155,13 @@ func _studio(root: Node) -> void:
 	pm.material = m
 	mi.mesh = pm
 	fl.add_child(mi)
+	var cs := CollisionShape3D.new() # a WARMECH's spades look for it
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(60, 1, 60)
+	cs.shape = slab
+	cs.position.y = -0.5
+	fl.add_child(cs)
+	fl.rotation_degrees.x = -slope
 	root.add_child(fl)
 
 ## `hitbox=1`: the collision shape as a green ghost, to see whether the body
