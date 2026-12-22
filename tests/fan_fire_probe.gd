@@ -16,6 +16,8 @@ extends Node3D
 ## Timed on summed process deltas.
 ##   godot --headless --path . --audio-driver Dummy res://tests/fan_fire_probe.tscn
 
+const HOLDER_DROP := 0.22 ## m the WeaponHolder hangs below the camera (player.tscn)
+
 var ok := true
 var w: Weapon
 var cam: Camera3D
@@ -76,6 +78,7 @@ func _run() -> void:
 	w.fired.connect(func(_w: Weapon) -> void: shots.append([clock, w.shot_spread_deg(mode == "trigger", null)]))
 	var d := w.data
 	_check("the Maelstrom's alt mode is FAN", d.alt_mode == WeaponData.AltMode.FAN, str(d.alt_mode))
+	var home := _palm()
 	var gap := 1.0 / (d.fire_rate * Weapon.FAN_RATE_MULT)
 
 	# The trigger alone, aimed, for as long as a full fan takes.
@@ -159,12 +162,55 @@ func _run() -> void:
 	mode = "trigger"
 	await _wait(Weapon.FAN_RECOVER - 0.15)
 	_check("the hand needs FAN_RECOVER before the trigger fires", shots.size() == fanned, "%d rounds" % shots.size())
+	_check("by then the hand is back on the grip", _palm().distance_to(home) < 0.005, "%.3f m off" % _palm().distance_to(home))
 	await _wait(0.4)
 	mode = ""
 	_check("then the trigger fires again", shots.size() == fanned + 1, "%d rounds" % shots.size())
 
+	# The off hand does the fanning (#494): on every round the palm is at the
+	# hammer, between two it lifts off, and after the fan it is back on the grip.
+	_load()
+	await _wait(0.8)
+	var ham := w.hammer_point()
+	var at_shot: Array = []
+	var lifted: Array = []
+	mode = "fan"
+	var seen := 0
+	var low := INF
+	var high := 0.0
+	var top := -INF # the hand's highest point, viewmodel space
+	var until := clock + gap * 6.0 + 0.1
+	while clock < until:
+		await get_tree().process_frame
+		if shots.size() > seen:
+			if seen > 0:
+				at_shot.append(low)
+				lifted.append(high)
+			seen = shots.size()
+			low = INF
+			high = 0.0
+		if seen > 0:
+			low = minf(low, _palm().distance_to(ham))
+			high = maxf(high, _palm().distance_to(ham))
+			for m in w.hands.support_hand.find_children("*", "MeshInstance3D", true, false):
+				var mi := m as MeshInstance3D
+				var b: AABB = w.hands.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+				top = maxf(top, b.end.y)
+	mode = ""
+	_check("the palm strikes the hammer on every round", at_shot.size() == 5 and at_shot.max() < 0.07, "%s m" % str(at_shot))
+	_check("and draws off it in between", lifted.size() == 5 and lifted.min() > 0.09, "%s m" % str(lifted))
+	# The camera looks along -z from HOLDER above-left of the gun; aiming brings the
+	# gun up by ads_position_offset. Below the eye is below the crosshair.
+	var eye_y := HOLDER_DROP - w.data.ads_position_offset.y
+	_check("aimed, the fanning hand stays under the crosshair", top < eye_y, "top %.3f, sight line %.3f" % [top, eye_y])
+	await _wait(3.2) # the fan ran it dry; a reload may have moved the hand too
+	_check("after the fan the hand is back on the grip", _palm().distance_to(home) < 0.005, "%.3f m" % _palm().distance_to(home))
+
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+func _palm() -> Vector3:
+	return w.hands.to_local(w.hands.support_hand.global_position)
 
 ## A full cylinder, a clean slate.
 func _load() -> void:

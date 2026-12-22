@@ -28,6 +28,12 @@ const ELBOW_LEFT := Vector3(-0.74, -0.5, 0.12)
 ## How far (radians) a reload swings the support arm down about its elbow: the
 ## hand drops off the gun, out to the belt for a fresh magazine.
 const SUPPORT_DROP := 0.6
+## A fanned round (slap): the off palm strikes back across the hammer as the shot
+## goes, STRUCK from it, then draws off to COCKED for the next beat, out to the
+## side: straight up it would cover the crosshair when aimed. Viewmodel metres.
+const SLAP_COCKED := Vector3(-0.115, 0.0, -0.05)
+const SLAP_STRUCK := Vector3(-0.025, 0.005, 0.03)
+const SLAP_TIME := 0.03 ## s from wherever the hand is to the hammer
 ## The grip's rake: a hand closes round it tilted top-forward.
 const GRIP_RAKE := -0.2
 ## How far ahead of the viewmodel origin (z, metres) Weapon parks a gun's grip:
@@ -109,6 +115,27 @@ func support_off(secs: float) -> void:
 func support_on(secs: float) -> void:
 	_swing(Quaternion.IDENTITY, secs)
 
+## One fanned round: the palm across `hammer` (viewmodel space), then up to
+## strike again `beat` seconds from now. support_on brings the hand home.
+func slap(hammer: Vector3, beat: float) -> void:
+	if support_arm == null:
+		return
+	var struck := _arm_to(hammer + SLAP_STRUCK)
+	var cocked := _arm_to(hammer + SLAP_COCKED)
+	_swing(struck.basis.get_rotation_quaternion(), SLAP_TIME, struck.origin)
+	var rise := maxf(0.02, beat - SLAP_TIME)
+	_swing_tw.tween_property(support_arm, "quaternion", cocked.basis.get_rotation_quaternion(), rise) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_swing_tw.parallel().tween_property(support_arm, "position", cocked.origin, rise) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+## Where the support arm stands with its palm at `palm`: turned about the elbow,
+## and the elbow moved by what the arm's fixed length leaves over.
+func _arm_to(palm: Vector3) -> Transform3D:
+	var hand := support_hand.position
+	var turn := Quaternion(hand.normalized(), (palm - ELBOW_LEFT).normalized())
+	return Transform3D(Basis(turn), palm - turn * hand)
+
 ## A quick dip off the gun and back: a shell thumbed into the loading port.
 func support_dip(secs: float) -> void:
 	support_off(secs * 0.45)
@@ -144,7 +171,7 @@ func _process(delta: float) -> void:
 	if _pull <= 0.0:
 		set_process(false)
 
-func _swing(to: Quaternion, secs: float) -> void:
+func _swing(to: Quaternion, secs: float, at := ELBOW_LEFT) -> void:
 	if support_arm == null:
 		return
 	if _swing_tw and _swing_tw.is_valid():
@@ -152,9 +179,12 @@ func _swing(to: Quaternion, secs: float) -> void:
 	_swing_tw = null
 	if secs <= 0.0:
 		support_arm.quaternion = to
+		support_arm.position = at
 		return
 	_swing_tw = create_tween()
 	_swing_tw.tween_property(support_arm, "quaternion", to, secs) 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_swing_tw.parallel().tween_property(support_arm, "position", at, secs) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 ## Where the hands close, from the gun's vertices in viewmodel space:
 ##   grip   the trigger hand: centred on the grip (vertices in the rear half

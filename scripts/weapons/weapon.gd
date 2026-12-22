@@ -833,13 +833,21 @@ func _alt_fan_logic(pressed: bool, just: bool, camera: Camera3D, shooter: Node) 
 			_alt_boost = 1.0
 			_alt_wide = 0.0
 			_cooldown = 1.0 / maxf(0.1, eff_fire_rate() * FAN_RATE_MULT)
+			if hands:
+				hands.slap(hammer_point(), _cooldown)
 			AudioBus.play_synth_ui("empty_click", -8.0, 0.7) # the palm on the hammer
 		return
 	if _fanning: # let go, or dry: the hand goes back to the grip
 		_fanning = false
 		_cooldown = maxf(_cooldown, FAN_RECOVER)
+		if hands:
+			hands.support_on(FAN_RECOVER * 0.6)
 	elif just and mag <= 0:
 		_play_empty()
+
+## The hammer: the top rear edge of the fitted gun, in viewmodel space.
+func hammer_point() -> Vector3:
+	return Vector3(_fit_box.get_center().x, _fit_box.end.y, _fit_box.end.z)
 
 ## Hold to charge (barrel heat ramps as feedback), release to loose a single
 ## perfectly-accurate shot at up to ~3.4× damage for 3 ammo.
@@ -870,6 +878,8 @@ func _alt_charge_logic(pressed: bool, delta: float, camera: Camera3D, shooter: N
 
 func _cancel_charge() -> void:
 	_braced = false
+	if _fanning and hands and not _reloading: # a reload moves the hand itself
+		hands.support_on(0.12)
 	_fanning = false
 	_alt_held = false
 	_alt_charge = 0.0
