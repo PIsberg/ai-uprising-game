@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **2.8 MB less to install.** Imported models are packed at Zstd level 19 instead of 3: the shipped imports go from 162.3 to 159.5 MB with the same mesh data. A big robot takes 2 to 7 ms longer to load. The size gate is lowered to 161 MB in all and 12 MB a file (#56).
 - **Screen Shake at 0 means a still view.** The setting quieted the shake and a gun's recoil, but a dash still threw the view 9 degrees wider, an OVERLOAD 16, and every landing dropped the camera up to 0.3 m. All of them follow the setting now (#350, `camera_comfort_probe`).
 - **The big guns are heard on small speakers.** What a laptop or a TV can play starts around 200 Hz, and the heavy reports had all their weight under it: up there the MK-VII Longshot was 4.8 dB quieter than the starter pistol, the Swarm Launcher 3.3, the .50 Maelstrom 2.5. Those three, the Devastator and the Breacher now carry a mid-range crack over the boom, and none of them clips (#350, `gun_report_probe`).
 - **A BRUTE's shield turns orange before it strikes.** The SHIELD RUSH's warning was the shield flaring, which is also what it does on every round it blocks, and shooting it is what sets the rush off: the two looked the same. The shield now goes orange from the start of the tell to the blow, for the slam too, and dark while it hangs open, which at MEDIUM quality and up it never did. The hint says orange, in all five languages (#482, `brute_tell_probe`).
