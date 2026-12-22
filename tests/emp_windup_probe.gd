@@ -58,8 +58,15 @@ func _wind(e: EnemyBase, how: String, p: Node3D) -> void:
 			e.call("_begin_beam")
 		"slam":
 			e.call("_begin_slam")
+		"eruption": # MANUS, through the floor under a player it cannot reach
+			e.call("_begin_spike")
+		"grab":
+			e.call("_begin_grab")
 		"blink": # PROMETHEUS-0's beam, charging after the blink
 			e.set("_blink_beam_delay", 0.55)
+		"cannons": # the APEX ENDOFRAME's burst, no lance first
+			e.set("_beam_cd", 99.0)
+			e.call("_start_burst")
 		"spin": # a burst, a charge or a throw begun in _perform_attack that counts on after super
 			e.call("_perform_attack")
 		"burst":
@@ -174,7 +181,7 @@ func _run() -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(1400, 1, 60) # the cases run from x = -290 up, their EMP'd twins 340 m along
+	bs.size = Vector3(2000, 1, 60) # the cases run from x = -290 up, their EMP'd twins 340 m along
 	cs.shape = bs
 	cs.position = Vector3(0, -0.5, 0)
 	body.add_child(cs)
@@ -190,8 +197,11 @@ func _run() -> void:
 		["res://scenes/enemies/brute.tscn", "brute", 4.0],
 		["res://scenes/enemies/optic.tscn", "beam", 4.0],
 		["res://scenes/enemies/terminator.tscn", "beam", 4.0],
+		["res://scenes/enemies/terminator.tscn", "cannons", 8.0],
 		["res://scenes/enemies/smasher.tscn", "slam", 4.0],
 		["res://scenes/enemies/manus.tscn", "slam", 4.0],
+		["res://scenes/enemies/manus.tscn", "eruption", 12.0],
+		["res://scenes/enemies/manus.tscn", "grab", 8.0],
 		["res://scenes/enemies/gunner.tscn", "spin", 6.0],
 		["res://scenes/enemies/warmech.tscn", "spin", 8.0],
 		["res://scenes/enemies/colossus.tscn", "beam", 12.0],

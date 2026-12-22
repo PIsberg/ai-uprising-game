@@ -53,6 +53,7 @@ var _slam_windup_t: float = 0.0
 var _slam_point: Vector3
 var _grabbed: Node3D = null
 var _squeeze_t: float = 0.0
+var _stops := 0 ## ticks lost to an EMP or a stun: a blow begun before one never lands
 var _squeeze_tick: float = 0.0
 var _crawl_phase: float = 0.0
 var _core_mat: StandardMaterial3D
@@ -168,6 +169,7 @@ func _physics_process(delta: float) -> void:
 		_sweep_windup_t = 0.0
 		_slam_windup_t = 0.0
 		_grabbed = null
+		_stops += 1 # the eruption and the grab wait on timers of their own
 		if _visual_root:
 			_visual_root.rotation.x = _visual_base_rot.x
 		super._physics_process(delta)
@@ -290,15 +292,16 @@ func _begin_spike() -> void:
 ## One telegraphed finger eruption at `at`, `delay` seconds from now: warning
 ## ring for the windup, then the spears, shock ring, and the hit check.
 func _erupt_at(at: Vector3, delay: float) -> void:
+	var stops := _stops # an EMP on the way calls it off, even one over before it lands
 	if delay > 0.0:
 		await get_tree().create_timer(delay, false).timeout
-		if state == State.DEAD or not is_inside_tree():
+		if state == State.DEAD or not is_inside_tree() or stops != _stops:
 			return
 	var windup := _windup(spike_windup)
 	spawn_ground_warning(at, spike_radius, windup, Color(0.72, 0.95, 1.0))
 	AudioBus.play_synth_at("charge", at, -6.0, 0.7)
 	await get_tree().create_timer(windup, false).timeout
-	if state == State.DEAD or not is_inside_tree():
+	if state == State.DEAD or not is_inside_tree() or stops != _stops:
 		return
 	AudioBus.play_synth_at("mech_step", at, 2.0, 0.4)
 	spawn_shockwave_ring(spike_radius, Color(0.72, 0.95, 1.0), at)
@@ -351,6 +354,7 @@ func _begin_sweep() -> void:
 	_sweep_cd = sweep_cooldown * _cd_mult()
 	recoil = 1.0
 	AudioBus.play_synth_at("charge", global_position, -4.0, 0.6)
+	StrikeZone.sector(self, sweep_range, sweep_arc_deg, _sweep_windup_t)
 
 func _do_sweep() -> void:
 	if _visual_root:
@@ -404,8 +408,9 @@ func _begin_grab() -> void:
 	# tell lands and you're still inside its reach, it snatches and REELS you
 	# across the floor into the palm (the squeeze pull does the dragging).
 	spawn_ground_warning(target.global_position, 2.4, GRAB_TELL, Color(1.0, 0.5, 0.1))
+	var stops := _stops
 	await get_tree().create_timer(GRAB_TELL, false).timeout
-	if state == State.DEAD or target == null or not is_instance_valid(target):
+	if state == State.DEAD or stops != _stops or target == null or not is_instance_valid(target):
 		return
 	if global_position.distance_to(target.global_position) <= grab_reach + 2.0:
 		_connect_grab()
