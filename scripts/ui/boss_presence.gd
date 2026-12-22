@@ -3,7 +3,8 @@ extends Control
 ## The boss fight staged as one, on the HUD (hud.gd adds it and hands it the
 ## boss bar). On GameState.boss_spawned an intro card plays: letterbox bars
 ## slide in, a warning header, the boss's name and its epithet typed out under
-## it, then it all clears. The boss bar is notched at the boss's
+## it, then it all clears. The bars hide 22 % of the view for three seconds, so
+## they stay out when the boss walks in on a fight (_in_fight). The boss bar is notched at the boss's
 ## boss_phase_marks() and trails a pale chip of each hit that holds a beat and
 ## drains. On GameState.boss_phase_changed a banner calls the new phase
 ## ("PHASE II", "FINAL PHASE"); the world side of that beat (roar ring, quake,
@@ -43,6 +44,7 @@ var _marks: Array = []
 var _chip := 1.0
 var _chip_hold := 0.0
 var _boss_name := ""
+var _bars := true      ## this card brings its letterbox bars
 var _card_t := -1.0   ## seconds into the intro card, -1 when none is showing
 var _banner_t := -1.0 ## seconds into the phase banner, -1 when none is showing
 
@@ -127,8 +129,19 @@ func _on_boss_spawned(boss: Node) -> void:
 	_epithet.text = tr(epithet) if epithet != "" else ""
 	for l in [_header, _title, _epithet]:
 		(l as Label).visible = true
+	_bars = not _in_fight(boss)
 	_card_t = 0.0
 	_tick_card(0.0)
+
+## A robot other than the boss is already after the player.
+func _in_fight(boss: Node) -> bool:
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as EnemyBase
+		if e == null or e == boss or e.hijacked or e.state not in [EnemyBase.State.CHASE, EnemyBase.State.ATTACK]:
+			continue
+		if is_instance_valid(e.target) and e.target.is_in_group("player"):
+			return true
+	return false
 
 func _on_boss_health(cur: float, max_: float) -> void:
 	var frac := cur / maxf(max_, 1.0)
@@ -172,7 +185,7 @@ func _tick_card(step: float) -> void:
 	var out_k := clampf((t - CARD_IN - CARD_HOLD) / CARD_OUT, 0.0, 1.0)
 	var keep := 1.0 - out_k
 	var in_k := 1.0 - pow(1.0 - clampf(t / CARD_IN, 0.0, 1.0), 3.0) # ease out
-	var bar_h := get_viewport_rect().size.y * BAR_FRAC * in_k * keep
+	var bar_h := get_viewport_rect().size.y * BAR_FRAC * in_k * keep * float(_bars)
 	_bar_top.offset_bottom = bar_h
 	_bar_bottom.offset_top = -bar_h
 	_header.modulate.a = clampf(t / CARD_IN, 0.0, 1.0) * keep

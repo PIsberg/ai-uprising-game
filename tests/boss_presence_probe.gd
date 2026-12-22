@@ -12,7 +12,8 @@ extends Node3D
 ## (6) crossing 66 % stages phase II once (GameState.boss_phase_changed,
 ##     not final, banner "PHASE II", a shockwave ring in the world);
 ##     crossing 33 % stages the FINAL PHASE;
-## (7) a 4 s hitch frame advances the card one 0.05 s step, not to its end.
+## (7) a 4 s hitch frame advances the card one 0.05 s step, not to its end;
+## (8) with another robot already on the player the card comes without its bars.
 ##   godot --headless --path . --audio-driver Dummy res://tests/boss_presence_probe.tscn
 
 const BOSSES := ["colossus", "titan", "overseer", "archon", "terminator", "manus", "smasher"]
@@ -158,6 +159,28 @@ func _run() -> void:
 	Engine.time_scale = 1.0
 	presence.call("_on_boss_spawned", sm)
 	presence.call("_process", 4.0)
+	_check("the bars come in when nothing else is on you", bool(presence.get("_bars")))
 	_check("a 4 s hitch frame does not skip the card", name_label.visible and float(presence.get("_card_t")) <= 0.06, "(card at %.2f s)" % float(presence.get("_card_t")))
+	# (8) the same arrival with an android already on the player: the name, no bars.
+	var pl := CharacterBody3D.new()
+	pl.add_to_group("player")
+	add_child(pl)
+	pl.global_position = Vector3(30, 0.1, 20)
+	var foe: EnemyBase = (load("res://scenes/enemies/android.tscn") as PackedScene).instantiate()
+	add_child(foe)
+	foe.global_position = Vector3(30, 0.1, 10)
+	foe.set_physics_process(false)
+	foe.target = pl
+	foe.state = EnemyBase.State.ATTACK
+	presence.call("_on_boss_spawned", sm)
+	var fight_bar := 0.0
+	for i in 30:
+		presence.call("_process", 0.05)
+		fight_bar = maxf(fight_bar, top.size.y)
+	_check("mid-fight the card leaves the view open", fight_bar < 1.0, "(bars %.0f px)" % fight_bar)
+	_check("mid-fight it still names the boss", name_label.visible and name_label.modulate.a > 0.95)
+	foe.hijacked = true # on your side now: not a fight you are in
+	presence.call("_on_boss_spawned", sm)
+	_check("a hijacked robot is no fight", bool(presence.get("_bars")))
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit()
