@@ -16,6 +16,7 @@ extends Node3D
 ##   - a mine stuck to a moving platform rides it, and goes off when the
 ##     platform is freed under it (#539: it used to stay where it landed in
 ##     world space, hanging in the air once the platform moved on);
+##   - a ring on the floor shows its trigger radius, rides with it and goes with it;
 ##   - a tap on fewer than MINE_COST rounds fires nothing.
 ## Timed on summed process deltas.
 ##   godot --headless --path . --audio-driver Dummy res://tests/arc_mine_probe.tscn
@@ -161,6 +162,11 @@ func _run() -> void:
 	await _wait(1.0)
 	m = _live()
 	_check("and 2 s later, at rest on the wall", m != null and m.global_position.distance_to(p1) < 0.01 and absf(m.global_position.z - WALL_Z) < 0.5, "at %s" % (str(m.global_position.snapped(Vector3.ONE * 0.01)) if m != null else "gone"))
+	# Its reach shows on the floor (#539): where the 2.5 m sphere meets it.
+	var ring := get_tree().get_first_node_in_group("reach_ring") as Node3D
+	var want := sqrt(trig * trig - p1.y * p1.y)
+	_check("a ring on the floor shows its trigger radius", ring != null and absf(ring.global_position.y) < 0.1 and Vector2(ring.global_position.x - p1.x, ring.global_position.z - p1.z).length() < 0.05 and absf(float(ring.get_meta("radius", 0.0)) - want) < 0.05,
+			"%.2f m against %.2f at %.2f m up" % [float(ring.get_meta("radius", 0.0)) if ring else 0.0, want, p1.y])
 	_check("a robot 6 m away is unharmed", _sum("A") == 0.0 and _sum("B") == 0.0, "A %.0f, B %.0f" % [_sum("A"), _sum("B")])
 
 	# A robot walks into it.
@@ -173,6 +179,7 @@ func _run() -> void:
 	var took := clock - t0
 	await _wait(0.2)
 	_check("a robot within MINE_TRIGGER sets it off inside 0.4 s", had and _live() == null and took < 0.4, "%.2f s" % took)
+	_check("and the ring goes with it", get_tree().get_nodes_in_group("reach_ring").is_empty())
 	_check("that robot takes the blast", had and _sum("A") >= d.damage, "%.0f damage" % _sum("A"))
 	_check("the chain reaches a second robot 8 m from the mine", had and is_equal_approx(_sum("B"), chain_dmg), "%.0f damage (chain %.0f)" % [_sum("B"), chain_dmg])
 
@@ -222,6 +229,8 @@ func _run() -> void:
 	dm = _live()
 	var rode := dm.global_position - stuck_at if dm != null else Vector3.ZERO
 	_check("a mine stuck to a moving platform rides it", dm != null and absf(rode.x - 6.0) < 0.3 and absf(rode.y) < 0.1 and absf(rode.z) < 0.1, "moved %s" % str(rode.snapped(Vector3.ONE * 0.01)))
+	var dr := get_tree().get_first_node_in_group("reach_ring") as Node3D
+	_check("and so does its ring", dr != null and dm != null and absf(dr.global_position.x - dm.global_position.x) < 0.3, str(dr.global_position if dr else "none"))
 	var rode_ok := dm != null # dm is freed once it goes off, and a freed instance equals null
 	deck.queue_free()
 	await _wait(0.3)

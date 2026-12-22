@@ -14,6 +14,8 @@ extends Node3D
 ##     at 21 m/s on EASY as on HARD, while EASY robots move at 0.62 speed and
 ##     react at half pace. With EASY's multipliers it arms longer and dives
 ##     slower than with NORMAL's; HARD's arm stays at least 0.85 of DIVE_ARM;
+##   - a player who sprints across its line 0.25 s after it arms is not hit, on
+##     EASY, NORMAL or HARD (#492);
 ##   - the warning band stands on the hull's surface (it was buried inside the
 ##     hull and showed nothing), burns steady and bright while armed and is
 ##     dark while spent.
@@ -220,6 +222,36 @@ func _run() -> void:
 	_check("EASY arms longer than NORMAL", tarm[E] > tarm[N] + 0.1, "%.2f vs %.2f s" % [tarm[E], tarm[N]])
 	_check("HARD still arms for most of DIVE_ARM", tarm[H] >= EnemySeeker.DIVE_ARM * 0.85 - 0.02, "%.2f s" % tarm[H])
 	_check("EASY dives slower than NORMAL", spd[E] > 0.0 and spd[E] < spd[N] - 1.0, "%.1f vs %.1f m/s" % [spd[E], spd[N]])
+
+	# The answer to it at a player's real speed (#492): sprint across its line
+	# (player.gd: 9 m/s, 18 m/s2), starting a human 0.25 s after it arms.
+	for tier: int in [E, N, H]:
+		var cfg: Dictionary = GameState.DIFFICULTY_CONFIG[tier]
+		lane += 40.0
+		player.global_position = Vector3(lane, 0, 0)
+		player.velocity = Vector3.ZERO
+		hurt = 0.0
+		var ts: EnemySeeker = (load("res://scenes/enemies/seeker.tscn") as PackedScene).instantiate()
+		ts.set("_reaction_mult", float(cfg["reaction_mult"]))
+		ts.set("_speed_mult", float(cfg["speed_mult"]))
+		ts.set("_cooldown_mult", float(cfg["cooldown_mult"]))
+		add_child(ts)
+		ts.global_position = Vector3(lane, 1.5, 20)
+		watched = ts
+		arm_frame = -1
+		dive_frame = -1
+		for i in 600:
+			await get_tree().physics_frame
+			if not is_instance_valid(ts) or ts._dive == EnemySeeker.Dive.RECOVER:
+				break
+			if arm_frame >= 0 and frame - arm_frame >= 15:
+				player.velocity.x = move_toward(player.velocity.x, 9.0, 18.0 / 60.0)
+				player.global_position.x += player.velocity.x / 60.0
+		_check("%s: a sprint across its line when it arms dodges it" % GameState.DIFFICULTY_CONFIG[tier]["label"], dive_frame >= 0 and hurt == 0.0 and is_instance_valid(ts), "%.1f damage" % hurt)
+		if is_instance_valid(ts):
+			ts.queue_free()
+		watched = null
+		await get_tree().physics_frame
 
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

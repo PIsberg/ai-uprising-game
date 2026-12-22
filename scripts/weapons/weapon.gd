@@ -924,7 +924,7 @@ func _fire_shove(camera: Camera3D, shooter: Node) -> void:
 		to.y = 0.0
 		if to.length() > 0.3 and rad_to_deg(fwd.angle_to(to)) > SHOVE_HALF_ANGLE:
 			continue
-		var chest: Vector3 = (col as Node3D).global_position + Vector3.UP * 0.9
+		var chest := Projectile.homing_point(col as Node3D) # its body, wherever it sits over its origin
 		var ray := PhysicsRayQueryParameters3D.create(origin, chest)
 		ray.collision_mask = 0b0000001 # world
 		if not space.intersect_ray(ray).is_empty():
@@ -963,7 +963,7 @@ func _fire_nova(camera: Camera3D, shooter: Node) -> void:
 		if d == null or seen.has(d) or not (col is Node3D):
 			continue
 		seen[d] = true
-		var chest: Vector3 = (col as Node3D).global_position + Vector3.UP * 0.9
+		var chest := Projectile.homing_point(col as Node3D) # its body, wherever it sits over its origin
 		var ray := PhysicsRayQueryParameters3D.create(origin, chest)
 		ray.collision_mask = 0b0000001 # world
 		if not space.intersect_ray(ray).is_empty():
@@ -974,6 +974,7 @@ func _fire_nova(camera: Camera3D, shooter: Node) -> void:
 		if is_instance_valid(col) and col.has_method("emp_disable"):
 			col.emp_disable(NOVA_STUN)
 		_energy_beam_flash(from, chest)
+	ReachRing.burst(self, origin, NOVA_RADIUS, data.tracer_color, 0.6)
 	_play_fire_sound()
 	_muzzle_shockwave()
 	if is_instance_valid(shooter) and shooter.has_method("shake"):

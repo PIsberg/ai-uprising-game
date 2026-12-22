@@ -35,6 +35,11 @@ const STRAFE_GAP := 0.18 ## s between rounds
 ## longest lead still fit inside the 0.85 s dive.
 func strafe_lead() -> float:
 	return STRAFE_LEAD * clampf(_reaction_mult, 0.85, 1.6)
+## A pack's runs at one target start at least this far apart (s). The timers are
+## random and nothing kept two or six rows from being laid at once (#485). Six
+## drones still get every dive they had: a drone dives about every 4.4 s.
+const STRAFE_STAGGER := 0.5
+static var _next_run := {} ## target instance id -> game time another run may start
 const STRAFE_SHORT := 4.0 ## m short of the target the first round lands
 var _strafing := false ## true on the plain drone; its subclasses keep their own attacks
 var _run_left := 0
@@ -115,10 +120,26 @@ func _move_toward(dest: Vector3, delta: float) -> void:
 	velocity.y = move_toward(velocity.y, (desired_y - global_position.y) * 4.0, 30.0 * delta)
 	_face_dir(dir, delta * 0.8)
 
+## Claims the next strafing run at this target; false while another drone's has
+## just begun. A drone that does not strafe dives when it likes.
+func _run_free() -> bool:
+	if not _strafing or target == null:
+		return true
+	var id := target.get_instance_id()
+	var now := GameState.game_time()
+	var free_at: float = _next_run.get(id, -INF)
+	# A run much further off than the stagger is a clock that started over. Not
+	# "more than the stagger": (now + 0.5) - now rounds to a hair over 0.5 on some
+	# ticks, and two drones went at once.
+	if now < free_at and free_at - now < STRAFE_STAGGER * 2.0:
+		return false
+	_next_run[id] = now + STRAFE_STAGGER
+	return true
+
 ## Periodic diving swoop cycle: every few seconds, commit to an ~0.85s dive.
 func _update_dive(delta: float) -> void:
 	_dive_timer -= delta
-	if not _diving and _dive_timer <= 0.0:
+	if not _diving and _dive_timer <= 0.0 and _run_free():
 		_diving = true
 		_dive_time = 0.85
 		if _strafing:

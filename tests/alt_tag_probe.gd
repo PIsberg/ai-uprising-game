@@ -82,6 +82,13 @@ func _wait(sec: float) -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 
+## Until the toast line is empty: a hint is held as long as it takes to read.
+func _line_free() -> void:
+	for i in 6000:
+		await get_tree().process_frame
+		if float(hud.get("_toast_time")) <= 0.0 and (hud.get("_hints_waiting") as Array).is_empty():
+			return
+
 func _draw(path: String) -> Weapon:
 	for i in wm.weapons.size():
 		if wm.weapons[i].scene_file_path == path:
@@ -133,7 +140,7 @@ func _run() -> void:
 	_check("the M9 the player starts with shows DOUBLE TAP and the key", wm.current != null and wm.current.scene_file_path == NO_ALT_BEFORE
 			and _shown() and _text().contains("DOUBLE TAP") and _text().contains("[V]"), "'%s'" % _text())
 	_check("and its hint is the first toast", hints.size() == 1 and (hints[0] as String).contains("DOUBLE TAP"), str(hints.size()))
-	await _wait(2.6)
+	await _line_free()
 
 	# 1. No alt mode: no tag.
 	if not wm.add_weapon(load(NO_ALT) as PackedScene): # in the starting rack already: draw it
@@ -164,7 +171,7 @@ func _run() -> void:
 		await _wait(3.2)
 		_check("%s: its hint is toasted once the line is free" % name, hints.size() == was + 1 and hints[-1].contains(String(g[1])) and alpha_at_hint[-1] < 0.05,
 				"%d new, '%s', the old toast at alpha %.2f" % [hints.size() - was, (hints[-1] as String).left(40) if hints.size() > was else "", alpha_at_hint[-1] if hints.size() > was else -1.0])
-		await _wait(2.6)
+		await _line_free()
 
 	# 3. Back on the PALM Cannon it hides.
 	await _draw(NO_ALT)

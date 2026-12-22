@@ -216,21 +216,21 @@ func _state_attack(delta: float) -> void:
 		return
 	var dist := global_position.distance_to(target.global_position)
 	if not GameState.attack_grace_active():
-		if _grab_cd <= 0.0 and dist >= 5.0 and dist <= grab_reach:
+		if _grab_cd <= 0.0 and dist >= 5.0 and dist <= grab_reach and book_blow(GRAB_TELL, GRAB_HOLD):
 			_begin_grab()
 			_bark_attack()
 			return
-		if _slam_cd <= 0.0 and dist <= 11.0:
+		if _slam_cd <= 0.0 and dist <= 11.0 and book_blow(_windup(slam_windup)):
 			_begin_slam()
 			_bark_attack()
 			return
-		if _sweep_cd <= 0.0 and dist <= sweep_range:
+		if _sweep_cd <= 0.0 and dist <= sweep_range and book_blow(_windup(sweep_windup)):
 			_begin_sweep()
 			_bark_attack()
 			return
 		# Beyond arm's reach: strike THROUGH the deck it's rooted into —
 		# servo fingers erupt under the player's feet, anywhere in the arena.
-		if _spike_cd <= 0.0 and dist > sweep_range:
+		if _spike_cd <= 0.0 and dist > sweep_range and book_blow(_windup(spike_windup), SPIKE_SECOND_DELAY if _phase() >= 3 else 0.0):
 			_begin_spike()
 			_bark_attack()
 			return
@@ -392,6 +392,9 @@ func _do_slam() -> void:
 			if p.has_method("shake"):
 				p.shake(1.0)
 
+const GRAB_TELL := 0.55 ## s from the ring to the yank
+const GRAB_HOLD := 1.1 ## s in the hand before it throws you
+
 func _begin_grab() -> void:
 	_grab_cd = grab_cooldown * _cd_mult()
 	recoil = 1.0
@@ -400,8 +403,8 @@ func _begin_grab() -> void:
 	# Finger-spread tell, then the YANK: the rooted arm doesn't lunge — if the
 	# tell lands and you're still inside its reach, it snatches and REELS you
 	# across the floor into the palm (the squeeze pull does the dragging).
-	spawn_ground_warning(target.global_position, 2.4, 0.55, Color(1.0, 0.5, 0.1))
-	await get_tree().create_timer(0.55, false).timeout
+	spawn_ground_warning(target.global_position, 2.4, GRAB_TELL, Color(1.0, 0.5, 0.1))
+	await get_tree().create_timer(GRAB_TELL, false).timeout
 	if state == State.DEAD or target == null or not is_instance_valid(target):
 		return
 	if global_position.distance_to(target.global_position) <= grab_reach + 2.0:
@@ -410,7 +413,7 @@ func _begin_grab() -> void:
 func _connect_grab() -> void:
 	velocity = Vector3.ZERO
 	_grabbed = target
-	_squeeze_t = 1.1
+	_squeeze_t = GRAB_HOLD
 	_squeeze_tick = 0.0
 	AudioBus.play_synth_at("impact_metal", _palm.global_position, 0.0, 0.5)
 	if _grabbed.has_method("shake"):

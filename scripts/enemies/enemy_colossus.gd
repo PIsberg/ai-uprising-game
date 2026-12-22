@@ -436,9 +436,9 @@ func _footfall_ring(at: Vector3) -> void:
 	tm.material = m
 	ring.mesh = tm
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring.scale = Vector3(0.6, 0.1, 0.6)
 	scene.add_child(ring)
-	ring.global_position = Vector3(at.x, 0.2, at.z)
+	ReachRing.lay(ring, at, footfall_radius, 0.2)
+	ring.scale = Vector3(0.6, 0.1, 0.6)
 	var tw := ring.create_tween().set_parallel(true)
 	tw.tween_property(ring, "scale", Vector3(footfall_radius, 0.05, footfall_radius), 0.4) \
 		.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)

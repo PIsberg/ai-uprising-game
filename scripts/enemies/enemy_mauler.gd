@@ -292,7 +292,7 @@ func _spawn_ring() -> void:
 	_ring.add_to_group("telegraph_ring")
 	_ring.set_meta("radius", POUND_RADIUS)
 	parent.add_child(_ring)
-	_ring.global_position = _pound_at + Vector3.UP * 0.04
+	ReachRing.lay(_ring, _pound_at, POUND_RADIUS, 0.04)
 	var rim := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = POUND_RADIUS - 0.14

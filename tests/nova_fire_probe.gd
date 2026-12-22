@@ -15,6 +15,8 @@ extends Node3D
 ##     cells, and once the rest is over the beam fires again (#542: the beam
 ##     never looked at the rest, so it fired straight through it);
 ##   - a tap on NOVA_COST - 1 cells does nothing;
+##   - a robot whose body floats in plain sight over a block that hides its origin
+##     is hit, and a ring on the floor shows NOVA_RADIUS for a moment (#542);
 ##   - a real android in reach loses health and is switched off.
 ##   godot --headless --path . --audio-driver Dummy res://tests/nova_fire_probe.tscn
 
@@ -168,6 +170,25 @@ func _run() -> void:
 	var front_now := _sum("front") # the beam above hit it too
 	await _tap()
 	_check("a tap on NOVA_COST - 1 cells does nothing", w.mag == left and is_equal_approx(_sum("front"), front_now) and dmg > 0.0, "%d left, front %.0f" % [w.mag, _sum("front")])
+
+	# A robot whose body floats over its origin (the OVERSEER's hull is 6.5 m up),
+	# with a chest-high block on the floor between: the body is in plain sight, and
+	# the line used to be drawn to 0.9 m over the origin, behind the block (#542).
+	var floater := _robot("floater", Vector3(-4.5, 0, 0))
+	(floater.get_child(0) as Node3D).position.y = 3.6
+	var block := StaticBody3D.new()
+	_box(block, Vector3(0.5, 1.5, 3), Vector3(-2.5, 0.75, 0), 1)
+	await _wait(0.1)
+	w._cooldown = 0.0
+	w.mag = w.data.mag_size
+	await _tap()
+	_check("a robot seen floating over cover takes it", is_equal_approx(_sum("floater"), dmg) and dmg > 0.0, "%.0f" % _sum("floater"))
+	var ring := get_tree().get_first_node_in_group("reach_ring") as Node3D
+	_check("a ring on the floor shows the reach", ring != null and absf(ring.global_position.y) < 0.2 and is_equal_approx(float(ring.get_meta("radius", 0.0)), radius), "%s" % (ring.global_position if ring else "none"))
+	await _wait(1.0)
+	_check("and is gone within a second", get_tree().get_nodes_in_group("reach_ring").is_empty())
+	floater.free()
+	block.free()
 
 	# A real robot, so the stand-ins' shape (origin at the feet, emp_disable on
 	# the collider) is checked against the thing they stand in for.

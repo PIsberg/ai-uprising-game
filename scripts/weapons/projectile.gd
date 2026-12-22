@@ -460,6 +460,8 @@ func _chain_lightning(origin: Vector3) -> void:
 var _mine_on: Node3D = null      ## what the armed mine is stuck to
 var _mine_stuck := false         ## _mine_on was set (a freed body compares equal to null)
 var _mine_local := Vector3.ZERO  ## its spot in that body's frame
+var _mine_ring: ReachRing = null ## its trigger radius on the floor, if it reaches one
+var _ring_off := Vector3.ZERO
 
 ## A mine has landed on the world: stop, back off the surface a little so the
 ## orb is not half inside it, and wait. It holds its spot in `on`'s frame, so a
@@ -475,6 +477,9 @@ func _arm_mine(on: Node3D = null) -> void:
 	if _mine_stuck:
 		_mine_local = on.global_transform.affine_inverse() * global_position
 	lifetime = _age + MINE_LIFE
+	_mine_ring = ReachRing.stand(self, MINE_TRIGGER, trail_color)
+	if _mine_ring:
+		_ring_off = _mine_ring.global_position - global_position
 	AudioBus.play_synth_at("empty_click", global_position, -6.0, 1.6)
 
 ## Armed: ride what it is stuck to, throb slowly, and every MINE_SCAN look for
@@ -486,6 +491,8 @@ func _tick_mine(delta: float) -> void:
 			_explode(global_position)
 			return
 		global_position = _mine_on.global_transform * _mine_local
+		if _mine_ring:
+			_mine_ring.global_position = global_position + _ring_off
 	var m := _energy_mesh()
 	if m:
 		m.scale = Vector3.ONE * (1.25 + 0.3 * sin(_age * 7.0))

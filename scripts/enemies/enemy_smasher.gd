@@ -360,16 +360,16 @@ func _state_attack(delta: float) -> void:
 	# Crowded -> ground slam. In reach -> overhead smash. Otherwise charge in.
 	# Opening-seconds grace: still charge into range, just don't land a hit yet.
 	if not GameState.attack_grace_active():
-		if _slam_cd <= 0.0 and dist <= slam_trigger_range:
+		if _slam_cd <= 0.0 and dist <= slam_trigger_range and book_blow(_windup(slam_windup)):
 			_begin_slam()
 			_bark_attack()
 			return
-		if _smash_cd <= 0.0 and dist <= smash_range:
+		if _smash_cd <= 0.0 and dist <= smash_range and book_blow(_windup(smash_windup)):
 			_begin_smash()
 			_bark_attack()
 			return
 		# Mid-range: lunge-rake to close the gap WITH a hit, instead of a plain charge.
-		if _rake_cd <= 0.0 and dist > smash_range and dist <= rake_range:
+		if _rake_cd <= 0.0 and dist > smash_range and dist <= rake_range and book_blow(_windup(rake_windup), RAKE_LUNGE):
 			_begin_rake()
 			_bark_attack()
 			return
@@ -390,6 +390,8 @@ func _charge(delta: float) -> void:
 
 # ---------- signature: claw rake lunge ----------
 
+const RAKE_LUNGE := 0.42 ## s the lunge can connect
+
 func _begin_rake() -> void:
 	_rake_windup_t = _windup(rake_windup)
 	_rake_cd = rake_cooldown * _cd_mult()
@@ -408,7 +410,7 @@ func _launch_rake() -> void:
 		return
 	_rake_dir = dir.normalized()
 	velocity = _rake_dir * rake_speed
-	_rake_lunge_t = 0.42
+	_rake_lunge_t = RAKE_LUNGE
 	AudioBus.play_synth_at("mech_step", global_position, 3.0, 0.6)
 	_claw_slash_fx()
 

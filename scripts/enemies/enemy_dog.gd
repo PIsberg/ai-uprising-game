@@ -56,9 +56,14 @@ const PACK_GAP := 0.7 ## s after a pounce lands before a packmate may rear
 const CIRCLE_R := 7.0 ## m from the prey the waiting dogs run their ring at
 const CIRCLE_RANGE := 13.0 ## a dog further out than this just runs in
 const CIRCLE_STEP := 0.6 ## rad ahead of itself on the ring a circling dog runs for
+const CIRCLE_GAP := 0.7 ## rad (4.9 m of ring) a circling dog leaves to a packmate ahead going its way
+const CIRCLE_HANG := 0.5 ## share of its speed it runs at until it has that gap
 ## Whose turn it is, per prey: target instance id -> {"dog": the EnemyDog that
 ## last reared at it, "free_at": the game time (GameState.game_time) a packmate may rear from}.
 static var _claims := {}
+## The way round the next dog gets. By instance id parity one pack of three in four
+## ran all one way and piled up on the ring (#509).
+static var _deal_dir := 1.0
 var circling := false ## this tick it ran the ring instead of its own AI
 var _circle_dir := 1.0 ## +1 or -1: which way round
 var _circle_flip_cd := 0.0
@@ -93,7 +98,8 @@ func _ready() -> void:
 	score_value = 120
 	stagger_threshold = 28.0
 	super._ready()
-	_circle_dir = 1.0 if get_instance_id() % 2 == 0 else -1.0 # a pack splits both ways round
+	_circle_dir = _deal_dir # a pack splits both ways round
+	_deal_dir = -_deal_dir
 
 ## Rear-back → spring → landing bite, layered over the base ground AI the same
 ## way the ravager's leap is. Airborne and during the windup it's a clean shot.
@@ -209,9 +215,29 @@ func _tick_circle(delta: float) -> void:
 		dest = _ring_point()
 		on_nav = NavigationServer3D.map_get_closest_point(map, dest)
 		off = Vector2(on_nav.x - dest.x, on_nav.z - dest.z).length()
+	var full := move_speed
+	if _on_heels():
+		move_speed *= CIRCLE_HANG
 	_move_toward(on_nav if off <= 1.5 else dest, delta)
+	move_speed = full
 	_apply_gravity(delta)
 	move_and_slide()
+
+## A packmate circles the same prey the same way less than CIRCLE_GAP ahead. Two
+## on the same spot: the one with the lower id goes first.
+func _on_heels() -> bool:
+	var me := _ring_angle(self)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == self or not (e is EnemyDog) or not e.circling or e.target != target or e._circle_dir != _circle_dir:
+			continue
+		var ahead := wrapf(_ring_angle(e) - me, -PI, PI) * _circle_dir
+		if ahead > 0.02 and ahead < CIRCLE_GAP or absf(ahead) <= 0.02 and get_instance_id() > e.get_instance_id():
+			return true
+	return false
+
+func _ring_angle(d: Node3D) -> float:
+	var to := d.global_position - target.global_position
+	return atan2(to.z, to.x)
 
 func _ring_point() -> Vector3:
 	var to := global_position - target.global_position

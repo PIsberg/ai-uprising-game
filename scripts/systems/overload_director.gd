@@ -128,7 +128,7 @@ func _core_blast() -> void:
 	ring.material_override = mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	scene.add_child(ring)
-	ring.global_position = Vector3(core_pos.x, 0.15, core_pos.z)
+	ReachRing.lay(ring, core_pos, 14.0, 0.15)
 	var tw := ring.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(ring, "scale", Vector3(14, 1, 14), 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
