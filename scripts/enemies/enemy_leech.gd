@@ -108,6 +108,8 @@ func _approach(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	if latched and base_owns_tick():
+		_detach() # an EMP pulse or a hijack takes it off your back
 	if latched:
 		_ride(delta)
 		return

@@ -196,8 +196,15 @@ func _apply_rise(t: float) -> void:
 		_eye_mat.emission_energy_multiplier = lerpf(1.2, 3.6, e)
 
 
+func _drop_moves() -> void:
+	_burst_left = 0
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
+		return
+	# The disc and the rise run their own ticks: an EMP, a hijack or a throw never reached them.
+	if base_owns_tick():
+		super._physics_process(delta)
 		return
 	match _phase:
 		Phase.GROUND:

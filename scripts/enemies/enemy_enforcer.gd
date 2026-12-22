@@ -60,6 +60,9 @@ func _ready() -> void:
 	hp.current_health = max_health
 	hp.armor = 3.0
 
+func _drop_moves() -> void:
+	_stop_laser()
+
 func _physics_process(delta: float) -> void:
 	if state != State.DEAD:
 		_tick_rifle(delta) # before the shot this tick may fire
@@ -68,6 +71,8 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		_stop_laser()
 		return
+	if base_owns_tick():
+		return # nor does it light the next one
 	_laser_cd = maxf(0.0, _laser_cd - delta)
 	if _laser_t > 0.0:
 		_laser_t -= delta

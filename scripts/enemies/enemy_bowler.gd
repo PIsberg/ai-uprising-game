@@ -63,6 +63,9 @@ func _build_held_orb() -> void:
 	_held.visible = false
 	add_child(_held) # an unscaled child of the body, placed on the fist each tick
 
+func _drop_moves() -> void:
+	_throw_t = 0.0
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if _throw_t > 0.0:

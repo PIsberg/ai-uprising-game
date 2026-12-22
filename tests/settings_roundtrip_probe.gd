@@ -15,6 +15,7 @@ extends Node
 const TRANSIENT := {
 	"needs_auto_quality": "derived on boot: true only when settings.cfg has no quality key",
 	"launch_quality": "per process: the tier this run started at, copied from quality on boot (#156)",
+	"window_away": "true only while the player is in another window (#582)",
 }
 
 var _fail: Array[String] = []

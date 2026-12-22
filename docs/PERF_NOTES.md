@@ -91,7 +91,28 @@ Eight copies of a robot on a bare floor under one shadowed sun, windowed at 3840
 So a kit costs about 0.1-0.16 ms of render CPU per robot in view, plus 18-41 us of script a frame, and no GPU
 time this could tell from noise. The draws are mostly the sun's shadow passes: a kit has 18-36 surfaces and each
 is its own material. Kit parts without shadows gave back 0.2-0.4 ms for the eight; they keep them. Fewer
-materials per kit is the lever if a crowd of these ever shows up in a profile.
+materials per kit is the lever if a crowd of these ever shows up in a profile. Its ceiling, counted from the
+eight GLBs (#580): one merged unlit material per part takes 220 surfaces to 114 (52 of them lamps, which stay
+separate), so at most about half of the 0.1-0.16 ms, and it would fold 4 to 6 metal and roughness pairs per kit
+into a palette the damage shader cannot vary.
+
+## Contact shadows level by level, 2026-12-22
+
+`tools/contact_shadow_ab.tscn` stands a SPIDER, a DOG, a SNIPER and an ANDROID in the sun of each open-sky level
+and switches the sun's contact shadows off, on, off, on in one process with the game stopped (#583). Dev laptop,
+1080p HIGH. "Changed" is the share of the 1500x480 crop round their feet that moved by more than 6/255, off to on,
+against off to off.
+
+| level | cost | changed (noise) | looked at | on? |
+|---|---|---|---|---|
+| desert | +0.82 ms | 2.9% (0.9) | thin legs keep their shadow to the ground | yes |
+| gemini | +0.84 | 2.0 (0.6) | the same, on pale ground; SPIDERs and SNIPERs fight here | yes |
+| grok | +0.90 | 2.0 (0.7) | the same | yes |
+| convoy | +0.82 | 3.0 (1.3) | shows as well as in the desert, but nothing with thin legs comes here | no |
+| frostbreak | +0.96 | 1.5 (0.5) | the pass's dither shows as a comb on the smooth snow: worse | no |
+| suburb, suburb_boss, horde, uplink | +0.75 to 1.07 | 0.8 to 3.6 (0.4 to 4.4) | dark ground, nothing to see | no |
+| 01, lava_world, water_world | +1.71, +2.29, +0.78 | 0.8 to 15.6 (1.0 to 17.8) | dark or moving ground, nothing to see | no |
+| alien, archon, overseer, titan | +0.90 to 1.03 | under 0.4 (0.1 to 0.3) | dark ground, nothing to see | no |
 
 ## Godot 4.8, 2026-12-22
 
@@ -101,7 +122,7 @@ and taken or left:
 | 4.8 feature | measured | verdict |
 |---|---|---|
 | `Trail3D` (`MotionTrail`) | 40 moving rounds at 1600x900: frame 40.24-40.31 ms with ribbons, 40.10-40.17 with the old 32 ember particles each, 39.92-40.01 with neither; 40 draws either way | taken: rounds, drones, HUNTER scythes, RONIN katana |
-| Contact shadows (directional lights only) | GPU: level 01 +2.0 ms, frostbreak +1.8, desert +0.8, suburb +0.7. The desert shows shadows back under feet and thin legs; level 01 and suburb show nothing above noise; frostbreak's picture was not judged | taken for the desert (env `contact_shadows`), HIGH and up; off on every other light |
+| Contact shadows (directional lights only) | GPU: level 01 +2.0 ms, frostbreak +1.8, desert +0.8, suburb +0.7. The desert shows shadows back under feet and thin legs; level 01 and suburb show nothing above noise | taken for desert, gemini and grok (env `contact_shadows`, table below), HIGH and up; off on every other light |
 | Theme sounds | n/a | taken: every button and slider |
 | Full-screen shortcut | n/a | the action is taken, the engine's handler is off: it bypasses the saved window mode and lets the Enter through to the campaign map, which launches a level on it |
 | `ignore_joypad_on_unfocused_application` | n/a | taken (a project setting, not probed) |

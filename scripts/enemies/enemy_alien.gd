@@ -167,6 +167,9 @@ func _update_dive(delta: float) -> void:
 			_dive_cd = randf_range(4.0, 7.0)
 			_peel = 0.6
 
+func _drop_moves() -> void:
+	_charging = false
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return

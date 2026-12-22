@@ -279,12 +279,22 @@ func tier_rest(t: float) -> float:
 func base_owns_tick() -> bool:
 	return _launch_t > 0.0 or _emp_t > 0.0 or hijacked or rogue or reward_hack != "" or courier_goal != null
 
+## Forget the attack in flight: called on every tick the base class takes over
+## (base_owns_tick). A subclass that counts a burst, a wind-up, a throw or a beam
+## down after super._physics_process clears it here; one that also STARTS an
+## attack there asks base_owns_tick() first. Without it the count ran on through
+## an EMP: a SNIPER's charged shot landed its full 42, a BOWLER's orb 61 (#578).
+func _drop_moves() -> void:
+	pass
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_throw_grace_t = maxf(0.0, _throw_grace_t - delta)
 	if _muzzle_bone and muzzle:
 		_follow_muzzle_bone()
+	if base_owns_tick():
+		_drop_moves()
 	# Thrown (a Bumper): ballistic until it lands, its own movement paused so the
 	# arc lands where it was solved. Runs before EMP and hijack so every chassis
 	# flies the same way.

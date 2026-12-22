@@ -58,7 +58,7 @@ func _run() -> void:
 		LevelIds.unload(lvl)
 		await get_tree().process_frame
 	_check("only the sun of a level that asks has them", wrong.is_empty(), "; ".join(PackedStringArray(wrong)))
-	_check("the desert asks", with.has("desert"), "(%d: %s)" % [with.size(), ", ".join(PackedStringArray(with))])
+	_check("the levels where they showed ask: desert, gemini, grok", with.size() == 3 and with.has("desert") and with.has("gemini") and with.has("grok"), "(%d: %s)" % [with.size(), ", ".join(PackedStringArray(with))])
 	_check("a tier change in play switches them", mute.is_empty(), ", ".join(PackedStringArray(mute)))
 	GraphicsSettings.quality = was
 	var bare := []

@@ -272,7 +272,7 @@ func _tween_fade(to_a: float, dur: float) -> void:
 func _process(delta: float) -> void:
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 2.2)
-	if _active.is_empty():
+	if _active.is_empty() or GraphicsSettings.window_away:
 		return
 	_shot_time += delta
 	_sway_t += delta
@@ -328,7 +328,5 @@ func _autofocus(focus: Vector3) -> void:
 func _input(event: InputEvent) -> void:
 	if _skipped:
 		return
-	if (event is InputEventKey and event.pressed and not event.echo) \
-			or (event is InputEventMouseButton and event.pressed) \
-			or (event is InputEventJoypadButton and event.pressed):
+	if SkipPress.is_skip(event):
 		_skipped = true

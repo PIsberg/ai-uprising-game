@@ -158,6 +158,9 @@ func _move_toward(dest: Vector3, delta: float) -> void:
 ## Hover servo: always pulls the gunship toward its flight altitude plus a slow
 ## vertical bob, so it bobs with life instead of holding a dead-still height when
 ## it strafes in place. Runs after the base AI/move so it's the sole y authority.
+func _drop_moves() -> void:
+	_barrage_windup = 0.0
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if state == State.DEAD or _arriving:
@@ -188,6 +191,8 @@ func _process(delta: float) -> void:
 	# The eye lamp burns hotter each phase and spikes with every volley.
 	if _eye_light:
 		_eye_light.light_energy = 3.0 + float(_phase()) * 1.5 + recoil * 6.0
+	if base_owns_tick():
+		return # EMP'd: no barrage, no summons
 	if _summon_cd > 0.0:
 		_summon_cd -= delta
 	if _barrage_cd > 0.0:

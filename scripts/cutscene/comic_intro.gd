@@ -261,7 +261,8 @@ func _wait(sec: float) -> void:
 	var t := 0.0
 	while t < sec and not _done:
 		await get_tree().process_frame
-		t += get_process_delta_time()
+		if not GraphicsSettings.window_away: # nobody is reading behind another window
+			t += get_process_delta_time()
 
 func _finish() -> void:
 	var down := create_tween()
@@ -272,9 +273,7 @@ func _finish() -> void:
 func _input(event: InputEvent) -> void:
 	if _done:
 		return
-	if (event is InputEventKey and event.pressed and not event.echo) \
-			or (event is InputEventMouseButton and event.pressed) \
-			or (event is InputEventJoypadButton and event.pressed):
+	if SkipPress.is_skip(event):
 		_done = true # _run sees this, breaks its hold, and finishes once
 
 ## A soft radial glow (bright opaque centre → transparent edge), built once.

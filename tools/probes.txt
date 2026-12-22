@@ -511,5 +511,7 @@ res://tests/motion_trail_probe.tscn
 res://tests/menu_sound_probe.tscn
 # Alt+Enter: window and back, once a press, saved mode kept, the Enter in it reaches no menu.
 res://tests/fullscreen_key_probe.tscn
+# What skips a cutscene (not Alt+Tab), scenes that wait and levels that pause behind another window.
+res://tests/scene_skip_probe.tscn
 # Contact shadows: only the sun of a level that asks, HIGH and up.
 res://tests/contact_shadow_probe.tscn

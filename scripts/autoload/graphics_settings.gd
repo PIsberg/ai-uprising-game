@@ -203,6 +203,24 @@ var window_mode: WindowMode = WindowMode.BORDERLESS
 var _last_full: WindowMode = WindowMode.BORDERLESS ## where toggle_fullscreen goes back to
 signal window_mode_changed(mode: int)
 
+## The player is in another window. The cutscenes wait and a level pauses (hud.gd).
+var window_away := false
+signal window_left
+const WINDOW_BACK_MS := 250
+var _window_back_ms := -WINDOW_BACK_MS
+
+## True for the moment in which a click on the window that brought it back arrives.
+func window_just_back() -> bool:
+	return Time.get_ticks_msec() - _window_back_ms < WINDOW_BACK_MS
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		window_away = true
+		window_left.emit()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and window_away:
+		window_away = false
+		_window_back_ms = Time.get_ticks_msec()
+
 # ---------- key rebinding ----------
 #
 # Ordering guarantee: InputMap actions come from three sources —

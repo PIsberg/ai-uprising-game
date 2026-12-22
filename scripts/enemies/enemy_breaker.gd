@@ -64,6 +64,9 @@ func _land_stroke() -> void:
 			d.apply_damage(smash_damage, self)
 		AudioBus.play_synth_at("impact_metal", global_position, -2.0, 0.8)
 
+func _drop_moves() -> void:
+	_swing_t = -1.0
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if not _dying:

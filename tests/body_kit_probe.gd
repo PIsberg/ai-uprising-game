@@ -4,16 +4,18 @@ extends Node3D
 ## (1) every enemy with a `kit`: all of the GLB's parts are mounted, each
 ##     within 6 cm of where it was modelled in the body frame, and all are among
 ##     the meshes that flash and dissolve; a severed limb takes its part along;
-## (2) SNIPER: the charge runs the live barrel's rails out, and the shot is
-##     still stopped by cover the rails reach past;
-## (3) WARMECH: the spades stand on the floor when the salvo starts and fold
-##     away after it; shells start this side of cover the barrels reach past;
+## (2) SNIPER: the charge runs the live barrel's rails out, cover they would
+##     reach past holds them back, and it stops the shot;
+## (3) WARMECH: the spades stand on the floor when the salvo starts, on a ramp
+##     either way too but not in the air past a deck's edge, and fold away after
+##     it; cover ahead pushes the barrels back and shells start this side of it;
 ## (4) HUNTER: the scythes point back at rest and ahead in the blade dash, and
 ##     its thrusters go out when it dies;
 ## (5) RAVAGER: jets burn on take-off, the ram drives down on the slam;
 ## (6) ROLLBACK: the reels turn one way recording and the other restoring;
 ## (7) REWARD MODEL: no gun; the dish turns to the robot it pays, a coin goes;
-## (8) SPIDER: legs step in two alternating threes, rear in the wind-up, curl
+## (8) SPIDER: legs step in two alternating threes, through their full arc at
+##     any speed, rear in the wind-up, curl
 ##     in death; the FORK BOMB, the same script without a kit, still runs;
 ## (9) MAULER: the gauntlets draw back and fire with the pound, and the furnace
 ##     doors open when it overloads.
@@ -200,8 +202,15 @@ func _sniper() -> void:
 		var idle := "RailR" if e._barrel_i == 0 else "RailL"
 		var out := 0.0
 		var still := 0.0
+		var tip := 0.0
+		if walled:
+			await _secs(0.5) # it has seen the wall by now
 		for i in int(e.charge_time * 60.0) + 30:
 			await _ticks(1)
+			if walled and e._charging: # the shot's own recoil clip throws the stock guns past it
+				for rail: String in ["RailL", "RailR"]:
+					for v in _verts(e, rail):
+						tip = maxf(tip, -v.z)
 			e.global_position = Vector3(0, e.global_position.y, 0) # hold it on its mark
 			e.rotation = Vector3.ZERO
 			if e._charging:
@@ -209,6 +218,7 @@ func _sniper() -> void:
 				still = maxf(still, absf(_kit(e).offset_of(idle).z))
 		if walled:
 			_check("SNIPER: cover stops the shot though the rails reach past it", _hurt == 0.0, "took %.0f" % _hurt)
+			_check("SNIPER: its rails stay on its side of that cover", tip < 1.6, "reach %.2f m, the wall is at 1.55" % tip)
 			wall.queue_free()
 		else:
 			_check("SNIPER: the charge runs the live barrel's rails out", out > 0.5 and still < 0.1, "live %.2f m, other %.2f m" % [out, still])
@@ -231,6 +241,8 @@ func _warmech() -> void:
 		if walled: # between the cannons (1.1 m) and the kit barrels' mouths (1.95 m)
 			wall = _block(Vector3(8, 8, 0.1), Vector3(0, 4, -1.6))
 			add_child(wall)
+			await _secs(0.5)
+		var mouth := 0.0
 		shells.clear()
 		e._perform_attack()
 		var sole := 99.0
@@ -238,9 +250,13 @@ func _warmech() -> void:
 			await _ticks(1)
 			e.global_position = Vector3(0, e.global_position.y, 0)
 			e.rotation = Vector3.ZERO
+			if walled:
+				for v in _verts(e, "BarrelL") + _verts(e, "BarrelR"):
+					mouth = maxf(mouth, -v.z)
 			if not shells.is_empty():
 				break
 		if walled:
+			_check("WARMECH: its barrels stay on its side of that cover", mouth < 1.6, "reach %.2f m, the wall is at 1.55" % mouth)
 			_check("WARMECH: no shell starts beyond cover", not shells.is_empty() and shells[0].z > -1.6, str(shells))
 			wall.queue_free()
 			await _drop(e)
@@ -260,6 +276,48 @@ func _warmech() -> void:
 		_check("WARMECH: the spades fold away after the salvo", up < 0.01 and _kit(e).angle_of("SpadeL") < 0.05, "%.2f rad" % _kit(e).angle_of("SpadeL"))
 		await _drop(e)
 	get_tree().node_added.disconnect(on_added)
+	await _spades()
+
+## The spades find the floor behind the body, whatever is under its feet.
+func _spades() -> void:
+	for deg: float in [18.0, -18.0]: # + rises behind it, - falls away
+		var ramp := _block(Vector3(8, 1, 14), Vector3.ZERO)
+		ramp.rotation.x = -deg_to_rad(deg)
+		ramp.position = Vector3(0, 6, 0) - ramp.basis.y * 0.5
+		add_child(ramp)
+		var e := await _dig_in(Vector3(0, 6.3, 0))
+		var worst := 0.0
+		var off := 0.0
+		for s: String in ["SpadeFootL", "SpadeFootR"]:
+			var sole := 99.0
+			for v in _verts(e, s):
+				var w := e.global_transform * v
+				sole = minf(sole, w.y - (6.0 + w.z * tan(deg_to_rad(deg))))
+			off = sole if absf(sole + 0.12) > worst else off
+			worst = maxf(worst, absf(sole + 0.12))
+		_check("WARMECH: the spades stand on a ramp that %s behind it" % ("rises" if deg > 0.0 else "falls"), worst < 0.25, "spikes end %.2f m from it" % off)
+		ramp.queue_free()
+		await _drop(e)
+	var deck := _block(Vector3(8, 1, 6), Vector3(0, 5.5, -2.2)) # ends 0.8 m behind it
+	add_child(deck)
+	var on_edge := await _dig_in(Vector3(0, 6.05, 0))
+	var hang := maxf(_kit(on_edge).offset_of("SpadeFootL").y, _kit(on_edge).offset_of("SpadeFootR").y)
+	_check("WARMECH: with the deck's edge at its back no foot runs out into the air", hang < 0.05, "%.2f m" % hang)
+	deck.queue_free()
+	await _drop(on_edge)
+
+## A WARMECH at `at`, facing -Z, held in its charge with the spades down.
+func _dig_in(at: Vector3) -> EnemyWarmech:
+	var e := await _spawn("warmech", 26.0) as EnemyWarmech
+	e.global_position = at
+	e._perform_attack()
+	e._windup_t = 60.0
+	e._tell = 60.0
+	for i in 90:
+		await _ticks(1)
+		e.global_position = Vector3(0, e.global_position.y, 0)
+		e.rotation = Vector3.ZERO
+	return e
 
 func _hunter() -> void:
 	var e := await _spawn("hunter", 12.0) as EnemyHunter
@@ -364,6 +422,14 @@ func _spider() -> void:
 		top[1] = maxf(top[1], b)
 		both = maxf(both, minf(a, b))
 	_check("SPIDER: the legs step in turn", top[0] > 0.2 and top[1] > 0.2 and both < 0.2, "lifts %.2f %.2f, together %.2f" % [top[0], top[1], both])
+	for speed: float in [4.0, 11.0]: # a stalk and its top speed
+		e.velocity = Vector3(0, 0, -speed)
+		await _secs(0.4)
+		var arc := 0.0
+		for i in 60:
+			await _ticks(1)
+			arc = maxf(arc, absf(e._leg_yaw[2]))
+		_check("SPIDER: the legs swing their full arc at %.0f m/s" % speed, arc > EnemySpider.LEG_SWING * 0.8, "%.2f of %.2f rad" % [arc, EnemySpider.LEG_SWING])
 	e.velocity = Vector3.ZERO
 	e._windup = 5.0
 	await _secs(0.5)

@@ -173,6 +173,9 @@ const DEATH_TAUNTS := [
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	GraphicsSettings.window_left.connect(_on_window_left)
+	if GraphicsSettings.window_away: # the level finished loading behind another window
+		_on_window_left.call_deferred()
 	pause_menu.visible = false
 	game_over_menu.visible = false
 	win_menu.visible = false
@@ -1641,6 +1644,26 @@ func _unhandled_input(event: InputEvent) -> void:
 				_exit_pause()
 
 ## Free the mouse + sync the settings widgets when the pause menu opens.
+## Off in a run a probe or a tool drives: nobody sits at that window, and a
+## click elsewhere would stop the measurement.
+var pause_when_left := not _is_tool_run()
+
+static func _is_tool_run() -> bool:
+	if OS.has_feature("movie"):
+		return true
+	for arg in OS.get_cmdline_args():
+		if arg.contains("tests/") or arg.contains("tools/"):
+			return true
+	return false
+
+## Neither keyboard nor gamepad reaches the game in the background, so a level
+## that ran on there played the player to death (#582). Coming back leaves the
+## pause menu up. A tree that is paused already has an owner (the opening broadcast).
+func _on_window_left() -> void:
+	if pause_when_left and GameState.current_state == GameState.State.PLAYING and not get_tree().paused:
+		GameState.set_state(GameState.State.PAUSED)
+		_enter_pause()
+
 func _enter_pause() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if pause_volume:

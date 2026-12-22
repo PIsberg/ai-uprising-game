@@ -59,6 +59,9 @@ func _ready() -> void:
 		muzzle_on_bone(lens_bone, lens_offset)
 
 
+func _drop_moves() -> void:
+	_burst_remaining = 0
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_kick_cd = maxf(0.0, _kick_cd - delta)

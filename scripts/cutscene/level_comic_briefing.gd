@@ -719,7 +719,8 @@ func _run_timer() -> void:
 	var elapsed := 0.0
 	while elapsed < hold_t and not _done:
 		await get_tree().process_frame
-		elapsed += get_process_delta_time()
+		if not GraphicsSettings.window_away: # or it starts the level behind another window
+			elapsed += get_process_delta_time()
 	_finish()
 
 func _finish() -> void:
@@ -750,9 +751,7 @@ func _finish() -> void:
 func _input(event: InputEvent) -> void:
 	if _done:
 		return
-	if (event is InputEventKey and event.pressed and not event.echo) \
-			or (event is InputEventMouseButton and event.pressed) \
-			or (event is InputEventJoypadButton and event.pressed):
+	if SkipPress.is_skip(event):
 		_finish()
 
 static func _flare_texture() -> Texture2D:
