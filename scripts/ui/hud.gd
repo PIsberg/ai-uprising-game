@@ -961,7 +961,7 @@ const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact":
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
-		_exec_label.text = tr(String(ENV_KILL_WORDS.get(kind, "MELTDOWN"))) + "!"
+		_exec_label.text = tr(String(ENV_KILL_WORDS.get(kind, ENV_KILL_WORDS["lava"]))) + "!"
 		_exec_alpha = 1.0
 		_exec_pop = 1.3
 
@@ -1006,7 +1006,7 @@ func _on_ultimate_changed(charge: float) -> void:
 	var ready := charge >= 1.0
 	_ult_fill.color = Color(1.0, 0.85, 0.3) if ready else Color(0.35, 0.8, 1.0)
 	if _ult_label:
-		_ult_label.text = overload_ready_text() if ready else "OVERLOAD"
+		_ult_label.text = overload_ready_text() if ready else tr("OVERLOAD")
 		_ult_label.add_theme_color_override("font_color",
 			Color(1.0, 0.85, 0.3) if ready else Color(0.55, 0.85, 1.0))
 
@@ -1236,7 +1236,7 @@ func _on_level_completed() -> void:
 		win_continue.text = tr("Main Menu")
 	elif GameState.is_uprising():
 		win_title.text = tr("SECTOR %d/%d CLEARED") % [int(GameState.uprising["sector"]) + 1, (GameState.uprising["levels"] as Array).size()]
-		win_continue.text = "Draft  ▸" if GameState.has_next_level() else tr("Finish")
+		win_continue.text = tr("Draft  ▸") if GameState.has_next_level() else tr("Finish")
 	elif GameState.has_next_level():
 		win_title.text = tr("SECTOR CLEARED")
 		win_continue.text = "Continue  ▸"
@@ -1707,7 +1707,7 @@ func _on_overclock_changed(left: float) -> void:
 	_overclock_lbl.visible = left > 0.0
 	if left <= 0.0:
 		return
-	_overclock_lbl.text = "⚡ OVERCLOCK ×%d — %d" % [int(GameState.OVERCLOCK_MULT), ceili(left)]
+	_overclock_lbl.text = tr("⚡ OVERCLOCK ×%d — %d") % [int(GameState.OVERCLOCK_MULT), ceili(left)]
 	# Urgency blink over the final seconds.
 	_overclock_lbl.modulate.a = 1.0 if left > 3.0 else (0.45 + 0.55 * absf(sin(left * TAU)))
 
@@ -1730,7 +1730,7 @@ func _on_overdrive_changed(left: float) -> void:
 	_overdrive_lbl.visible = left > 0.0
 	if left <= 0.0:
 		return
-	_overdrive_lbl.text = "🗲 OVERDRIVE — %d" % ceili(left)
+	_overdrive_lbl.text = tr("🗲 OVERDRIVE — %d") % ceili(left)
 	_overdrive_lbl.modulate.a = 1.0 if left > 3.0 else (0.45 + 0.55 * absf(sin(left * TAU)))
 
 func set_objective(text: String) -> void:
@@ -2550,7 +2550,7 @@ func _on_boss_spawned(boss: Node) -> void:
 	if bhp == null:
 		return
 	var nm = boss.get("boss_name")
-	boss_name_label.text = str(nm) if nm != null else "BOSS"
+	boss_name_label.text = str(nm) if nm != null else tr("BOSS")
 	boss_health_bar.max_value = bhp.max_health
 	boss_health_bar.value = bhp.current_health
 	boss_bar.visible = true

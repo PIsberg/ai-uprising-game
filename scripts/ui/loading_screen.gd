@@ -106,7 +106,7 @@ func _build_ui() -> void:
 
 	if is_boot or is_finale or lname != "":
 		var kicker := Label.new()
-		kicker.text = "INITIALIZING" if is_boot else ("HUMANITY ENDURES" if is_finale else "ENTERING")
+		kicker.text = tr("INITIALIZING") if is_boot else (tr("HUMANITY ENDURES") if is_finale else tr("ENTERING"))
 		kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		kicker.add_theme_font_size_override("font_size", 18)
 		kicker.add_theme_color_override("font_color", Color(0.5, 0.7, 1.0))
@@ -140,7 +140,7 @@ func _build_ui() -> void:
 	# label overflowed once the tips grew past one sentence.
 	var tip := Label.new()
 	# Index varies by level so it isn't always the same tip (no RNG needed).
-	tip.text = "TIP:  " + TIPS[abs(lid.hash()) % TIPS.size()]
+	tip.text = tr("TIP: %s") % tr(TIPS[abs(lid.hash()) % TIPS.size()])
 	tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	tip.anchor_top = 1.0; tip.anchor_bottom = 1.0
 	tip.offset_top = -150.0; tip.offset_bottom = -34.0
@@ -162,9 +162,9 @@ func _process(delta: float) -> void:
 		# The ring shows the real fraction; the label shows the percent. When the
 		# fraction hasn't moved for a while (one big asset chunk mid-load), say so —
 		# a pinned bare percentage reads as a hang even while work continues.
-		var pct := "LOADING  %d%%" % int(clampf(_progress, 0.0, 1.0) * 100.0)
+		var pct := tr("LOADING  %d%%") % int(clampf(_progress, 0.0, 1.0) * 100.0)
 		if _loading and _t - _last_move_t > 3.0:
-			pct += "  — streaming large assets…"
+			pct += tr("  — streaming large assets…")
 		_dots_lbl.text = pct
 
 ## Read threaded-load progress; swap to the scene once it's fully loaded.

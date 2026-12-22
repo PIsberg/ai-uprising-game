@@ -116,7 +116,7 @@ func _build_ui() -> void:
 	add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Recovered arsenal — %d of %d. ◂ ▸ to browse · Esc to go back." \
+	sub.text = tr("Recovered arsenal — %d of %d. ◂ ▸ to browse · Esc to go back.") \
 		% [_weapons.size(), GameState.WEAPON_ORDER.size()]
 	sub.position = Vector2(50, 78)
 	sub.add_theme_color_override("font_color", Color(0.55, 0.7, 0.8))
@@ -549,28 +549,28 @@ func _refresh() -> void:
 	_class_lbl.text = "%s · %s%s" % [
 		FIRE_NAMES[clampi(d.fire_mode, 0, 3)], DMG_NAMES[clampi(d.damage_type, 0, 1)],
 		ALT_NAMES[clampi(d.alt_mode, 0, ALT_NAMES.size() - 1)]]
-	_count_lbl.text = "%d / %d  ·  weakest → strongest" % [_index + 1, _weapons.size()]
+	_count_lbl.text = tr("%d / %d  ·  weakest → strongest") % [_index + 1, _weapons.size()]
 	_desc_lbl.text = DOSSIER.get(id, "")
 	_matchup_lbl.text = DamageMatrix.describe_class(d.damage_class)
 
 	for c in _stats.get_children():
 		c.queue_free()
 	var per_shot := d.damage * maxi(d.pellets, 1)
-	_stat_row("Damage", "%.0f%s" % [d.damage, "  × %d pellets" % d.pellets if d.pellets > 1 else ""])
+	_stat_row("Damage", "%.0f%s" % [d.damage, tr("  × %d pellets") % d.pellets if d.pellets > 1 else ""])
 	_stat_row("Rate of fire", "%.1f / s" % d.fire_rate)
 	_stat_row("Damage per second", "%.0f" % (per_shot * d.fire_rate))
 	_stat_row("Magazine", str(d.mag_size))
 	_stat_row("Reserve", str(d.reserve_max))
 	_stat_row("Reload", "%.1f s" % d.reload_time)
 	if d.range_falloff:
-		_stat_row("Effective range", "%.0f m  (best %.0f–%.0f m)" % [d.range_m, d.opt_min, d.opt_max])
+		_stat_row("Effective range", tr("%.0f m  (best %.0f–%.0f m)") % [d.range_m, d.opt_min, d.opt_max])
 	else:
-		_stat_row("Range", "%.0f m  (flat)" % d.range_m)
+		_stat_row("Range", tr("%.0f m  (flat)") % d.range_m)
 	_stat_row("Headshot", "%.1f ×" % d.headshot_mult)
 	if d.pierce > 0:
-		_stat_row("Pierce", "+%d targets" % d.pierce)
+		_stat_row("Pierce", tr("+%d targets") % d.pierce)
 	if d.damage_type == WeaponData.DamageType.PROJECTILE and d.splash_radius > 0.0:
-		_stat_row("Splash", "%.0f dmg · %.1f m radius" % [d.splash_damage, d.splash_radius])
+		_stat_row("Splash", tr("%.0f dmg · %.1f m radius") % [d.splash_damage, d.splash_radius])
 
 	for c in _bars.get_children():
 		c.queue_free()

@@ -209,7 +209,7 @@ func _build_ui() -> void:
 
 	# Empty-state message (no hostiles met yet), centered over the screen.
 	_empty_lbl = Label.new()
-	_empty_lbl.text = "NO HOSTILES ENCOUNTERED YET\n\nFight through the campaign to fill the codex."
+	_empty_lbl.text = "%s\n\n%s" % [tr("NO HOSTILES ENCOUNTERED YET"), tr("Fight through the campaign to fill the codex.")]
 	_empty_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -292,9 +292,9 @@ func _refresh() -> void:
 	var e := EnemyCodex.get_entry(t)
 	_refresh_variants(page, t)
 	_name_lbl.text = e.get("name", t.to_upper())
-	_count_lbl.text = "%d / %d  encountered" % [_index + 1, _pages.size()]
+	_count_lbl.text = tr("%d / %d  encountered") % [_index + 1, _pages.size()]
 	if page.size() > 1:
-		_count_lbl.text += "   ·   variant %d / %d" % [_variant + 1, page.size()]
+		_count_lbl.text += "   ·   " + tr("variant %d / %d") % [_variant + 1, page.size()]
 	_desc_lbl.text = e.get("desc", "")
 	_fill_bullets(_strengths_lbl, e.get("strengths", []), "#ff8a66")
 	_fill_bullets(_weaknesses_lbl, e.get("weaknesses", []), "#7fe69a")
@@ -305,7 +305,7 @@ func _refresh() -> void:
 ## with one robot. The pressed button is the robot on show.
 func _refresh_variants(page: Array, shown: String) -> void:
 	var fam := EnemyCodex.family_of(shown)
-	_family_lbl.text = "%s  ·  %d %s" % [EnemyCodex.family_name(fam), page.size(), "VARIANTS"] 			if page.size() > 1 else ""
+	_family_lbl.text = "%s  ·  %d %s" % [EnemyCodex.family_name(fam), page.size(), tr("VARIANTS")] 			if page.size() > 1 else ""
 	_family_lbl.visible = page.size() > 1
 	_variant_bar.visible = page.size() > 1
 	for c in _variant_bar.get_children():

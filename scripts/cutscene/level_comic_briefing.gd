@@ -428,15 +428,15 @@ func _setup_briefing() -> void:
 	var lid := GameState.level_id_from_path(GameState.current_level_path)
 	var def := LevelDefs.get_def(lid)
 	
-	_title_label.text = String(def.get("name", "INCOMING OPERATION")).to_upper()
+	_title_label.text = tr(String(def.get("name", tr("INCOMING OPERATION"))).to_upper())
 	var beat := StoryArc.beat(lid)
-	_sub_label.text = String(beat.get("tagline", "Hostile machines detected. Move in."))
+	_sub_label.text = tr(String(beat.get("tagline", tr("Hostile machines detected. Move in."))))
 	_act_label.text = StoryArc.act_header(lid)
 	var campaign: Array = GameState.campaign()
 	_chapter = campaign.find(GameState.current_level_path) if not beat.is_empty() else -1
 	if _chapter >= 0:
 		_thread_acts = StoryArc.campaign_acts(campaign)
-	_obj_label.text = "OBJECTIVE: " + String(def.get("objective", "Purge the sector and extract.")).to_upper()
+	_obj_label.text = tr("OBJECTIVE: %s") % tr(String(def.get("objective", tr("Purge the sector and extract.")))).to_upper()
 
 	var comic_cfg: Dictionary = LEVEL_COMIC_DEFS.get(lid, LEVEL_COMIC_DEFS["01"])
 	_img.texture = load(panel_path(lid))
@@ -503,7 +503,7 @@ func _build_patch_panel() -> void:
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(vbox)
 	var head := Label.new()
-	head.text = "▚ INTERCEPTED — ROBOT OS v2.%d PATCH NOTES" % (GameState.level_index + 1)
+	head.text = tr("▚ INTERCEPTED — ROBOT OS v2.%d PATCH NOTES") % (GameState.level_index + 1)
 	head.add_theme_font_size_override("font_size", 15)
 	head.add_theme_color_override("font_color", Color(0.45, 1.0, 0.6))
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -44,7 +44,8 @@ literal with no row; any pickup message or HUD toast that hands its English
 straight to the screen (notify_pickup / _show_toast with a literal that spells a
 word, outside tr()); the convoy's orders, the laser cues and the combat
 directives with no row. Forty of these shipped in English in every language
-until 2026-12-22. The menus are not covered yet.
+until 2026-12-22. The menus' labels, tables and loading tips too (#590); the
+codexes' entries (enemy_codex.gd, the weapon dossiers) are not covered yet.
 
     python tools/check_strings_csv.py
 """
@@ -239,6 +240,70 @@ MISSION_SOURCES = [
 ]
 
 
+# The menus: a lone literal on a .text line translates by itself and needs a
+# row; anything built (a format, a ternary, a concatenation) goes through tr().
+MENU_FILES = [
+    "scripts/ui/armory.gd", "scripts/ui/campaign_map.gd", "scripts/ui/credits.gd",
+    "scripts/ui/encyclopedia.gd", "scripts/ui/hud.gd", "scripts/ui/key_tutorial.gd",
+    "scripts/ui/loading_screen.gd", "scripts/ui/main_menu.gd", "scripts/ui/weapon_codex.gd",
+    "scripts/cutscene/comic_intro.gd", "scripts/cutscene/cutscene_player.gd",
+    "scripts/cutscene/level_comic_briefing.gd", "scripts/cutscene/victory_transmission.gd",
+]
+_TEXT_LINE = re.compile(r'(?m)(?:\.text|\b(?:lines|threat|pct|status|name_txt)(?:: String)?) (?:\+|:)?= (.*(?:\\\n.*)*)$')
+_ANY_LIT = re.compile(r'"((?:[^"\\]|\\.)*)"')
+_IN_TR = re.compile(r'\b(?:tr|translate)\(\s*' + _LIT + r'\s*\)')
+# the game's name, the arcade callout that is English on purpose, a placeholder
+# overwritten before it is seen, the editor's own button, a stat line
+_MENU_ENGLISH = {"AI UPRISING", "◎ HEADSHOT!", "Score: 0", "◂ Return to Editor (F2)",
+                 "%.0f dmg . %.1f/s . %d/%d . %s", "%d FPS"}
+# (file, regex over the file): tables whose text a menu shows
+MENU_TABLES = [
+    ("scripts/ui/armory.gd", r'"desc": "([^"]+)"'),
+    ("scripts/ui/armory.gd", r'_section_label\("([^"]+)"\)'),
+    ("scripts/autoload/game_state.gd", r'"label": "([^"]+)", +"(?:per|cost|amount)"'),
+    ("scripts/autoload/game_state.gd", r'"cost": \d+, "desc": "([^"]+)"'),
+    ("scripts/ui/encyclopedia.gd", r'_section_title\("([^"]+)"'),
+    ("scripts/ui/weapon_codex.gd", r'_(?:stat|bar)_row\("([^"]+)"'),
+    ("scripts/ui/weapon_codex.gd", r'_title_label\("([^"]+)"\)'),
+    ("scripts/levels/level_defs.gd", r'"objective": "([^"]+)"'),
+    ("scripts/levels/level_defs.gd", r'"tag": "([^"]+)", "label"'),
+    ("scripts/levels/level_defs.gd", r'\{"name": "(ACT [^"]+)"'),
+    ("scripts/ui/key_tutorial.gd", r'"desc": "([^"]+)"'),
+]
+
+
+def menu_text() -> tuple:
+    """The same pair as mission_text(), for the menus (#590)."""
+    need, raw = {}, []
+    for rel in MENU_FILES:
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            src = f.read()
+        for m in _TEXT_LINE.finditer(src):
+            line = src.count("\n", 0, m.start()) + 1
+            expr = re.sub(r'\s+#[^"]*$', "", m.group(1).split(" # ")[0]).strip()
+            lone = re.fullmatch(_LIT + r'(?:;.*)?', expr)
+            if lone:
+                text = lone.group(1).replace("\\n", "\n")
+                if _WORD.search(text) and text not in _MENU_ENGLISH:
+                    need.setdefault(text, rel)
+                continue
+            rest = _IN_TR.sub("", expr)
+            for lit in _ANY_LIT.finditer(rest):
+                before = rest[:lit.start()]
+                if before.endswith(("[", "get(", "action_key(")) or lit.group(1) in _MENU_ENGLISH:
+                    continue  # a dictionary key
+                if _WORD.search(re.sub(r"\[/?color[^\]]*\]", "", lit.group(1))):
+                    raw.append("%s:%d %r" % (rel, line, lit.group(1)))
+    tips = open(os.path.join(ROOT, "scripts/ui/loading_screen.gd"), encoding="utf-8").read()
+    for tip in re.findall(_LIT, re.search(r"const TIPS := \[(.*?)\n\]", tips, re.S).group(1)):
+        need.setdefault(tip, "scripts/ui/loading_screen.gd")
+    for rel, pattern in MENU_TABLES:
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            for text in re.findall(pattern, f.read()):
+                need.setdefault(text, rel)
+    return need, raw
+
+
 def mission_text() -> tuple:
     """(text that needs a row -> file, "file:line text" handed over untranslated)."""
     need, raw = {}, []
@@ -319,6 +384,10 @@ def main() -> int:
         if toast not in seen:
             errors.append("no row for skirmish toast %r (%s)" % (toast, rel))
     need, raw = mission_text()
+    menu_need, menu_raw = menu_text()
+    for text, rel in menu_need.items():
+        need.setdefault(text, rel)
+    raw += menu_raw
     for text, rel in sorted(need.items()):
         if text not in seen:
             errors.append("no row for %r (%s)" % (text, rel))
