@@ -1,8 +1,9 @@
 class_name ReachRing
 extends MeshInstance3D
 ## A thin ring on the floor that shows how far something reaches: a nova's flash
-## (burst) or an armed mine's trigger (stand). Unshaded, no shadow, no light.
-## Group "reach_ring", meta "radius" (m). tests/nova_fire_probe, arc_mine_probe.
+## (burst) or an armed mine's trigger (stand). lay() also puts the robots' own
+## floor warnings on the floor. Unshaded, no shadow, no light.
+## Group "reach_ring", meta "radius" (m). tests/nova_fire_probe, arc_mine_probe, floor_mark_probe.
 
 const WIDTH := 0.09 ## m of rim
 const LIFT := 0.04 ## m over the floor
@@ -11,12 +12,11 @@ const LIFT := 0.04 ## m over the floor
 ## in the first half of `secs`, then fades. Nothing over a void.
 static func burst(host: Node3D, at: Vector3, radius: float, color: Color, secs: float) -> void:
 	var scene := host.get_tree().current_scene
-	var floor_y := floor_under(host, at)
-	if scene == null or is_nan(floor_y):
+	if scene == null or floor_under(host, at).is_empty():
 		return
 	var r := _make(radius, color)
 	scene.add_child(r)
-	r.global_position = Vector3(at.x, floor_y + LIFT, at.z)
+	lay(r, at, radius, LIFT)
 	r.scale = Vector3(0.05, 0.15, 0.05)
 	var tw := r.create_tween()
 	tw.tween_property(r, "scale", Vector3(1.0, 0.15, 1.0), secs * 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -27,21 +27,39 @@ static func burst(host: Node3D, at: Vector3, radius: float, color: Color, secs: 
 ## child of `on`. Null when the floor is out of reach.
 static func stand(on: Node3D, reach: float, color: Color) -> ReachRing:
 	var at := on.global_position
-	var floor_y := floor_under(on, at)
-	if is_nan(floor_y) or at.y - floor_y >= reach:
+	var hit := floor_under(on, at)
+	if hit.is_empty():
 		return null
-	var down := maxf(0.0, at.y - floor_y)
+	var n: Vector3 = hit["normal"]
+	var down := maxf(0.0, (at - (hit["position"] as Vector3)).dot(n)) # along the slope's normal
+	if down >= reach:
+		return null
 	var r := _make(sqrt(reach * reach - down * down), color)
-	r.top_level = true # level with the floor, however the round lies
+	r.top_level = true # flat on the floor, however the round lies
 	on.add_child(r)
-	r.global_transform = Transform3D(Basis.from_scale(Vector3(1.0, 0.15, 1.0)), Vector3(at.x, floor_y + LIFT, at.z))
+	r.global_transform = Transform3D(_upright(n) * Basis.from_scale(Vector3(1.0, 0.15, 1.0)), at - n * (down - LIFT))
 	return r
 
-## Height of the world under `at`, NAN when there is none within 8 m.
-static func floor_under(host: Node3D, at: Vector3) -> float:
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.1, at + Vector3.DOWN * 8.0, 1)
-	var hit := host.get_world_3d().direct_space_state.intersect_ray(q)
-	return NAN if hit.is_empty() else (hit["position"] as Vector3).y
+const FLOOR_REACH := 30.0 ## m: a boss that hovers rings the floor below it too
+const TILT_MAX := 4.0 ## m: a wider ring reaches past the slope it is centred on, and stays level
+
+## Puts `node`, a floor mark of `radius`, on the floor under `at`, `lift` over
+## it, tilted to the slope there. Over a void it is left at `at`. Call it with
+## the node in the tree and before scaling it. (tests/floor_mark_probe)
+static func lay(node: Node3D, at: Vector3, radius: float, lift: float) -> void:
+	var hit := floor_under(node, at)
+	var on: Vector3 = hit.get("position", at)
+	var n: Vector3 = hit.get("normal", Vector3.UP) if radius <= TILT_MAX else Vector3.UP
+	node.global_transform = Transform3D(_upright(n), on + n * lift)
+
+## The world under `at` (intersect_ray's answer), empty when there is none within
+## FLOOR_REACH. It starts 0.6 m up: feet on a slope can be a little inside it.
+static func floor_under(host: Node3D, at: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * FLOOR_REACH, 1)
+	return host.get_world_3d().direct_space_state.intersect_ray(q)
+
+static func _upright(n: Vector3) -> Basis:
+	return Basis(Quaternion(Vector3.UP, n)) if n.dot(Vector3.UP) > 0.3 else Basis()
 
 static func _make(radius: float, color: Color) -> ReachRing:
 	var r := ReachRing.new()

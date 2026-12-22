@@ -2420,7 +2420,7 @@ func spawn_ground_warning(center: Vector3, radius: float, dur: float, col: Color
 		return
 	var root := Node3D.new()
 	parent.add_child(root)
-	root.global_position = Vector3(center.x, 0.06, center.z)
+	ReachRing.lay(root, center, radius, 0.06) # on a deck or a ramp, not at the world's zero
 	# Filling disc.
 	var disc := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -2483,7 +2483,7 @@ func spawn_shockwave_ring(radius: float, color: Color = Color(1.0, 0.5, 0.2), or
 	ring.material_override = mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(ring)
-	ring.global_position = Vector3(at.x, 0.15, at.z)
+	ReachRing.lay(ring, at, radius, 0.15)
 	var tw := ring.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(ring, "scale", Vector3(radius * 1.6, 1.0, radius * 1.6), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
