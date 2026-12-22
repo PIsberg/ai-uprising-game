@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **You can see a braced gun.** Holding BRACE on the SIEGE Chaingun only played a click. The gun now comes in to the middle and down onto the hip, and its bob and sway go quiet, for as long as you hold it (#535, `brace_fire_probe`).
 - **You see the hammer being fanned.** The .50 Maelstrom's FAN THE HAMMER fired six rounds in two thirds of a second with both hands still on the grip. The off hand now slaps the hammer on every round and draws off to the side for the next, clear of the crosshair when you aim (#494, `fan_fire_probe`).
 - **A boss that walks in on a fight no longer blacks out part of it.** Its intro card's letterbox bars hide 22 % of the view for three seconds, the diving drones at the top and the floor markings at your feet. With another robot already on you the name and epithet still come, the bars stay out (#369, `boss_presence_probe`).
 - **Damage numbers say which gun works without the colour.** A hit with the right gun is marked ▲ and one the armour soaks ▼, the same marks the hints use. The cyan and steel tints were all there was: a headshot's gold or a kill's red covered them, and with protanopia the cyan looked like any other hit (#350, `weapon_matchup_probe`).

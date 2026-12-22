@@ -83,6 +83,14 @@ const SPRINT_POSE_ROT := Vector3(-0.38, 0.24, 0.10) # pitch down, yaw in, slight
 const SPRINT_POSE_MIN_SPEED := 6.5 ## above walk (6) and below full sprint (9)
 var _sprint_lerp: float = 0.0
 
+# Braced (the SIEGE Chaingun's alt-fire): the gun comes in to the middle and down
+# onto the hip, and bob and sway go quiet, so the stance shows (#535: only a click
+# said it was on). Aiming already centres the gun, so the pose fades out with ADS.
+const BRACE_POSE_POS := Vector3(-0.08, -0.045, 0.03)
+const BRACE_POSE_ROT := Vector3(0.05, 0.0, -0.07) # muzzle up a touch, canted in
+const BRACE_STEADY := 0.35 ## share of bob and sway left
+var _brace_lerp: float = 0.0
+
 # Idle breathing: a player standing still is still a person holding a gun, so
 # it rises and falls on a slow figure-eight with each breath instead of hanging
 # frozen in the air. It fades out while moving (the walk bob takes over), drops
@@ -544,11 +552,17 @@ func _process(delta: float) -> void:
 		_kick_rot += _kick_rot_vel * h
 	_sanitize_kick()
 
-	# Apply final position and rotation (sway + bob + breath + recoil kick + sprint pose + external punch)
-	position = target_pos + _sway_offset + _bob_offset + breath_pos + _kick_pos + SPRINT_POSE_POS * sp + external_kick_pos
-	rotation.x = _sway_rotation.x + _kick_rot.x + breath_rot.x + SPRINT_POSE_ROT.x * sp
-	rotation.y = _sway_rotation.y + _kick_rot.y + SPRINT_POSE_ROT.y * sp
-	rotation.z = _sway_rotation.z + _kick_rot.z + breath_rot.z + external_roll + SPRINT_POSE_ROT.z * sp
+	var braced := current != null and current.is_braced()
+	_brace_lerp = move_toward(_brace_lerp, 1.0 if braced else 0.0, delta * 7.0)
+	var br := smoothstep(0.0, 1.0, _brace_lerp)
+	var steady := lerpf(1.0, BRACE_STEADY, br)
+	br *= 1.0 - _current_ads_lerp
+
+	# Apply final position and rotation (sway + bob + breath + recoil kick + poses + external punch)
+	position = target_pos + (_sway_offset + _bob_offset) * steady + breath_pos + _kick_pos + SPRINT_POSE_POS * sp + BRACE_POSE_POS * br + external_kick_pos
+	rotation.x = _sway_rotation.x * steady + _kick_rot.x + breath_rot.x + SPRINT_POSE_ROT.x * sp + BRACE_POSE_ROT.x * br
+	rotation.y = _sway_rotation.y * steady + _kick_rot.y + SPRINT_POSE_ROT.y * sp
+	rotation.z = _sway_rotation.z * steady + _kick_rot.z + breath_rot.z + external_roll + SPRINT_POSE_ROT.z * sp + BRACE_POSE_ROT.z * br
 
 
 ## How far into aim-down-sights we are (0 hip → 1 fully aimed). The player's

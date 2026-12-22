@@ -720,6 +720,10 @@ func alt_cost() -> int:
 			return SHOVE_COST
 	return 1
 
+## Planted by its alt-fire (BRACE). WeaponManager poses the gun by it.
+func is_braced() -> bool:
+	return _braced
+
 ## What holding this gun does to the player's speed: BRACE_MOVE while it is
 ## braced, else 1.
 func move_mult() -> float:
