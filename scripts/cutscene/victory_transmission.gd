@@ -160,6 +160,8 @@ func _skip_pressed() -> bool:
 		or Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("pause")
 
 func _process(delta: float) -> void:
+	if GraphicsSettings.window_away:
+		return # it waits for its reader
 	_pt += delta
 	if _phase >= 1 and _phase <= 2 and _skip_pressed():
 		_go(3)
@@ -215,9 +217,7 @@ func _type(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _phase != 3:
 		return
-	if (event is InputEventKey and event.pressed and not event.echo) \
-			or (event is InputEventMouseButton and event.pressed) \
-			or (event is InputEventJoypadButton and event.pressed):
+	if SkipPress.is_skip(event):
 		_go(4)
 
 func _finish() -> void:

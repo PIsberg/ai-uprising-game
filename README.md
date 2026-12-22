@@ -122,7 +122,7 @@ Builds land in `build/` (git-ignored) as a single self-contained file (~250 MB, 
 | Night vision (once you find the goggles on GPT or SUBLEVEL) | `N` | D-pad down |
 | Adversarial patch (robots read you as furniture) | `T` | D-pad left |
 | **Network breach** (hold to scan, release on a target) | `B` | D-pad right |
-| Pause | `Esc` | Start |
+| Pause | `Esc` (and when you leave the window) | Start |
 | Photo mode (while paused) | `P`, or the pause menu | pause menu |
 
 The Gamepad column uses Xbox labels. With a PlayStation or Nintendo pad, the on-screen prompts use that pad's own labels: the bottom face button reads CROSS or B, the shoulders L1/R1 or L/R, and the triggers L2/R2 or ZL/ZR.

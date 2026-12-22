@@ -122,7 +122,7 @@ func _entries() -> Array:
 	return out
 
 func _process(delta: float) -> void:
-	if _done:
+	if _done or GraphicsSettings.window_away:
 		return
 	_t += delta
 	_crawl.position.y -= SCROLL_SPEED * delta
@@ -132,9 +132,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _done or _t < SKIP_GRACE:
 		return
-	if (event is InputEventKey and event.pressed and not event.echo) \
-			or (event is InputEventMouseButton and event.pressed) \
-			or (event is InputEventJoypadButton and event.pressed):
+	if SkipPress.is_skip(event):
 		_finish()
 
 func _finish() -> void:

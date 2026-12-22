@@ -89,6 +89,10 @@ func _skip_pressed() -> bool:
 		or Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("pause")
 
 func _process(delta: float) -> void:
+	if _voice:
+		_voice.stream_paused = GraphicsSettings.window_away
+	if GraphicsSettings.window_away:
+		return # it waits for its reader
 	_pt += delta
 	if _phase >= 1 and _phase <= 3 and _skip_pressed():
 		if _voice:

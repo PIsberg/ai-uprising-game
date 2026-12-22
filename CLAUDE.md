@@ -87,6 +87,8 @@ Probe-writing rules learned the hard way:
 
 **Menu sounds** sit in the default theme (`AudioBus._setup_theme_sounds`): a new button clicks by itself, so play a sound by hand only for an outcome (bought, denied, saved).
 
+**Any-key scenes** ask `SkipPress.is_skip(event)`, never `event is InputEventKey`: Alt+Tab, volume keys and the click that brings the window back are presses too. A scene with a clock holds it while `GraphicsSettings.window_away`; the HUD pauses a level then, except in a run started from `tests/` or `tools/` (`tests/scene_skip_probe`).
+
 **Collision layers:** 1 = world, 2 = player, 4 = enemies, 8 = grenades. Enemy hitscans/LOS mask world+player; player fire masks world+enemy. `Damageable.apply_damage` blocks enemy→enemy damage unless the two are on opposite hijack sides. A hijacked robot swaps to layer 2 (see `EnemyBase.hijack`).
 
 **Weapons.** `WeaponManager` under the player camera holds `Weapon` instances configured by `WeaponData` `.tres` in `assets/weapons/`; the rack self-sorts weakest→strongest. Grenade types live on the player (`grenade_kinds` in `player.gd`), not in the weapon rack.
