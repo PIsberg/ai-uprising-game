@@ -1,12 +1,12 @@
 extends Node3D
 ## Probe: can a player who does what the hint says dodge the BRUTE's SHIELD RUSH?
 ## (#482 asked whether the 0.7 s tell at a 1.8 rad/s turn makes a sidestep
-## "readable and reliable enough".) The hint says "Step off its line when its shield flares". A stand-in
+## "readable and reliable enough".) The hint says "Step off its line when its shield turns orange". A stand-in
 ## player with the real walk speed and ground acceleration (player.gd 5.5 m/s,
 ## 18 m/s2) provokes a BRUTE, then walks sideways, starting a human 0.25 s after
 ## a cue, and keeps walking. Two cues, on each tier's multipliers
 ## (GameState.DIFFICULTY_CONFIG), at ranges from RUSH_MIN-ish to RUSH_MAX:
-##   tell - it moves when the shield flares (what the hint teaches). The brute
+##   tell - it moves when the shield turns orange (what the hint teaches). The brute
 ##          turns to follow it through the tell, so the step itself does not
 ##          dodge; being already at full speed sideways when the run locks does.
 ##          Asserted: dodges at every range on every tier.
@@ -64,8 +64,8 @@ func _run() -> void:
 		print(line)
 	# The step works from the tell and not, up close, from the run: the hint has
 	# to name the tell, or it teaches the move at the moment it fails.
-	_check("the hint names the cue that dodges (the shield flaring)",
-			"flares" in String(GameState.MECHANIC_HINTS.get("shield_rush", "")), String(GameState.MECHANIC_HINTS.get("shield_rush", "")))
+	_check("the hint names the cue that dodges (the shield turning orange)",
+			"orange" in String(GameState.MECHANIC_HINTS.get("shield_rush", "")), String(GameState.MECHANIC_HINTS.get("shield_rush", "")))
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
 

@@ -7,7 +7,7 @@ extends EnemyBase
 @export var slam_damage: float = 30.0
 @export var block_factor: float = 0.1 ## Fraction of frontal damage that gets through.
 @export var front_cone_dot: float = 0.4 ## How wide the shielded front arc is.
-@export var windup_time: float = 0.5 ## Telegraphed coil before the slam — your window to step aside.
+@export var windup_time: float = 0.5 ## Telegraphed coil before the slam (stretched by tier_tell) — your window to step round it.
 
 ## SHIELD RUSH: fire into the shield and the brute comes for you. RUSH_PROVOKE of
 ## damage blocked on the slab (it forgets RUSH_FORGET of it a second) makes it
@@ -66,6 +66,13 @@ func shield_open() -> bool:
 	return rush == Rush.OPEN
 
 var _shield_mat: Material
+var _rim_mat: StandardMaterial3D ## the glowing sheet over the slab, on both paths
+## The shield says what it is about to do in colour: blue at rest and under fire
+## (a blocked round flares it to full, so the flare alone told nothing apart),
+## orange from the start of a tell to the blow, dark while it hangs open.
+const SHIELD_CALM := Color(0.3, 0.7, 1.0)
+const SHIELD_COMING := Color(1.0, 0.4, 0.05)
+var _shield_look := SHIELD_CALM
 var _block_cd: float = 0.0
 var _windup: float = 0.0
 
@@ -175,6 +182,8 @@ func _apply_shield_material() -> void:
 	rmat.emission_energy_multiplier = 2.5
 	rim.material_override = rmat
 	rim.visible = true
+	_rim_mat = rmat
+	_shield_look = SHIELD_CALM
 
 	var use_shader := bool(GraphicsSettings.get("robot_triplanar_enabled"))
 	if use_shader:
@@ -193,6 +202,21 @@ func _apply_shield_material() -> void:
 		smat.roughness = 0.3
 		shield.material_override = smat
 		_shield_mat = rmat
+
+## Colour the shield for what the brute is up to, when that changes.
+func _tick_shield_look() -> void:
+	var want := SHIELD_CALM
+	if rush == Rush.OPEN:
+		want = SHIELD_CALM * 0.12
+	elif _windup > 0.0 or rush != Rush.NONE:
+		want = SHIELD_COMING
+	if want == _shield_look or _rim_mat == null:
+		return
+	_shield_look = want
+	_rim_mat.albedo_color = Color(want.r, want.g, want.b, 0.4)
+	_rim_mat.emission = Color(want.r, want.g, want.b) if want != SHIELD_CALM else Color(0.35, 0.75, 1.0)
+	if _shield_mat is ShaderMaterial:
+		_shield_mat.set_shader_parameter("shield_color", Color(want.r, want.g, want.b))
 
 func update_shield_settings() -> void:
 	_apply_shield_material()
@@ -256,12 +280,15 @@ func _shield_spark() -> void:
 func _physics_process(delta: float) -> void:
 	_ease_shield_arm(delta)
 	if state != State.DEAD and _tick_rush(delta):
+		_tick_shield_look()
 		return
 	if base_owns_tick(): # EMP'd, thrown, hijacked: the slam wind-up in flight is lost
 		_windup = 0.0
+	if state != State.DEAD:
+		_tick_shield_look()
 	# Mid-windup: the brute is committed to the coil — hold ground with the
-	# shield flared bright as the tell, then slam when it expires. It does NOT
-	# track you during this window, so a sidestep beats it.
+	# shield turned orange as the tell, then slam when it expires. It does NOT
+	# track you during this window, so stepping round it beats it.
 	if _windup > 0.0 and state != State.DEAD:
 		_windup -= delta
 		_decelerate()
@@ -292,7 +319,7 @@ func _perform_attack() -> void:
 	if target == null or _windup > 0.0:
 		return
 	if global_position.distance_to(target.global_position) <= attack_range:
-		_windup = windup_time
+		_windup = tier_tell(windup_time)
 		AudioBus.play_synth_at("mech_step", global_position, 0.0, 0.55) # low growl tell
 		# Rock back onto its heels — the coil before the spring.
 		var back := (global_position - target.global_position)
@@ -300,19 +327,21 @@ func _perform_attack() -> void:
 		if back.length() > 0.05:
 			velocity += back.normalized() * 2.5
 
-## The committed strike: fires even if you've stepped out of range (that's the
-## dodge payoff). Heaves forward, slams, and knocks the player back.
+## The committed strike: fires even if you've stepped out of range or round to
+## its back (that's the dodge payoff). Heaves forward, slams, and knocks the
+## player back.
 func _slam() -> void:
 	if target == null:
 		return
-	if global_position.distance_to(target.global_position) <= attack_range * 1.3:
+	var to := target.global_position - global_position
+	var ahead := Vector3(to.x, 0.0, to.z).dot(-global_transform.basis.z) >= 0.0
+	if ahead and to.length() <= attack_range * 1.3:
 		var d = target.get_node_or_null("Damageable")
 		if d:
 			d.apply_damage(slam_damage, self)
 		if target is CharacterBody3D:
-			var away := (target.global_position - global_position)
-			away.y = 0.0
-			(target as CharacterBody3D).velocity += away.normalized() * 8.0 + Vector3.UP * 2.0
+			to.y = 0.0
+			(target as CharacterBody3D).velocity += to.normalized() * 8.0 + Vector3.UP * 2.0
 	_attack_lunge() # heave forward into the slam (sets recoil -> slam clip)
 	AudioBus.play_synth_at("mech_step", global_position, 2.0, 0.6)
 
