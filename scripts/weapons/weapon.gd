@@ -1234,6 +1234,24 @@ func _wall_thickness(space: PhysicsDirectSpaceState3D, body: CollisionObject3D, 
 		skip.append(hit.rid)
 	return -1.0
 
+## How many walls a punch-through slug has to cross from `from` to reach `to`,
+## or -1 when it does not get there: more than PUNCH_WALLS of them, or one it
+## cannot cross. The thermal scope sees by this.
+func walls_between(from: Vector3, to: Vector3) -> int:
+	var space := get_world_3d().direct_space_state
+	var dir := (to - from).normalized()
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var skip: Array = []
+	for n in PUNCH_WALLS + 1:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return n
+		if n == PUNCH_WALLS or _wall_thickness(space, hit.collider as CollisionObject3D, hit.position, dir) < 0.0:
+			return -1
+		skip.append(hit.rid)
+	return -1
+
 ## A bright expanding flash + light when a shot connects with an enemy, plus a
 ## burst of metal embers/debris that scales with how hard the hit landed.
 func _enemy_hit_pop(pos: Vector3, is_head: bool, dmg: float = 10.0) -> void:
