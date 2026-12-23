@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-656 probes total: **333** wired into the headless suite (`suite`), **87**
+657 probes total: **334** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -513,6 +513,7 @@ or GPU-timing probes; `--headless` renders these black).
 | map_probe | Campaign map fully unlocked: lava/water sectors, hazard rings, act grouping, drifting motes | windowed |
 | map_shot | Campaign map driven by keyboard cursor: selection reticle + sector intel | windowed |
 | mauler_overload_probe | MAULER's wounded OVERLOAD sprint actually bumps live `move_speed` (was a dead `_speed_mult` write), and on a floor with a navmesh the charge plays the Running clip on 80%+ of its frames at 6.5+ m/s (15+ such frames) | suite |
+| mauler_fuse_probe | You can get away from an overloading MAULER and see how far to (#502): a stand-in with the player's speeds, 8 m off, on each tier. Standing takes the blast once; sprinting from the start gets out; standing its ground and sprinting 0.25 s after the robot plants gets out too (hit on NORMAL and HARD before: it blew the tick it came within 2.4 m). The `FuseRing` is as wide as the blast, closes with the fuse and is gone with the robot; everyone inside it takes the blast, not only the player it chased (co-op), and nobody outside. Walking away is printed | suite |
 | mauler_pound_probe | The MAULER's GROUND POUND (`EnemyMauler._tick_pound`), each case its own MAULER (and per tier: the windup from ring to slam is 1.20 / 0.87 / 0.65 s on EASY / NORMAL / HARD, red before at 0.75 s on all three, #502): in reach it marks the floor under the player with a ring of POUND_RADIUS before any damage and holds its ground for POUND_WINDUP; a player in the ring takes slam_damage once and is thrown outward, and the next pound waits out the cooldown; a player who leaves the ring takes nothing and the MAULER stays stuck for POUND_STUCK, then pounds again; killed or overloading mid-windup it leaves no ring; an overloading MAULER only detonates (15 checks; 8 failed on the instant slam); and the body tells (#502; it stood in its idle pose with the fists at 0.7 m, red): the head sinks 0.28 m as it coils, both fists then rise to 3.2 m over a head that stands at 2.15 m, they are down when the ring goes, and after a miss it stays bent over them until it is free | suite |
 | mauler_pound_shot | One real MAULER photographed early in the windup (rim on the floor, disc small, the robot coiled), with both fists overhead, late (disc at the rim) and just after the fists land | windowed |
 | mech_shot | Freshly-sourced Quaternius Mech idle pose: scale/orientation before building an enemy from it | windowed |

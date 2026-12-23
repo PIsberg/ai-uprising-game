@@ -12,13 +12,22 @@ extends EnemyBase
 ##
 ## Signature move: OVERLOAD. Critically damaged it stops fighting fair — the
 ## core glows red-hot, it charges you at speed, and a few seconds later it
-## DETONATES (kamikaze). Kill it before it closes, or run.
+## DETONATES (kamikaze). Kill it before it closes, or run. A ring as wide as the
+## blast runs with it and closes with the fuse; when it reaches you it plants and
+## blows PRIME seconds later (tests/mauler_fuse_probe).
 
 @export var slam_damage: float = 34.0
 @export var overload_at: float = 0.35 ## health fraction that trips the overload
 @export var overload_fuse: float = 3.0
 @export var overload_damage: float = 42.0
 @export var overload_radius: float = 4.5
+## In reach it stops and blows this much later, stretched with the tier like the
+## pound: EASY 1.65 s, NORMAL 1.27 s, HARD 0.94 s. It went off the tick it came
+## within 2.4 m, at up to 8.5 m/s, and nothing showed how far the blast went:
+## whoever stood their ground and ran when it arrived was hit on NORMAL and HARD
+## (#502).
+const PRIME := 1.1
+const PRIME_REACH := 3.0 ## m
 
 ## The body kit (kit_mauler.glb): a piston gauntlet over each fist, drawn back
 ## and heating through the windup, that fires as the pound lands and stays out
@@ -65,6 +74,8 @@ var _ram_fire: float = 0.0
 var _doors: float = 0.0
 var _overloading: bool = false
 var _fuse_t: float = 0.0
+var _primed := false ## planted, about to blow
+var _fuse_ring: FuseRing
 var _glow_light: OmniLight3D
 
 
@@ -83,11 +94,20 @@ func _ready() -> void:
 	super._ready()
 	_kit = ($Model as RobotModel).body_kit
 	hp.died.connect(_drop_ring.unbind(1))
+	hp.died.connect(func(_s: Node) -> void:
+		if is_instance_valid(_fuse_ring):
+			_fuse_ring.queue_free())
 	tree_exiting.connect(_drop_ring)
 
 
 func _physics_process(delta: float) -> void:
 	if state != State.DEAD and _tick_pound(delta):
+		_tick_overload(delta)
+		return
+	if _primed and state != State.DEAD and not base_owns_tick():
+		_decelerate()
+		_apply_gravity(delta)
+		move_and_slide()
 		_tick_overload(delta)
 		return
 	super._physics_process(delta)
@@ -125,6 +145,10 @@ func _tick_kit(delta: float) -> void:
 func _tick_overload(delta: float) -> void:
 	if not _overloading and hp and hp.current_health / hp.max_health <= overload_at:
 		_begin_overload()
+	if is_instance_valid(_fuse_ring):
+		_fuse_ring.visible = not hijacked # turned, its blast is no threat to the player
+		if not hijacked:
+			_fuse_ring.follow(global_position, _fuse_t / overload_fuse)
 	if _emp_t > 0.0 or _launch_t > 0.0:
 		return # an EMP or a throw holds the fuse where it was, as with the SEEKER's
 	if _overloading:
@@ -133,8 +157,14 @@ func _tick_overload(delta: float) -> void:
 		if _glow_light:
 			_glow_light.light_energy = 3.0 + 4.0 * absf(sin((overload_fuse - _fuse_t) * (6.0 + (overload_fuse - _fuse_t) * 4.0)))
 		var close := target != null and is_instance_valid(target) \
-			and global_position.distance_to(target.global_position) <= 2.4
-		if _fuse_t <= 0.0 or close:
+			and global_position.distance_to(target.global_position) <= PRIME_REACH
+		if close and not _primed:
+			_primed = true
+			var prime := PRIME * clampf(_reaction_mult, 0.85, 1.5)
+			_fuse_t = minf(_fuse_t, prime)
+			_pose(0.0, COIL_END, prime, 0.1) # it crouches over the furnace
+			AudioBus.play_synth_at("charge", global_position, 4.0, 0.8)
+		if _fuse_t <= 0.0:
 			_detonate()
 
 func _begin_overload() -> void:
@@ -149,19 +179,28 @@ func _begin_overload() -> void:
 	_glow_light.omni_range = 6.0
 	add_child(_glow_light)
 	_glow_light.position = Vector3(0, 1.2, 0)
+	if not hijacked: # that one hurts robots, and rings itself in blue
+		_fuse_ring = FuseRing.under(self, overload_radius, RING_COLOR)
 	AudioBus.play_synth_at("overlord_glitch", global_position, -2.0, 0.7)
 
 func _detonate() -> void:
 	if state == State.DEAD:
 		return
 	AudioBus.play_synth_at("explosion", global_position, 0.0, 0.9)
-	if target and is_instance_valid(target) \
-			and global_position.distance_to(target.global_position) <= overload_radius:
-		var d = target.get_node_or_null("Damageable")
+	# Everyone inside the ring, not only the one it chased (co-op).
+	var caught: Array[Node3D] = []
+	if not hijacked:
+		caught = GameState.players()
+	if is_instance_valid(target) and not caught.has(target):
+		caught.append(target)
+	for who: Node3D in caught:
+		if global_position.distance_to(who.global_position) > overload_radius:
+			continue
+		var d = who.get_node_or_null("Damageable")
 		if d:
 			d.apply_damage(overload_damage, self)
-		if target.has_method("shake"):
-			target.shake(0.6)
+		if who.has_method("shake"):
+			who.shake(0.6)
 	hp.apply_damage(hp.max_health * 10.0, self) # takes itself out in the blast
 
 ## The base calls this in reach and off cooldown. It does not hit: it marks the
