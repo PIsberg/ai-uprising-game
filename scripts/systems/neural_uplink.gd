@@ -246,7 +246,7 @@ func _aim_point() -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 90.0)
 	q.collision_mask = 0b0000101
 	q.exclude = [robot.get_rid()]
-	var hit := robot.get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := HitShell.ray(robot.get_world_3d().direct_space_state, q)
 	return hit.position if not hit.is_empty() else from + dir * 90.0
 
 func _set_weapons(on: bool) -> void:

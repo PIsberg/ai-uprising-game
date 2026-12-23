@@ -76,12 +76,11 @@ func _measure(wname: String, mode: String) -> float:
 			targets.append(_robot(Vector3(0, 0, -DIST)))
 	for i in 3:
 		await get_tree().physics_frame
-	# Aim: centre mass, except the head pass, which aims at the robot's own eye
-	# (EnemyBase.is_headshot compares the hit Y against eye.global_position.y).
+	# Aim: centre mass, except the head pass, which aims where EnemyBase.is_headshot
+	# has the robot's head.
 	var aim_y := 0.7
 	if mode == "head":
-		var eye: Node3D = (targets[0] as Node).get("eye")
-		aim_y = eye.global_position.y if eye != null else 1.6
+		aim_y = (targets[0] as EnemyBase).head_y() if targets[0] is EnemyBase else 1.6
 	_cam.look_at(Vector3(0, aim_y, -DIST), Vector3.UP)
 	var w: Node3D = (load("res://scenes/weapons/%s.tscn" % wname) as PackedScene).instantiate()
 	add_child(w)

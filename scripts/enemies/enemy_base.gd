@@ -47,6 +47,7 @@ var _barrel_alt := false
 @export_group("Reactions")
 @export var flinch_knockback: float = 3.0 ## Backward shove applied on taking a hit.
 @export var head_radius: float = 0.3 ## Vertical tolerance around the head for headshots — tight, so a crit takes real aim (bigger units widen it).
+@export var head_height: float = 0.0 ## Metres from the ground to the middle of the head, where that is not where the robot looks from (Eye).
 @export var stagger_threshold: float = 38.0 ## Poise: damage absorbed before a hit staggers it (bosses set this high).
 
 @export_group("Loot")
@@ -221,6 +222,7 @@ func _ready() -> void:
 		_visual_base = _visual_root.position
 		_visual_base_rot = _visual_root.rotation
 	_collect_meshes(self)
+	HitShell.fit(self)
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -897,7 +899,7 @@ func pilot_fire(aim: Vector3, dmg_mult: float = 1.0) -> void:
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 90.0)
 	q.collision_mask = 0b0000101 # world + enemy
 	q.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := HitShell.ray(get_world_3d().direct_space_state, q)
 	var to_pt: Vector3 = hit.position if not hit.is_empty() else from + dir * 90.0
 	if not hit.is_empty():
 		var d: Node = hit.collider.get_node_or_null("Damageable") if hit.collider is Node else null
@@ -1384,10 +1386,16 @@ func _perceive() -> void:
 func _find_player() -> Node3D:
 	return GameState.nearest_player(global_position)
 
-## True if a shot hitting at world-Y `world_y` lands on the head (around the eye).
+## Where the head is, for headshots: head_height, or the eye on the robots that
+## leave it 0.
+func head_y() -> float:
+	if head_height > 0.0:
+		return global_position.y + head_height
+	return eye.global_position.y if eye else global_position.y + 1.6
+
+## True if a shot hitting at world-Y `world_y` lands on the head.
 func is_headshot(world_y: float) -> bool:
-	var head_y := eye.global_position.y if eye else global_position.y + 1.6
-	return absf(world_y - head_y) <= head_radius
+	return absf(world_y - head_y()) <= head_radius
 
 ## Line-of-sight, throttled. _can_see is called every physics tick by _perceive
 ## AND again inside most subclasses' attack/state logic — 36 call sites, so at 60

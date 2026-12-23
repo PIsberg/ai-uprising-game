@@ -220,7 +220,7 @@ func _advance(delta: float) -> bool:
 		# instance is a runtime error, not false.
 		if is_instance_valid(_shooter) and _shooter is CollisionObject3D:
 			q.exclude = [(_shooter as CollisionObject3D).get_rid()]
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		var hit := HitShell.ray(get_world_3d().direct_space_state, q)
 		if not hit.is_empty():
 			global_position = hit["position"]
 			# Same damage/FX path the Area's own body_entered would have taken.

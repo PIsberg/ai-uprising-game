@@ -52,6 +52,8 @@ python tools/telemetry_report.py            # or <file.jsonl>, or --all
 # Perf measurement (windowed — render stats need a real window)
 godot --path . tools/perf_measure.tscn      # fps/draws/prims per level at HIGH tier
 godot --path . tools/perf_isolate.tscn      # splits render cost vs script cost
+# How much of each robot's picture a shot meets, and boxes for the rest (HitShell.BOXES); windowed
+godot --path . tools/hitbox_coverage.tscn -- only=sentinel fit=1 out=<dir>
 godot --path . tools/perf_tiers.tscn -- levels=neon tiers=2 burn=30   # GPU ms per tier; ONE config per process, median of repeats (docs/PERF_NOTES.md)
 # Before/after recording of a change for an interactive changelog (windowed, needs ffmpeg; the
 # changelog-clip skill): films tools/changelog_clip.tscn on <ref> under Movie Maker, frame-locked
@@ -91,7 +93,7 @@ Probe-writing rules learned the hard way:
 
 **Any-key scenes** ask `SkipPress.is_skip(event)`, never `event is InputEventKey`: Alt+Tab, volume keys and the click that brings the window back are presses too. A scene with a clock holds it while `GraphicsSettings.window_away`; the HUD pauses a level then, except in a run started from `tests/` or `tools/` (`tests/scene_skip_probe`).
 
-**Collision layers:** 1 = world, 2 = player, 4 = enemies, 8 = grenades. Enemy hitscans/LOS mask world+player; player fire masks world+enemy. `Damageable.apply_damage` blocks enemy→enemy damage unless the two are on opposite hijack sides. A hijacked robot swaps to layer 2 (see `EnemyBase.hijack`).
+**Collision layers:** 1 = world, 2 = player, 4 = enemies, 8 = grenades, 256 = `HitShell`, the parts of a robot outside its movement capsule. Enemy hitscans/LOS mask world+player; player fire masks world+enemy. A new direct shot of the player's (a bullet, a beam) casts with `HitShell.ray(space, q)`, not `intersect_ray`, or it flies through every tall robot's head; blasts and melee keep finding a robot once, by its capsule (`tests/hit_shell_probe`). `Damageable.apply_damage` blocks enemy→enemy damage unless the two are on opposite hijack sides. A hijacked robot swaps to layer 2 (see `EnemyBase.hijack`).
 
 **Weapons.** `WeaponManager` under the player camera holds `Weapon` instances configured by `WeaponData` `.tres` in `assets/weapons/`; the rack self-sorts weakest→strongest. Grenade types live on the player (`grenade_kinds` in `player.gd`), not in the weapon rack.
 

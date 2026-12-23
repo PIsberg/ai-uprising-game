@@ -63,6 +63,15 @@ Defines collision filtering rules and hijack-behavior mechanics.
 * **Phantoms:** during the MODEL HALLUCINATION event, `PlayerPhantom` decoys sit on Layer 2 in group `player_phantom` (never `player`). `EnemyBase._perceive` retargets a robot onto a phantom nearer than its current target, by the same distance rule as the hijacked-traitor priority.
 * **Mislabeling:** `EnemyBase.mislabel(duration)` (an adversarial patch slapped onto a robot) moves it to Layer 2 and the `mislabeled` group with a red HUMAN tag. `_perceive` treats a mislabeled robot like a hijacked one, and `Damageable.apply_damage` lets its own squad's fire land on it. Whoever applied it owns the clock and calls `clear_mislabel`, because a timer in EnemyBase would never tick on subclasses that skip `super._physics_process`.
 
+## Hit Shell
+
+The movement capsule is not all a shot can hit: `HitShell` adds boxes for heads, shoulders and hulls that stand outside it.
+
+* A `StaticBody3D` child on layer 9 (`HitShell.LAYER`, 256), sized per scene in `HitShell.BOXES` (23 robots), fitted by `EnemyBase._ready`. Nothing but a direct shot looks at that layer, so walking, blasts, melee and traps still meet a robot once, by its capsule.
+* `HitShell.ray` is the cast for direct shots (hitscan, beam, the sweep of a thrown round, a piloted robot): a shell answers as its robot, and only on a layer the shot asks for, so a dead, cloaked or hijacked robot stays unhittable.
+* `head_height` (SENTINEL 3.0, MAULER 2.55, BRUTE 2.4, BOWLER 2.65) puts the headshot band on the head where that is not where the robot looks from; `EnemyBase.head_y` answers with the `Eye` otherwise.
+* `tools/hitbox_coverage.tscn` measures it: the SENTINEL was 25% solid and is 83%, the MAULER 29% and 86%.
+
 ## Elite Affixes
 <!-- lat: { "require-code-mention": true } -->
 The elite system (`scripts/systems/elite.gd`) upgrades standard hostile units into formidable variants with distinct combat twists:

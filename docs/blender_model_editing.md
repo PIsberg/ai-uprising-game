@@ -146,6 +146,10 @@ unit is jammed), mount a node on the bone the part is skinned to, as
   +0.99 on Z and `diffusion.tscn` by +1.2. Swapping a fork for its original moves the body
   back by the same amount. `tests/model_on_hitbox_probe` fires at the face, head and body of
   every robot on these rigs and fails when the shots miss the collision shape.
+  `godot --path . tools/hitbox_coverage.tscn -- only=<id> fit=1 out=<dir>` (windowed) paints
+  what lets a shot through red and prints boxes for it. Put those for a head, a back or a hull
+  in `HitShell.BOXES`, not in the scene's capsule: that one also walks, and a wider or taller
+  one jams in doorways. A head that is not where the robot looks from gets `head_height`.
 
 ## Body kits: parts that move
 

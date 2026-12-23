@@ -1187,7 +1187,7 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 		var q := PhysicsRayQueryParameters3D.create(cur, cur + dir * remaining)
 		q.collision_mask = 0b0000101 # world + enemy
 		q.exclude = exclude
-		var hit := space.intersect_ray(q)
+		var hit := HitShell.ray(space, q)
 		if hit.is_empty():
 			end_point = cur + dir * remaining
 			break
@@ -1494,7 +1494,7 @@ func _update_beam(delta: float) -> void:
 	q.collision_mask = 0b0000101 # world + enemy
 	if _active_shooter and _active_shooter is CollisionObject3D:
 		q.exclude = [(_active_shooter as CollisionObject3D).get_rid()]
-	var hit := space.intersect_ray(q)
+	var hit := HitShell.ray(space, q)
 	var end_point := origin + dir * data.range_m
 	if not hit.is_empty():
 		end_point = hit.position
