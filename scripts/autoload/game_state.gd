@@ -1737,6 +1737,7 @@ const MECHANIC_HINTS := {
 	"hardened": "⛨ HARDENED — a boss that has just rebooted shrugs off the next stun. Wait until the amber strip under its health bar has run out.",
 	"manus_grab": "✊ STUCK FAST — MANUS's hand shuts on the ring. Leave it in time and the hand jams in the deck, its core wide open. Pour it on.",
 	"matador": "▣ MATADOR — a BRUTE's rush bowls over its own squad and smashes cover. Line them up behind you, then step aside.",
+	"dive_line": "◈ DIVE LINE — a SEEKER lights up the floor it will dive along. Change direction when it does: it flies past and hangs there spent.",
 	"shield_rush": "▣ SHIELD RUSH — shoot a BRUTE's shield and it charges. Step off its line when its shield turns orange: it runs past, and its shield hangs open.",
 	"tackle": "⤭ TACKLE — dashing into a robot throws it. Dash them into walls, off ledges and into the lava.",
 	"grapple": "◆ GRAPPLE — a blue mark under the crosshair means the hook reaches. Press [C] at a ledge's edge and it pulls you up onto it.",
