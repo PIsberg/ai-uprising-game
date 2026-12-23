@@ -1,18 +1,19 @@
-"""Shrink the base-colour pictures embedded in a GLB to at most N pixels a side.
+"""Shrink the base-colour (or emissive) pictures embedded in a GLB to at most N pixels a side.
 
 A texture embedded in a GLB has no .import of its own, so Godot's
 process/size_limit cannot cap it: the picture has to shrink in the file (#56).
 Only images that every reference uses as a material's baseColorTexture are
-touched (an image also used as a normal, emissive or other map is left alone,
-as is one already at or under the cap). Each is resized with Lanczos and
+touched, or with --slot emissiveTexture as its emissiveTexture (an image also used
+as another map is left alone, as is one already at or under the cap). Each is resized with Lanczos and
 written back in its own format (PNG stays PNG, JPEG stays JPEG at quality 95).
 Every other byte of the file keeps its value: accessors, meshes, nodes,
 materials and names; only the binary chunk is repacked around the new pictures.
 
-Measure before shrinking: tools/texture_cap_ab.tscn with slots=albedo renders
-the model with the pictures full size and capped in one process.
+Measure before shrinking: tools/texture_cap_ab.tscn with slots=albedo (or
+slots=emission) renders the model with the pictures full size and capped in one
+process.
 
-    python tools/glb_cap_textures.py <in.glb> <out.glb> [--max 512]
+    python tools/glb_cap_textures.py <in.glb> <out.glb> [--max 512] [--slot emissiveTexture]
     python tools/glb_cap_textures.py --self-test     # the rules above, on GLBs built in memory (CI)
 """
 import io
@@ -67,19 +68,19 @@ def _texture_refs(node, out, key=None):
     return out
 
 
-def base_colour_images(gltf):
-    """Image indices that every reference uses as a baseColorTexture."""
+def images_only_in(gltf, slot):
+    """Image indices that every reference uses as `slot`."""
     uses = {}
     for mat in gltf.get("materials", []):
         for key, tex in _texture_refs(mat, []):
             src = gltf["textures"][tex].get("source")
             if src is not None:
                 uses.setdefault(src, set()).add(key)
-    return sorted(i for i, keys in uses.items() if keys == {"baseColorTexture"})
+    return sorted(i for i, keys in uses.items() if keys == {slot})
 
 
-def cap(raw, limit):
-    """The GLB with its base-colour pictures capped, and a list of what changed."""
+def cap(raw, limit, slot="baseColorTexture"):
+    """The GLB with one slot's pictures capped, and a list of what changed."""
     gltf, binbuf = read_glb(raw)
     used = [e for e in gltf.get("extensionsUsed", []) if e in IMAGE_EXTENSIONS]
     if used:
@@ -88,7 +89,7 @@ def cap(raw, limit):
         raise SystemExit("expects one buffer, the GLB's own binary chunk")
     images = gltf.get("images", [])
     new_bytes, changes = {}, []
-    for i in base_colour_images(gltf):
+    for i in images_only_in(gltf, slot):
         img = images[i]
         if "bufferView" not in img:
             continue
@@ -129,7 +130,7 @@ def self_test():
         Image.new("RGB", size, colour).save(b, "PNG")
         return b.getvalue()
     accessor = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
-    pics = [png((64, 32), (200, 10, 10)), png((64, 64), (10, 200, 10)), png((64, 64), (10, 10, 200)), png((16, 16), (9, 9, 9))]
+    pics = [png((64, 32), (200, 10, 10)), png((64, 64), (10, 200, 10)), png((64, 64), (10, 10, 200)), png((16, 16), (9, 9, 9)), png((64, 64), (90, 80, 10))]
     blob, views = bytearray(), []
     for part in [accessor] + pics:
         blob += b"\0" * (-len(blob) % 4)
@@ -141,14 +142,15 @@ def self_test():
         "bufferViews": views,
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}],
         "meshes": [{"name": "m", "primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}],
-        "images": [{"bufferView": 1 + i, "mimeType": "image/png", "name": f"img{i}"} for i in range(4)],
-        "textures": [{"source": i} for i in range(4)],
+        "images": [{"bufferView": 1 + i, "mimeType": "image/png", "name": f"img{i}"} for i in range(5)],
+        "textures": [{"source": i} for i in range(5)],
         "materials": [
             {"name": "a", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}},
             # image 1: base colour here, emissive below -> shared, left alone
             {"name": "b", "pbrMetallicRoughness": {"baseColorTexture": {"index": 1}}, "emissiveTexture": {"index": 1}},
             {"name": "c", "normalTexture": {"index": 2}},
             {"name": "d", "pbrMetallicRoughness": {"baseColorTexture": {"index": 3}}},  # already small
+            {"name": "e", "emissiveTexture": {"index": 4}},
         ],
     }
     raw = write_glb(gltf, bytes(blob))
@@ -167,7 +169,7 @@ def self_test():
 
     check([c[0] for c in changes] == [0], "only the base-colour-only image over the cap changes, got %s" % [c[0] for c in changes])
     check(Image.open(io.BytesIO(pic(g2, b2, 0))).size == (32, 16), "it keeps its aspect: 64x32 -> 32x16")
-    check(all(pic(g2, b2, i) == pics[i] for i in (1, 2, 3)), "the shared, normal and small images keep their bytes")
+    check(all(pic(g2, b2, i) == pics[i] for i in (1, 2, 3, 4)), "the shared, normal, small and emissive images keep their bytes")
     v = g2["bufferViews"][0]
     check(b2[v["byteOffset"]:v["byteOffset"] + v["byteLength"]] == accessor, "accessor data keeps its bytes")
     check(all(v["byteOffset"] % 4 == 0 for v in g2["bufferViews"]), "every view stays 4-byte aligned")
@@ -175,6 +177,10 @@ def self_test():
     strip = lambda g: {k: v for k, v in g.items() if k not in ("bufferViews", "buffers")}
     check(strip(g2) == strip(gltf), "nodes, meshes, materials, images and names are unchanged")
     check(cap(out, 32)[1] == [], "a second pass changes nothing")
+    lit, changes = cap(raw, 32, "emissiveTexture")
+    g3, b3 = read_glb(lit)
+    check([c[0] for c in changes] == [4], "--slot emissiveTexture changes only the emissive-only image, got %s" % [c[0] for c in changes])
+    check(all(pic(g3, b3, i) == pics[i] for i in range(4)), "and leaves the shared and base-colour ones their bytes")
     print("RESULT", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
@@ -186,10 +192,13 @@ def main(argv):
         print(__doc__)
         return 2
     limit = int(argv[argv.index("--max") + 1]) if "--max" in argv else 512
+    slot = argv[argv.index("--slot") + 1] if "--slot" in argv else "baseColorTexture"
+    if slot not in ("baseColorTexture", "emissiveTexture"):
+        raise SystemExit(f"--slot is baseColorTexture or emissiveTexture, not {slot}")
     raw = open(argv[0], "rb").read()
-    out, changes = cap(raw, limit)
+    out, changes = cap(raw, limit, slot)
     if not changes:
-        print(f"{argv[0]}: no base-colour picture over {limit} px, nothing written")
+        print(f"{argv[0]}: no {slot} picture over {limit} px, nothing written")
         return 1
     for i, name, before, after, b0, b1 in changes:
         print(f"image {i} {name!r}: {before[0]}x{before[1]} -> {after[0]}x{after[1]}, {b0:,} -> {b1:,} bytes")
