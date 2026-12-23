@@ -932,8 +932,9 @@ func _fire_shove(camera: Camera3D, shooter: Node) -> void:
 		KillFx.tag(d, data.kill_fx, data)
 		d.apply_damage(SHOVE_DAMAGE, shooter)
 		KillFx.untag(d)
-		if is_instance_valid(col):
-			BlastPush.throw(col, origin, 1.0, shooter)
+		if is_instance_valid(col) and not BlastPush.throw(col, origin, 1.0, shooter):
+			AudioBus.play_synth_at("hit_resist", chest, -4.0, 0.7) # too heavy, or already in the air
+	PalmGhost.push(self, origin, fwd, SHOVE_RANGE, SHOVE_HALF_ANGLE, data.tracer_color)
 	_play_fire_sound()
 	_muzzle_shockwave()
 	if is_instance_valid(shooter) and shooter.has_method("shake"):
