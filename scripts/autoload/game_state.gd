@@ -1734,6 +1734,7 @@ const MECHANIC_HINTS := {
 	"cascade": "✸ CASCADE — robots the CX-4 kills detonate and set off their neighbours. Shoot into the thick of a pack.",
 	"meltdown": "♨ MELTDOWN — a robot knocked into molten ground or deep water is finished. Melee, grenades and OVERLOAD throw robots.",
 	"scrapped": "⚙ SCRAPPED — a thrown robot takes the wall, the robot or the drop it lands on. Throw them hard, and off things.",
+	"manus_grab": "✊ STUCK FAST — MANUS's hand shuts on the ring. Leave it in time and the hand jams in the deck, its core wide open. Pour it on.",
 	"matador": "▣ MATADOR — a BRUTE's rush bowls over its own squad and smashes cover. Line them up behind you, then step aside.",
 	"shield_rush": "▣ SHIELD RUSH — shoot a BRUTE's shield and it charges. Step off its line when its shield turns orange: it runs past, and its shield hangs open.",
 	"tackle": "⤭ TACKLE — dashing into a robot throws it. Dash them into walls, off ledges and into the lava.",

@@ -68,6 +68,7 @@ res://tests/warm_cache_probe.tscn
 res://tests/damage_taken_probe.tscn
 res://tests/save_probe.tscn
 res://tests/manus_phase_probe.tscn
+res://tests/manus_grab_probe.tscn
 res://tests/damage_math_probe.tscn
 res://tests/field_manual_probe.tscn
 # Guards the squash-merge failure class (#87 dropped flash_energy, #92 dropped peek_save).
