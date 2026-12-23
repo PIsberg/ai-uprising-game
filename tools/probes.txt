@@ -305,6 +305,7 @@ res://tests/laser_sweep_probe.tscn
 res://tests/zipline_probe.tscn
 # A tether fired at the lip of a ledge lands the player on it, hands off the keys too.
 res://tests/grapple_ledge_probe.tscn
+res://tests/grapple_mark_probe.tscn
 # SERVER: every throw and bash is a full-turn pirouette of the one-mesh model.
 res://tests/server_rig_probe.tscn
 # FIRE VENTS: warned 1.2 s ahead, burn only while erupting; Crucible gap rows never erupt together.

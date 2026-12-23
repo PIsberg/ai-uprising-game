@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-649 probes total: **326** wired into the headless suite (`suite`), **87**
+650 probes total: **327** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -401,6 +401,7 @@ or GPU-timing probes; `--headless` renders these black).
 | graphics_shot | Clean first-person ULTRA captures across visually distinct levels — a graphics baseline | windowed |
 | grapple_probe | Grapple hook: HUD validity cue, tether attach, winch pull, tether visual lifecycle, release | headless |
 | grapple_ledge_probe | A tether fired at a ledge lands the player on it (#521): the real player and a 6.3 m pad with its top at 5.6 m, like level 1's GRAPPLE PAD. Aims at the lip, the bottom of the edge, its corner, and the underside 0.8 and 2 m in, from 6, 11 and 15 m, with forward held and with nothing held: 30 of 30 land on top (13 of 30 before: 14 of 15 hands-off shots fell back to the street, 3 of 15 with forward held missed at the corner). A tall wall, the rim of a 1 m wall and the middle of the underside are bitten where they were hit. Looking at the pad from below teaches the hook once; a wall or the floor does not | suite |
+| grapple_mark_probe | level 1's GRAPPLE PAD says the hook goes there (#521, `GrappleMark`): one mark on the pad with nothing solid in it; the walk from the spawn by the objective to the exit has it on screen and in the open for at least 15 m (21 of 109 measured, from the first step); it flares while the crosshair is on it and the hook reaches, not from out of reach; quiet for good once the player has stood on it | suite |
 | grapple_shot | First-person + third-person shots of the grapple tether mid-pull | windowed |
 | grenade_screenshot | Grenade rendered up close, frozen with its core lit | windowed |
 | guardrails_playtest | Playtest bot for Generative Guardrails: aims real camera, fires anchor tags, bridges to the override gate | windowed |
