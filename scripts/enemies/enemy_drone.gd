@@ -21,7 +21,7 @@ extends EnemyBase
 var _standoff_retreat_t: float = 0.0
 
 ## STRAFING RUN (the plain drone only, see _tick_run): what its dive is for.
-## The eye flares for STRAFE_LEAD, then STRAFE_SHOTS rounds stitch a row across
+## The eye flares and lays its laser for STRAFE_LEAD, then STRAFE_SHOTS rounds stitch a row across
 ## the floor at the target, the first STRAFE_SHORT short and the last on it, so
 ## the row can be read and stepped out of. It fires nothing else while diving.
 ## Covered by tests/drone_strafe_probe.
@@ -44,6 +44,7 @@ const STRAFE_SHORT := 4.0 ## m short of the target the first round lands
 var _strafing := false ## true on the plain drone; its subclasses keep their own attacks
 var _run_left := 0
 var _run_t := 0.0
+var _laser: AimLaser = null
 
 var _hover_phase: float = 0.0
 var _strafe_dir: float = 1.0
@@ -293,19 +294,27 @@ func _tick_run(delta: float) -> void:
 	if _run_left <= 0 or target == null or GameState.attack_grace_active():
 		return
 	_run_t -= delta
+	var k := STRAFE_SHOTS - _run_left
 	if _run_t > 0.0:
+		if muzzle:
+			if _laser == null:
+				_laser = AimLaser.on(self)
+			var soon := 1.0 - clampf(_run_t / STRAFE_GAP, 0.0, 1.0)
+			_laser.aim(muzzle.global_position, _row_point(maxf(0.0, k - 1.0 + soon)), soon)
 		return
 	_run_t += STRAFE_GAP
-	var k := STRAFE_SHOTS - _run_left
 	_run_left -= 1
-	if _run_left == 0:
-		_fire_at(target.global_position + Vector3.UP * 0.8, true)
-		return
+	_fire_at(_row_point(k), _run_left == 0)
+
+## Where round `k` of the run aims, 0 the first: on the floor short of the
+## target, the last at its chest. The laser asks for the points between them.
+func _row_point(k: float) -> Vector3:
 	var back := global_position - target.global_position
 	back.y = 0.0
 	back = back.normalized() if back.length() > 0.01 else Vector3.BACK
-	var short := STRAFE_SHORT * (1.0 - float(k) / float(STRAFE_SHOTS - 1))
-	_fire_at(target.global_position + back * short, false)
+	var last := float(STRAFE_SHOTS - 1)
+	return target.global_position + back * STRAFE_SHORT * (1.0 - k / last) \
+			+ Vector3.UP * 0.8 * clampf(k - (last - 1.0), 0.0, 1.0)
 
 ## One round from the muzzle at `aim`; `scatter` applies the difficulty's inaccuracy.
 func _fire_at(aim: Vector3, scatter: bool) -> void:
