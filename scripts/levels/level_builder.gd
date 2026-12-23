@@ -2144,6 +2144,8 @@ func _build_platforms(def: Dictionary) -> void:
 		if p.has("color"):
 			mat = _color_material(p["color"])
 		_add_collider_box(p["pos"], p["size"], mat)
+		if p.get("grapple", false):
+			GrappleMark.dress(self, p["pos"], p["size"])
 
 ## Route gates: full-height partition walls that span the arena but leave a
 ## single walk-through gap, so the player (and pathing enemies) must weave to

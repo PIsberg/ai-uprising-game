@@ -11,7 +11,10 @@ extends Node3D
 ##   - a robot 4 m in front takes SHOVE_DAMAGE and is thrown up and away;
 ##   - a robot 4 m away but 60 degrees off the aim is untouched, and so are
 ##     one 8 m in front and one 5 m away behind a wall;
-##   - the gun rests SHOVE_REST, and a tap on SHOVE_COST - 1 bolts does nothing.
+##   - the gun rests SHOVE_REST, and a tap on SHOVE_COST - 1 bolts does nothing;
+##   - the cone is seen (#547): a hand of light goes out along the aim to
+##     SHOVE_RANGE over a wedge of floor as wide as the cone, and is gone in a
+##     second; a wall in the way stops the hand and keeps its print.
 ##   godot --headless --path . --audio-driver Dummy res://tests/palm_shove_probe.tscn
 
 const GUN := "res://scenes/weapons/salvage_palm.tscn"
@@ -78,6 +81,52 @@ func _box(size: Vector3, pos: Vector3) -> void:
 	add_child(b)
 	b.global_position = pos
 
+func _shove_at(yaw: float) -> Node3D:
+	await _wait(1.0)
+	w.mag = w.data.mag_size
+	w._cooldown = 0.0
+	cam.rotation.y = yaw
+	alt = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	alt = false
+	return get_tree().get_first_node_in_group("palm_ghost") as Node3D
+
+## The furthest the hand gets from the eye, and the widest its wedge reaches.
+func _follow(ghost: Node3D) -> Vector2:
+	var out := Vector2.ZERO
+	for i in 600:
+		if not is_instance_valid(ghost):
+			break
+		var hand: Node3D = ghost.get("hand")
+		var wedge: MeshInstance3D = ghost.get("wedge")
+		out.x = maxf(out.x, hand.global_position.distance_to(cam.global_position))
+		var box := wedge.global_transform * wedge.get_aabb()
+		out.y = maxf(out.y, maxf(box.size.x, box.size.z))
+		await get_tree().process_frame
+	return out
+
+func _seen(reach: float, half: float) -> void:
+	var ghost := await _shove_at(-PI * 0.5) # open floor to the right
+	_check("the shove is seen: a hand goes out", ghost != null)
+	if ghost == null:
+		return
+	var from := clock
+	var went := await _follow(ghost)
+	_check("to the shove's reach", absf(went.x - reach) < 0.3, "%.1f m of %.1f" % [went.x, reach])
+	var wide := 2.0 * reach * sin(deg_to_rad(half))
+	_check("over a wedge of floor as wide as the cone", absf(went.y - wide) < 0.4, "%.1f m of %.1f" % [went.y, wide])
+	_check("and is gone in a second", not is_instance_valid(ghost) and clock - from < 1.0, "%.2f s" % (clock - from))
+	_box(Vector3(6, 6, 0.4), Vector3(0, 3, 3.4)) # a wall 3.2 m behind
+	await get_tree().physics_frame
+	went = await _follow(await _shove_at(PI))
+	_check("a wall stops it", went.x < 3.3 and went.x > 2.5, "%.1f m, wall at 3.2" % went.x)
+	var prints := 0
+	for n in get_tree().current_scene.find_children("*", "Node3D", true, false):
+		if n.has_meta("sig_fx") and n.get_meta("sig_fx") == "shove_print":
+			prints += 1
+	_check("and keeps its print", prints == 1, "%d" % prints)
+
 func _num(c: String) -> float:
 	return float(w.get(c)) if w.get(c) != null else -1.0
 
@@ -132,5 +181,6 @@ func _run() -> void:
 	await _tap()
 	_check("a tap on SHOVE_COST - 1 bolts does nothing", w.mag == left and is_equal_approx(_health(front), before) and cost > 0, "%d left, %.0f" % [w.mag, _health(front)])
 
+	await _seen(reach, half)
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

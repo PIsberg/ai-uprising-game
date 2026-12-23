@@ -31,6 +31,8 @@ var _name_lbl: Label
 var _family_lbl: Label
 var _variant_bar: HBoxContainer
 var _count_lbl: Label
+var _panel: PanelContainer
+var _smaller := 0 ## how many sizes the type has stepped down on this page
 var _desc_lbl: Label
 var _strengths_lbl: RichTextLabel
 var _weaknesses_lbl: RichTextLabel
@@ -158,6 +160,8 @@ func _build_ui() -> void:
 	sb.set_content_margin_all(24)
 	panel.add_theme_stylebox_override("panel", sb)
 	layer.add_child(panel)
+	_panel = panel
+	_panel.minimum_size_changed.connect(_fit_more, CONNECT_DEFERRED)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)
@@ -265,8 +269,23 @@ func _bullet_list() -> RichTextLabel:
 func _fill_bullets(rt: RichTextLabel, items: Array, col: String) -> void:
 	var lines: Array = []
 	for it in items:
-		lines.append("[color=%s]›[/color]  %s" % [col, str(it)])
+		lines.append("[color=%s]›[/color]  %s" % [col, tr(str(it))])
 	rt.text = "\n".join(lines)
+
+## A long page steps its type down until the panel ends above the buttons: the
+## languages run up to a third longer than the English (tests/codex_i18n_probe).
+## The rich text knows its height a frame after it is set, so each step waits for
+## the panel to say its size changed.
+func _fit(less: int = 0) -> void:
+	_smaller = less
+	_desc_lbl.add_theme_font_size_override("font_size", 18 - less)
+	for rt: RichTextLabel in [_strengths_lbl, _weaknesses_lbl, _weapons_lbl]:
+		rt.add_theme_font_size_override("normal_font_size", 17 - less)
+
+func _fit_more() -> void:
+	var room := maxf(get_viewport().get_visible_rect().size.y, 1080.0) - 150.0
+	if _smaller < 5 and _panel.get_combined_minimum_size().y > room:
+		_fit(_smaller + 1)
 
 # ---------- selection ----------
 
@@ -299,13 +318,14 @@ func _refresh() -> void:
 	_fill_bullets(_strengths_lbl, e.get("strengths", []), "#ff8a66")
 	_fill_bullets(_weaknesses_lbl, e.get("weaknesses", []), "#7fe69a")
 	_fill_bullets(_weapons_lbl, DamageMatrix.codex_lines(t), "#80ccff")
+	_fit()
 	_spawn_model(e)
 
 ## Family title and variant buttons for a shared-model page; hidden on a page
 ## with one robot. The pressed button is the robot on show.
 func _refresh_variants(page: Array, shown: String) -> void:
 	var fam := EnemyCodex.family_of(shown)
-	_family_lbl.text = "%s  ·  %d %s" % [EnemyCodex.family_name(fam), page.size(), tr("VARIANTS")] 			if page.size() > 1 else ""
+	_family_lbl.text = "%s  ·  %d %s" % [tr(EnemyCodex.family_name(fam)), page.size(), tr("VARIANTS")] 			if page.size() > 1 else ""
 	_family_lbl.visible = page.size() > 1
 	_variant_bar.visible = page.size() > 1
 	for c in _variant_bar.get_children():

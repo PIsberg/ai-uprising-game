@@ -613,9 +613,11 @@ const OVERLOAD_DAMAGE := 120.0 ## at the centre of the blast
 const OVERLOAD_EDGE := 0.5     ## fraction of OVERLOAD_DAMAGE left at OVERLOAD_RADIUS
 const OVERLOAD_REPICK := 0.5
 const OVERLOAD_COLOR := Color(1.0, 0.35, 0.2)
+const HIJACK_COLOR := Color(0.35, 1.0, 0.55) ## yours: a hijacked robot's core, and its overload's reach
 var _overload_pick: float = 0.0
 var _overload_beep: float = 0.0
 var _overload_tag: Label3D = null
+var _overload_ring: FuseRing = null
 var _hijack_len: float = 0.0 ## the hijack's full length (overload needs OVERLOAD_MIN_LIFE)
 
 ## True while a hijacked unit is in its overload run (the last OVERLOAD_WARN s).
@@ -647,10 +649,14 @@ func _overload_tick(delta: float) -> void:
 		_overload_tag.modulate = OVERLOAD_COLOR
 		_overload_tag.position = Vector3.UP * clampf(RobotModel.body_top(self, _mesh_instances) + 0.6, 1.8, 7.5)
 		add_child(_overload_tag)
+		_overload_ring = FuseRing.under(self, OVERLOAD_RADIUS, HIJACK_COLOR)
 		GameState.teach_once("hijack_overload", GameState.MECHANIC_HINTS["hijack_overload"])
 	var urgency := 1.0 - clampf(_hijack_t / OVERLOAD_WARN, 0.0, 1.0)
+	_overload_ring.follow(global_position, 1.0 - urgency)
 	_overload_beep -= delta
 	if _overload_beep <= 0.0:
+		var caught := _overload_reaches().size()
+		_overload_tag.text = tr("OVERLOAD") + (" x%d" % caught if caught > 0 else "")
 		_overload_beep = lerpf(0.35, 0.07, urgency)
 		AudioBus.play_synth_at("broadcast_blip", global_position, -4.0, 1.0 + urgency * 0.8)
 		_overload_tag.visible = not _overload_tag.visible or urgency < 0.5
@@ -695,19 +701,25 @@ func _overload_knot() -> Node3D:
 			best_d = d
 	return best
 
+## The robots the blast would hit if it went off now.
+func _overload_reaches() -> Array[EnemyBase]:
+	var out: Array[EnemyBase] = []
+	for n in get_tree().get_nodes_in_group("enemy"):
+		if n != self and _overload_victim(n) \
+				and overload_blast_damage(global_position.distance_to((n as Node3D).global_position)) > 0.0:
+			out.append(n as EnemyBase)
+	return out
+
 ## The overload blast at burnout: every hostile robot within OVERLOAD_RADIUS,
 ## falling off to OVERLOAD_EDGE at the rim, boss-class chassis at half. Credited
 ## to the hijacker. Called while still hijacked, so the hijack sides let it land.
 func _overload_blast() -> void:
 	var pos := global_position
 	var src: Node = _hijack_shooter if (_hijack_shooter != null and is_instance_valid(_hijack_shooter)) else self
-	for n in get_tree().get_nodes_in_group("enemy"):
-		if n == self or not _overload_victim(n):
-			continue
-		var e := n as EnemyBase
+	for e in _overload_reaches():
+		if not _overload_victim(e):
+			continue # an earlier one's own blast got it
 		var dmg := overload_blast_damage(pos.distance_to(e.global_position))
-		if dmg <= 0.0:
-			continue
 		if e.max_health * e._health_mult >= HIJACK_BOSS_HP:
 			dmg *= 0.5
 		GameState.apply_secondary_damage(e.hp, dmg, src, pos)
@@ -717,6 +729,7 @@ func _overload_blast() -> void:
 		scene.add_child(fx)
 		fx.global_position = pos + Vector3.UP * 0.8
 		ExplosionFX.detonate(fx, OVERLOAD_RADIUS * 0.55, OVERLOAD_COLOR)
+		ReachRing.burst(self, pos, OVERLOAD_RADIUS, HIJACK_COLOR, 0.4)
 
 func _burnout() -> void:
 	_cleanup_hijack()
@@ -972,6 +985,9 @@ func _cleanup_hijack() -> void:
 	if _overload_tag and is_instance_valid(_overload_tag):
 		_overload_tag.queue_free()
 	_overload_tag = null
+	if _overload_ring and is_instance_valid(_overload_ring):
+		_overload_ring.queue_free()
+	_overload_ring = null
 
 ## Which side a robot fights on: 0 loyal, 1 the player's (hijacked, escort,
 ## ridden), 2 a rogue fork. Duck-typed so Damageable can ask the same question.
@@ -1082,7 +1098,7 @@ func _rogue_can_see(t: Node3D) -> bool:
 ## Friendly green core glow + a conversion crackle so a turned unit reads as
 ## YOURS at a glance (the inverse of the red overload glow). A rogue glows
 ## ROGUE_COLOR instead.
-func _spawn_hijack_fx(color: Color = Color(0.35, 1.0, 0.55)) -> void:
+func _spawn_hijack_fx(color: Color = HIJACK_COLOR) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = color
 	l.light_energy = 2.4

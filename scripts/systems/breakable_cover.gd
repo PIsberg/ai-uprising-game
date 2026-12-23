@@ -43,6 +43,7 @@ const REST_H := 1.2             ## a point or box this far above the top hangs, 
 const IMPACT := preload("res://scenes/fx/impact.tscn")
 
 var size: Vector3 = Vector3.ONE
+var spare_players: bool = false ## its shrapnel misses players (a BRUTE ran it down)
 var stage: int = 0              ## 0 intact, 1 cracked, 2 failing
 var hp: Damageable
 var _mesh: MeshInstance3D
@@ -254,7 +255,7 @@ func _shrapnel(source: Node, at: Vector3) -> void:
 	var seen := {}
 	for h in space.intersect_shape(q, 24):
 		var c: Node = h.get("collider")
-		if c == null or c == self:
+		if c == null or c == self or (spare_players and c.is_in_group("player")):
 			continue
 		var d = c.get_node_or_null("Damageable")
 		if d == null or seen.has(d):

@@ -68,6 +68,7 @@ res://tests/warm_cache_probe.tscn
 res://tests/damage_taken_probe.tscn
 res://tests/save_probe.tscn
 res://tests/manus_phase_probe.tscn
+res://tests/manus_grab_probe.tscn
 res://tests/damage_math_probe.tscn
 res://tests/field_manual_probe.tscn
 # Guards the squash-merge failure class (#87 dropped flash_energy, #92 dropped peek_save).
@@ -123,6 +124,7 @@ res://tests/pocket_cache_probe.tscn
 # Every campaign task, wave, firewall and terrain label translates in es/fr/de/pt.
 res://tests/i18n_label_probe.tscn
 res://tests/menu_i18n_probe.tscn
+res://tests/codex_i18n_probe.tscn
 res://tests/weapon_codex_frame_probe.tscn
 # The HDRI skies ship VRAM-compressed (2 MB, not 8) without losing their HDR sun.
 res://tests/sky_hdri_probe.tscn
@@ -304,6 +306,7 @@ res://tests/laser_sweep_probe.tscn
 res://tests/zipline_probe.tscn
 # A tether fired at the lip of a ledge lands the player on it, hands off the keys too.
 res://tests/grapple_ledge_probe.tscn
+res://tests/grapple_mark_probe.tscn
 # SERVER: every throw and bash is a full-turn pirouette of the one-mesh model.
 res://tests/server_rig_probe.tscn
 # FIRE VENTS: warned 1.2 s ahead, burn only while erupting; Crucible gap rows never erupt together.
@@ -411,6 +414,7 @@ res://tests/roller_rig_probe.tscn
 res://tests/brute_rush_probe.tscn
 # The SHIELD RUSH in every built level: 8 lines from spawns, navmesh points and hazard edges end on ground with a way home (#482).
 res://tests/brute_rush_levels_probe.tscn
+res://tests/brute_bowl_probe.tscn
 res://tests/hazard_pillar_probe.tscn
 res://tests/brute_dodge_probe.tscn
 # A BRUTE about to strike looks unlike one being shot, and its slam misses a player behind it.
@@ -485,6 +489,7 @@ res://tests/alt_tag_probe.tscn
 res://tests/double_tap_probe.tscn
 # PUNCH-THROUGH: the Longshot alt-fire is one slug for 3 rounds through 2 walls and every robot on its line.
 res://tests/punch_through_probe.tscn
+res://tests/thermal_scope_probe.tscn
 # BRACE: the SIEGE Chaingun alt-fire is a stance: a 0.5 degree cone and a slow walk while the button is held.
 res://tests/brace_fire_probe.tscn
 # SALVO: the Swarm Launcher alt-fire ripples the whole magazine on one press, then rests.

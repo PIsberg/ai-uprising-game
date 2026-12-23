@@ -98,6 +98,8 @@ The weapon codex (`scripts/ui/weapon_codex.gd`) documents the full arsenal avail
 * **Comparative Statistics:** Normalized comparative bar graphs for raw DPS, effective range, fire rate, recoil severity, and handling.
 * **Firing Profiles:** Explains primary hitscan/projectile dynamics, alt-fire charge cycles, and special mechanics (piercing, splash, chain lightning, homing).
 
+Every entry of both codexes is a key in `assets/i18n/strings.csv` (`tools/check_strings_csv.py` fails on one without a row), so changing an English text means changing its row too. A robot page too long for its panel steps its type down (`_fit_more`, `tests/codex_i18n_probe`).
+
 ## Orbital Strike
 <!-- lat: { "require-code-mention": true } -->
 A skirmish event (`GameState._event_orbital_strike`, one of the director's eight kinds) that makes the player move or take cover (`OrbitalStrike`).

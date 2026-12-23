@@ -168,6 +168,7 @@ func _level(id: String, lvl: Node, authored: Array) -> void:
 		b.look_at(b.global_position + (row["dir"] as Vector3), Vector3.UP)
 		b.target = null
 		b.state = EnemyBase.State.CHASE
+		b.score_value = BlastPush.BOSS_SCORE # a rush bowls over the robots on its line, not each other
 		b.set("_provoked", 0.0)
 		b.set("_rush_cd", 0.0)
 		b.set("_rush_t", 0.0)

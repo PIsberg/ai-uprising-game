@@ -44,8 +44,8 @@ literal with no row; any pickup message or HUD toast that hands its English
 straight to the screen (notify_pickup / _show_toast with a literal that spells a
 word, outside tr()); the convoy's orders, the laser cues and the combat
 directives with no row. Forty of these shipped in English in every language
-until 2026-12-22. The menus' labels, tables and loading tips too (#590); the
-codexes' entries (enemy_codex.gd, the weapon dossiers) are not covered yet.
+until 2026-12-22. The menus' labels, tables and loading tips too, and every
+entry of the two codexes (#590).
 
     python tools/check_strings_csv.py
 """
@@ -269,7 +269,22 @@ MENU_TABLES = [
     ("scripts/levels/level_defs.gd", r'"tag": "([^"]+)", "label"'),
     ("scripts/levels/level_defs.gd", r'\{"name": "(ACT [^"]+)"'),
     ("scripts/ui/key_tutorial.gd", r'"desc": "([^"]+)"'),
+    # the codexes' entries: a robot's description and the names of the shared
+    # chassis (its bullets are in codex_bullets), a gun's dossier and class line
+    ("scripts/systems/enemy_codex.gd", r'"desc": "([^"]+)"'),
+    ("scripts/systems/enemy_codex.gd", r'\{"name": "([^"]+)", "members"'),
+    ("scripts/ui/weapon_codex.gd", r'(?m)^\t"[a-z]+": "([^"]+)",\r?$'),
+    ("scripts/weapons/weapon_data.gd", r'"(ALT: [A-Z -]+)"'),
 ]
+
+
+def codex_bullets() -> dict:
+    """Every strength and weakness in the enemy codex."""
+    rel = "scripts/systems/enemy_codex.gd"
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        src = f.read()
+    lists = re.findall(r'"(?:strengths|weaknesses)": \[(.*)\],', src)
+    return {s.replace('\\"', '"'): rel for block in lists for s in re.findall(_LIT, block)}
 
 
 def menu_text() -> tuple:
@@ -297,6 +312,12 @@ def menu_text() -> tuple:
     tips = open(os.path.join(ROOT, "scripts/ui/loading_screen.gd"), encoding="utf-8").read()
     for tip in re.findall(_LIT, re.search(r"const TIPS := \[(.*?)\n\]", tips, re.S).group(1)):
         need.setdefault(tip, "scripts/ui/loading_screen.gd")
+    for text, rel in codex_bullets().items():
+        need.setdefault(text, rel)
+    with open(os.path.join(ROOT, "scripts/ui/weapon_codex.gd"), encoding="utf-8") as f:
+        for block in re.findall(r'const (?:FIRE|DMG)_NAMES := \[(.*)\]', f.read()):
+            for text in re.findall(_LIT, block):
+                need.setdefault(text, "scripts/ui/weapon_codex.gd")
     for rel, pattern in MENU_TABLES:
         with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
             for text in re.findall(pattern, f.read()):

@@ -1031,7 +1031,8 @@ static func _nexus() -> Dictionary:
 			# GRAPPLE PAD: an isolated high pad holding the arc-coil cache.
 			# Deliberately no stairs/ramp — fire the grapple (C) at its lip and
 			# winch up. First taste of grapple-gated verticality.
-			{"pos": Vector3(16, 5.4, -16), "size": Vector3(4.5, 0.7, 4.5)},
+			# `grapple` marks it (GrappleMark): nothing said the hook goes here (#521).
+			{"pos": Vector3(16, 5.4, -16), "size": Vector3(4.5, 0.7, 4.5), "grapple": true},
 		],
 		# Vertical layer: a climbable spiral tower (ramp wrapping a column) up to a
 		# rooftop vantage over the ruined plaza.

@@ -4,9 +4,11 @@ extends EnemyBase
 ## the assembly plant's master manipulator, torn free and feral — but ROOTED:
 ## its wrist trunk is fused through the deck into the plant's drive machinery,
 ## so it holds its ground and fights with reach instead of pursuit. In close it
-## has a backhand SWEEP and a raised-palm SLAM; its signature GRAB is now a
-## floor-shaking YANK — a finger-spread tell, then the player is reeled across
-## the arena into the palm, squeezed, and hurled. Beyond arm's reach it strikes
+## has a backhand SWEEP and a raised-palm SLAM; its signature GRAB is a
+## second hand that comes up through the deck round a ring (FloorHand): stand in
+## it when it shuts and you are reeled across the arena into the palm, squeezed,
+## and hurled. Leave it and the hand clenches on nothing, stuck fast, with the
+## core wide open until it tears loose. Beyond arm's reach it strikes
 ## THROUGH the floor: servo fingers erupt from the deck under your feet.
 ##
 ## ARMOURED EVERYWHERE BUT ONE SPOT: the exposed reactor coupling on its wrist
@@ -35,7 +37,7 @@ extends EnemyBase
 @export var slam_cooldown: float = 6.5
 @export var slam_windup: float = 0.6
 @export_group("Grab")
-@export var grab_reach: float = 14.0           ## The yank connects out to this range.
+@export var grab_reach: float = 14.0           ## It reaches for a player this near.
 @export var grab_squeeze_damage: float = 10.0  ## Per squeeze tick (x3).
 @export var grab_cooldown: float = 9.0
 @export_group("Finger eruption")
@@ -53,6 +55,7 @@ var _slam_windup_t: float = 0.0
 var _slam_point: Vector3
 var _grabbed: Node3D = null
 var _squeeze_t: float = 0.0
+var _stuck_t: float = 0.0 ## s left of a hand clenched on nothing
 var _stops := 0 ## ticks lost to an EMP or a stun: a blow begun before one never lands
 var _squeeze_tick: float = 0.0
 var _crawl_phase: float = 0.0
@@ -145,10 +148,12 @@ func _process(delta: float) -> void:
 	if _visual_root:
 		_visual_root.rotation.x = _visual_base_rot.x + sin(_crawl_phase) * 0.05
 	var hurt := 1.0 - hp.current_health / hp.max_health
+	var open := 1.0 if is_stuck() else 0.0
 	if _core_mat:
-		_core_mat.emission_energy_multiplier = 4.0 + sin(_crawl_phase * 2.4) * 1.8 + hurt * 5.0 + recoil * 6.0
+		_core_mat.emission_energy_multiplier = 4.0 + sin(_crawl_phase * 2.4) * 1.8 + hurt * 5.0 + recoil * 6.0 + open * 9.0
 	if _core_light:
-		_core_light.light_energy = 2.5 + sin(_crawl_phase * 2.4) * 1.0 + hurt * 3.0
+		_core_light.light_energy = 2.5 + sin(_crawl_phase * 2.4) * 1.0 + hurt * 3.0 + open * 6.0
+	_core.scale = Vector3.ONE * lerpf(_core.scale.x, 1.0 + open * 0.45, minf(1.0, delta * 12.0))
 	if speed > 0.15 and is_on_floor():
 		var fs := sin(_crawl_phase * 2.0)
 		var last := sin((_crawl_phase - delta * (1.6 + speed * 1.4)) * 2.0)
@@ -169,6 +174,7 @@ func _physics_process(delta: float) -> void:
 		_sweep_windup_t = 0.0
 		_slam_windup_t = 0.0
 		_grabbed = null
+		_stuck_t = 0.0
 		_stops += 1 # the eruption and the grab wait on timers of their own
 		if _visual_root:
 			_visual_root.rotation.x = _visual_base_rot.x
@@ -185,6 +191,15 @@ func _physics_process(delta: float) -> void:
 	_slam_cd = maxf(0.0, _slam_cd - delta)
 	_grab_cd = maxf(0.0, _grab_cd - delta)
 	_spike_cd = maxf(0.0, _spike_cd - delta)
+	# Its fingers shut on nothing: it strains at the deck and can start no blow.
+	if _stuck_t > 0.0:
+		_stuck_t -= delta
+		if _visual_root:
+			_visual_root.rotation.z = sin(_stuck_t * 38.0) * 0.02 if _stuck_t > 0.0 else 0.0
+		_decelerate()
+		_apply_gravity(delta)
+		move_and_slide()
+		return
 	# Squeeze in progress: crush the catch, then hurl them.
 	if _grabbed != null:
 		_update_squeeze(delta)
@@ -218,7 +233,7 @@ func _state_attack(delta: float) -> void:
 		return
 	var dist := global_position.distance_to(target.global_position)
 	if not GameState.attack_grace_active():
-		if _grab_cd <= 0.0 and dist >= 5.0 and dist <= grab_reach and book_blow(GRAB_TELL, GRAB_HOLD):
+		if _grab_cd <= 0.0 and dist >= 5.0 and dist <= grab_reach and book_blow(_windup(GRAB_TELL), GRAB_HOLD):
 			_begin_grab()
 			_bark_attack()
 			return
@@ -396,7 +411,11 @@ func _do_slam() -> void:
 			if p.has_method("shake"):
 				p.shake(1.0)
 
-const GRAB_TELL := 0.55 ## s from the ring to the yank
+const GRAB_TELL := 0.85 ## s from the ring to the yank, on HARD; an easier tier's is longer
+const GRAB_RING := 2.4 ## m of floor the fingers shut on: outside it is safe
+const GRAB_UP := 2.4 ## m over it they still reach (a jump is not enough, a deck is)
+const STUCK := 1.9 ## s a hand that shut on nothing is held, on HARD
+const OPEN_MULT := 1.5 ## the core takes this much more meanwhile
 const GRAB_HOLD := 1.1 ## s in the hand before it throws you
 
 func _begin_grab() -> void:
@@ -404,20 +423,52 @@ func _begin_grab() -> void:
 	recoil = 1.0
 	AudioBus.play_synth_at("charge", global_position, -2.0, 0.42)
 	AudioBus.play_synth_ui("overlord_glitch", -8.0)
-	# Finger-spread tell, then the YANK: the rooted arm doesn't lunge — if the
-	# tell lands and you're still inside its reach, it snatches and REELS you
-	# across the floor into the palm (the squeeze pull does the dragging).
-	spawn_ground_warning(target.global_position, 2.4, GRAB_TELL, Color(1.0, 0.5, 0.1))
+	# Fingers rise round the ring, then shut: whoever is inside is snatched and
+	# REELED across the floor into the palm (the squeeze pull does the dragging).
+	var at := target.global_position
+	var tell := _windup(GRAB_TELL)
+	spawn_ground_warning(at, GRAB_RING, tell, Color(1.0, 0.5, 0.1))
+	var hand := FloorHand.reach(self, at, GRAB_RING, tell)
 	var stops := _stops
-	await get_tree().create_timer(GRAB_TELL, false).timeout
-	if state == State.DEAD or stops != _stops or target == null or not is_instance_valid(target):
+	await get_tree().create_timer(tell, false).timeout
+	if state == State.DEAD or not is_inside_tree() or stops != _stops:
 		return
-	if global_position.distance_to(target.global_position) <= grab_reach + 2.0:
-		_connect_grab()
+	var caught := _in_ring(at)
+	if hand:
+		hand.shut(0.25 if caught else _windup(STUCK))
+	if caught:
+		_connect_grab(caught)
+	else:
+		_clutch(at)
 
-func _connect_grab() -> void:
+## The nearest player to `at` inside the ring, or null.
+func _in_ring(at: Vector3) -> Node3D:
+	var best: Node3D = null
+	var near := GRAB_RING
+	for p: Node3D in GameState.players():
+		var to := p.global_position - at
+		var flat := Vector2(to.x, to.z).length()
+		if flat <= near and absf(to.y) <= GRAB_UP:
+			near = flat
+			best = p
+	return best
+
+## The fingers shut on nothing and jam in the deck. Until they tear loose the
+## arm can do nothing and its core hangs open.
+func _clutch(at: Vector3) -> void:
+	_stuck_t = _windup(STUCK)
+	AudioBus.play_synth_at("impact_metal", at, 4.0, 0.45)
+	AudioBus.play_synth_at("servo_step_heavy", global_position, 4.0, 0.4)
+	spawn_shockwave_ring(GRAB_RING, Color(1.0, 0.5, 0.1), at, false)
+	GameState.shake_players(at, 16.0, 0.4)
+	GameState.teach_once("manus_grab", GameState.MECHANIC_HINTS["manus_grab"])
+
+func is_stuck() -> bool:
+	return _stuck_t > 0.0
+
+func _connect_grab(who: Node3D) -> void:
 	velocity = Vector3.ZERO
-	_grabbed = target
+	_grabbed = who
 	_squeeze_t = GRAB_HOLD
 	_squeeze_tick = 0.0
 	AudioBus.play_synth_at("impact_metal", _palm.global_position, 0.0, 0.5)
@@ -462,7 +513,7 @@ func _hurl() -> void:
 func weakpoint_multiplier(hit_pos: Vector3) -> float:
 	var near := hit_pos.distance_to(_core.global_position) <= core_radius
 	_core_hit_fresh = near
-	return core_multiplier if near else 1.0
+	return core_multiplier * (OPEN_MULT if is_stuck() else 1.0) if near else 1.0
 
 func modify_incoming_damage(amount: float, src, _origin = null) -> float:
 	if src == self:

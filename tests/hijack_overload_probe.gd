@@ -14,7 +14,10 @@ extends Node3D
 ##   - the player, standing 3 m from the knot, takes nothing from the blast;
 ##   - the first overload teaches the rule once (MECHANIC_HINTS.hijack_overload);
 ##   - a hijack shorter than OVERLOAD_MIN_LIFE never overloads;
-##   - an escort (aligned for good) never overloads.
+##   - an escort (aligned for good) never overloads;
+##   - the blast is seen coming (#434): in the warning, and not before, a ring as
+##     wide as OVERLOAD_RADIUS stays under the runner, a second one closes on it
+##     as the clock runs down, and the tag counts the robots the blast would hit.
 ##   godot --headless --path . --audio-driver Dummy res://tests/hijack_overload_probe.tscn
 
 const ANDROID := preload("res://scenes/enemies/android.tscn")
@@ -51,6 +54,21 @@ var _before: Dictionary = {}
 func _taken(e: EnemyBase) -> float:
 	return float(_before.get(e, e.hp.max_health)) - e.hp.current_health if is_instance_valid(e) else INF
 
+func _ring() -> Node3D:
+	return get_tree().get_first_node_in_group("fuse_ring") as Node3D
+
+## The ring's radius, the fuse's radius, and how far off the runner's feet it is.
+func _ring_state() -> Vector3:
+	var r := _ring()
+	if r == null:
+		return Vector3(-1, -1, -1)
+	var out := Vector3.ZERO
+	for i in 2:
+		var m := r.get_child(i) as MeshInstance3D
+		out[i] = (m.global_transform * m.get_aabb()).size.x * 0.5
+	out.z = Vector2(r.global_position.x - _bomb.global_position.x, r.global_position.z - _bomb.global_position.z).length()
+	return out
+
 func _run() -> void:
 	await _nav_floor(120.0)
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate()
@@ -80,13 +98,25 @@ func _run() -> void:
 	await _wait(life - EnemyBase.OVERLOAD_WARN - 0.4)
 	var d_before := _bomb.global_position.distance_to(knot[0].global_position)
 	_check(not _bomb.is_overloading(), "before the warning it is not overloading")
+	_check(_ring() == null, "and shows no ring")
 	await _wait(0.6)
+	var early := _ring_state()
+	_check(absf(early.x - EnemyBase.OVERLOAD_RADIUS) < 0.15, "a ring as wide as the blast", "%.2f m" % early.x)
 	_check(_bomb.is_overloading(), "in the warning it reads as overloading")
 	_check(_hints.any(func(h: String) -> bool: return h == GameState.MECHANIC_HINTS["hijack_overload"]),
 			"the first overload teaches the rule", str(_hints))
 	await _wait(EnemyBase.OVERLOAD_WARN - 0.5)
 	var d_late := _bomb.global_position.distance_to(knot[0].global_position) if is_instance_valid(_bomb) else 0.0
 	_check(d_before - d_late >= 3.0, "it runs at the knot", "%.1f m -> %.1f m" % [d_before, d_late])
+	var late := _ring_state()
+	_check(late.z >= 0.0 and late.z < 0.4, "the ring stays under the runner", "%.2f m off" % late.z)
+	_check(early.y > 3.0 and late.y < 2.5 and late.y > 0.0, "the fuse closes on it", "%.1f m -> %.1f m" % [early.y, late.y])
+	var within := 0
+	for e: EnemyBase in knot + [boss, lone]:
+		if e.global_position.distance_to(_bomb.global_position) <= EnemyBase.OVERLOAD_RADIUS:
+			within += 1
+	var tag := _bomb.get("_overload_tag") as Label3D
+	_check(within >= 3 and tag != null and tag.text.ends_with("x%d" % within), "the tag counts who is in reach", "%d; \"%s\"" % [within, tag.text if tag else ""])
 	# Where it actually goes off: it keeps running until the clock hits 0.
 	var at := [_bomb.global_position]
 	_bomb.hp.died.connect(func(_s: Node) -> void:
@@ -99,6 +129,7 @@ func _run() -> void:
 		_before[e] = e.hp.current_health
 	await _wait(0.6)
 	_check(not is_instance_valid(_bomb) or not _bomb.hp.is_alive(), "it dies at burnout")
+	_check(_ring() == null, "and takes its ring along")
 	var blast_at: Vector3 = at[0]
 	var hit_all := true
 	var centre := 0.0

@@ -11,6 +11,9 @@ extends Node3D
 ##   - the eye's warning takes the difficulty tier (#485): STRAFE_LEAD was 0.25 s
 ##     on EASY as on HARD. With EASY's reaction multiplier the first round comes
 ##     later than with NORMAL's, and HARD keeps at least 0.85 of STRAFE_LEAD.
+##   - the row is seen before it falls (#485): from the first tick of the warning a
+##     laser runs from the eye to the floor at the row's near end, walks at the
+##     player, is where each round then lands, and is out with the dive or an EMP;
 ##   - six drones whose dives come due together start them one after the other.
 ## Timed in physics frames.
 ##   godot --headless --path . --audio-driver Dummy res://tests/drone_strafe_probe.tscn
@@ -106,9 +109,23 @@ func _run() -> void:
 		flare = maxf(flare, eye.light_energy)
 	_check("a dive starts", drone._diving)
 	_check("the eye flares before any round", flare > 3.5 and shots.is_empty(), "%.1f against %.1f calm, %d rounds" % [flare, calm, shots.size()])
+	var tip0 := _tip()
+	var off := 0.0
+	var seen_shots := 0
 	while drone._diving and frame - start < 120:
 		await get_tree().physics_frame
+		await get_tree().process_frame
+		if shots.size() > seen_shots:
+			seen_shots = shots.size()
+			if seen_shots < EnemyDrone.STRAFE_SHOTS: # the last is at the chest, scattered
+				off = maxf(off, _tip().distance_to(_floor_point(shots[seen_shots - 1])))
 	await get_tree().process_frame
+	var near := Vector2(tip0.x - player.global_position.x, tip0.z - player.global_position.z).length()
+	_check("the laser is on the row's near end before any round", absf(near - EnemyDrone.STRAFE_SHORT) < 0.8, "%.1f m short" % near)
+	_check("the rounds land where it points", seen_shots == EnemyDrone.STRAFE_SHOTS and off < 0.9, "%.2f m off at most" % off)
+	for i in 4:
+		await get_tree().physics_frame
+	_check("and it is out after the dive", _tip() == Vector3.INF)
 	_check("the run is exactly STRAFE_SHOTS rounds", shots.size() == EnemyDrone.STRAFE_SHOTS, str(shots.size()))
 	if shots.size() == EnemyDrone.STRAFE_SHOTS:
 		var first: float = (shots[0][0] - start) / 60.0
@@ -147,6 +164,21 @@ func _run() -> void:
 		await get_tree().process_frame
 		lead[tier] = (shots[0][0] - t0) / 60.0 if not shots.is_empty() else -1.0
 		drone._dive_timer = 999.0
+	while drone._diving:
+		await get_tree().physics_frame
+	drone._dive_timer = 0.0
+	for i in 4:
+		await get_tree().physics_frame
+	var lit := _tip() != Vector3.INF
+	drone.emp_disable(1.0)
+	for i in 4:
+		await get_tree().physics_frame
+	_check("an EMP puts it out", lit and _tip() == Vector3.INF, "lit before: %s" % lit)
+	for i in 90:
+		await get_tree().physics_frame
+	while drone._diving:
+		await get_tree().physics_frame
+	drone._dive_timer = 999.0
 	var E := GameState.Difficulty.EASY
 	var N := GameState.Difficulty.NORMAL
 	var H := GameState.Difficulty.HARD
@@ -199,6 +231,13 @@ func _run() -> void:
 	_check("one after the other, so the rows can be read", nearest > 0.45, "%.2f s between the closest two" % nearest)
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+## Where the laser ends, INF while none is lit.
+func _tip() -> Vector3:
+	for n in get_tree().get_nodes_in_group("aim_laser"):
+		if (n as Node3D).is_visible_in_tree():
+			return (n.get_node("Tip") as Node3D).global_position
+	return Vector3.INF
 
 ## Where a round's line meets the floor.
 func _floor_point(s: Array) -> Vector3:

@@ -932,8 +932,9 @@ func _fire_shove(camera: Camera3D, shooter: Node) -> void:
 		KillFx.tag(d, data.kill_fx, data)
 		d.apply_damage(SHOVE_DAMAGE, shooter)
 		KillFx.untag(d)
-		if is_instance_valid(col):
-			BlastPush.throw(col, origin, 1.0, shooter)
+		if is_instance_valid(col) and not BlastPush.throw(col, origin, 1.0, shooter):
+			AudioBus.play_synth_at("hit_resist", chest, -4.0, 0.7) # too heavy, or already in the air
+	PalmGhost.push(self, origin, fwd, SHOVE_RANGE, SHOVE_HALF_ANGLE, data.tracer_color)
 	_play_fire_sound()
 	_muzzle_shockwave()
 	if is_instance_valid(shooter) and shooter.has_method("shake"):
@@ -1233,6 +1234,24 @@ func _wall_thickness(space: PhysicsDirectSpaceState3D, body: CollisionObject3D, 
 			return -1.0 if d >= PUNCH_THICK - 0.01 else d
 		skip.append(hit.rid)
 	return -1.0
+
+## How many walls a punch-through slug has to cross from `from` to reach `to`,
+## or -1 when it does not get there: more than PUNCH_WALLS of them, or one it
+## cannot cross. The thermal scope sees by this.
+func walls_between(from: Vector3, to: Vector3) -> int:
+	var space := get_world_3d().direct_space_state
+	var dir := (to - from).normalized()
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var skip: Array = []
+	for n in PUNCH_WALLS + 1:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return n
+		if n == PUNCH_WALLS or _wall_thickness(space, hit.collider as CollisionObject3D, hit.position, dir) < 0.0:
+			return -1
+		skip.append(hit.rid)
+	return -1
 
 ## A bright expanding flash + light when a shot connects with an enemy, plus a
 ## burst of metal embers/debris that scales with how hard the hit landed.

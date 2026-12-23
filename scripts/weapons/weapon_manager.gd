@@ -66,6 +66,7 @@ const KICK_SANE := 2.0
 const KICK_MAX_STIFFNESS := 900.0
 const KICK_MAX_DAMPING := 80.0
 
+var _thermal: ThermalScope ## the Longshot's view through walls
 var external_kick_pos: Vector3 = Vector3.ZERO
 var block_ads: bool = false
 
@@ -463,6 +464,11 @@ func _process(delta: float) -> void:
 	# the RMB zoom at a sliver of the intended ads_fov.)
 	var aiming := _pin().pressed("aim") and current != null and not block_ads
 	_current_ads_lerp = lerpf(_current_ads_lerp, 1.0 if aiming else 0.0, clampf(10.0 * delta, 0.0, 1.0))
+	if _thermal == null:
+		_thermal = ThermalScope.new()
+		_thermal.top_level = true
+		add_child(_thermal)
+	_thermal.look(current, camera, aiming and _current_ads_lerp > 0.6, delta)
 	
 	var ads_offset := Vector3.ZERO
 	if current and current.data:

@@ -70,7 +70,7 @@ func _run() -> void:
 	manus.target = player
 	manus._grab_cd = 0.0
 	manus._begin_grab()
-	for i in 50: # > the 0.55s tell
+	for i in 70: # > the 0.85 s tell
 		await get_tree().physics_frame
 	var grabbed: bool = manus._grabbed == player
 	var still_rooted: bool = (manus.global_position - spawn).length() < 0.6
