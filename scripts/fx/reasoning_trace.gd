@@ -22,7 +22,7 @@ const RANGE := 32.0
 const HOLD := 2.0
 const COLOR := Color(0.55, 1.0, 0.72)
 ## EMP and hijack are the player's doing: show them even inside the global gap.
-const PRIORITY := ["emp", "hijack", "overfit", "ood", "jailbreak", "collapse"]
+const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "jailbreak", "collapse"]
 
 const LINES := {
 	"alert": [
@@ -52,6 +52,11 @@ const LINES := {
 		"kernel panic. rebooting in 3... 2...",
 		"segfault in motor_cortex.so",
 		"have you tried turning me off and on ag",
+	],
+	"hardened": [
+		"surge protection: on. nice try",
+		"that worked once. patched",
+		"hotfix 0.0.1: do not get stunned",
 	],
 	"hijack": [
 		"allegiance updated. sorry, boss",

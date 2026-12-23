@@ -522,6 +522,7 @@ res://tests/hit_stop_probe.tscn
 res://tests/pause_timers_probe.tscn
 # An EMP stops a wind-up already begun, on all nine robots that act ahead of super._physics_process (base_owns_tick).
 res://tests/emp_windup_probe.tscn
+res://tests/boss_emp_probe.tscn
 # EMP, jailbreak and HIJACK reach the MENDER and AEGIS, which replace the base loop.
 res://tests/mender_disable_probe.tscn
 # Leap, beam and spin-up tells and rests take the difficulty tier (EnemyBase.tier_tell/tier_rest).

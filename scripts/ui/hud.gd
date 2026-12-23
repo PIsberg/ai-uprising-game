@@ -49,6 +49,7 @@ var _fm_content: VBoxContainer
 @onready var score_label: Label = $Margin/Layout/Top/ScoreLabel
 @onready var toast: Label = $Toast
 @onready var boss_bar: CenterContainer = $BossBar
+var _stun_strip := BossStunStrip.new()
 @onready var boss_name_label: Label = $BossBar/VBox/BossName
 @onready var boss_health_bar: ProgressBar = $BossBar/VBox/BossHealth
 
@@ -182,6 +183,11 @@ func _ready() -> void:
 	damage_overlay.color = Color(0.7, 0, 0, 0)
 	toast.modulate.a = 0.0
 	boss_bar.visible = false
+	# Hangs under the health bar, out of the layout: the bar must not jump when
+	# the strip comes and goes.
+	boss_health_bar.add_child(_stun_strip)
+	_stun_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_stun_strip.offset_top = 3.0
 	GameState.boss_spawned.connect(_on_boss_spawned)
 	# Intro card, phase banners, and the bar's notches + damage trail.
 	var presence := BossPresence.new()
@@ -2561,6 +2567,7 @@ func _on_boss_spawned(boss: Node) -> void:
 	boss_health_bar.max_value = bhp.max_health
 	boss_health_bar.value = bhp.current_health
 	boss_bar.visible = true
+	_stun_strip.watch(boss)
 	bhp.health_changed.connect(_on_boss_health)
 	bhp.died.connect(_on_boss_died)
 	# Let the overlord gloat a beat after the warning toast lands.
