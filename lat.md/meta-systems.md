@@ -93,6 +93,8 @@ The roster data lives in `scripts/systems/enemy_codex.gd` (`EnemyCodex.ENTRIES`,
 
 ## Weapon Codex
 <!-- lat: { "require-code-mention": true } -->
+Every entry of both codexes is a key in `assets/i18n/strings.csv` (`tools/check_strings_csv.py` fails on one without a row), so changing an English text means changing its row too. A robot page too long for its panel steps its type down (`_fit_more`, `tests/codex_i18n_probe`).
+
 The weapon codex (`scripts/ui/weapon_codex.gd`) documents the full arsenal available to the human resistance:
 * **Arsenal Roster:** Covers the 14 wieldable weapons in `GameState.WEAPON_ORDER` (weakest to strongest, pistol through OMEGA-X), spanning kinetic firearms, energy beam platforms, and heavy ordnance. Only weapons the player has held appear, plus the `STANDARD_ISSUE` trio.
 * **Comparative Statistics:** Normalized comparative bar graphs for raw DPS, effective range, fire rate, recoil severity, and handling.

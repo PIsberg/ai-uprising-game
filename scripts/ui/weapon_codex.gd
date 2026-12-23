@@ -15,7 +15,7 @@ const DOSSIER := {
 	"magnum": ".50 Maelstrom hand cannon — enormous per-shot damage and headshots, slow and unforgiving. Hold alt-fire to fan the hammer: all six in two thirds of a second, wide and a fifth weaker.",
 	"tesla": "VK-7 Tesla Projector. A vicious close-range arc that shreds armour — but almost no reach, so it leaves you wide open to melee. Get in, zap, get out.",
 	"arccoil": "CL-3 Arc Coil — a short-range electric burst that chains between bunched-up machines.",
-	"sniper": "MK-VII Longshot. One-shot precision at any distance. CHARGE for a boosted round; weak up close.",
+	"sniper": "MK-VII Longshot. One-shot precision at any distance. PUNCH-THROUGH alt crosses two walls, and down the sights you see who stands behind them. Weak up close.",
 	"plasma": "PL-1 Plasma Launcher — lobbed plasma bolts with splash. Area denial that cooks clustered foes.",
 	"gauss": "ARC-9 Gauss Lance. A coil-gun spike that punches clean through a rank of machines.",
 	"swarm": "SW-7 Swarm Launcher — fires homing micro-missiles that hunt down whatever you mark.",
@@ -26,7 +26,6 @@ const DOSSIER := {
 
 const FIRE_NAMES := ["SEMI", "AUTO", "BURST", "BEAM"]
 const DMG_NAMES := ["HITSCAN", "PROJECTILE"]
-const ALT_NAMES := ["", " · CHARGE alt", " · VOLLEY alt", " · SLUG alt", " · FAN alt", " · DOUBLE TAP alt", " · PUNCH-THROUGH alt", " · BRACE alt", " · SALVO alt", " · ARC MINE alt", " · NOVA alt", " · DETONATE alt", " · SHOVE alt"]
 const ACCENT := Color(0.5, 0.8, 1.0)
 const FRAME_FILL := 0.9 ## the most of the preview box's height a turning gun fills
 
@@ -273,7 +272,10 @@ func _build_preview(vb: VBoxContainer) -> void:
 	_subvp.add_child(_fx_root)
 	var box := SubViewportContainer.new()
 	box.stretch = true
-	box.custom_minimum_size = Vector2(0, 200)
+	# Whatever height the page leaves it: at a fixed 200 the longest page ran 31 px
+	# past the panel and under the buttons (tests/codex_i18n_probe).
+	box.custom_minimum_size = Vector2(0, 160)
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_subvp)
 	vb.add_child(box)
@@ -591,9 +593,9 @@ func _refresh() -> void:
 	_cur_data = d
 	_fire_cd = 0.6
 	_name_lbl.text = d.display_name
-	_class_lbl.text = "%s · %s%s" % [
-		FIRE_NAMES[clampi(d.fire_mode, 0, 3)], DMG_NAMES[clampi(d.damage_type, 0, 1)],
-		ALT_NAMES[clampi(d.alt_mode, 0, ALT_NAMES.size() - 1)]]
+	_class_lbl.text = "%s · %s" % [tr(FIRE_NAMES[clampi(d.fire_mode, 0, 3)]), tr(DMG_NAMES[clampi(d.damage_type, 0, 1)])]
+	if WeaponData.ALT_TAGS.has(d.alt_mode):
+		_class_lbl.text += " · " + tr(WeaponData.ALT_TAGS[d.alt_mode])
 	_count_lbl.text = tr("%d / %d  ·  weakest → strongest") % [_index + 1, _weapons.size()]
 	_desc_lbl.text = DOSSIER.get(id, "")
 	_matchup_lbl.text = DamageMatrix.describe_class(d.damage_class)

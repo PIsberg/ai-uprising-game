@@ -214,8 +214,8 @@ const ENTRIES := {
 	"manus": {
 		"scene": "res://scenes/enemies/manus.tscn", "name": "MANUS", "scale": 0.35, "y": 0.0,
 		"desc": "The assembly plant's master manipulator arm, gone feral — a colossal severed hand ROOTED through the deck into the plant's drive machinery. It backhands, palm-slams, and GRABS: yanked across the floor into its palm, you're squeezed and hurled. Keep your distance and servo fingers erupt from the floor under your feet. Armoured everywhere but the glowing reactor coupling on its wrist — ONLY the core takes damage.",
-		"strengths": ["Impervious plating — body shots spark off harmlessly", "The grab reels you across the arena into a crushing palm", "Nowhere is safe: it strikes through the deck at any range"],
-		"weaknesses": ["The wrist core takes AMPLIFIED damage — aim, don't spray", "It cannot move — control your spacing and it can't surprise you", "Every attack is telegraphed — read the ground rings", "In its palm the core is right in your face: empty a mag"],
+		"strengths": ["Impervious plating — body shots spark off harmlessly", "Caught in its ring, you are reeled across the arena into a crushing palm", "Nowhere is safe: it strikes through the deck at any range"],
+		"weaknesses": ["The wrist core takes AMPLIFIED damage — aim, don't spray", "It cannot move — control your spacing and it can't surprise you", "Leave the ring before the hand shuts: it jams in the deck with the core wide open", "In its palm the core is right in your face: empty a mag"],
 	},
 	"android": {
 		"scene": "res://scenes/enemies/android.tscn", "name": "INFANTRY ANDROID", "scale": 1.0, "y": 0.0,
@@ -275,7 +275,7 @@ const ENTRIES := {
 		"scene": "res://scenes/enemies/brute.tscn", "name": "BULWARK BRUTE", "scale": 1.0, "y": 0.0,
 		"desc": "A walking wall — its frontal shield soaks everything you throw at its face.",
 		"strengths": ["Frontal shield negates head-on fire", "Heavy and relentless", "Fire into the shield and it charges"],
-		"weaknesses": ["Exposed sides and back — flank it", "Slow to wheel around", "Sidestep the charge: it hits the wall and the shield hangs open"],
+		"weaknesses": ["Exposed sides and back — flank it", "Its charge bowls over other robots: keep its squad between you", "Sidestep the charge: it hits the wall and the shield hangs open"],
 	},
 	"gunner": {
 		"scene": "res://scenes/enemies/gunner.tscn", "name": "GUNNER", "scale": 1.0, "y": 0.0,

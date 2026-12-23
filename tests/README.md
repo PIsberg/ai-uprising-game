@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-650 probes total: **327** wired into the headless suite (`suite`), **87**
+651 probes total: **328** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -436,6 +436,7 @@ or GPU-timing probes; `--headless` renders these black).
 | hijack_probe | HIJACK: flips a unit to the player's side, hostiles retarget the traitor, burnout kills + cleans up bookkeeping; the HIJACK grenade converts the nearest robot and frees itself with no player in the scene (red before: its free sat in the per-player glitch loop, #408); a boss resists | suite |
 | i18n_label_probe | Every task, wave, firewall and terrain label in the campaign defs translates under es/fr/de/pt (`tr()` hands back the English key when a row is missing; 64 of 78 labels were, #116); a long-standing row is the control that translations load at all | suite |
 | menu_i18n_probe | The menus in every language (#590): in all five the Armory fits a 1920 x 1080 screen, and in German its cards, prices and mods, the campaign map's intel and the controls card read in German with no English word left (8 of its checks red before). tools/check_strings_csv.py fails on a menu label, loading tip or level objective without a row | suite |
+| codex_i18n_probe | both codexes in every language (#590): on each of the 54 robots' pages and 14 guns' pages nothing is left in English in es/fr/de/pt; the tallest page of every language fits its panel on a 1920x1080 canvas (a long robot page steps its type down; the weapon codex ran 31 px over in English too); no dossier names an alt-fire its gun does not have | suite |
 | enemy_cost_probe | Report-only: 8 woken copies of each chassis (2 per boss) on a flat navmesh; prints the median physics tick (`tests/tick_clock.gd`) and us per robot above the empty rig, plus the physics server's collision pairs, active objects and islands (`-- types=android,drone` to restrict) | headless |
 | hints_probe | First-time coaching hints fire exactly once per mechanic, never repeat within a run | headless |
 | hitscan_check | Player's hitscan ray flies downrange instead of hitting something right in front of the camera | headless |

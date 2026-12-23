@@ -124,6 +124,7 @@ res://tests/pocket_cache_probe.tscn
 # Every campaign task, wave, firewall and terrain label translates in es/fr/de/pt.
 res://tests/i18n_label_probe.tscn
 res://tests/menu_i18n_probe.tscn
+res://tests/codex_i18n_probe.tscn
 res://tests/weapon_codex_frame_probe.tscn
 # The HDRI skies ship VRAM-compressed (2 MB, not 8) without losing their HDR sun.
 res://tests/sky_hdri_probe.tscn
