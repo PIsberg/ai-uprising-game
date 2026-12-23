@@ -412,6 +412,7 @@ res://tests/dash_tackle_probe.tscn
 res://tests/roller_rig_probe.tscn
 # BRUTE SHIELD RUSH: blocked damage provokes it; tell, straight run, bash; a dodged rush into a wall or onto open floor leaves the shield open; EMP cancels; cooldown.
 res://tests/brute_rush_probe.tscn
+res://tests/brute_provoke_probe.tscn
 # The SHIELD RUSH in every built level: 8 lines from spawns, navmesh points and hazard edges end on ground with a way home (#482).
 res://tests/brute_rush_levels_probe.tscn
 res://tests/brute_bowl_probe.tscn

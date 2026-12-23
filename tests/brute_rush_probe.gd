@@ -83,7 +83,8 @@ func _case_bash() -> void:
 	var player: CharacterBody3D = s[1]
 	var php: Damageable = player.get_node("Damageable")
 	var hp0 := php.current_health
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	var f := await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.TELL, 30)
 	_check("RUSH_PROVOKE of blocked damage starts the tell", f >= 0, "after %d frames" % f)
 	_check("the first tell teaches the counter", _hints.count(GameState.MECHANIC_HINTS.get("shield_rush", "?")) == 1, str(_hints))
@@ -117,7 +118,8 @@ func _case_wall() -> void:
 	var wall := _box(Vector3(0, 2.0, -12.5), Vector3(20, 4, 1)) # face at z = -12, inside the rush's 14.3 m
 	# What the raised shield lets through, for the comparison below.
 	var h := brute.hp.current_health
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	var blocked := h - brute.hp.current_health
 	await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.RUSH, 120)
 	player.global_position.x += 6.0 # the sidestep
@@ -130,7 +132,8 @@ func _case_wall() -> void:
 	# Stand in front of it again and hit it with the same damage.
 	player.global_position = brute.global_position - brute.global_basis.z * 5.0
 	h = brute.hp.current_health
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	var open_hit := h - brute.hp.current_health
 	_check("a hit from the front lands in full while it is open", open_hit > blocked * 5.0,
 			"%.1f open vs %.1f blocked" % [open_hit, blocked])
@@ -145,7 +148,8 @@ func _case_wall() -> void:
 	var again := h - brute.hp.current_health
 	_check("then the shield is up again and blocks", again < 10.0 and absf(rig.rotation.y) < 0.2, "lost %.1f, rig %.2f rad" % [again, rig.rotation.y])
 	# Provoked again at once: inside RUSH_COOLDOWN it does not rush.
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player, false, brute.global_position - brute.global_basis.z * 3.0)
+	brute.hp.apply_damage(50.0, player, false, brute.global_position - brute.global_basis.z * 3.0)
+	_provoke(brute)
 	var re := await _until(func() -> bool: return brute.rush != EnemyBrute.Rush.NONE, 60)
 	_check("it does not rush again inside RUSH_COOLDOWN", re < 0)
 	wall.queue_free()
@@ -156,7 +160,8 @@ func _case_miss() -> void:
 	var s := await _stage(10.0)
 	var brute: EnemyBrute = s[0]
 	var player: CharacterBody3D = s[1]
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.RUSH, 120)
 	player.global_position.x += 6.0
 	var start := brute.global_position
@@ -174,7 +179,8 @@ func _case_emp() -> void:
 	var s := await _stage(10.0)
 	var brute: EnemyBrute = s[0]
 	var player: CharacterBody3D = s[1]
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.TELL, 30)
 	brute.emp_disable(1.0)
 	var rushed := false
@@ -195,7 +201,8 @@ func _case_deck_edge() -> void:
 	var s := await _stage(12.0, at)
 	var brute: EnemyBrute = s[0]
 	var player: CharacterBody3D = s[1]
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	var began := await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.RUSH, 120)
 	var f := await _until(func() -> bool: return brute.rush != EnemyBrute.Rush.RUSH, 150)
 	await _frames(30)
@@ -221,7 +228,8 @@ func _case_nav_edge() -> void:
 	var s := await _stage(12.0, at)
 	var brute: EnemyBrute = s[0]
 	var player: CharacterBody3D = s[1]
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	var began := await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.RUSH, 120)
 	var f := await _until(func() -> bool: return brute.rush != EnemyBrute.Rush.RUSH, 150)
 	await _frames(30)
@@ -242,7 +250,8 @@ func _case_tiers() -> void:
 	brute.set("_reaction_mult", 2.0)
 	brute.set("_speed_mult", 0.62)
 	brute.set("_cooldown_mult", 1.6)
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.TELL, 30)
 	var tell := await _until(func() -> bool: return brute.rush != EnemyBrute.Rush.TELL, 240)
 	_check("EASY: the tell is longer", tell / 60.0 > EnemyBrute.RUSH_TELL * 1.5 and tell / 60.0 < EnemyBrute.RUSH_TELL * 1.7, "%.2f s" % (tell / 60.0))
@@ -257,7 +266,8 @@ func _case_tiers() -> void:
 	await _frames(int((EnemyBrute.RUSH_COOLDOWN + 1.0) * 60.0))
 	player.global_position = brute.global_position - brute.global_basis.z * 10.0
 	await _until(func() -> bool: return brute.target == player and brute._can_see(player), 240)
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player, false, brute.global_position - brute.global_basis.z * 3.0)
+	brute.hp.apply_damage(50.0, player, false, brute.global_position - brute.global_basis.z * 3.0)
+	_provoke(brute)
 	var re := await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.TELL, 45)
 	_check("EASY: the next rush is further off", re < 0)
 	await _clear(s)
@@ -265,7 +275,8 @@ func _case_tiers() -> void:
 	brute = s[0]
 	player = s[1]
 	brute.set("_reaction_mult", 0.5)
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	await _until(func() -> bool: return brute.rush == EnemyBrute.Rush.TELL, 30)
 	tell = await _until(func() -> bool: return brute.rush != EnemyBrute.Rush.TELL, 240)
 	_check("HARD: the tell is shorter, and still a tell", tell / 60.0 < EnemyBrute.RUSH_TELL * 0.95 and tell / 60.0 > EnemyBrute.RUSH_TELL * 0.8, "%.2f s" % (tell / 60.0))
@@ -345,3 +356,8 @@ func _box(at: Vector3, size: Vector3) -> StaticBody3D:
 	add_child(sb)
 	sb.global_position = at
 	return sb
+
+## Hot enough to rush, at once: what it takes with a real gun is brute_provoke_probe.
+func _provoke(brute: EnemyBrute) -> void:
+	brute.set("_provoked", EnemyBrute.RUSH_PROVOKE)
+	brute.set("_provoke_hold", EnemyBrute.PROVOKE_HOLD)
