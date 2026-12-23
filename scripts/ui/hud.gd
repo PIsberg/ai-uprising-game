@@ -194,6 +194,8 @@ func _ready() -> void:
 	_build_upgrade_chips()
 	_build_fps_label()
 	_build_grapple_hint()
+	_gun_clock = GunClock.new()
+	crosshair.add_sibling(_gun_clock)
 	_build_ammo_block()
 	_build_overclock_label()
 	GameState.overclock_changed.connect(_on_overclock_changed)
@@ -1558,6 +1560,7 @@ func _process(delta: float) -> void:
 		var a := danger * (0.55 + 0.3 * sin(_vig_time * 5.0)) if danger > 0.0 else 0.0
 		_low_vig.modulate.a = a * GraphicsSettings.flash_intensity
 
+var _gun_clock: GunClock = null ## reload, alt-fire rest and CHARGE, as a ring round the crosshair
 var _grapple_hint: Label = null ## Small cyan pip under the crosshair when a grapple anchor is in range.
 
 ## A subtle "you can grapple this" cue: a small cyan diamond just below the
@@ -1611,7 +1614,10 @@ func _update_crosshair(delta: float) -> void:
 	_cross_time += delta
 	var col := _reticle_base
 	var ratio := float(_mag) / float(maxi(1, _mag_size))
-	if _mag <= 0:
+	_gun_clock.tick(delta, _reticle_base)
+	if _gun_clock.kind == Weapon.Clock.RELOAD:
+		col.a = 0.5 # on its way: nothing left to scream for
+	elif _mag <= 0:
 		col = Color(1.0, 0.25, 0.2)
 		col.a = 0.55 + 0.45 * sin(_cross_time * 9.0) # pulse to scream "reload"
 	elif ratio <= 0.3:
@@ -2372,6 +2378,7 @@ var _countermeasure_warned: bool = false
 
 func _on_weapon_changed(w: Weapon) -> void:
 	_current_weapon = w
+	_gun_clock.hold(w)
 	if w and w.data:
 		weapon_label.text = w.data.display_name
 		if w.mod_id != "" and GameState.MOD_DEFS.has(w.mod_id):
