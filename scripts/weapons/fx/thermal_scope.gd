@@ -19,11 +19,12 @@ const ON_LINE := 0.7 ## m from the line of aim that counts as under the crosshai
 const MOST := 5 ## robots at once
 const LOOK_EVERY := 0.1 ## s between looks: each is a few rays a robot
 const FADE := 7.0 ## per second
+const PIECES := 12 ## silhouette pieces built a frame: a RONIN has about 100
 const SHADER := preload("res://shaders/thermal_ghost.gdshader")
 
 static var _mat: ShaderMaterial
 
-var _seen := {} ## robot -> {"pairs": [[ghost, source]], "want": float, "shown": float, "heat": float}
+var _seen := {} ## robot -> {"pairs": [[ghost, source]], "todo": sources without one yet, "want": float, "shown": float, "heat": float}
 var _next := 0.0
 
 ## Called every frame with the gun in hand. `aiming`: well into the sights.
@@ -42,14 +43,17 @@ func look(gun: Weapon, cam: Camera3D, aiming: bool, delta: float) -> void:
 		for r: Node3D in found: # nearest the crosshair first
 			if not _seen.has(r):
 				if built:
-					continue # the next look's: several at once cost up to 5 ms
+					continue # the next look's: each is a walk through all of its nodes
 				built = true
 				if _seen.is_empty():
 					AudioBus.play_synth_ui("ui_hover", -4.0, 0.6)
-				_seen[r] = {"pairs": _ghost(r), "want": 1.0, "shown": 0.0, "heat": 0.0}
+				_seen[r] = {"pairs": [], "todo": _sources(r), "want": 1.0, "shown": 0.0, "heat": 0.0}
 			_seen[r]["want"] = 1.0
 			_seen[r]["heat"] = found[r]
+	var left := PIECES
 	for r in _seen.keys():
+		if is_instance_valid(r):
+			left -= _build(_seen[r], left)
 		if not _follow(r, delta):
 			_drop(r)
 
@@ -61,7 +65,7 @@ func count() -> int:
 
 ## Metres the silhouette of `e` is from it, or -1 without one.
 func offset_of(e: Node) -> float:
-	if not _seen.has(e):
+	if not _seen.has(e) or (_seen[e]["pairs"] as Array).is_empty():
 		return -1.0
 	var pair: Array = _seen[e]["pairs"][0]
 	return (pair[0] as Node3D).global_position.distance_to((pair[1] as Node3D).global_position)
@@ -94,15 +98,23 @@ func _alive(r: Node) -> bool:
 	var hp := r.get_node_or_null("Damageable")
 	return hp != null and hp.is_alive()
 
-func _ghost(r: Node3D) -> Array:
+## The meshes of a robot that its silhouette copies.
+func _sources(r: Node3D) -> Array:
+	return r.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool:
+		return (n as MeshInstance3D).mesh != null and (n as MeshInstance3D).is_visible_in_tree())
+
+## Give up to `most` of a robot's meshes their silhouette; how many got one.
+func _build(s: Dictionary, most: int) -> int:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = SHADER
-	var pairs: Array = []
-	for n in r.find_children("*", "MeshInstance3D", true, false):
-		var src := n as MeshInstance3D
-		if src.mesh == null or not src.is_visible_in_tree():
+	var made := 0
+	var todo: Array = s["todo"]
+	while made < most and not todo.is_empty():
+		var n: Variant = todo.pop_back()
+		if not is_instance_valid(n):
 			continue
+		var src := n as MeshInstance3D
 		var g := MeshInstance3D.new()
 		g.mesh = src.mesh
 		g.skin = src.skin
@@ -113,8 +125,9 @@ func _ghost(r: Node3D) -> Array:
 		add_child(g)
 		var bones := src.get_node_or_null(src.skeleton) as Skeleton3D
 		g.skeleton = g.get_path_to(bones) if bones else NodePath("")
-		pairs.append([g, src])
-	return pairs
+		(s["pairs"] as Array).append([g, src])
+		made += 1
+	return made
 
 ## Keep a silhouette on its robot; false when it has faded or the robot is gone.
 func _follow(r: Variant, delta: float) -> bool:
@@ -131,7 +144,7 @@ func _follow(r: Variant, delta: float) -> bool:
 		g.global_transform = (pair[1] as Node3D).global_transform
 		g.set_instance_shader_parameter("shown", s["shown"])
 		g.set_instance_shader_parameter("heat", s["heat"])
-	return not (s["pairs"] as Array).is_empty()
+	return not (s["pairs"] as Array).is_empty() or not (s["todo"] as Array).is_empty()
 
 func _drop(r: Variant) -> void:
 	for pair: Array in _seen[r]["pairs"]:

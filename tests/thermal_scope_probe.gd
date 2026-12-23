@@ -9,6 +9,8 @@ extends Node3D
 ##     gun, not for a robot far off the crosshair;
 ##   - the silhouette moves with its robot and goes when the robot dies or is
 ##     freed, and the robot's own nodes are left as they were;
+##   - a robot of many pieces (a RONIN is about 100) is lit whole, but a few
+##     pieces a frame;
 ##   - the real player raises it by aiming the real gun.
 ## Timed in physics frames.
 ##   godot --headless --path . --audio-driver Dummy res://tests/thermal_scope_probe.tscn
@@ -125,9 +127,36 @@ func _run() -> void:
 	await _frames(3)
 	scope.look(gun, cam, true, 1.0 / 60.0)
 	_check("a freed one leaves nothing behind", seen and scope.count() == 0, "%d" % scope.count())
+	await _many_pieces()
 	await _player()
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+func _many_pieces() -> void:
+	var ronin := (load("res://scenes/enemies/ronin.tscn") as PackedScene).instantiate() as EnemyBase
+	add_child(ronin)
+	ronin.global_position = Vector3(0, 0.05, -20)
+	ronin.set_physics_process(false)
+	await _frames(20)
+	var most := 0
+	var before := get_tree().get_nodes_in_group("thermal_ghost").size()
+	var start := before
+	for i in 60:
+		scope.look(gun, cam, true, 1.0 / 60.0)
+		var now := get_tree().get_nodes_in_group("thermal_ghost").size()
+		most = maxi(most, now - before)
+		before = now
+		await get_tree().physics_frame
+	var parts := 0
+	for n in ronin.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).mesh and (n as MeshInstance3D).is_visible_in_tree():
+			parts += 1
+	_check("a robot of many pieces is lit whole", parts > 50 and before - start == parts, "%d of %d" % [before - start, parts])
+	_check("a few pieces a frame", most > 0 and most <= 16, "%d at most" % most)
+	ronin.free()
+	await _frames(3)
+	scope.look(gun, cam, true, 1.0 / 60.0)
+	await _frames(3)
 
 ## Through the player: the real rack, the real aim button.
 func _player() -> void:
