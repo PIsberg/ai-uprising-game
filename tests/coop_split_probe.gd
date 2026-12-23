@@ -6,7 +6,9 @@ extends Node
 ##     current camera that follows its player's view, and the root viewport's own
 ##     3D render turned off (it would draw a third, full-screen view);
 ## (3) puts player one's HUD in the left half and a CoopHud bound to player two
-##     in the right half;
+##     in the right half, whose crosshair is on the middle of that half (where the
+##     gun shoots), with the same ring round it as player one's (GunClock), bound
+##     to player two's own gun, and whose status line is centred under it;
 ## (4) routes each player's own CanvasLayers (post FX, uplink and breach HUDs) to
 ##     that player's half, re-checked as new ones appear;
 ## (5) puts each player's gun viewmodel on that player's render layer, which the
@@ -95,6 +97,35 @@ func _run() -> void:
 			chud = n
 	_check("player two has a CoopHud in the right half", chud != null)
 	_check("the CoopHud is bound to player two", chud != null and chud.get("player") == p2)
+	if chud:
+		var mid: Vector2 = vps[1].get_visible_rect().size * 0.5
+		var cross := chud.find_child("Crosshair", true, false) as Control
+		var at := cross.get_global_rect().get_center() if cross else Vector2.INF
+		if cross == null: # its glyph, before it had a name
+			for l in chud.find_children("*", "Label", true, false):
+				if (l as Label).text == "+":
+					at = (l as Label).get_global_rect().get_center()
+		_check("player two's crosshair is on the middle of the half", at.distance_to(mid) < 1.0, "%s, middle %s" % [at, mid])
+		var status := chud.get("_status") as Label
+		status.text = "DOWN: your partner can revive you"
+		p2.set("downed", true)
+		await _frames(3)
+		var sx := status.get_global_rect().get_center().x
+		_check("and the status line is centred under it", absf(sx - mid.x) < 1.0, "%.0f, middle %.0f" % [sx, mid.x])
+		p2.set("downed", false)
+		var ring := chud.find_child("GunClock", true, false) as Control
+		var gun: Weapon = p2.get_node("Head/Camera3D/WeaponHolder").current
+		_check("player two has the ring", ring != null and gun != null)
+		if ring and gun:
+			gun.mag = 0
+			gun.reserve = 30
+			gun.start_reload()
+			for i in 6:
+				await get_tree().process_frame
+			var other := hud.find_child("GunClock", true, false) as Control
+			_check("their reload shows on theirs and not on player one's", ring.visible and ring.share > 0.0 and other != null and not other.visible,
+				"%s %.2f, player one's %s" % [ring.visible, ring.share, other.visible if other else "none"])
+			_check("and it sits on the crosshair", ring.global_position.distance_to(mid) < 1.0, str(ring.global_position))
 	# Player one's HUD fits its half even with a long objectives line (#418: the
 	# unwrapped line set the layout's minimum width past the half, pushing the
 	# health bar off its left edge).

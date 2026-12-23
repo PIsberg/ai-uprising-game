@@ -1,7 +1,7 @@
 class_name CoopHud
 extends CanvasLayer
 ## Player two's HUD in co-op split screen (#402, stage 3): health, stamina,
-## ammo, a crosshair, and the revive state (down, or reviving the partner).
+## ammo, a crosshair with the gun's ring (GunClock), and the revive state (down, or reviving the partner).
 ## Player one keeps the full HUD (hud.gd), which also owns the shared overlays:
 ## score, objectives, toasts and the pause, game-over and win menus.
 
@@ -11,6 +11,7 @@ var _stamina: ProgressBar
 var _ammo: Label
 var _status: Label
 var _revive: ProgressBar
+var _ring: GunClock
 
 func _ready() -> void:
 	layer = 1
@@ -18,13 +19,19 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	var cross := Label.new()
-	cross.text = "+"
-	cross.add_theme_font_size_override("font_size", 28)
+	# Drawn, not a "+" in a Label: a Label anchored at the centre grows down and to
+	# the right of it, which put the crosshair off where the gun shoots.
+	var cross := Control.new()
+	cross.name = "Crosshair"
 	cross.set_anchors_preset(Control.PRESET_CENTER)
-	cross.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cross.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cross.draw.connect(func() -> void:
+		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			cross.draw_line(d * 4.0, d * 11.0, Color(0, 0, 0, 0.6), 4.0)
+			cross.draw_line(d * 4.0, d * 11.0, Color(1, 1, 1, 0.9), 2.0))
 	root.add_child(cross)
+	_ring = GunClock.new()
+	root.add_child(_ring)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	box.position = Vector2(24, -120)
@@ -40,6 +47,7 @@ func _ready() -> void:
 	box.add_child(_ammo)
 	_status = Label.new()
 	_status.set_anchors_preset(Control.PRESET_CENTER)
+	_status.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_status.position.y += 60
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_status)
@@ -62,7 +70,7 @@ func _bar(parent: Control, col: Color) -> ProgressBar:
 	parent.add_child(b)
 	return b
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	var hp: Damageable = player.get("hp")
@@ -77,6 +85,8 @@ func _process(_delta: float) -> void:
 	var wm = player.get_node_or_null("Head/Camera3D/WeaponHolder")
 	if wm and wm.get("current"):
 		_ammo.text = "%d / %d" % [int(wm.current.mag), int(wm.current.reserve)]
+		_ring.hold(wm.current)
+		_ring.tick(delta, Color.WHITE)
 	# Revive state: this player is down, or is holding the button over a downed partner.
 	var progress := 0.0
 	var text := ""
