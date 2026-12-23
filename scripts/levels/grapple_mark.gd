@@ -121,27 +121,29 @@ func _process(delta: float) -> void:
 	_sign.rotation.y += delta * (1.2 + 5.0 * maxf(_power - 1.0, 0.0))
 
 func _watch() -> void:
-	var p := get_tree().get_first_node_in_group("player") as Node3D
-	var cam := get_viewport().get_camera_3d()
-	if p == null or cam == null or _found:
-		_lit = false
-		return
-	var top := _box.end.y
-	if p.global_position.y > top - 0.2 and p.global_position.y < top + 0.5 \
-			and _box.grow(0.3).has_point(Vector3(p.global_position.x, top, p.global_position.z)):
-		_found = true
-		_lit = false
-		AudioBus.play_synth_at("pickup_health", global_position, -8.0, 0.8)
-		return
-	var from := cam.global_position
-	var reach: float = p.get("grapple_range") if p.get("grapple_range") != null else 0.0
 	var was := _lit
-	_lit = p.get("_grapple_valid") == true and _box.grow(0.15).intersects_segment(from, from - cam.global_basis.z * reach) != null
+	_lit = false
+	if _found:
+		return
+	var near := false
+	for p: Node3D in GameState.players():
+		var feet := p.global_position
+		var top := _box.end.y
+		if feet.y > top - 0.2 and feet.y < top + 0.5 and _box.grow(0.3).has_point(Vector3(feet.x, top, feet.z)):
+			_found = true
+			_lit = false
+			AudioBus.play_synth_at("pickup_health", global_position, -8.0, 0.8)
+			return
+		near = near or feet.distance_to(global_position) < CALL_IN
+		var cam := p.get("camera") as Camera3D
+		if cam and p.get("_grapple_valid") == true:
+			var from := cam.global_position
+			var to: Vector3 = from - cam.global_basis.z * float(p.get("grapple_range"))
+			_lit = _lit or _box.grow(0.15).intersects_segment(from, to) != null
 	if _lit and not was:
 		AudioBus.play_synth_at("broadcast_blip", global_position, -6.0, 1.8)
 	_call -= LOOK_EVERY
-	if _call <= 0.0 and _calls < CALLS and not _lit and from.distance_to(global_position) < CALL_IN \
-			and GameState.current_state == GameState.State.PLAYING:
+	if _call <= 0.0 and _calls < CALLS and near and not _lit and GameState.current_state == GameState.State.PLAYING:
 		_call = CALL_EVERY
 		_calls += 1
 		AudioBus.play_synth_at("broadcast_blip", global_position, -8.0, 1.3)
