@@ -7,13 +7,14 @@
 [ext_resource type="Texture2D" uid="uid://d4iyhlvimfmjn" path="res://assets/models/robots/Mike_Texture.png" id="5_tex"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_brute"]
-radius = 0.6
+radius = 0.74
 height = 2.2
 
 [node name="Brute" type="CharacterBody3D" groups=["enemy"]]
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_brute")
+head_height = 2.4
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)

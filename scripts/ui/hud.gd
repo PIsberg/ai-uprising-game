@@ -49,6 +49,7 @@ var _fm_content: VBoxContainer
 @onready var score_label: Label = $Margin/Layout/Top/ScoreLabel
 @onready var toast: Label = $Toast
 @onready var boss_bar: CenterContainer = $BossBar
+var _stun_strip := BossStunStrip.new()
 @onready var boss_name_label: Label = $BossBar/VBox/BossName
 @onready var boss_health_bar: ProgressBar = $BossBar/VBox/BossHealth
 
@@ -182,6 +183,11 @@ func _ready() -> void:
 	damage_overlay.color = Color(0.7, 0, 0, 0)
 	toast.modulate.a = 0.0
 	boss_bar.visible = false
+	# Hangs under the health bar, out of the layout: the bar must not jump when
+	# the strip comes and goes.
+	boss_health_bar.add_child(_stun_strip)
+	_stun_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_stun_strip.offset_top = 3.0
 	GameState.boss_spawned.connect(_on_boss_spawned)
 	# Intro card, phase banners, and the bar's notches + damage trail.
 	var presence := BossPresence.new()
@@ -1426,6 +1432,7 @@ func _process(delta: float) -> void:
 		_hint = ""
 		_show_hint(_hints_waiting.pop_front())
 	_tick_alt_teach(delta)
+	_tick_alt_live(delta)
 	if _combo_label:
 		_combo_alpha = move_toward(_combo_alpha, 0.0, delta * 0.6)
 		_combo_pop = move_toward(_combo_pop, 0.0, delta * 4.0)
@@ -2152,11 +2159,25 @@ func _refresh_ammo_visual(reserve: int) -> void:
 	for i in AMMO_SEGS:
 		_segs[i].color = col if i < lit else Color(1, 1, 1, 0.13)
 
+## The count on the tag changes without the gun: robots die, primes run out,
+## mines go off. Looked at ten times a second, and only for a gun that counts.
+const ALT_LIVE_EVERY := 0.1
+var _alt_live := 0
+var _alt_live_t := 0.0
+func _tick_alt_live(delta: float) -> void:
+	_alt_live_t -= delta
+	if _alt_live_t > 0.0:
+		return
+	_alt_live_t = ALT_LIVE_EVERY
+	if is_instance_valid(_current_weapon) and _current_weapon.alt_live() != -1:
+		_refresh_alt_tag()
+
 ## The alt-fire tag: "ALT: CHARGE  [V]" under the weapon name while the held
 ## gun has an alt mode, hidden on a gun without one. The key is read from the
 ## live binding, so a rebind shows, and with a gamepad in use it is the pad
-## button (action_key). It dims while the magazine holds fewer
-## rounds than one use costs (Weapon.alt_cost).
+## button (action_key). It dims while a press would do nothing: fewer rounds than
+## one use costs, or a DETONATE with nothing primed (Weapon.alt_ready). DETONATE
+## and ARC MINE carry a count of what is out there (Weapon.alt_live).
 func _refresh_alt_tag() -> void:
 	if _alt_tag == null:
 		return
@@ -2165,8 +2186,12 @@ func _refresh_alt_tag() -> void:
 		_alt_tag.visible = false
 		return
 	_alt_tag.visible = true
-	_alt_tag.text = "%s  [%s]" % [tr(WeaponData.ALT_TAGS[w.data.alt_mode]), alt_fire_key()]
-	var ready := w.mag >= w.alt_cost()
+	var live := w.alt_live()
+	_alt_tag.text = "%s%s  [%s]" % [tr(WeaponData.ALT_TAGS[w.data.alt_mode]), " ×%d" % live if live > 0 else "", alt_fire_key()]
+	if live > _alt_live:
+		_juice_pop(_alt_tag, 1.25) # one more primed, one more mine down
+	_alt_live = live
+	var ready := w.alt_ready()
 	_alt_tag.modulate = Color(_reticle_base.r, _reticle_base.g, _reticle_base.b, 0.95) if ready else ALT_TAG_DIM
 
 ## The key the alt-fire is on, as the tag prints it.
@@ -2561,6 +2586,7 @@ func _on_boss_spawned(boss: Node) -> void:
 	boss_health_bar.max_value = bhp.max_health
 	boss_health_bar.value = bhp.current_health
 	boss_bar.visible = true
+	_stun_strip.watch(boss)
 	bhp.health_changed.connect(_on_boss_health)
 	bhp.died.connect(_on_boss_died)
 	# Let the overlord gloat a beat after the warning toast lands.

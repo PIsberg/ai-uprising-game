@@ -10,7 +10,9 @@ extends EnemyBase
 @export var windup_time: float = 0.5 ## Telegraphed coil before the slam (stretched by tier_tell) — your window to step round it.
 
 ## SHIELD RUSH: fire into the shield and the brute comes for you. RUSH_PROVOKE of
-## damage blocked on the slab (it forgets RUSH_FORGET of it a second) makes it
+## damage blocked on the slab (about a second of fire, or three heavy hits; it
+## forgets RUSH_FORGET of it a second once you have held fire for PROVOKE_HOLD),
+## which a white level climbing the slab shows (_show_heat), makes it
 ## plant for RUSH_TELL, turning to face you at its own slow turn speed, then run
 ## the line it is facing at RUSH_SPEED for up to RUSH_TIME. Stand still and you
 ## are bashed. Step aside and it runs past: into a wall it is stunned for
@@ -31,8 +33,15 @@ extends EnemyBase
 ## barrel at its end goes to pieces (_smash). Where you stand when it charges is
 ## what aims it. Covered by tests/brute_bowl_probe.
 enum Rush { NONE, TELL, RUSH, OPEN }
-const RUSH_PROVOKE := 45.0 ## blocked damage that sets it off
-const RUSH_FORGET := 6.0 ## provocation lost per second
+## Blocked damage that sets it off: about a second of fire from a light gun. A
+## single hit counts for a third of it at most (PROVOKE_HIT, over PROVOKE_BEAT
+## seconds, so a shell's pellets are one hit), so a heavy gun needs three. It was
+## 45 with no such limit: one shell or one Maelstrom round (#482).
+const RUSH_PROVOKE := 90.0
+const PROVOKE_HIT := 30.0
+const PROVOKE_BEAT := 0.1
+const PROVOKE_HOLD := 1.5 ## seconds after the last hit before it starts to forget
+const RUSH_FORGET := 30.0 ## provocation lost per second after that
 const RUSH_MIN := 5.0 ## metres: nearer than this it slams instead
 const RUSH_MAX := 22.0
 const RUSH_TELL := 0.7
@@ -54,7 +63,10 @@ var rush: Rush = Rush.NONE
 var _rush_t := 0.0 ## seconds left in the current phase
 var _rush_cd := 0.0
 var _rush_dir := Vector3.ZERO
-var _provoked := 0.0
+var _provoked := 0.0 ## 0 .. RUSH_PROVOKE
+var _provoke_beat := 0.0 ## seconds left of the beat the last hit opened
+var _provoke_in_beat := 0.0 ## counted in that beat so far
+var _provoke_hold := 0.0
 
 ## The tell stretches with the tier's reaction time (clamped: never under 0.85
 ## of RUSH_TELL, so HARD still shows it; never over 1.6).
@@ -127,20 +139,23 @@ func _ready() -> void:
 ## The chassis itself is the imported "Mike" heavy mech ($Model in the scene);
 ## only the gameplay-critical frontal shield slab + glowing rim are code-built,
 ## bolted to the body so the protected arc reads at a glance.
+## Metres to its right the slab hangs. It was 0.62, beside the body that takes the
+## hits: 10 of 15 shots aimed at the slab went past the robot (#482).
+const SHIELD_X := 0.18
 func _build_shield() -> void:
 	var rig := Node3D.new()
 	rig.name = "ShieldRig"
 	add_child(rig)
 	# A tower shield HELD IN THE RIGHT HAND (the brute's +X side), angled across the
-	# front so it still covers the head-on arc — while the LEFT arm stays free to
-	# slam. Offset + tilted so it reads as carried, not a centred barn-door wall.
+	# front of the body — while the LEFT arm stays free to slam. A little offset
+	# and tilted so it reads as carried, not a centred barn-door wall.
 	var shield := MeshInstance3D.new()
 	shield.name = "ShieldSlab"
 	var shm := BeveledBoxMesh.new()
 	shm.size = Vector3(1.15, 1.6, 0.14)
 	shm.bevel = 0.04
 	shield.mesh = shm
-	shield.position = Vector3(0.62, 1.2, -0.74)
+	shield.position = Vector3(SHIELD_X, 1.2, -0.74)
 	shield.rotation_degrees = Vector3(0, -15, -6) # canted like a shield braced on the forearm
 	rig.add_child(shield)
 
@@ -152,7 +167,7 @@ func _build_shield() -> void:
 	pm.size = Vector3(1.15, 1.6, 0.06)
 	pm.bevel = 0.03
 	plate.mesh = pm
-	plate.position = Vector3(0.60, 1.2, -0.68)
+	plate.position = Vector3(SHIELD_X - 0.02, 1.2, -0.68)
 	plate.rotation_degrees = Vector3(0, -15, -6)
 	var pmat := StandardMaterial3D.new()
 	pmat.albedo_color = Color(0.16, 0.18, 0.22)
@@ -167,7 +182,7 @@ func _build_shield() -> void:
 	var rm := BoxMesh.new()
 	rm.size = Vector3(1.25, 1.7, 0.05)
 	rim.mesh = rm
-	rim.position = Vector3(0.65, 1.2, -0.79)
+	rim.position = Vector3(SHIELD_X + 0.03, 1.2, -0.79)
 	rim.rotation_degrees = Vector3(0, -15, -6)
 	rig.add_child(rim)
 	
@@ -267,11 +282,62 @@ func modify_incoming_damage(amount: float, source: Node, origin = null) -> float
 	if fwd.normalized().dot(to.normalized()) > front_cone_dot:
 		if shield_open():
 			return amount # the slab hangs aside: the front is as soft as the back
-		_provoked += amount
+		_provoke(amount)
 		_shield_spark()
 		notify_shield_hit(source)
 		return amount * block_factor
 	return amount
+
+## A hit on the raised shield heats it, up to RUSH_PROVOKE.
+func _provoke(amount: float) -> void:
+	if _provoke_beat <= 0.0:
+		_provoke_beat = PROVOKE_BEAT
+		_provoke_in_beat = 0.0
+	var add := minf(amount, PROVOKE_HIT - _provoke_in_beat)
+	_provoke_in_beat += add
+	_provoked = minf(RUSH_PROVOKE, _provoked + add)
+	_provoke_hold = PROVOKE_HOLD
+
+func _cool_provocation(delta: float) -> void:
+	_provoke_beat -= delta
+	_provoke_hold = maxf(0.0, _provoke_hold - delta)
+	if _provoke_hold <= 0.0:
+		_provoked = maxf(0.0, _provoked - RUSH_FORGET * delta)
+	_show_heat(_provoked / RUSH_PROVOKE)
+
+## The heat, drawn on the slab: a white-hot level that climbs from its foot to
+## its top edge as it nears a rush, gone once it rushes. White, because orange is the tell's own
+## colour (SHIELD_COMING) and says "now".
+var _heat: MeshInstance3D = null
+func _show_heat(share: float) -> void:
+	if rush != Rush.NONE:
+		share = 0.0 # it has said its piece: over the orange the white only washed it out
+	if _heat == null:
+		if share <= 0.0:
+			return
+		var rim := get_node_or_null("ShieldRig/ShieldRim") as MeshInstance3D
+		if rim == null:
+			return
+		_heat = MeshInstance3D.new()
+		_heat.name = "ShieldHeat"
+		var bm := BoxMesh.new()
+		bm.size = HEAT_SIZE
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_color = Color(1.0, 0.95, 0.85, 0.5)
+		bm.material = m
+		_heat.mesh = bm
+		_heat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rim.get_parent().add_child(_heat)
+		_heat.transform = rim.transform
+	_heat.visible = share > 0.0 and state != State.DEAD
+	if _heat.visible:
+		_heat.scale.y = maxf(share, 0.02)
+		var rim := _heat.get_parent().get_node("ShieldRim") as Node3D
+		_heat.position = rim.position + rim.basis * Vector3(0, -0.5 * HEAT_SIZE.y * (1.0 - share), -0.04)
+const HEAT_SIZE := Vector3(1.19, 1.62, 0.03)
 
 func _shield_spark() -> void:
 	if _block_cd > 0.0:
@@ -283,7 +349,8 @@ func _shield_spark() -> void:
 		else:
 			_shield_mat.emission_energy_multiplier = 9.0
 	if has_node("/root/AudioBus"):
-		AudioBus.play_synth_at("impact_metal", global_position - global_transform.basis.z * 0.7, -2.0, 0.7)
+		# The clang climbs with the heat: 0.7 cold, 1.15 about to rush.
+		AudioBus.play_synth_at("impact_metal", global_position - global_transform.basis.z * 0.7, -2.0, 0.7 + 0.45 * _provoked / RUSH_PROVOKE)
 
 func _physics_process(delta: float) -> void:
 	_ease_shield_arm(delta)
@@ -361,7 +428,7 @@ func _rush_free() -> bool:
 ## Drives the SHIELD RUSH. Returns true on a tick it moved the body itself.
 func _tick_rush(delta: float) -> bool:
 	_rush_cd = maxf(0.0, _rush_cd - delta)
-	_provoked = maxf(0.0, _provoked - RUSH_FORGET * delta)
+	_cool_provocation(delta)
 	if not _rush_free():
 		if rush != Rush.NONE:
 			_end_rush()

@@ -44,6 +44,7 @@ res://tests/voice_probe.tscn
 res://tests/gun_range_probe.tscn
 res://tests/titan_blink_probe.tscn
 res://tests/mauler_overload_probe.tscn
+res://tests/mauler_fuse_probe.tscn
 res://tests/blast_direction_probe.tscn
 res://tests/damage_source_probe.tscn
 res://tests/seeker_grace_probe.tscn
@@ -412,6 +413,7 @@ res://tests/dash_tackle_probe.tscn
 res://tests/roller_rig_probe.tscn
 # BRUTE SHIELD RUSH: blocked damage provokes it; tell, straight run, bash; a dodged rush into a wall or onto open floor leaves the shield open; EMP cancels; cooldown.
 res://tests/brute_rush_probe.tscn
+res://tests/brute_provoke_probe.tscn
 # The SHIELD RUSH in every built level: 8 lines from spawns, navmesh points and hazard edges end on ground with a way home (#482).
 res://tests/brute_rush_levels_probe.tscn
 res://tests/brute_bowl_probe.tscn
@@ -429,6 +431,7 @@ res://tests/pocket_sentry_reach_probe.tscn
 res://tests/drone_strafe_probe.tscn
 # SEEKER TERMINAL DIVE: it stops to arm, dives one straight line, a dodge leaves it spent with a cold fuse.
 res://tests/seeker_dive_probe.tscn
+res://tests/seeker_dodge_probe.tscn
 # GROUND POUND: the MAULER marks the floor, winds up, slams the mark; out of the ring is a miss and a stuck MAULER.
 res://tests/mauler_pound_probe.tscn
 res://tests/optic_rig_probe.tscn
@@ -522,6 +525,7 @@ res://tests/hit_stop_probe.tscn
 res://tests/pause_timers_probe.tscn
 # An EMP stops a wind-up already begun, on all nine robots that act ahead of super._physics_process (base_owns_tick).
 res://tests/emp_windup_probe.tscn
+res://tests/boss_emp_probe.tscn
 # EMP, jailbreak and HIJACK reach the MENDER and AEGIS, which replace the base loop.
 res://tests/mender_disable_probe.tscn
 # Leap, beam and spin-up tells and rests take the difficulty tier (EnemyBase.tier_tell/tier_rest).
@@ -530,6 +534,7 @@ res://tests/tier_tells_probe.tscn
 res://tests/body_kit_probe.tscn
 # The robot you see is where the robot you can hit is: shots at the eye, head and body meet the hitbox.
 res://tests/model_on_hitbox_probe.tscn
+res://tests/hit_shell_probe.tscn
 # Ribbons behind rounds, scythes, the katana and drones: length, blade alignment, and they free themselves.
 res://tests/motion_trail_probe.tscn
 # Theme sounds: every button and slider has them, and hover/press/locked are heard on the SFX bus.

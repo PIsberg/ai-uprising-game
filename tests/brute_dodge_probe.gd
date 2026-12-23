@@ -99,7 +99,8 @@ func _rush(at: Vector3, dist: float, cue: String, cfg: Dictionary) -> Dictionary
 		if brute.target == player:
 			break
 		await get_tree().physics_frame
-	brute.hp.apply_damage(EnemyBrute.RUSH_PROVOKE + 5.0, player)
+	brute.hp.apply_damage(50.0, player)
+	_provoke(brute)
 	var out := {"hit": false, "closest": 99.0, "tell": 0.0, "speed": 0.0}
 	var cued := -1
 	var frame := 0
@@ -132,3 +133,8 @@ func _rush(at: Vector3, dist: float, cue: String, cfg: Dictionary) -> Dictionary
 	for i in 4:
 		await get_tree().physics_frame
 	return out
+
+## Hot enough to rush, at once: what it takes with a real gun is brute_provoke_probe.
+func _provoke(brute: EnemyBrute) -> void:
+	brute.set("_provoked", EnemyBrute.RUSH_PROVOKE)
+	brute.set("_provoke_hold", EnemyBrute.PROVOKE_HOLD)

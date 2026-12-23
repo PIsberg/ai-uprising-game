@@ -37,6 +37,8 @@ func _ready() -> void:
 	_player.global_position = Vector3(0, 1, 0)
 	_php = _player.get_node_or_null("Damageable")
 
+	# Before the seeker is there: it would arm in the frames before _run otherwise.
+	GameState.start_attack_grace(GRACE)
 	var seeker: Node3D = load("res://scenes/enemies/seeker.tscn").instantiate()
 	add_child(seeker)
 	seeker.global_position = Vector3(0, 1.5, 7)
@@ -50,6 +52,9 @@ func _run() -> void:
 		print("FAIL no player Damageable"); print("RESULT FAIL"); get_tree().quit(1); return
 	_php.damaged.connect(_on_hit)
 	GameState.start_attack_grace(GRACE)
+	var hunter := get_tree().get_first_node_in_group("enemy") as EnemySeeker
+	hunter.target = _player # it has noticed: a shot fired on spawning wakes it
+	hunter.set_state(EnemyBase.State.CHASE)
 	var ok := true
 
 	# Phase 1 — through grace. The seeker may close in; it must not land the blast.
@@ -62,10 +67,20 @@ func _run() -> void:
 		print("PASS grace held against the kamikaze")
 
 	# Phase 2 — grace is gone. It must still be lethal; the gate defers, not defuses.
-	var t := 0.0
-	while t < 6.0 and _dmg_after <= 0.0:
-		await get_tree().create_timer(0.1).timeout
-		t += 0.1
+	# And not at once: it hung at the player's face through the grace and went off
+	# the tick it ended. It waits at arm range now, so the hit is a dive, with its tell.
+	var seeker := get_tree().get_first_node_in_group("enemy") as EnemySeeker
+	var gap := seeker.global_position.distance_to(_player.global_position) if is_instance_valid(seeker) else 0.0
+	var ticks := 0
+	while ticks < 360 and _dmg_after <= 0.0:
+		await get_tree().physics_frame
+		ticks += 1
+	var t := ticks / 60.0
+	if gap > 4.0 and t >= EnemySeeker.DIVE_COMMIT:
+		print("PASS it waited %.1f m off and hit %.2f s after the grace, line lit" % [gap, t])
+	else:
+		print("FAIL it was %.1f m off when the grace ended and hit %.2f s later: no warning" % [gap, t])
+		ok = false
 	print("after grace: %.1f damage landed within %.1fs (expect > 0)" % [_dmg_after, t])
 	if _dmg_after > 0.0:
 		print("PASS seeker still detonates once grace lapses")

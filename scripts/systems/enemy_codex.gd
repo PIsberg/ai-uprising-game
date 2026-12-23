@@ -269,7 +269,7 @@ const ENTRIES := {
 		"scene": "res://scenes/enemies/seeker.tscn", "name": "SEEKER", "scale": 1.0, "y": 1.3,
 		"desc": "A kamikaze flyer. It stops short, arms with a whine as its band burns white, then dives down one straight line.",
 		"strengths": ["Fast and explosive", "Its dive leads you if you walk in a straight line"],
-		"weaknesses": ["Change direction as it launches and it flies past, spent and harmless for a moment", "Detonates harmlessly if killed at range", "Low health"],
+		"weaknesses": ["Change direction when the floor lights up under its line and it flies past, spent and harmless for a moment", "Detonates harmlessly if killed at range", "Low health"],
 	},
 	"brute": {
 		"scene": "res://scenes/enemies/brute.tscn", "name": "BULWARK BRUTE", "scale": 1.0, "y": 0.0,
@@ -323,7 +323,7 @@ const ENTRIES := {
 		"scene": "res://scenes/enemies/mauler.tscn", "name": "MAULER", "scale": 1.0, "y": 0.0,
 		"desc": "A slab-bodied brawler with two oversized hammer-fists. Slow but brutally tough. In reach it marks the floor under you with a red ring, then brings both fists down on it. Hurt badly enough, it overloads: it runs at you and blows itself up.",
 		"strengths": ["Enormous health pool", "The pound throws you across the room", "Its overload blast hurts more than its fists"],
-		"weaknesses": ["Step out of the red ring: the fists stay buried for a moment", "Slow: kite it", "Back off when its core glows red"],
+		"weaknesses": ["Step out of the red ring: the fists stay buried for a moment", "Slow: kite it", "Overloading, it carries a ring as wide as its blast: get out of it before it closes"],
 	},
 	"ravager": {
 		"scene": "res://scenes/enemies/ravager.tscn", "name": "RAVAGER", "scale": 0.7, "y": 0.0,

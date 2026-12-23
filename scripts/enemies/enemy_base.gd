@@ -47,6 +47,7 @@ var _barrel_alt := false
 @export_group("Reactions")
 @export var flinch_knockback: float = 3.0 ## Backward shove applied on taking a hit.
 @export var head_radius: float = 0.3 ## Vertical tolerance around the head for headshots — tight, so a crit takes real aim (bigger units widen it).
+@export var head_height: float = 0.0 ## Metres from the ground to the middle of the head, where that is not where the robot looks from (Eye).
 @export var stagger_threshold: float = 38.0 ## Poise: damage absorbed before a hit staggers it (bosses set this high).
 
 @export_group("Loot")
@@ -221,6 +222,7 @@ func _ready() -> void:
 		_visual_base = _visual_root.position
 		_visual_base_rot = _visual_root.rotation
 	_collect_meshes(self)
+	HitShell.fit(self)
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -293,6 +295,7 @@ func _physics_process(delta: float) -> void:
 	_throw_grace_t = maxf(0.0, _throw_grace_t - delta)
 	if _muzzle_bone and muzzle:
 		_follow_muzzle_bone()
+	_harden_t = maxf(0.0, _harden_t - delta)
 	if base_owns_tick():
 		_drop_moves()
 	# Thrown (a Bumper): ballistic until it lands, its own movement paused so the
@@ -306,6 +309,8 @@ func _physics_process(delta: float) -> void:
 	# every subclass (incl. the flyers, which call super) is disabled uniformly.
 	if _emp_t > 0.0:
 		_emp_t = maxf(0.0, _emp_t - delta)
+		if _emp_t <= 0.0:
+			_reboot()
 		if _jailbreak_t > 0.0:
 			_jailbreak_t = maxf(0.0, _jailbreak_t - delta)
 			rotation.y += delta * 4.5 # ignoring its instructions: a slow, happy spin
@@ -345,17 +350,67 @@ func _physics_process(delta: float) -> void:
 	_poise = maxf(0.0, _poise - delta * 26.0) # poise regenerates between hits
 	_update_locomotion_audio(delta)
 
+## A boss-class robot hardens when it reboots: for EMP_HARDEN times as long as it
+## was out another stun does nothing, so it is out a third of the time at most.
+## Tapping the Tesla's NOVA used to hold BEHEMOTH-X for 87 % of a fight (#542).
+const EMP_HARDEN := 2.0
+var _emp_len := 0.0    ## how long this outage runs in all, for a boss
+var _harden_t := 0.0   ## seconds left hardened
+var _harden_len := 0.0
+
+## Too big to steal or to hold: the set pieces, and elites grown to their size.
+func boss_class() -> bool:
+	return max_health * _health_mult >= HIJACK_BOSS_HP
+
+## What the boss bar's strip shows (BossStunStrip): seconds left of the outage or
+## of the hardening as a share of its whole length, and which of the two it is.
+func stun_share() -> float:
+	if _emp_t > 0.0:
+		return _emp_t / maxf(_emp_len, _emp_t)
+	return _harden_t / _harden_len if _harden_t > 0.0 and _harden_len > 0.0 else 0.0
+
+func is_hardened() -> bool:
+	return _harden_t > 0.0 and _emp_t <= 0.0
+
+## The tick an outage ends on: a boss hardens there and then, with no gap for
+## another stun to slip into.
+func _reboot() -> void:
+	_harden_len = _emp_len * EMP_HARDEN # 0 for anything that is not boss-class
+	_harden_t = _harden_len
+	_emp_len = 0.0
+
 ## Scramble this unit: it goes inert for `duration` seconds (no perception, AI or
 ## attacks), crackling with EMP static. Called by the EMP grenade burst. Refreshes
 ## (takes the longer of the two) if already disabled.
 func emp_disable(duration: float) -> void:
 	if state == State.DEAD or hp == null or not hp.is_alive():
 		return
+	if boss_class():
+		if is_hardened():
+			_shrug_emp()
+			return
+		# Counted from when it went down, so stuns do not stack end to end.
+		var gone := _emp_len - _emp_t if _emp_t > 0.0 else 0.0
+		duration -= gone
+		_emp_len = gone + maxf(_emp_t, duration)
 	var was_off := _emp_t <= 0.0
 	_emp_t = maxf(_emp_t, duration)
 	if was_off:
 		_spawn_emp_fx()
 		_think("emp")
+
+var _shrug_at := -INF
+
+## A stun on a hardened boss: a dull clang and a word, at most one a second (a
+## water bed asks several times a second).
+func _shrug_emp() -> void:
+	var now := GameState.game_time()
+	if now - _shrug_at < 1.0:
+		return
+	_shrug_at = now
+	AudioBus.play_synth_at("impact_metal", global_position, -4.0, 0.6)
+	_think("hardened")
+	GameState.teach_once("hardened", GameState.MECHANIC_HINTS["hardened"])
 
 var _jailbreak_t: float = 0.0 ## Seconds left jailbroken by a PROMPT INJECTION (rides _emp_t).
 
@@ -367,7 +422,7 @@ var _jailbreak_t: float = 0.0 ## Seconds left jailbroken by a PROMPT INJECTION (
 func jailbreak(duration: float) -> bool:
 	if state == State.DEAD or hp == null or not hp.is_alive() or hijacked:
 		return false
-	if max_health * _health_mult >= HIJACK_BOSS_HP:
+	if boss_class():
 		emp_disable(PromptInjector.BOSS_STUN)
 		return false
 	_jailbreak_t = maxf(_jailbreak_t, duration)
@@ -380,12 +435,23 @@ func is_jailbroken() -> bool:
 
 ## A short-lived crackle of blue electric motes over the chassis while it's EMP'd.
 func _spawn_emp_fx() -> void:
+	# All over the body, whatever its size: a fixed 0.45 m puff at 0.7 m was a
+	# flicker round BEHEMOTH-X's ankles.
+	var top := maxf(1.2, RobotModel.body_top(self, _mesh_instances))
+	var wide := 0.45
+	for c in get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape:
+			wide = maxf(wide, (c as CollisionShape3D).shape.get_debug_mesh().get_aabb().size.x * 0.5)
+	var big := clampf(top / 1.8, 1.0, 5.0)
 	var p := CPUParticles3D.new()
-	p.amount = 16
+	p.name = "EmpSparks"
+	p.amount = int(16.0 * big)
 	p.lifetime = 0.35
 	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.45
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(wide, top * 0.45, wide)
+	p.scale_amount_min = lerpf(1.0, big, 0.4)
+	p.scale_amount_max = lerpf(1.0, big, 0.8)
 	p.gravity = Vector3.ZERO
 	p.initial_velocity_min = 0.6
 	p.initial_velocity_max = 1.8
@@ -398,7 +464,7 @@ func _spawn_emp_fx() -> void:
 	mat.albedo_color = Color(0.5, 0.9, 1.0)
 	mesh.material = mat
 	p.mesh = mesh
-	p.position = Vector3(0, 0.7, 0)
+	p.position = Vector3(0, top * 0.5, 0)
 	add_child(p)
 	# Self-clean once the unit reboots.
 	# A bound call, not a lambda capturing p: freed with the robot, the lambda
@@ -457,7 +523,7 @@ func _courier_process(delta: float) -> void:
 func hijack(duration: float, liberator: Node = null) -> bool:
 	if state == State.DEAD or hp == null or not hp.is_alive():
 		return false
-	if max_health * _health_mult >= HIJACK_BOSS_HP:
+	if boss_class():
 		emp_disable(minf(duration * 0.4, 4.0)) # firmware too hardened — stun, not steal
 		return false
 	if rogue:
@@ -833,7 +899,7 @@ func pilot_fire(aim: Vector3, dmg_mult: float = 1.0) -> void:
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 90.0)
 	q.collision_mask = 0b0000101 # world + enemy
 	q.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := HitShell.ray(get_world_3d().direct_space_state, q)
 	var to_pt: Vector3 = hit.position if not hit.is_empty() else from + dir * 90.0
 	if not hit.is_empty():
 		var d: Node = hit.collider.get_node_or_null("Damageable") if hit.collider is Node else null
@@ -1320,10 +1386,16 @@ func _perceive() -> void:
 func _find_player() -> Node3D:
 	return GameState.nearest_player(global_position)
 
-## True if a shot hitting at world-Y `world_y` lands on the head (around the eye).
+## Where the head is, for headshots: head_height, or the eye on the robots that
+## leave it 0.
+func head_y() -> float:
+	if head_height > 0.0:
+		return global_position.y + head_height
+	return eye.global_position.y if eye else global_position.y + 1.6
+
+## True if a shot hitting at world-Y `world_y` lands on the head.
 func is_headshot(world_y: float) -> bool:
-	var head_y := eye.global_position.y if eye else global_position.y + 1.6
-	return absf(world_y - head_y) <= head_radius
+	return absf(world_y - head_y()) <= head_radius
 
 ## Line-of-sight, throttled. _can_see is called every physics tick by _perceive
 ## AND again inside most subclasses' attack/state logic — 36 call sites, so at 60
@@ -1807,7 +1879,9 @@ var _think_h: float = -1.0 ## head clearance for reasoning traces, measured once
 func _think(kind: String) -> void:
 	if _think_h < 0.0:
 		_think_h = clampf(RobotModel.body_top(self, _mesh_instances) + 0.45, 1.2, 7.0)
-	ReasoningTrace.think(self, kind, _think_h)
+	var said := ReasoningTrace.think(self, kind, _think_h)
+	if said and boss_class():
+		said.no_depth_test = true # its line hangs at 7 m, inside the chest of anything taller
 
 func _state_idle(delta: float) -> void:
 	_decelerate()

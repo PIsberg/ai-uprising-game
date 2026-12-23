@@ -24,6 +24,7 @@ extends Area3D
 ## strikes in flight sets it off at once, like any round.
 const MINE_TRIGGER := 2.5 ## m; inside the Tempest's 2.8 m splash
 const MINE_LIFE := 10.0   ## s armed before it goes off by itself
+const MINE_GROUP := &"arc_mine" ## the armed ones: the HUD's alt-fire tag counts them
 const MINE_SCAN := 0.1    ## s between looks for a robot
 
 const TRAIL_WIDTH := 0.22 ## m, as wide as the head
@@ -219,7 +220,7 @@ func _advance(delta: float) -> bool:
 		# instance is a runtime error, not false.
 		if is_instance_valid(_shooter) and _shooter is CollisionObject3D:
 			q.exclude = [(_shooter as CollisionObject3D).get_rid()]
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		var hit := HitShell.ray(get_world_3d().direct_space_state, q)
 		if not hit.is_empty():
 			global_position = hit["position"]
 			# Same damage/FX path the Area's own body_entered would have taken.
@@ -469,6 +470,7 @@ var _ring_off := Vector3.ZERO
 ## body is freed under it (#539: it stayed where it landed in world space).
 func _arm_mine(on: Node3D = null) -> void:
 	_armed = true
+	add_to_group(MINE_GROUP)
 	if _velocity.length_squared() > 0.01:
 		global_position -= _velocity.normalized() * 0.18
 	_velocity = Vector3.ZERO

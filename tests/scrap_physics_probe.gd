@@ -170,5 +170,16 @@ func _run() -> void:
 	await _until_landed(i, 2.0)
 	_check(_taken(i) >= 50.0, "and takes the drop when it lands", "%.0f" % _taken(i))
 
+	# A rocket can outlive whoever fired it: the throw is refused, not an error
+	# (a freed object handed to a typed parameter raised before the check for it).
+	var gone := Node3D.new()
+	gone.add_to_group("player")
+	var shot_by := [gone]
+	gone.free()
+	var j := await _robot(Vector3(0, 0.1, 20))
+	var flew := [true]
+	flew[0] = BlastPush.throw(j, Vector3(1, 0, 20), 1.0, shot_by[0])
+	_check(flew[0] == false, "a blast whose shooter is gone throws nothing, quietly")
+
 	print("RESULT %s" % ("PASS" if _fail.is_empty() else "FAIL"))
 	get_tree().quit(0 if _fail.is_empty() else 1)

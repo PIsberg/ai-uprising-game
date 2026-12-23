@@ -765,6 +765,26 @@ func alt_cost() -> int:
 			return SHOVE_COST
 	return 1
 
+## What this gun's alt-fire has out in the world: the primed robots a DETONATE
+## would set off, the armed ARC MINEs. -1 on a gun whose alt-fire leaves nothing.
+func alt_live() -> int:
+	if data == null or not is_inside_tree():
+		return -1
+	match data.alt_mode:
+		WeaponData.AltMode.DETONATE:
+			return Cascade.charges(get_tree()).size()
+		WeaponData.AltMode.MINE:
+			var n := 0
+			for m in get_tree().get_nodes_in_group(Projectile.MINE_GROUP):
+				n += int(not m.is_queued_for_deletion())
+			return n
+	return -1
+
+## Would a press of alt-fire do something now, the gun's rest aside: enough
+## rounds, and for DETONATE a robot to set off.
+func alt_ready() -> bool:
+	return mag >= alt_cost() and (data == null or data.alt_mode != WeaponData.AltMode.DETONATE or alt_live() > 0)
+
 ## Planted by its alt-fire (BRACE). WeaponManager poses the gun by it.
 func is_braced() -> bool:
 	return _braced
@@ -1167,7 +1187,7 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 		var q := PhysicsRayQueryParameters3D.create(cur, cur + dir * remaining)
 		q.collision_mask = 0b0000101 # world + enemy
 		q.exclude = exclude
-		var hit := space.intersect_ray(q)
+		var hit := HitShell.ray(space, q)
 		if hit.is_empty():
 			end_point = cur + dir * remaining
 			break
@@ -1474,7 +1494,7 @@ func _update_beam(delta: float) -> void:
 	q.collision_mask = 0b0000101 # world + enemy
 	if _active_shooter and _active_shooter is CollisionObject3D:
 		q.exclude = [(_active_shooter as CollisionObject3D).get_rid()]
-	var hit := space.intersect_ray(q)
+	var hit := HitShell.ray(space, q)
 	var end_point := origin + dir * data.range_m
 	if not hit.is_empty():
 		end_point = hit.position

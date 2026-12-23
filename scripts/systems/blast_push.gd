@@ -21,8 +21,10 @@ const BOSS_SCORE := 1000 ## a robot's score_value from which it is a boss
 static func throw_speed(falloff: float) -> float:
 	return PUSH * lerpf(EDGE, 1.0, clampf(falloff, 0.0, 1.0))
 
-## Throw `body` away from `centre`. Returns whether it flew.
-static func throw(body: Node, centre: Vector3, falloff: float, shooter: Node) -> bool:
+## Throw `body` away from `centre`. Returns whether it flew. `shooter` is untyped
+## on purpose: it may be gone by the time its rocket lands, and a freed object
+## handed to a typed parameter is an error before the check below can run.
+static func throw(body: Node, centre: Vector3, falloff: float, shooter) -> bool:
 	if not (body is Node3D and body.is_in_group("enemy") and body.has_method("launch")):
 		return false
 	if not (is_instance_valid(shooter) and shooter.is_in_group("player")):

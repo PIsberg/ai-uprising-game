@@ -16,11 +16,18 @@ const BIG_BLAST := preload("res://scenes/fx/grenade_explosion.tscn")
 ## TERMINAL DIVE. Inside DIVE_LOCK metres, with a line of sight, it stops and
 ## arms for DIVE_ARM seconds, then flies one straight line at DIVE_SPEED. The
 ## line leads a walking target and is fixed DIVE_COMMIT seconds before launch:
-## change direction after that and it flies past, DIVE_OVERRUN metres beyond
-## where it aimed, and hangs spent for DIVE_RECOVER seconds, its fuse cold.
+## it lights up on the floor then (DiveLane) and the core and band turn red.
+## Change direction at that and it flies past, DIVE_OVERRUN metres beyond where
+## it aimed, and hangs spent for DIVE_RECOVER seconds, its fuse cold.
+## On its dive it goes off within DIVE_FUSE of the target's chest. It used its
+## closing fuse (2.2 m from the feet), which nobody walks out of in the time
+## there is: changing direction as it launched never worked, at any range on any
+## tier (#492, tests/seeker_dodge_probe).
 const DIVE_LOCK := 8.0
 const DIVE_ARM := 0.5
-const DIVE_COMMIT := 0.2
+const DIVE_COMMIT := 0.4
+const DIVE_FUSE := 1.2
+const DIVE_PAYLOAD := 0.82 ## of the blast: it goes off closer than it did, and a hit costs the same 21
 const DIVE_SPEED := 21.0
 const DIVE_OVERRUN := 5.0
 const DIVE_RECOVER := 1.2
@@ -41,6 +48,8 @@ var _dive_t := 0.0 ## seconds left of ARM or RECOVER
 var _dive_aim := Vector3.ZERO ## where the line ends (the led chest point)
 var _dive_dir := Vector3.ZERO
 var _dive_left := 0.0 ## metres of the line still to fly
+var _locked := false ## the line is fixed and lit
+var _lane: DiveLane = null
 
 var _detonated: bool = false
 var _pulse: float = 0.0
@@ -136,6 +145,11 @@ func _state_chase(delta: float) -> void:
 		return
 	if _tick_dive(delta):
 		return
+	# Through the opening grace it waits where it would arm. It used to close in,
+	# hang at the player's face and go off the tick the grace ran out, undodged.
+	if GameState.attack_grace_active() and global_position.distance_to(target.global_position + Vector3.UP * intercept_height) < DIVE_LOCK:
+		velocity = velocity.move_toward(Vector3.ZERO, 40.0 * delta)
+		return
 	_move_toward(target.global_position, delta)
 
 func _state_attack(delta: float) -> void:
@@ -153,6 +167,7 @@ func _tick_dive(delta: float) -> bool:
 				return false
 			_dive = Dive.ARM
 			_dive_t = dive_arm()
+			_locked = false
 			_dive_aim = _lead_point()
 			if has_node("/root/AudioBus"):
 				AudioBus.play_synth_at("charge", global_position, 2.0, 1.9)
@@ -163,6 +178,8 @@ func _tick_dive(delta: float) -> bool:
 			# The line follows the target until DIVE_COMMIT before launch.
 			if _dive_t > DIVE_COMMIT:
 				_dive_aim = _lead_point()
+			elif not _locked:
+				_lock_line()
 			velocity = velocity.move_toward(Vector3.ZERO, 60.0 * delta)
 			var look := _dive_aim - global_position
 			look.y = 0.0
@@ -191,6 +208,25 @@ func _tick_dive(delta: float) -> bool:
 				_dive = Dive.NONE
 			return true
 	return false
+
+## The line is fixed: say so on the floor, on the hull and by ear.
+func _lock_line() -> void:
+	_locked = true
+	var way := (_dive_aim - global_position)
+	way.y = 0.0
+	if way.length() > 0.05:
+		_lane = DiveLane.light(self, global_position, _dive_aim + way.normalized() * DIVE_OVERRUN * 0.5, DIVE_FUSE * 2.0,
+				maxf(0.0, _dive_t) + way.length() / dive_speed())
+	if has_node("/root/AudioBus"):
+		AudioBus.play_synth_at("charge", global_position, 4.0, 2.8)
+	if target.is_in_group("player"):
+		GameState.teach_once("dive_line", GameState.MECHANIC_HINTS["dive_line"])
+
+## The run is over or off: so is its light.
+func _dark() -> void:
+	if is_instance_valid(_lane):
+		_lane.queue_free()
+	_lane = null
 
 ## The target's chest, led by its ground velocity over what is left of the arm
 ## (at most DIVE_COMMIT) plus the flight.
@@ -225,6 +261,7 @@ func _physics_process(delta: float) -> void:
 	# and out cold it does not go off either. An EMP leaves the state as it was.
 	if state != State.CHASE and state != State.ATTACK or base_owns_tick():
 		_dive = Dive.NONE
+		_dark()
 	if _emp_t > 0.0 or _launch_t > 0.0:
 		return
 	# A dive that meets the world goes off there.
@@ -249,7 +286,7 @@ func _physics_process(delta: float) -> void:
 		_eye_light.light_energy = energy
 		if _band_mat:
 			_band_mat.emission_energy_multiplier = band
-			_band_mat.emission = Color(1.0, 0.95, 0.85) if hot else Color(1.0, 0.55, 0.1)
+			_band_mat.emission = Color(1.0, 0.12, 0.05) if hot and _locked else (Color(1.0, 0.95, 0.85) if hot else Color(1.0, 0.55, 0.1))
 			_band_mat.albedo_color = Color(0.22, 0.13, 0.04) if _dive == Dive.RECOVER else Color(1.0, 0.6, 0.1)
 	_check_detonate()
 
@@ -267,7 +304,10 @@ func _check_detonate() -> void:
 		return
 	if not is_instance_valid(target) or _dive == Dive.RECOVER:
 		return # spent after a missed dive: the fuse is cold until it comes round
-	if global_position.distance_to(target.global_position) <= detonate_radius:
+	if _dive == Dive.DIVE:
+		if global_position.distance_to(target.global_position + Vector3.UP * intercept_height) <= DIVE_FUSE:
+			_detonate(true)
+	elif global_position.distance_to(target.global_position) <= detonate_radius:
 		_detonate(true)
 
 ## Ridden (#343): it dives at the aim point (up to PILOT_DIVE m) and goes off there,
@@ -291,11 +331,14 @@ func _detonate(hit_player: bool, credit: Node = null) -> void:
 	if _detonated:
 		return
 	_detonated = true
+	_dark()
 	# A clean kamikaze hit lands the full payload; shooting it down first earns a
 	# weaker blast — so destroying it at close range is rewarded, not still a full
 	# point-blank punish (the intended counter-play).
 	var radius := blast_radius if hit_player else blast_radius * 0.6
 	var damage := blast_damage if hit_player else blast_damage * 0.45
+	if hit_player and _dive == Dive.DIVE:
+		damage *= DIVE_PAYLOAD
 	var scene := get_tree().current_scene
 	if scene:
 		var fx := BIG_BLAST.instantiate()

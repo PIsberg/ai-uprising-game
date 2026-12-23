@@ -185,6 +185,7 @@ func _rake(e: EnemyBase, p: CharacterBody3D) -> void:
 func _emp(e: EnemyBase, p: CharacterBody3D, name_: String, begin: String) -> void:
 	_clear()
 	var who := String(e.get("boss_name"))
+	e.set("_harden_t", 0.0) # each case is a rested boss: a stun hardens it against the next (boss_emp_probe)
 	e.rotation.y = 0.0
 	e.velocity = Vector3.ZERO
 	p.global_position = e.global_position + Vector3(0, 0, -12)
