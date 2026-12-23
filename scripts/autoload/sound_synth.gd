@@ -102,6 +102,7 @@ func _register_jobs() -> void:
 	_job("impact_wood", _impact_wood.bind(0.16))
 	_job("impact_stone", _impact_stone.bind(0.14))
 	_job("drone_hum", _drone_hum.bind(1.2))
+	_job("drone_dive", _drone_dive.bind(0.85, 0.25))
 	_job("mech_step", _mech_step.bind(0.32))
 	# Continuous locomotion audio: short, quiet one-shot ticks (NOT loops) so
 	# moving enemies read as active without a per-enemy looping player. Light/
@@ -928,6 +929,30 @@ func _tape_rewind(duration: float) -> AudioStreamWAV:
 			s += sin(TAU * 90.0 * k) * exp(-k * 40.0) * 0.8
 		_write(bytes, i, s * 0.6)
 	return _to_stream(bytes)
+
+## The strafing run's siren: a rotor wail that climbs 260 to 940 Hz in `climb`
+## seconds and sinks over the rest. EnemyDrone plays it so the top of the climb is
+## the moment its first round leaves (tests/drone_strafe_probe), so `climb` is
+## EnemyDrone.STRAFE_LEAD.
+func _drone_dive(duration: float, climb: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var ph := 0.0
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var up := minf(t / climb, 1.0)
+		var down := maxf(0.0, t - climb) / (duration - climb)
+		ph += TAU * 260.0 * pow(3.6, up) * pow(0.45, down) / SR
+		# A chopped siren: the odd harmonics of a hole passing a vent, beaten by the rotor.
+		var wail := sin(ph) + 0.45 * sin(ph * 2.0) + 0.3 * sin(ph * 3.0)
+		wail *= 0.8 + 0.2 * sin(TAU * 34.0 * t)
+		lp = lerpf(lp, rng.randf() * 2.0 - 1.0, 0.3)
+		var env := minf(t / 0.015, 1.0) * (0.35 + 0.65 * up) * pow(1.0 - down, 1.6)
+		buf[i] = (wail * 0.62 + lp * 0.5 * up) * env
+	return _from_floats(buf)
 
 func _drone_hum(duration: float) -> AudioStreamWAV:
 	# Looped: two close detuned saws + vibrato

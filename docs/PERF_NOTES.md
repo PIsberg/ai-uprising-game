@@ -185,7 +185,7 @@ ULTRA's own peak.
 
 Only a restart compacts the allocator, so "Restart to apply" is the fix inside the game. A GPU with
 more memory than the tier's peak never crosses its budget. The engine side (Godot could defragment,
-or keep long-lived resources out of blocks a level frees) is drafted as an upstream report in #171.
+or keep long-lived resources out of blocks a level frees) is reported upstream as godotengine/godot#126825 (#171).
 
 Splits measured with `ablate=` (titan, one process each):
 - **MSAA** at HIGH: none 60.1, 2x 68.6 (shipped), 4x 74.5 ms.

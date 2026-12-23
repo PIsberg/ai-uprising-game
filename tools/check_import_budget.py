@@ -57,8 +57,8 @@ import glb_drop_dup_uvs  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MB = 1024 * 1024
-TOTAL_BUDGET = 161 * MB  # 2026-12-22: imports packed at Zstd 19 (project.godot, formats/zstd/compression_level; the default 3 reads 162.3), 162.3 -> 159.5 MB. 2026-12-13: RIPPER base-colour map at 512 px (#56), 161.7 -> 161.5 MB. 2026-12-12: ENFORCER + RONIN base-colour maps at 512 px (#56), 169.5 -> 161.7 MB; before that T_Trim_03 at 1024, 175.5 -> 169.5
-FILE_BUDGET = 12 * MB  # 2026-12-22: the largest is BEHEMOTH-X (rusty_claws_robot.glb) at 9.3 MB
+TOTAL_BUDGET = 159 * MB  # 2026-12-23: BEHEMOTH-X and MANUS welded (tools/glb_weld.py, #56) and the ENFORCER's emission maps at 512, 160.0 -> 158.1 MB, 0.3 MB of recorded gunshots included. 2026-12-22: imports packed at Zstd 19 (project.godot, formats/zstd/compression_level; the default 3 reads 162.3), 162.3 -> 159.5 MB. 2026-12-13: RIPPER base-colour map at 512 px (#56), 161.7 -> 161.5 MB. 2026-12-12: ENFORCER + RONIN base-colour maps at 512 px (#56), 169.5 -> 161.7 MB; before that T_Trim_03 at 1024, 175.5 -> 169.5
+FILE_BUDGET = 9 * MB  # 2026-12-23: the largest is BEHEMOTH-X (rusty_claws_robot.glb) at 7.8 MB
 # A texture imported lossless (compress/mode=0) ships as a lossless WebP and, on a
 # mesh, uploads uncompressed with no mipmaps: the 23 comics were 1.2-1.5 MB each
 # (0.4 lossy) and nine robot maps sat in VRAM at 16 MB apiece. Lossless is right for

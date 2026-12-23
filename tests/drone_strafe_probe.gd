@@ -14,6 +14,9 @@ extends Node3D
 ##   - the row is seen before it falls (#485): from the first tick of the warning a
 ##     laser runs from the eye to the floor at the row's near end, walks at the
 ##     player, is where each round then lands, and is out with the dive or an EMP;
+##   - it is heard before it falls (#485): a siren rides on the diving drone, its
+##     climb of more than an octave ends as the first round leaves on every tier, it goes
+##     quiet with the dive, an EMP or a kill, and it is not the hum;
 ##   - six drones whose dives come due together start them one after the other.
 ## Timed in physics frames.
 ##   godot --headless --path . --audio-driver Dummy res://tests/drone_strafe_probe.tscn
@@ -150,6 +153,8 @@ func _run() -> void:
 	# The tier (#485): the same drone dives again under each tier's reaction
 	# multiplier (read when a dive starts), the first round timed from the start.
 	var lead := {}
+	var late := 0.0
+	_siren_checks()
 	for tier: int in [GameState.Difficulty.EASY, GameState.Difficulty.NORMAL, GameState.Difficulty.HARD]:
 		drone._reaction_mult = float(GameState.DIFFICULTY_CONFIG[tier]["reaction_mult"])
 		while drone._diving:
@@ -159,21 +164,32 @@ func _run() -> void:
 		drone._attack_timer = 999.0
 		drone._dive_timer = 0.0
 		var t0 := frame
+		var top := -1.0 # s from the dive's start to the top of the siren's climb
 		while (drone._diving or frame - t0 < 3) and frame - t0 < 120:
 			await get_tree().physics_frame
+			var s: AudioStreamPlayer3D = drone.get("_siren")
+			if top < 0.0 and s and s.playing:
+				top = (frame - t0) / 60.0 + (EnemyDrone.STRAFE_LEAD - s.get_playback_position()) / s.pitch_scale
 		await get_tree().process_frame
 		lead[tier] = (shots[0][0] - t0) / 60.0 if not shots.is_empty() else -1.0
 		drone._dive_timer = 999.0
+		late = maxf(late, absf(top - lead[tier]) if top >= 0.0 else INF)
+		var s: AudioStreamPlayer3D = drone.get("_siren")
+		_check("tier %d: the siren is quiet after the dive" % tier, s != null and not s.playing)
+	_check("the siren tops out as the first round leaves, on every tier", late < 0.08, "%.2f s off at most" % late)
 	while drone._diving:
 		await get_tree().physics_frame
 	drone._dive_timer = 0.0
 	for i in 4:
 		await get_tree().physics_frame
 	var lit := _tip() != Vector3.INF
+	var siren: AudioStreamPlayer3D = drone.get("_siren")
+	var loud := siren != null and siren.playing
 	drone.emp_disable(1.0)
 	for i in 4:
 		await get_tree().physics_frame
 	_check("an EMP puts it out", lit and _tip() == Vector3.INF, "lit before: %s" % lit)
+	_check("and silences the siren", loud and not siren.playing, "heard before: %s" % loud)
 	for i in 90:
 		await get_tree().physics_frame
 	while drone._diving:
@@ -229,8 +245,52 @@ func _run() -> void:
 	GameState._game_time = clock_was
 	_check("two never claim the same run, whatever the clock reads", both == 0, "%d of 2000 times" % both)
 	_check("one after the other, so the rows can be read", nearest > 0.45, "%.2f s between the closest two" % nearest)
+	# A kill in mid-dive.
+	var dead: EnemyDrone = six[0]
+	dead._diving = false
+	EnemyDrone._next_run.clear()
+	for e in six:
+		e._dive_timer = 999.0
+	dead._dive_timer = 0.0
+	for i in 4:
+		await get_tree().physics_frame
+	siren = dead.get("_siren")
+	loud = siren != null and siren.playing
+	dead.hp.apply_damage(9999.0, player)
+	_check("a kill silences it", loud and (not is_instance_valid(siren) or not siren.playing), "heard before: %s" % loud)
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+## The siren itself: a climb of more than an octave up to STRAFE_LEAD, then down.
+func _siren_checks() -> void:
+	var s := AudioBus.synth("drone_dive") as AudioStreamWAV
+	_check("the dive has a sound of its own", s != null)
+	if s == null:
+		return
+	var foot := _pitch(s, 0.02, 0.06)
+	var top := _pitch(s, EnemyDrone.STRAFE_LEAD - 0.04, EnemyDrone.STRAFE_LEAD)
+	var end := _pitch(s, 0.55, 0.6)
+	_check("it climbs to the first round and falls after it", top > foot * 2.2 and end < top * 0.75, "%.0f, %.0f, %.0f Hz" % [foot, top, end])
+	_check("where a laptop can play it", foot > 200.0, "%.0f Hz at its lowest" % foot)
+
+## Pitch between two times, from the strongest autocorrelation lag (150 Hz to 2 kHz).
+func _pitch(s: AudioStreamWAV, from: float, to: float) -> float:
+	var a := int(from * s.mix_rate)
+	var n := int((to - from) * s.mix_rate)
+	var best := 0.0
+	var at := 1
+	var scores := PackedFloat32Array()
+	for lag in range(s.mix_rate / 2000, s.mix_rate / 150):
+		var sum := 0.0
+		for i in range(0, n, 2):
+			sum += s.data.decode_s16((a + i) * 2) * float(s.data.decode_s16((a + i + lag) * 2))
+		scores.append(sum)
+		best = maxf(best, sum)
+	for i in range(1, scores.size() - 1): # the first peak near the best: a multiple of the period scores as well
+		if scores[i] > best * 0.85 and scores[i] >= scores[i - 1] and scores[i] >= scores[i + 1]:
+			at = i + s.mix_rate / 2000
+			break
+	return s.mix_rate / float(at)
 
 ## Where the laser ends, INF while none is lit.
 func _tip() -> Vector3:

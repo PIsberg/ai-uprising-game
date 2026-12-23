@@ -163,7 +163,7 @@ Sensitivity, FOV, invert-Y, framerate cap, graphics tier (Low/Medium/High/Ultra)
 | **Engine** | Godot 4.8, Forward+ renderer |
 | **Language** | GDScript (statically typed; the project compiles with warnings-as-errors) |
 | **Art** | Primitive meshes assembled + tinted in code/scenes, plus **CC0 low-poly models** (Quaternius robots, Kenney blaster kit) and CC0/CC-BY PBR textures — all listed in `CREDITS.md` |
-| **Audio** | 100% procedural — `SoundSynth` generates every sound (guns, impacts, music, ambience, UI) as `AudioStreamWAV` at startup (a music theme as four synced stems in an `AudioStreamSynchronized`); real samples can override them |
+| **Audio** | `SoundSynth` generates every sound (guns, impacts, music, ambience, UI) as `AudioStreamWAV` at startup (a music theme as four synced stems in an `AudioStreamSynchronized`); recorded CC0 takes override 14 of them (impacts, footsteps, explosions, gunshots) |
 | **Design philosophy** | Data-driven & code-built: levels are dictionaries, enemies/weapons/FX/cutscenes are built at runtime, so content is compact text and headless-testable |
 
 **Autoloads (singletons)** — `scripts/autoload/`:
@@ -207,7 +207,7 @@ A weapon is a **`WeaponData`** resource (`.tres`: damage, fire mode, recoil, amm
 **`CutscenePlayer`** (`scripts/cutscene/`) is a reusable cinematic runner: a depth-of-field camera that eases through a list of *shots* (data: position/look + duration + subtitle), over letterbox bars, a vignette/grain post overlay, fades, title cards, screen flashes, camera shake, and per-shot **action callbacks** for choreography. The **intro** and every **level briefing** are built on it; briefings are generated from `LevelDefs` (themed lighting, a parade of the level's hostiles with dossiers — flagging ones you haven't seen as *NEW* — and the objective).
 
 ### HUD & feedback
-`scripts/ui/hud.gd` drives the dynamic crosshair, ammo, hit markers, floating damage numbers, kill-confirm, kill feed, radar, objective waypoint, boss bar, low-health vignette, directional damage indicator, the combo readout, and the end-of-level grade — and polls combat state to cue the adaptive music.
+`scripts/ui/hud.gd` drives the dynamic crosshair, the ring round it that times reloads, alt-fire rests and charges (`gun_clock.gd`), ammo, hit markers, floating damage numbers, kill-confirm, kill feed, radar, objective waypoint, boss bar, low-health vignette, directional damage indicator, the combo readout, and the end-of-level grade — and polls combat state to cue the adaptive music.
 
 ### Development workflow
 Because content is code/data, it's validated **headlessly**. Every feature ships with a probe in `tests/` (a `.gd` + `.tscn` pair) that drives the real game logic and prints `RESULT PASS` or `RESULT FAIL`; `tools/run_tests.sh` (or `tools/run_tests.ps1` on Windows) runs the suite listed in `tools/probes.txt`, and CI runs it on every push. Probes that need a window save rendered PNGs for visual confirmation instead; `tests/README.md` indexes them all.

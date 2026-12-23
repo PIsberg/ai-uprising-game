@@ -5,6 +5,7 @@ signal fired(weapon: Weapon)
 signal reload_started(weapon: Weapon)
 signal reload_finished(weapon: Weapon)
 signal ammo_changed(mag: int, reserve: int)
+signal refused ## a press while the gun reloads or rests (GunClock)
 
 @export var data: WeaponData
 @export var viewmodel: Node3D
@@ -54,6 +55,38 @@ var reserve: int = 0
 var _cooldown: float = 0.0
 var _reloading: bool = false
 var _reload_timer: float = 0.0
+var _reload_total: float = 0.0
+var _rest_total: float = 0.0 ## the alt-fire rest _cooldown is counting down, 0 for an ordinary shot's
+
+## What the gun is busy with and how far along it is, for the HUD's ring
+## (GunClock). Only a rest of CLOCK_LEAST or more is told: a DOUBLE's 0.4 s is
+## over before a ring is read, and an ordinary shot's interval is the gun's rhythm.
+enum Clock { NONE, RELOAD, REST, CHARGE }
+const CLOCK_LEAST := 0.5 ## s
+
+func clock_kind() -> Clock:
+	if _reloading:
+		return Clock.RELOAD
+	if _alt_held:
+		return Clock.CHARGE
+	if _cooldown > 0.0 and _rest_total >= CLOCK_LEAST:
+		return Clock.REST
+	return Clock.NONE
+
+func clock_share() -> float:
+	match clock_kind():
+		Clock.RELOAD:
+			return clampf(1.0 - _reload_timer / maxf(_reload_total, 0.01), 0.0, 1.0)
+		Clock.REST:
+			return clampf(1.0 - _cooldown / _rest_total, 0.0, 1.0)
+		Clock.CHARGE:
+			return _alt_charge
+	return 0.0
+
+## An alt-fire's rest: the gun fires nothing for `seconds`.
+func _rest(seconds: float) -> void:
+	_cooldown = seconds
+	_rest_total = seconds
 var _burst_remaining: int = 0
 var _burst_timer: float = 0.0
 var _trigger_held_last: bool = false
@@ -531,6 +564,7 @@ func try_fire(trigger_down: bool, aiming: bool, camera: Camera3D, shooter: Node)
 			_play_empty()
 		return
 	if data and data.fire_mode == WeaponData.FireMode.BEAM:
+		_note_refused(just_pressed)
 		# Beam weapons don't use the shot/cooldown machinery: try_fire just
 		# records intent + context; _update_beam() does the work each frame.
 		_beam_wanted = trigger_down and not _reloading and mag > 0
@@ -545,6 +579,7 @@ func try_fire(trigger_down: bool, aiming: bool, camera: Camera3D, shooter: Node)
 				_play_empty()
 		return
 	if _reloading or _cooldown > 0.0 or data == null:
+		_note_refused(just_pressed)
 		return
 	if mag <= 0:
 		# Pulling the trigger on an empty mag reloads by itself when there are
@@ -579,11 +614,16 @@ func try_fire(trigger_down: bool, aiming: bool, camera: Camera3D, shooter: Node)
 				_burst_timer = 0.0
 				_fire_once(camera, shooter, aiming)
 
+func _note_refused(just_pressed: bool) -> void:
+	if just_pressed and clock_kind() in [Clock.RELOAD, Clock.REST]:
+		refused.emit()
+
 func _fire_once(camera: Camera3D, shooter: Node, aiming: bool) -> void:
 	if mag <= 0:
 		return
 	mag -= 1
 	_cooldown = 1.0 / maxf(0.1, eff_fire_rate())
+	_rest_total = 0.0
 	ammo_changed.emit(mag, reserve)
 	# Low-mag warning: a dry tick under the report that rises in pitch as the
 	# mag runs down — you hear the reload coming without checking the HUD.
@@ -607,6 +647,7 @@ var _active_aiming: bool = false
 
 const ALT_COST := 3            # ammo per CHARGE/VOLLEY use
 const ALT_CHARGE_TIME := 0.9   # seconds to a full charge
+const CHARGE_LEAST := 0.25     # share of it under which a release looses nothing
 
 var _alt_boost := 1.0          # damage multiplier folded into eff_damage()
 var _alt_tight := false        # zero-spread flag read by _do_shot
@@ -746,6 +787,7 @@ func _spend_alt(n: int) -> void:
 func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) -> void:
 	var just := pressed and not _alt_prev
 	_alt_prev = pressed
+	_note_refused(just)
 	if data == null or data.alt_mode == WeaponData.AltMode.NONE or _reloading:
 		_cancel_charge()
 		return
@@ -767,7 +809,7 @@ func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) 
 				_alt_boost = 1.0
 				_alt_tight = false
 				_alt_slug = false
-				_cooldown *= 1.6 # heavier shot, slower follow-up
+				_rest(_cooldown * 1.6) # heavier shot, slower follow-up
 		WeaponData.AltMode.FAN:
 			_alt_fan_logic(pressed, just, camera, shooter)
 		WeaponData.AltMode.DOUBLE:
@@ -783,7 +825,7 @@ func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) 
 				_fire_once(camera, shooter, true)
 				_alt_punch = false
 				_alt_tight = false
-				_cooldown = (1.0 / maxf(0.1, eff_fire_rate())) * PUNCH_REST
+				_rest((1.0 / maxf(0.1, eff_fire_rate())) * PUNCH_REST)
 				if shooter and shooter.has_method("shake"):
 					shooter.shake(0.45)
 			elif just and mag < ALT_COST:
@@ -801,7 +843,7 @@ func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) 
 				_fire_once(camera, shooter, true)
 				_alt_mine = false
 				_alt_tight = false
-				_cooldown = (1.0 / maxf(0.1, eff_fire_rate())) * MINE_REST
+				_rest((1.0 / maxf(0.1, eff_fire_rate())) * MINE_REST)
 			elif just and mag < MINE_COST:
 				_play_empty()
 		WeaponData.AltMode.NOVA:
@@ -813,7 +855,7 @@ func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) 
 			if just and _cooldown <= 0.0:
 				if mag >= DETONATE_COST and Cascade.trip(get_tree()) > 0:
 					_spend_alt(DETONATE_COST)
-					_cooldown = DETONATE_REST
+					_rest(DETONATE_REST)
 					AudioBus.play_synth_ui("empty_click", -4.0, 1.9) # the clacker
 					if is_instance_valid(shooter) and shooter.has_method("shake"):
 						shooter.shake(0.3)
@@ -847,7 +889,7 @@ func _alt_fan_logic(pressed: bool, just: bool, camera: Camera3D, shooter: Node) 
 		return
 	if _fanning: # let go, or dry: the hand goes back to the grip
 		_fanning = false
-		_cooldown = maxf(_cooldown, FAN_RECOVER)
+		_rest(maxf(_cooldown, FAN_RECOVER))
 		if hands:
 			hands.support_on(FAN_RECOVER * 0.6)
 	elif just and mag <= 0:
@@ -872,14 +914,14 @@ func _alt_charge_logic(pressed: bool, delta: float, camera: Camera3D, shooter: N
 	if _alt_held: # released (or interrupted)
 		_alt_held = false
 		_alt_step = 0
-		if _alt_charge >= 0.25 and mag >= ALT_COST:
+		if _alt_charge >= CHARGE_LEAST and mag >= ALT_COST:
 			_alt_boost = 1.0 + 2.4 * _alt_charge
 			_alt_tight = true
 			mag -= ALT_COST - 1 # _fire_once spends the last round
 			_fire_once(camera, shooter, true)
 			_alt_boost = 1.0
 			_alt_tight = false
-			_cooldown = maxf(_cooldown, 0.55)
+			_rest(maxf(_cooldown, 0.55))
 			if shooter and shooter.has_method("shake"):
 				shooter.shake(0.3 + 0.3 * _alt_charge)
 		_alt_charge = 0.0
@@ -898,7 +940,7 @@ func _fire_shove(camera: Camera3D, shooter: Node) -> void:
 	if not is_instance_valid(camera):
 		return
 	_spend_alt(SHOVE_COST)
-	_cooldown = SHOVE_REST
+	_rest(SHOVE_REST)
 	var origin := camera.global_position
 	var fwd := -camera.global_basis.z
 	fwd.y = 0.0
@@ -947,7 +989,7 @@ func _fire_nova(camera: Camera3D, shooter: Node) -> void:
 	if not is_instance_valid(camera):
 		return
 	_spend_alt(NOVA_COST)
-	_cooldown = NOVA_REST
+	_rest(NOVA_REST)
 	var origin := camera.global_position
 	var space := camera.get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -997,7 +1039,7 @@ func _fire_salvo(camera: Camera3D, shooter: Node) -> void:
 			return
 	_salvo = false
 	if data != null:
-		_cooldown = (1.0 / maxf(0.1, eff_fire_rate())) * SALVO_REST
+		_rest((1.0 / maxf(0.1, eff_fire_rate())) * SALVO_REST)
 	if is_instance_valid(shooter) and shooter.has_method("shake"):
 		shooter.shake(0.5)
 
@@ -1014,7 +1056,7 @@ func _fire_volley(camera: Camera3D, shooter: Node, rounds: int = ALT_COST, rest:
 			if not is_instance_valid(self) or not is_inside_tree():
 				return
 	_alt_tight = false
-	_cooldown = (1.0 / maxf(0.1, eff_fire_rate())) * rest # breather after the volley
+	_rest((1.0 / maxf(0.1, eff_fire_rate())) * rest) # breather after the volley
 
 ## The cone half-angle in degrees the round being fired flies in: spread_now,
 ## unless an alt-fire pins it (CHARGE, VOLLEY, SLUG, DOUBLE and PUNCH are dead
@@ -1964,6 +2006,7 @@ func start_reload() -> void:
 		return
 	_reloading = true
 	_reload_timer = eff_reload_time()
+	_reload_total = _reload_timer
 	# The reload's beats carry its sounds (_reload_beat); an authored
 	# reload_sound still plays over the top.
 	if muzzle and data.reload_sound:

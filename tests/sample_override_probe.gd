@@ -48,7 +48,7 @@ func _ready() -> void:
 		else:
 			_check("%s resolves to its one sample" % id, s is AudioStreamOggVorbis or s is AudioStreamWAV or s is AudioStreamMP3)
 
-	var synth_only := "pistol_fire"
+	var synth_only := "gauss_fire"
 	_check("an id with no sample keeps the synth", not counts.has(synth_only) and AudioBus.synth(synth_only) is AudioStreamWAV)
 
 	print("RESULT ", "PASS" if ok else "FAIL")

@@ -31,12 +31,32 @@ that cannot get there without heavy limiting is dropped):
 | `plasma_fire` | 5 | Sci-Fi Sounds `laserLarge` |
 | `drone_shot` | 5 | Sci-Fi Sounds `laserSmall` |
 
-Neither pack has a kinetic gunshot or a music loop, so `pistol_fire`,
-`rifle_fire`, `shotgun_fire` and every `music_*` track are still synthesized.
+`plasma_fire` is also lifted 7 dB around 350 Hz and up (`SHAPE`): its weight sat below
+what a laptop plays, 4.9 dB under the M9 there (`tests/gun_report_probe`).
+
+The six cartridge guns are layered: a recorded shot from The Free Firearm Sound
+Library (CC0) above 250 Hz, the synth's thump below it, a little of the synth's hiss
+over 5 kHz, all driven to the synth's loudness (within 0.2 dB). A recorded shot alone
+is a 15 ms crack, 2 to 9 dB under the synth over its loudest 50 ms.
+
+| id | takes | recording |
+|---|---|---|
+| `pistol_fire` | 4 | Walther PPQ, 9 mm |
+| `rifle_fire` | 4 | AR-15, 5.56 mm (also the sniper robot and the sentry turret) |
+| `shotgun_fire` | 4 | Winchester Model 12, 12 gauge |
+| `magnum_fire` | 4 | 1911, .45 |
+| `longshot_fire` | 4 | Mosin Nagant, 7.62x54 |
+| `chaingun_fire` | 4 | AK-47, 7.62x39 |
+
+Takes 0 and 1 are two shots from the left microphone, 2 and 3 from the right (or
+further shots where the file has more). None of the packs has a music loop, so every
+`music_*` track is still synthesized.
 
 To add or change one: edit `MAPPING` in `tools/import_samples.py`, dump the synth
 references with `godot --headless --path . --audio-driver Dummy res://tools/dump_synth.tscn -- --out=<dir>`,
-then run `python tools/import_samples.py --packs <unzipped packs> --synth <dir>`.
+then run `python tools/import_samples.py --packs <unzipped packs> --synth <dir>`. For a
+gun edit `GUNS` and pass `--guns "<unpacked library>/Prepared SFX Library"` instead
+(`--only shotgun_fire` does one id).
 
 ## Sound ids currently in use
 
@@ -62,7 +82,7 @@ Player / feedback:
 victory`
 
 Enemies:
-`drone_hum, mech_step, acid_spit, overlord_glitch`
+`drone_hum, drone_dive, mech_step, acid_spit, overlord_glitch`
 
 Broadcast / UI:
 `eas_alert, broadcast_blip, radio_static`
@@ -78,7 +98,7 @@ layer at the combat volume curve (`AudioBus._mix_layers` leaves it alone).
 Ambience beds (seamless loops):
 `ambience_drone, ambience_wind, ambience_rain, lava_loop, water_loop`
 
-Example: add `pistol_fire.ogg` here and every pistol shot uses it; remove it and
+Example: add `gauss_fire.ogg` here and every Gauss Lance shot uses it; remove it and
 the synth takes back over. No code changes either way.
 
 Source CC0 packs that fit (download + drop in): Kenney "Sci-Fi Sounds" /

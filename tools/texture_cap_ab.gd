@@ -20,9 +20,6 @@ extends Node3D
 ##   slots=all    both
 ##   slots=albedo albedo only
 ##   slots=emission emission only
-##   Measure a GLB's albedo and emission in separate runs: on mech_police.glb,
-##   swapping both at once rebuilt the body striped (18 dB off the import) while
-##   either alone matched it at 50 dB or better (#571, cause not found).
 ##   only=T_Trim_02   cap only the textures whose file name contains this (judge one shared sheet)
 
 const DATA_SLOTS := ["normal_texture", "roughness_texture", "metallic_texture", "ao_texture", "orm_texture"]
@@ -53,7 +50,6 @@ func _ready() -> void:
 				dists.append(maxf(float(d), 0.1))
 		elif a == "slots=color":
 			_slots = COLOR_SLOTS
-			print("TEXCAP note: albedo and emission swapped together can rebuild wrong (#571); check the bc column, or run slots=albedo and slots=emission apart")
 		elif a == "slots=all":
 			_slots = DATA_SLOTS + COLOR_SLOTS
 		elif a == "slots=albedo":
@@ -176,10 +172,7 @@ func _load_sources(model_path: String) -> void:
 ## The picture both variants start from, so neither carries block compression:
 ## the file on disk when the texture has one; for a texture embedded in a GLB,
 ## the same material slot as the model file itself holds it. Decompressing the
-## import is the last resort and is not trusted: on mech_police.glb's BPTC colour
-## maps Image.decompress() leaves every other pair of 4-pixel block rows
-## transparent black, which made the full-size rebuild 12 dB off the import
-## (#56). Frame `o` (the import as it ships) shows whether the rebuild stands in
+## import is the last resort. Frame `o` (the import as it ships) shows whether the rebuild stands in
 ## for it; texture_cap_report.py flags a pair where it does not.
 func _source_image(tex: Texture2D, mat: Material, slot: String) -> Image:
 	var src := tex.resource_path
@@ -191,14 +184,25 @@ func _source_image(tex: Texture2D, mat: Material, slot: String) -> Image:
 	if twin and slot in twin:
 		var t := twin.get(slot) as Texture2D
 		if t and t.get_width() == tex.get_width() and t.get_height() == tex.get_height():
-			var pic := t.get_image()
+			var pic := _read(t)
 			if pic and not pic.is_compressed():
 				return pic.duplicate() as Image
 	push_warning("texture_cap_ab: %s %s rebuilt from the decompressed import; check frame o" % [mat.resource_name, slot])
-	var img := tex.get_image()
+	var img := _read(tex)
 	if img.is_compressed():
 		img.decompress()
 	return img
+
+## A texture's pixels. Read twice on purpose: since Godot 4.7 the first read of a
+## texture made a moment ago can come back partly zero from the GPU, and the second
+## is right (godotengine/godot#126824, 6 of 25 processes on 4.8). It showed here as
+## blank rows of blocks, first blamed on Image.decompress() (#572) and then on
+## swapping albedo and emission at once (#571): mech_police.glb rebuilt 17 to 24 dB
+## off its import in 3 of 3 runs, and 55 dB in 3 of 3 since. A headless probe cannot
+## see it, since no GPU is read there; the report's bc column can.
+func _read(tex: Texture2D) -> Image:
+	tex.get_image()
+	return tex.get_image()
 
 func _rebuild(src: Image, cap: int) -> ImageTexture:
 	var img := src.duplicate() as Image
