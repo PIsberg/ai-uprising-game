@@ -129,7 +129,7 @@ func _on_body_entered(body: Node) -> void:
 		if ab.has_method("play_synth_at"):
 			ab.play_synth_at("pickup_health", global_position, -1.0, 1.1)
 	if body.has_method("notify_pickup"):
-		body.notify_pickup("ACCESS KEYCARD ACQUIRED")
+		body.notify_pickup(tr("ACCESS KEYCARD ACQUIRED"))
 	# The real card is in hand: the hallucinations have nothing left to sell.
 	for d in get_tree().get_nodes_in_group("keycard_decoy"):
 		if d != self and d is Keycard and not (d as Keycard)._taken:

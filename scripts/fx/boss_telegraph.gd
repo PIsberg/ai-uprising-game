@@ -90,7 +90,7 @@ func _intro() -> void:
 	AudioBus.play_synth_ui("eas_alert", -12.0)
 	for p in GameState.players():
 		if p.has_method("notify_pickup"):
-			p.notify_pickup("⚠ COLOSSUS DETECTED — MAPLE GROVE")
+			p.notify_pickup(tr("⚠ COLOSSUS DETECTED — MAPLE GROVE"))
 	for i in 3:
 		await get_tree().create_timer(1.5, false).timeout
 		if not is_inside_tree() or _figure == null:

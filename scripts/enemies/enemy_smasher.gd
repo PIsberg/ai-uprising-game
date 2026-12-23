@@ -399,6 +399,8 @@ func _begin_rake() -> void:
 	recoil = 1.0
 	AudioBus.play_synth_at("charge", global_position, -2.0, 1.3) # a rising shriek
 	AudioBus.play_synth_at("overlord_glitch", global_position, -8.0, 1.6)
+	# The strip of floor the lunge runs over, as wide as the talons reach.
+	StrikeZone.lane(self, rake_speed * RAKE_LUNGE + rake_reach, rake_reach * sin(deg_to_rad(rake_arc_deg * 0.5)), _rake_windup_t)
 
 func _launch_rake() -> void:
 	if target == null or not is_instance_valid(target):
@@ -471,6 +473,9 @@ func _begin_smash() -> void:
 	_smash_cd = smash_cooldown * _cd_mult()
 	recoil = 1.0  # flares the reactor
 	AudioBus.play_synth_at("charge", global_position, -4.0, 0.7)
+	# The claw goes up past the top of the screen for a player at its feet: the
+	# floor says where it comes down.
+	StrikeZone.sector(self, smash_range, smash_arc_deg, _smash_windup_t)
 
 func _do_smash() -> void:
 	_strike_kind = "smash"

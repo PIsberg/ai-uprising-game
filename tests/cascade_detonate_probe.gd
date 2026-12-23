@@ -14,7 +14,12 @@ extends Node3D
 ##   - both robots hit are left primed, and the gun rests DETONATE_REST;
 ##   - a second tap kills both (their softer charges go off on each other);
 ##   - a tap on DETONATE_COST - 1 rounds spends nothing and hurts nothing;
-##   - a charge that has run out is not set off, and nothing is spent.
+##   - a charge that has run out is not set off, and nothing is spent;
+##   - four robots set off by one tap are one chain of four (#545). Each charge
+##     was its own chain of one, so the biggest pop in the game had no CASCADE
+##     callout, no score and no part in the STACK OVERFLOW achievement. A second
+##     tap is its own chain, and a robot it sets off and kills counts once: one
+##     robot tapped twice was reported as a chain of three.
 ##   godot --headless --path . --audio-driver Dummy res://tests/cascade_detonate_probe.tscn
 
 const GUN := "res://scenes/weapons/cascade.tscn"
@@ -148,6 +153,18 @@ func _run() -> void:
 	await _tap()
 	await _wait(0.5)
 	_check("a charge that has run out is not set off, and nothing is spent", w.mag == w.data.mag_size and is_equal_approx(_health(far), full) and not Cascade.is_primed(far), "%d left, %.0f" % [w.mag, _health(far)])
+
+	# Four robots out of each other's reach, each primed by its own round.
+	var chains: Array = []
+	GameState.cascade_chain.connect(func(pops: int, _at: Vector3) -> void: chains.append(pops))
+	for i in 4:
+		Cascade.prime(_robot(Vector3(-30 + i * 12, 0.05, 25)), dmg, radius, null)
+	w.mag = w.data.mag_size
+	for tap in 2:
+		w._cooldown = 0.0
+		await _tap()
+		await _wait(4 * Cascade.POP_DELAY + Cascade.SETTLE + 0.3)
+	_check("four robots set off by one tap are one chain of four, and so is the next tap", chains == [4, 4], str(chains))
 
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

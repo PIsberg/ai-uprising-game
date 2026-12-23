@@ -2414,11 +2414,15 @@ func _begin_telegraph(dur: float) -> void:
 ## impact — so the player can SEE the kill zone and step out before it lands.
 ## Lives in world space (parented to the scene) so it stays put if the attacker
 ## moves or dies mid-wind-up. Call it when an AoE wind-up begins.
-func spawn_ground_warning(center: Vector3, radius: float, dur: float, col: Color = Color(1.0, 0.22, 0.15)) -> void:
+## It goes out if this robot dies or is EMP'd before the blow (StrikeZone), unless
+## `called_off` is false: a shell already in the air lands whatever became of the
+## robot that threw it.
+func spawn_ground_warning(center: Vector3, radius: float, dur: float, col: Color = Color(1.0, 0.22, 0.15), called_off: bool = true) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
-	var root := Node3D.new()
+	var root := StrikeZone.new()
+	root.robot = self if called_off else null
 	parent.add_child(root)
 	ReachRing.lay(root, center, radius, 0.06) # on a deck or a ramp, not at the world's zero
 	# Filling disc.

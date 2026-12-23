@@ -131,7 +131,7 @@ func _on_body_entered(body: Node) -> void:
 				return # don't waste a full-health pickup
 			d.heal(amount)
 			if body.has_method("notify_pickup"):
-				body.notify_pickup("+%d HEALTH" % amount)
+				body.notify_pickup(tr("+%d HEALTH") % amount)
 			AudioBus.play_synth_at("pickup_health", global_position, -2.0)
 		Kind.AMMO:
 			var wm := body.get_node_or_null("Head/Camera3D/WeaponHolder")
@@ -160,8 +160,8 @@ func _on_body_entered(body: Node) -> void:
 				var extra := ""
 				if got_vortex: extra = " · +1 VORTEX"
 				elif got_emp: extra = " · +1 EMP"
-				elif got_grenade: extra = " · +1 GRENADE"
-				body.notify_pickup("+%d AMMO" % amount + extra)
+				elif got_grenade: extra = " · +1 " + tr("GRENADE")
+				body.notify_pickup(tr("+%d AMMO") % amount + extra)
 			AudioBus.play_synth_at("pickup_ammo", global_position, -2.0)
 		Kind.WEAPON:
 			if weapon_scene == null:
@@ -183,18 +183,18 @@ func _on_body_entered(body: Node) -> void:
 		Kind.OVERCLOCK:
 			GameState.activate_overclock()
 			if body.has_method("notify_pickup"):
-				body.notify_pickup("⚡ OVERCLOCK — ×%d DAMAGE" % int(GameState.OVERCLOCK_MULT))
+				body.notify_pickup(tr("⚡ OVERCLOCK — ×%d DAMAGE") % int(GameState.OVERCLOCK_MULT))
 			# Triumphant sting: this is a run-the-table moment.
 			AudioBus.play_synth_ui("victory", -8.0, 1.4)
 		Kind.NIGHT_VISION:
 			GameState.grant_night_vision()
 			if body.has_method("notify_pickup"):
-				body.notify_pickup("◉ NIGHT VISION — [N]")
+				body.notify_pickup(tr("◉ NIGHT VISION — [N]"))
 			AudioBus.play_synth_ui("combo_up", -6.0, 0.8)
 		Kind.OVERDRIVE:
 			GameState.activate_overdrive()
 			if body.has_method("notify_pickup"):
-				body.notify_pickup("🗲 OVERDRIVE — RAPID FIRE + SPEED")
+				body.notify_pickup(tr("🗲 OVERDRIVE — RAPID FIRE + SPEED"))
 			AudioBus.play_synth_ui("combo_up", -6.0, 1.2)
 	_taken = true
 	_collect_pop(_light.light_color if _light else Color(0.6, 0.9, 1.0))

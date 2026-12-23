@@ -71,5 +71,5 @@ func _on_body_entered(body: Node) -> void:
 		if ab.has_method("play_synth_at"):
 			ab.play_synth_at("pickup_ammo", global_position, -2.0, 1.3)
 	if body.has_method("notify_pickup"):
-		body.notify_pickup("DATA SHARD RECOVERED")
+		body.notify_pickup(tr("DATA SHARD RECOVERED"))
 	queue_free()

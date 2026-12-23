@@ -442,6 +442,9 @@ func _tick_rig(delta: float) -> void:
 		if muzzle:
 			muzzle.global_position = (g["mesh"] as MeshInstance3D).global_transform * (g["tip"] as Vector3)
 
+func _drop_moves() -> void:
+	_burst_remaining = 0 # counted down after super: an EMP'd APEX fired the rest of it
+
 func _physics_process(delta: float) -> void:
 	if _rising:
 		_process_rise(delta)

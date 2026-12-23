@@ -224,7 +224,7 @@ func _ready() -> void:
 			player.grenades_changed.connect(_on_grenades_changed)
 			_on_grenades_changed(player.grenades)
 		if player.has_signal("pickup_message"):
-			player.pickup_message.connect(_show_toast)
+			player.pickup_message.connect(func(text: String) -> void: _show_toast(fill_keys(text)))
 	GameState.score_changed.connect(func(s): score_label.text = tr("Score: %d") % s)
 	score_label.text = "Score: 0"
 	objective_label.text = "Eliminate the AI and reach the green beacon"
@@ -241,9 +241,9 @@ func _ready() -> void:
 	# One-off coaching toasts (elite affixes, hazards), translated here like the
 	# skirmish toasts: they reached the toast as English keys until #317.
 	GameState.teach_hint.connect(func(text: String) -> void: _show_hint(fill_keys(tr(text))))
-	GameState.checkpoint_set.connect(func(): _show_toast("⚑ CHECKPOINT"))
+	GameState.checkpoint_set.connect(func(): _show_toast(tr("⚑ CHECKPOINT")))
 	# OVERLORD LOCKOUT: say why the trigger went dead (the dry click alone reads as ammo).
-	AIDirector.lockout_started.connect(func(gun: String) -> void: _show_toast("⚠ OVERLORD LOCKOUT  %s JAMMED" % gun))
+	AIDirector.lockout_started.connect(func(gun: String) -> void: _show_toast(tr("⚠ OVERLORD LOCKOUT  %s JAMMED") % gun))
 	GameState.objective_unlocked.connect(_on_objective_unlocked)
 	GameState.tasks_changed.connect(_render_objective)
 	GameState.task_completed.connect(_on_task_completed)
@@ -257,14 +257,14 @@ func _ready() -> void:
 	GameState.ultimate_ready.connect(_on_ultimate_ready)
 	GameState.ultimate_fired.connect(_on_ultimate_fired)
 	GameState.directive_set.connect(_on_directive_set)
-	GameState.bounty_marked.connect(func(label: String): _show_toast("◆ BOUNTY: " + label + " — down it for a prize"))
-	GameState.bounty_claimed.connect(func(points: int): _show_toast("◆ BOUNTY CLAIMED  +%d" % points))
+	GameState.bounty_marked.connect(func(label: String): _show_toast(tr("◆ BOUNTY: %s — down it for a prize") % label))
+	GameState.bounty_claimed.connect(func(points: int): _show_toast(tr("◆ BOUNTY CLAIMED  +%d") % points))
 	GameState.rogue_deleted.connect(func(points: int, left: int):
 		_show_toast(("⌁ %s  +%d" % [tr("FORK CONTAINED"), points]) if left == 0
 				else ("⌁ %s  +%d · %d %s" % [tr("FORK DELETED"), points, left, tr("REMAINING")])))
-	GameState.nemesis_spawned.connect(func(title: String): _show_toast("☠ NEMESIS: %s HAS RETURNED FOR YOU" % title))
-	GameState.nemesis_down.connect(func(title: String, points: int): _show_toast("☠ GRUDGE SETTLED: %s DESTROYED  +%d" % [title, points]))
-	GameState.boss_killcam_started.connect(func(label: String, _dur: float): _show_toast("☠ %s NEUTRALIZED" % label))
+	GameState.nemesis_spawned.connect(func(title: String): _show_toast(tr("☠ NEMESIS: %s HAS RETURNED FOR YOU") % title))
+	GameState.nemesis_down.connect(func(title: String, points: int): _show_toast(tr("☠ GRUDGE SETTLED: %s DESTROYED  +%d") % [title, points]))
+	GameState.boss_killcam_started.connect(func(label: String, _dur: float): _show_toast(tr("☠ %s NEUTRALIZED") % label))
 	# tr() both halves: firewall breaches send their def "label" as the desc.
 	GameState.skirmish_event.connect(func(title: String, desc: String): _show_toast("⚡ %s — %s" % [tr(title), tr(desc)]))
 	GameState.wave_incoming.connect(func(label: String): _show_toast("☢ " + tr(label)))
@@ -961,7 +961,7 @@ const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact":
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
-		_exec_label.text = tr(String(ENV_KILL_WORDS.get(kind, "MELTDOWN"))) + "!"
+		_exec_label.text = tr(String(ENV_KILL_WORDS.get(kind, ENV_KILL_WORDS["lava"]))) + "!"
 		_exec_alpha = 1.0
 		_exec_pop = 1.3
 
@@ -1006,7 +1006,7 @@ func _on_ultimate_changed(charge: float) -> void:
 	var ready := charge >= 1.0
 	_ult_fill.color = Color(1.0, 0.85, 0.3) if ready else Color(0.35, 0.8, 1.0)
 	if _ult_label:
-		_ult_label.text = overload_ready_text() if ready else "OVERLOAD"
+		_ult_label.text = overload_ready_text() if ready else tr("OVERLOAD")
 		_ult_label.add_theme_color_override("font_color",
 			Color(1.0, 0.85, 0.3) if ready else Color(0.55, 0.85, 1.0))
 
@@ -1023,7 +1023,7 @@ func _on_ultimate_fired() -> void:
 func _on_directive_set(dir_name: String, desc: String) -> void:
 	if dir_name == "":
 		return
-	_show_toast("⚡ DIRECTIVE · " + dir_name + " — " + desc)
+	_show_toast(tr("⚡ DIRECTIVE · %s — %s") % [tr(dir_name), tr(desc)])
 
 ## Big arcade-style word that punches in when a kill-streak milestone is crossed.
 func _build_streak_label() -> void:
@@ -1236,7 +1236,7 @@ func _on_level_completed() -> void:
 		win_continue.text = tr("Main Menu")
 	elif GameState.is_uprising():
 		win_title.text = tr("SECTOR %d/%d CLEARED") % [int(GameState.uprising["sector"]) + 1, (GameState.uprising["levels"] as Array).size()]
-		win_continue.text = "Draft  ▸" if GameState.has_next_level() else tr("Finish")
+		win_continue.text = tr("Draft  ▸") if GameState.has_next_level() else tr("Finish")
 	elif GameState.has_next_level():
 		win_title.text = tr("SECTOR CLEARED")
 		win_continue.text = "Continue  ▸"
@@ -1707,7 +1707,7 @@ func _on_overclock_changed(left: float) -> void:
 	_overclock_lbl.visible = left > 0.0
 	if left <= 0.0:
 		return
-	_overclock_lbl.text = "⚡ OVERCLOCK ×%d — %d" % [int(GameState.OVERCLOCK_MULT), ceili(left)]
+	_overclock_lbl.text = tr("⚡ OVERCLOCK ×%d — %d") % [int(GameState.OVERCLOCK_MULT), ceili(left)]
 	# Urgency blink over the final seconds.
 	_overclock_lbl.modulate.a = 1.0 if left > 3.0 else (0.45 + 0.55 * absf(sin(left * TAU)))
 
@@ -1730,7 +1730,7 @@ func _on_overdrive_changed(left: float) -> void:
 	_overdrive_lbl.visible = left > 0.0
 	if left <= 0.0:
 		return
-	_overdrive_lbl.text = "🗲 OVERDRIVE — %d" % ceili(left)
+	_overdrive_lbl.text = tr("🗲 OVERDRIVE — %d") % ceili(left)
 	_overdrive_lbl.modulate.a = 1.0 if left > 3.0 else (0.45 + 0.55 * absf(sin(left * TAU)))
 
 func set_objective(text: String) -> void:
@@ -2294,7 +2294,7 @@ static func restart_label(checkpoint: bool) -> String:
 
 ## The OVERLOAD meter's label once it is full, naming the live key or button.
 static func overload_ready_text() -> String:
-	return "OVERLOAD READY  [%s]" % action_key("ultimate", "X")
+	return "%s  [%s]" % [TranslationServer.translate("OVERLOAD READY"), action_key("ultimate", "X")]
 
 ## The keys a hint may name, and the action each stands for. Hint text is a
 ## translation key, so it is written with the default key and every language
@@ -2303,7 +2303,7 @@ static func overload_ready_text() -> String:
 ## a key in brackets or, where the hint spells it in parentheses, in those;
 ## the swap keeps the token's own brackets.
 const KEY_TOKENS := {"[V]": "alt_fire", "[E]": "interact", "[N]": "night_vision", "[T]": "adversarial_patch",
-	"[X]": "ultimate", "[F]": "melee", "(Ctrl)": "crouch", "(Strg)": "crouch"}
+	"[X]": "ultimate", "[F]": "melee", "[C]": "grapple", "(Ctrl)": "crouch", "(Strg)": "crouch"}
 ## A token whose text is not the name its key prints under (German "Strg" is
 ## the Ctrl key): what it stands for, so a default binding leaves it as written.
 const TOKEN_DEFAULTS := {"(Strg)": "CTRL"}
@@ -2550,7 +2550,7 @@ func _on_boss_spawned(boss: Node) -> void:
 	if bhp == null:
 		return
 	var nm = boss.get("boss_name")
-	boss_name_label.text = str(nm) if nm != null else "BOSS"
+	boss_name_label.text = str(nm) if nm != null else tr("BOSS")
 	boss_health_bar.max_value = bhp.max_health
 	boss_health_bar.value = bhp.current_health
 	boss_bar.visible = true

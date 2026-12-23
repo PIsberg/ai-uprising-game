@@ -36,6 +36,10 @@ AIDirector="*res://scripts/autoload/ai_director.gd"
 Telemetry="*res://scripts/autoload/telemetry.gd"
 Achievements="*res://scripts/autoload/achievements.gd"
 
+[compression]
+
+formats/zstd/compression_level=19
+
 [debug]
 
 file_logging/enable_file_logging=true

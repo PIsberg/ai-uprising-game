@@ -539,7 +539,7 @@ func _build_level_select() -> void:
 		var def: Dictionary = LevelDefs.get_def(id)
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(420, 44)
-		btn.text = "%d.  %s" % [i + 1, def.get("name", "FIRST CONTACT" if id == "01" else id.to_upper())]
+		btn.text = "%d.  %s" % [i + 1, def.get("name", tr("FIRST CONTACT") if id == "01" else id.to_upper())]
 		# Warping in is for testing/showing off — hand over the entire arsenal so
 		# any level can be tried with every weapon.
 		btn.pressed.connect(func():

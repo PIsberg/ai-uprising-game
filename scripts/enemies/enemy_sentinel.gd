@@ -154,6 +154,6 @@ func _bomb_salvo(scene: Node, origin: Vector3) -> void:
 			var ang := randf() * TAU
 			pt += Vector3(cos(ang), 0.0, sin(ang)) * randf_range(2.2, 4.5)
 		var flight := 0.9 + 0.35 * float(i)
-		spawn_ground_warning(pt, 2.4, flight)
+		spawn_ground_warning(pt, 2.4, flight, Color(1.0, 0.22, 0.15), false) # thrown: an EMP does not call it back
 		EnemyBomb.lob_at(scene, origin, pt, flight, bomb_damage * 0.75)
 	_approach_angle = randf() * TAU # displace: reset the throwing lane

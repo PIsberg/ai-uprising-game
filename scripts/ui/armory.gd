@@ -151,6 +151,8 @@ func _ready() -> void:
 	dsb.set_corner_radius_all(8)
 	dsb.set_border_width_all(2)
 	dsb.border_color = Color(0.5, 1.0, 0.6)
+	dsb.content_margin_left = 18.0 # room at the sides when the word is long
+	dsb.content_margin_right = 18.0
 	deploy.add_theme_stylebox_override("normal", dsb)
 	deploy.add_theme_color_override("font_color", Color(0.8, 1.0, 0.85))
 	deploy.pressed.connect(_deploy)
@@ -201,7 +203,7 @@ func _make_card(rack: HBoxContainer, k: String, idx: int) -> void:
 	vb.add_child(icon)
 
 	var name := Label.new()
-	name.text = "[%d]  %s" % [idx + 1, defn["label"]]
+	name.text = "[%d]  %s" % [idx + 1, tr(defn["label"])]
 	name.add_theme_font_size_override("font_size", 18)
 	name.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -215,7 +217,7 @@ func _make_card(rack: HBoxContainer, k: String, idx: int) -> void:
 	vb.add_child(desc)
 
 	var per := Label.new()
-	per.text = "+%d%% per rank" % int(float(defn["per"]) * 100)
+	per.text = tr("+%d%% per rank") % int(float(defn["per"]) * 100)
 	per.add_theme_font_size_override("font_size", 14)
 	per.add_theme_color_override("font_color", accent)
 	per.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -282,12 +284,12 @@ func _make_supply_card(rack: HBoxContainer, k: String, idx: int) -> void:
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(vb)
 	var name := Label.new()
-	name.text = "[%d]  %s" % [idx + 1 + KEYS.size(), defn["label"]]
+	name.text = "[%d]  %s" % [idx + 1 + KEYS.size(), tr(defn["label"])]
 	name.add_theme_font_size_override("font_size", 16)
 	name.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
 	vb.add_child(name)
 	var desc := Label.new()
-	desc.text = String(m["desc"]) % int(defn["amount"])
+	desc.text = tr(m["desc"]) % int(defn["amount"])
 	desc.add_theme_font_size_override("font_size", 13)
 	desc.add_theme_color_override("font_color", Color(0.6, 0.7, 0.76))
 	vb.add_child(desc)
@@ -419,14 +421,14 @@ func _refresh_mods() -> void:
 		var path: String = _mod_guns[int(c["pick"])] if not _mod_guns.is_empty() else ""
 		(c["gun"] as Label).text = _gun_name(path) if path != "" else "-"
 		var held := GameState.mod_for(path)
-		(c["status"] as Label).text = ("ON  " + _gun_name(on)) if on != "" else ("ON THE SHELF" if owned else "")
+		(c["status"] as Label).text = (tr("ON  %s") % _gun_name(on)) if on != "" else (tr("ON THE SHELF") if owned else "")
 		var buy: Button = c["buy"]
 		var box: StyleBoxFlat = c["box"]
 		if not owned:
 			var price := int(GameState.MOD_DEFS[k]["cost"])
 			var afford := GameState.score >= price
 			buy.disabled = not afford or path == ""
-			buy.text = ("BUY + FIT  %d cr" % price) if afford else ("NEED %d cr" % price)
+			buy.text = (tr("BUY + FIT  %d cr") % price) if afford else (tr("NEED %d cr") % price)
 			box.border_color = accent if afford else Color(accent.r, accent.g, accent.b, 0.35)
 		elif on == path:
 			buy.disabled = true
@@ -434,11 +436,11 @@ func _refresh_mods() -> void:
 			box.border_color = Color(1.0, 0.82, 0.35)
 		else:
 			buy.disabled = path == ""
-			buy.text = ("SWAP FOR %s" % GameState.MOD_DEFS[held]["label"]) if held != "" else "FIT HERE"
+			buy.text = (tr("SWAP FOR %s") % tr(GameState.MOD_DEFS[held]["label"])) if held != "" else tr("FIT HERE")
 			box.border_color = accent
 
 func _refresh() -> void:
-	_score_lbl.text = "CREDITS  %d" % GameState.score
+	_score_lbl.text = tr("CREDITS  %d") % GameState.score
 	_refresh_mods()
 	for k in KEYS:
 		var c: Dictionary = _cards[k]
@@ -463,7 +465,7 @@ func _refresh() -> void:
 			cost_lbl.add_theme_color_override("font_color",
 				Color(0.85, 0.95, 0.9) if afford else Color(0.7, 0.45, 0.42))
 			buy.disabled = not afford
-			buy.text = "BUY" if afford else "NEED %d" % price
+			buy.text = tr("BUY") if afford else tr("NEED %d cr") % price
 			# Affordable cards glow brighter; unaffordable dim.
 			box.border_color = accent if afford else Color(accent.r, accent.g, accent.b, 0.35)
 	# Field supplies.
@@ -474,7 +476,7 @@ func _refresh() -> void:
 		var amt = GameState.SUPPLY_DEFS[k]["amount"]
 		var afford := GameState.score >= price
 		var count := int(_supply_banked(k) / float(amt)) if float(amt) != 0.0 else 0
-		(sc["queued"] as Label).text = ("✓ OWNED ×%d" % count) if count > 0 else ""
+		(sc["queued"] as Label).text = (tr("✓ OWNED ×%d") % count) if count > 0 else ""
 		var sbuy: Button = sc["buy"]
 		var maxed: bool = k == "health" and GameState.supply_health_maxed()
 		if maxed:
@@ -483,7 +485,7 @@ func _refresh() -> void:
 			(sc["box"] as StyleBoxFlat).border_color = sa
 		else:
 			sbuy.disabled = not afford
-			sbuy.text = "BUY  %d cr" % price if afford else "NEED %d cr" % price
+			sbuy.text = tr("BUY  %d cr") % price if afford else tr("NEED %d cr") % price
 			(sc["box"] as StyleBoxFlat).border_color = sa if afford else Color(sa.r, sa.g, sa.b, 0.35)
 
 func _supply_banked(k: String) -> float:

@@ -5,7 +5,9 @@ extends Node
 ## and an elite affix hint) must reach the HUD toast as their German rows, not
 ## the English key. A skirmish event toast with a number in it (GRID SURGE) must
 ## reach the HUD in German too (#331). tools/check_strings_csv.py guards that
-## every hint and every literal skirmish toast has a row.
+## every hint and every literal skirmish toast has a row. The checkpoint, bounty,
+## boss and directive toasts, the full OVERLOAD meter and the laser cues reach the
+## screen in German as well (#135).
 ##   godot --headless --path . --audio-driver Dummy res://tests/teach_hint_i18n_probe.tscn
 
 var _fails: Array[String] = []
@@ -39,8 +41,31 @@ func _run() -> void:
 	var surge: String = hud.get("toast").text
 	var surge_want := "%s — %s" % [TranslationServer.translate("GRID SURGE"),
 		TranslationServer.translate("Local power spike: OVERLOAD charges at double rate for %d seconds.") % int(GameState.EVENT_SURGE_TIME)]
-	_check(surge.ends_with(surge_want) and surge.contains("ÜBERLADUNG"),
+	_check(surge.ends_with(surge_want) and surge.contains("ÜBERLASTUNG"),
 		"the GRID SURGE toast shows in German with its seconds (%s)" % surge.left(60))
+	# What the player reads in a mission (#135): each through the signal that
+	# raises it, so a toast built in English shows up as English here.
+	var toast: Callable = func(send: Callable) -> String:
+		send.call()
+		return hud.get("toast").text
+	for t: Array in [
+		["a checkpoint", func() -> void: GameState.checkpoint_set.emit(), "⚑ KONTROLLPUNKT"],
+		["a claimed bounty", func() -> void: GameState.bounty_claimed.emit(300), "◆ KOPFGELD KASSIERT  +300"],
+		["a boss finished", func() -> void: GameState.boss_killcam_started.emit("TITAN", 0.1), "☠ TITAN AUSGESCHALTET"],
+		["a combat directive", func() -> void: GameState.directive_set.emit("GLASS CANNON", "+50% damage dealt — but you take +40% more"),
+			"⚡ DIREKTIVE · GLASKANONE — +50% Schaden ausgeteilt, aber du steckst 40% mehr ein"]]:
+		var got: String = toast.call(t[1])
+		_check(got == t[2], "%s in German (%s)" % [t[0], got])
+	var full: String = hud.call("overload_ready_text")
+	_check(full.begins_with("ÜBERLASTUNG BEREIT  ["), "the full OVERLOAD meter in German (%s)" % full)
+	var gate := LaserSweep.new()
+	add_child(gate)
+	await get_tree().process_frame
+	var cues: Array = []
+	for c in gate.find_children("*", "Label3D", true, false):
+		cues.append((c as Label3D).atr((c as Label3D).text))
+	_check(not cues.is_empty() and cues.all(func(c: String) -> bool: return c in ["SPRING", "DUCK DICH"]), "a laser fence's cues in German (%s)" % [cues])
+	gate.queue_free()
 	TranslationServer.set_locale(prev)
 	print("RESULT " + ("PASS" if _fails.is_empty() else "FAIL"))
 	for f in _fails:

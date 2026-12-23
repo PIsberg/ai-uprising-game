@@ -102,7 +102,7 @@ func _build() -> void:
 	# Act / chapter header labels (positioned in _relayout above each act's start).
 	for ci in LevelDefs.CHAPTERS.size():
 		var al := Label.new()
-		al.text = LevelDefs.chapter_name(ci)
+		al.text = tr(LevelDefs.chapter_name(ci))
 		al.add_theme_font_size_override("font_size", 16)
 		al.add_theme_color_override("font_color", _act_color(ci))
 		al.visible = false
@@ -199,14 +199,14 @@ func _relayout() -> void:
 		var locked: bool = i > _frontier
 		# Boss sectors are flagged even while classified — you can see the threat
 		# ahead, just not the sector's name.
-		var name_txt: String = "█ CLASSIFIED" if locked else "%d. %s" % [i + 1, d["title"]]
+		var name_txt: String = tr("█ CLASSIFIED") if locked else "%d. %s" % [i + 1, d["title"]]
 		if d["boss"]:
-			name_txt += "\n☠ BOSS"
+			name_txt += "\n☠ " + tr("BOSS")
 		# Hazard tag as TEXT (not just the colour ring) so the warning reads for
 		# colourblind players too.
 		var hz: Dictionary = d["hazard"]
 		if not locked and hz.get("hazard", false):
-			name_txt += "\n⚠ %s" % hz.get("tag", "HAZARD")
+			name_txt += "\n⚠ " + tr(String(hz["tag"]))
 		# Show your best rank on cleared sectors — the S-rank chase, visible.
 		if not locked:
 			var best: String = str(GameState.level_bests.get(d["id"], ""))
@@ -430,7 +430,7 @@ func _set_intel(i: int) -> void:
 	if i < 0 or i >= _nodes.size():
 		_intel_title.text = "SECTOR INTEL"
 		_intel_act.text = ""
-		_intel_body.text = "Hover a sector to pull its threat assessment.\n\nClick any reached sector to deploy. Red sectors are boss-held."
+		_intel_body.text = "%s\n\n%s" % [tr("Hover a sector to pull its threat assessment."), tr("Click any reached sector to deploy. Red sectors are boss-held.")]
 		return
 	var d: Dictionary = _nodes[i]
 	var locked: bool = i > _frontier
@@ -440,30 +440,30 @@ func _set_intel(i: int) -> void:
 	if locked:
 		_intel_title.text = "█ CLASSIFIED"
 		_intel_title.add_theme_color_override("font_color", COL_LOCK)
-		var threat := "\n☠ BOSS-HELD SECTOR" if d["boss"] else ""
+		var threat := "\n" + tr("☠ BOSS-HELD SECTOR") if d["boss"] else ""
 		if (d["hazard"] as Dictionary).get("hazard", false):
-			threat += "\n⚠ HAZARDOUS TERRAIN DETECTED"
-		_intel_body.text = "Status: 🔒 LOCKED%s\n\nThreat assessment classified. Push the front line here to reveal hostiles and objective." % threat
+			threat += "\n" + tr("⚠ HAZARDOUS TERRAIN DETECTED")
+		_intel_body.text = "%s%s\n\n%s" % [tr("Status: 🔒 LOCKED"), threat, tr("Threat assessment classified. Push the front line here to reveal hostiles and objective.")]
 		return
 	_intel_title.text = "%d. %s" % [i + 1, d["title"]]
 	_intel_title.add_theme_color_override("font_color", COL_BOSS if d["boss"] else Color(0.7, 0.95, 1.0))
 	var def: Dictionary = LevelDefs.get_def(d["id"])
-	var status: String = "▶ CURRENT OBJECTIVE" if i == _frontier else "✓ CLEARED"
-	var lines := "Status: %s" % status
+	var status: String = tr("▶ CURRENT OBJECTIVE") if i == _frontier else tr("✓ CLEARED")
+	var lines := tr("Status: %s") % status
 	if d["boss"]:
-		lines += "\n☠ BOSS SECTOR"
+		lines += "\n" + tr("☠ BOSS SECTOR")
 	var hz: Dictionary = d["hazard"]
 	if hz.get("hazard", false):
-		lines += "\n⚠ TERRAIN: %s" % tr(hz["label"])
+		lines += "\n" + tr("⚠ TERRAIN: %s") % tr(hz["label"])
 	var obj: String = String(def.get("objective", ""))
 	if obj != "":
-		lines += "\n\nObjective:\n%s" % obj
+		lines += "\n\n%s:\n%s" % [tr("Objective"), tr(obj)]
 	var n_total := 0
 	for e in def.get("enemies", []):
 		n_total += int((e as Dictionary).get("count", 1))
-	lines += "\n\nHostiles (%d):\n%s" % [n_total, _hostiles_of(d["id"])]
+	lines += "\n\n" + tr("Hostiles (%d):") % n_total + "\n" + _hostiles_of(d["id"])
 	var best: String = str(GameState.level_bests.get(d["id"], ""))
-	lines += "\n\nBest rank: %s" % ("★ %s" % best if best != "" else "—")
+	lines += "\n\n" + tr("Best rank: %s") % ("★ %s" % best if best != "" else "—")
 	lines += board_text(GameState.level_board(d["id"]))
 	_intel_body.text = lines
 
@@ -477,7 +477,7 @@ static func board_text(board: Array) -> String:
 		var r: Dictionary = board[i]
 		var t := int(r.get("time", 0.0))
 		out += "\n  #%d  %d  %s  %s  %02d:%02d" % [i + 1, roundi(float(r.get("points", 0.0))),
-				str(r.get("grade", "")), str(r.get("diff", "")), t / 60, t % 60]
+				str(r.get("grade", "")), TranslationServer.translate(str(r.get("diff", ""))), t / 60, t % 60]
 	return out
 
 ## A readable hostile roster for a sector: unique enemy types → codex names.
@@ -492,7 +492,7 @@ func _hostiles_of(id: String) -> String:
 		seen[t] = true
 		names.append(String(EnemyCodex.get_entry(t).get("name", t.to_upper())) if EnemyCodex.has(t) else t.to_upper())
 	if names.is_empty():
-		return "No hostile signatures."
+		return tr("No hostile signatures.")
 	if names.size() > 8:
 		names = names.slice(0, 8)
 		names.append("…")

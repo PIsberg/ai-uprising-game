@@ -23,6 +23,8 @@ res://tests/elite_marker_probe.tscn
 res://tests/weapon_stats_probe.tscn
 res://tests/emp_probe.tscn
 res://tests/synth_probe.tscn
+# A heavy gun is not quieter than the starter pistol on a laptop speaker, and no report clips.
+res://tests/gun_report_probe.tscn
 # Layered music: four synced stems per theme, faded by combat heat, RAMPAGE and a live boss.
 res://tests/music_layers_probe.tscn
 res://tests/codex_count_probe.tscn
@@ -120,6 +122,8 @@ res://tests/sealed_floor_probe.tscn
 res://tests/pocket_cache_probe.tscn
 # Every campaign task, wave, firewall and terrain label translates in es/fr/de/pt.
 res://tests/i18n_label_probe.tscn
+res://tests/menu_i18n_probe.tscn
+res://tests/weapon_codex_frame_probe.tscn
 # The HDRI skies ship VRAM-compressed (2 MB, not 8) without losing their HDR sun.
 res://tests/sky_hdri_probe.tscn
 # No imported model stores the same texture twice: the importer copies one per material without the post-import script (#56).
@@ -136,6 +140,8 @@ res://tests/boss_phase_probe.tscn
 res://tests/boss_blow_gap_probe.tscn
 # A warning ring lies on the deck or ramp the player stands on, not at the world's zero.
 res://tests/floor_mark_probe.tscn
+# A boss's close swing lights the floor it will hit, and an EMP puts the light out.
+res://tests/smasher_tell_probe.tscn
 # A first-time hint fits the screen, is held long enough to read and survives other toasts.
 res://tests/hint_read_probe.tscn
 # Revived 2026-10-08: had gone stale outside the suite (firewall layer, callout text, retunes).
@@ -187,6 +193,8 @@ res://tests/deepfake_probe.tscn
 res://tests/overfitter_probe.tscn
 res://tests/weapon_matchup_probe.tscn
 res://tests/weapon_feel_probe.tscn
+# Screen Shake at 0 stills every jolt of the view: dash, OVERLOAD, shot, landing.
+res://tests/camera_comfort_probe.tscn
 res://tests/muzzle_ring_probe.tscn
 res://tests/viewmodel_hands_probe.tscn
 res://tests/muzzle_flash_probe.tscn
@@ -294,6 +302,8 @@ res://tests/howitzer_gait_probe.tscn
 res://tests/laser_sweep_probe.tscn
 # ZIPLINE: two-way cable rides deck to deck, no bounce-back; TITAN tower to deck.
 res://tests/zipline_probe.tscn
+# A tether fired at the lip of a ledge lands the player on it, hands off the keys too.
+res://tests/grapple_ledge_probe.tscn
 # SERVER: every throw and bash is a full-turn pirouette of the one-mesh model.
 res://tests/server_rig_probe.tscn
 # FIRE VENTS: warned 1.2 s ahead, burn only while erupting; Crucible gap rows never erupt together.
@@ -401,7 +411,10 @@ res://tests/roller_rig_probe.tscn
 res://tests/brute_rush_probe.tscn
 # The SHIELD RUSH in every built level: 8 lines from spawns, navmesh points and hazard edges end on ground with a way home (#482).
 res://tests/brute_rush_levels_probe.tscn
+res://tests/hazard_pillar_probe.tscn
 res://tests/brute_dodge_probe.tscn
+# A BRUTE about to strike looks unlike one being shot, and its slam misses a player behind it.
+res://tests/brute_tell_probe.tscn
 res://tests/overseer_tier_probe.tscn
 res://tests/colossus_tier_probe.tscn
 res://tests/dog_tier_probe.tscn

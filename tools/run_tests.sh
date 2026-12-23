@@ -26,15 +26,25 @@ while IFS= read -r line || [ -n "$line" ]; do
   [ -n "$line" ] && PROBES+=("$line")
 done < "$MANIFEST"
 
+# The probes save, load and clear games, records and settings. Give them a user
+# folder of their own, or they do it in the player's. APPDATA is where Godot looks
+# on Windows (Git Bash), XDG_DATA_HOME on Linux; macOS has no such variable, and
+# is left as it was.
+PROBE_HOME="$(mktemp -d)"
+trap 'rm -rf "$PROBE_HOME"' EXIT
+PROBE_APPDATA="$PROBE_HOME"
+command -v cygpath >/dev/null 2>&1 && PROBE_APPDATA="$(cygpath -m "$PROBE_HOME")"
+probe() { APPDATA="$PROBE_APPDATA" XDG_DATA_HOME="$PROBE_HOME" "$@"; }
+
 echo "== importing project =="
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 
 failed=0
 for p in "${PROBES[@]}"; do
   if command -v timeout >/dev/null 2>&1; then
-    out="$(timeout "$PROBE_TIMEOUT" "$GODOT" --headless --path . --audio-driver Dummy "$p" 2>&1)"; rc=$?
+    out="$(probe timeout "$PROBE_TIMEOUT" "$GODOT" --headless --path . --audio-driver Dummy "$p" 2>&1)"; rc=$?
   else
-    out="$("$GODOT" --headless --path . --audio-driver Dummy "$p" 2>&1)"; rc=$?
+    out="$(probe "$GODOT" --headless --path . --audio-driver Dummy "$p" 2>&1)"; rc=$?
   fi
   if grep -q "RESULT PASS" <<<"$out" && ! grep -q "SCRIPT ERROR" <<<"$out"; then
     echo "PASS  $p"
@@ -51,7 +61,7 @@ for p in "${PROBES[@]}"; do
     # Then the checks that failed. A probe prints them as it goes, so a long one
     # buries them under later output: brute_rush_levels_probe went red in CI with
     # its one failing line above the 20-line tail, and the run could not be read.
-    grep -E "^FAIL " <<<"$out" | head -n 20 | sed "s/^/      /"
+    grep -E "^ *FAIL " <<<"$out" | head -n 20 | sed "s/^/      /"
     echo "      --- last 20 lines ---"
     tail -n 20 <<<"$out" | sed "s/^/      /"
     failed=$((failed + 1))
