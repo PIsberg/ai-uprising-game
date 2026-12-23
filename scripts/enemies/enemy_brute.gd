@@ -26,6 +26,10 @@ extends EnemyBase
 ## the run stops (as a miss) RUSH_LOOK short of a drop, of the navmesh's edge
 ## (how lava and water are carved) or of a hazard bed. Covered by
 ## tests/brute_rush_probe.
+## MATADOR: the run does not care whose side is on its line. A robot in the way
+## is bowled off it (_bowl, scrap physics as in EnemyBase.launch), and cover or a
+## barrel at its end goes to pieces (_smash). Where you stand when it charges is
+## what aims it. Covered by tests/brute_bowl_probe.
 enum Rush { NONE, TELL, RUSH, OPEN }
 const RUSH_PROVOKE := 45.0 ## blocked damage that sets it off
 const RUSH_FORGET := 6.0 ## provocation lost per second
@@ -42,6 +46,10 @@ const RUSH_COOLDOWN := 7.0
 const RUSH_OPEN_YAW := 1.2 ## rad the shield arm hangs aside while open
 const RUSH_LOOK := 1.3 ## metres ahead its footing is checked while it runs
 const RUSH_DROP := 0.7 ## a floor further below its feet than this is an edge
+const BOWL_RADIUS := 1.0 ## metres round a point BOWL_AHEAD of it that the run clears
+const BOWL_AHEAD := 0.8
+const BOWL_SIDE := 0.75 ## share of the run's speed a bowled robot leaves the line with
+const BOWL_LIFT := 5.0 ## m/s up
 var rush: Rush = Rush.NONE
 var _rush_t := 0.0 ## seconds left in the current phase
 var _rush_cd := 0.0
@@ -390,6 +398,7 @@ func _tick_rush(delta: float) -> bool:
 					return true
 				rush = Rush.RUSH
 				_rush_t = RUSH_TIME
+				_bowled.clear()
 				AudioBus.play_synth_at("mech_step", global_position, 4.0, 0.8)
 			return true
 		Rush.RUSH:
@@ -399,6 +408,7 @@ func _tick_rush(delta: float) -> bool:
 			_apply_gravity(delta)
 			move_and_slide()
 			_set_shield_glow(1.0, 9.0)
+			_bowl()
 			if is_instance_valid(target):
 				var to := target.global_position - global_position
 				to.y = 0.0
@@ -408,6 +418,7 @@ func _tick_rush(delta: float) -> bool:
 					return true
 			if is_on_wall() and get_wall_normal().dot(_rush_dir) < -0.5:
 				_hang_open(RUSH_STUN)
+				_smash()
 				spawn_shockwave_ring(2.2, Color(1.0, 0.6, 0.25), global_position, false)
 				AudioBus.play_synth_at("impact_metal", global_position, 4.0, 0.5)
 				AudioBus.play_synth_at("explosion", global_position, -6.0, 1.3)
@@ -424,6 +435,59 @@ func _tick_rush(delta: float) -> bool:
 				_end_rush()
 			return true
 	return false
+
+## Bowl over every robot the run reaches: thrown up and off to the side of the
+## line it stood on, for what a robot thrown into it at this speed would take.
+## Once each a run. Flyers and bosses are left alone, as by every other throw.
+func _bowl() -> void:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = BOWL_RADIUS
+	q.shape = s
+	q.transform = Transform3D(Basis(), global_position + _rush_dir * BOWL_AHEAD + Vector3.UP * 0.9)
+	q.collision_mask = 4 # enemies
+	q.exclude = [get_rid()]
+	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		var other := hit["collider"] as EnemyBase
+		if other == null or _bowled.has(other) or not other.hp.is_alive() \
+				or "hover_height" in other or other.score_value >= BlastPush.BOSS_SCORE:
+			continue
+		var off := other.global_position - global_position
+		off.y = 0.0
+		var along := off.dot(_rush_dir)
+		if along <= 0.0:
+			continue # already past it
+		_bowled.append(other)
+		var side := off - _rush_dir * along
+		if side.length() < 0.1: # dead centre: either way will do
+			side = _rush_dir.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
+		var speed := rush_speed()
+		other.launch(_rush_dir * speed * 0.5 + side.normalized() * speed * BOWL_SIDE + Vector3.UP * BOWL_LIFT, 1.0)
+		other._play_hit_flash()
+		var at := other.global_position + Vector3.UP
+		spawn_shockwave_ring(1.6, SHIELD_COMING, other.global_position, false)
+		AudioBus.play_synth_at("impact_metal", at, 3.0, 0.7)
+		GameState.shake_players(at, 14.0, 0.35)
+		GameState.teach_once("matador", GameState.MECHANIC_HINTS["matador"])
+		other.hp.apply_damage(speed * IMPACT_DMG_PER_MS * 0.6, null)
+		if not other.hp.is_alive():
+			GameState.note_environmental_kill("rush", at)
+
+## It ran into something: cover comes down and a barrel goes off, on whoever is
+## behind it. Not on the player: the rush is what they were warned of.
+func _smash() -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var prop := c.get_collider() as Node
+		if absf(c.get_normal().y) >= 0.5 or prop == null or not prop.is_in_group("destructible"):
+			continue
+		var d := prop.get_node_or_null("Damageable") as Damageable
+		if d == null or not d.is_alive():
+			continue
+		if prop is BreakableCover:
+			(prop as BreakableCover).spare_players = true
+		d.apply_damage(INF, null)
+		return
 
 ## Is there ground to run on RUSH_LOOK metres along the rush line? A wall there
 ## counts as ground (it is about to hit it, which is the point). Otherwise the

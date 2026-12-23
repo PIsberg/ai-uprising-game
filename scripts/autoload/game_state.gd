@@ -725,7 +725,7 @@ func reward_execution(world_pos: Vector3) -> void:
 ## Bumper). `kind`: "lava" (a LavaHazard melted it) or "water" (it
 ## short-circuited and drowned) are MELTDOWNS; "impact" (slammed into a wall or
 ## another robot, EnemyBase._tick_launch) and "fall" (a drop past FALL_FREE_M)
-## are SCRAPPED. The kill's own score and combo land through add_kill as usual;
+## are SCRAPPED, and so is "rush" (a BRUTE's SHIELD RUSH ran it over). The kill's own score and combo land through add_kill as usual;
 ## this is the bonus on top, the callout (the HUD words it by kind) and the
 ## debrief counts.
 const MELTDOWN_BONUS := 150
@@ -1734,6 +1734,7 @@ const MECHANIC_HINTS := {
 	"cascade": "✸ CASCADE — robots the CX-4 kills detonate and set off their neighbours. Shoot into the thick of a pack.",
 	"meltdown": "♨ MELTDOWN — a robot knocked into molten ground or deep water is finished. Melee, grenades and OVERLOAD throw robots.",
 	"scrapped": "⚙ SCRAPPED — a thrown robot takes the wall, the robot or the drop it lands on. Throw them hard, and off things.",
+	"matador": "▣ MATADOR — a BRUTE's rush bowls over its own squad and smashes cover. Line them up behind you, then step aside.",
 	"shield_rush": "▣ SHIELD RUSH — shoot a BRUTE's shield and it charges. Step off its line when its shield turns orange: it runs past, and its shield hangs open.",
 	"tackle": "⤭ TACKLE — dashing into a robot throws it. Dash them into walls, off ledges and into the lava.",
 	"grapple": "◆ GRAPPLE — a blue mark under the crosshair means the hook reaches. Press [C] at a ledge's edge and it pulls you up onto it.",

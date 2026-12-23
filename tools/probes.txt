@@ -411,6 +411,7 @@ res://tests/roller_rig_probe.tscn
 res://tests/brute_rush_probe.tscn
 # The SHIELD RUSH in every built level: 8 lines from spawns, navmesh points and hazard edges end on ground with a way home (#482).
 res://tests/brute_rush_levels_probe.tscn
+res://tests/brute_bowl_probe.tscn
 res://tests/hazard_pillar_probe.tscn
 res://tests/brute_dodge_probe.tscn
 # A BRUTE about to strike looks unlike one being shot, and its slam misses a player behind it.
