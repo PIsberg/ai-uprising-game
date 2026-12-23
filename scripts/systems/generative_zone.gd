@@ -34,6 +34,8 @@ const PLAYER_LAYER := 2
 const SLAB_H := 0.26          ## anchored slab height — kept under the player's 0.3 m step so you can
                              ## always walk (and recover) onto a safe slab; safety is by cell state, not height
 const PILLAR_H := 3.2
+const PILLAR_RISE := 0.25    ## seconds a pillar takes to stand
+const ROBOT_CLEAR := 1.5     ## metres a rising pillar's side keeps from a robot on the floor
 
 var _cols: int
 var _rows: int
@@ -184,7 +186,8 @@ func _build_gate() -> void:
 	# A safe raised pad + a glowing gate just past the far row.
 	var gz := field_center.z + (_rows * 0.5 + 0.7) * cell
 	_gate_pos = Vector3(field_center.x, _floor_y, gz)
-	var pad := _make_slab(Vector3(field_center.x, _floor_y, gz), _cols * cell * 0.5, accent)
+	# A strip past the kerb: on the field it would hide unstable cells that still burn.
+	var pad := _make_slab(Vector3(field_center.x, _floor_y, gz), Vector2(_cols * cell * 0.5, 0.65 * cell), accent)
 	pad.name = "GatePad"
 	_gate = Node3D.new()
 	_gate.position = _gate_pos + Vector3(0, 0, 0)
@@ -224,20 +227,21 @@ func _anchor_cell(c: int, r: int, fx: bool) -> void:
 	if _tile[r][c]:
 		(_tile[r][c] as Node3D).queue_free()
 		_tile[r][c] = null
-	var slab := _make_slab(_cell_world(r, c), cell * 0.5, accent)
+	var slab := _make_slab(_cell_world(r, c), Vector2.ONE * cell * 0.5, accent)
 	slab.get_parent() # already added
 	if fx:
 		_tag_fx(_cell_world(r, c))
 
 ## A solid, safe, walkable slab (StaticBody) with a glowing rim — the guardrail.
-func _make_slab(center: Vector3, half: float, col: Color) -> StaticBody3D:
+## `half` is its half size on x and z.
+func _make_slab(center: Vector3, half: Vector2, col: Color) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
 	body.position = center + Vector3(0, SLAB_H * 0.5, 0)
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(half * 2.0, SLAB_H, half * 2.0)
+	bm.size = Vector3(half.x * 2.0, SLAB_H, half.y * 2.0)
 	var mat := StandardMaterial3D.new()
 	# Cyan-tinted safe slab that glows faintly on its own, so a locked cell reads as
 	# a clean blue island the moment it snaps in, against the red hazard field.
@@ -258,7 +262,7 @@ func _make_slab(center: Vector3, half: float, col: Color) -> StaticBody3D:
 	# A glowing safe rim on top so anchored ground reads as "locked / safe".
 	var rim := MeshInstance3D.new()
 	var rp := PlaneMesh.new()
-	rp.size = Vector2(half * 2.0 - 0.2, half * 2.0 - 0.2)
+	rp.size = half * 2.0 - Vector2(0.2, 0.2)
 	var rmat := StandardMaterial3D.new()
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rmat.emission_enabled = true
@@ -317,9 +321,32 @@ func _tracer(from: Vector3, to: Vector3) -> void:
 
 # ---------- hazard generation (the rogue AI) ----------
 
+## Would a pillar on this cell come up under a robot? At 45 to 60 fps its first
+## step is over a metre, which pops a body onto the top: 3.2 m up and off the
+## navmesh, a robot that walks stays there. So a cell waits while one stands on
+## it, or will have run onto it by the time the pillar is up.
+func _under_robot(c: int, r: int, walkers: Array[CharacterBody3D]) -> bool:
+	var at := _cell_world(r, c)
+	var half := cell * 0.35 + ROBOT_CLEAR
+	var box := AABB(at - Vector3(half, 1.0, half), Vector3(half, 1.0, half) * 2.0)
+	for w in walkers:
+		var from := Vector3(w.global_position.x, _floor_y, w.global_position.z)
+		if box.intersects_segment(from, from + Vector3(w.velocity.x, 0.0, w.velocity.z) * PILLAR_RISE):
+			return true
+	return false
+
+## The robots on the floor of the level: a pillar only strands one that walks.
+func _walkers() -> Array[CharacterBody3D]:
+	var out: Array[CharacterBody3D] = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is CharacterBody3D and absf((e as CharacterBody3D).global_position.y - _floor_y) < 1.0:
+			out.append(e)
+	return out
+
 func _spawn_hazard() -> void:
 	if _pillar.size() >= max_hazards:
 		return
+	var walkers := _walkers()
 	# Bias generation toward cells near/ahead of the player — the AI reacts to you.
 	var pc := Vector2i(-1, -1)
 	if _player:
@@ -330,7 +357,7 @@ func _spawn_hazard() -> void:
 			if _state[r][c] != UNSTABLE:
 				continue
 			var key := "%d,%d" % [r, c]
-			if _pillar.has(key):
+			if _pillar.has(key) or _under_robot(c, r, walkers):
 				continue
 			# weight: closer to the player's row (ahead of them) = more likely
 			var w := 1
@@ -377,7 +404,7 @@ func _raise_pillar(c: int, r: int) -> void:
 	# Rise-up animation.
 	node.scale = Vector3(1, 0.05, 1)
 	var tw := create_tween()
-	tw.tween_property(node, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "scale", Vector3.ONE, PILLAR_RISE).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_pillar["%d,%d" % [r, c]] = node
 	if has_node("/root/AudioBus"):
 		var ab := get_node("/root/AudioBus")

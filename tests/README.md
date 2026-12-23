@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-645 probes total: **322** wired into the headless suite (`suite`), **87**
+646 probes total: **323** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -403,6 +403,7 @@ or GPU-timing probes; `--headless` renders these black).
 | grenade_screenshot | Grenade rendered up close, frozen with its core lit | windowed |
 | guardrails_playtest | Playtest bot for Generative Guardrails: aims real camera, fires anchor tags, bridges to the override gate | windowed |
 | guardrails_probe | Generative Guardrails end-to-end: zone+task registration, hazard pillars, anchor-tag locking, bridging completes the task | windowed |
+| hazard_pillar_probe | The construct's hazard pillars (level guardrails) leave robots on the floor: a cell waits while a BRUTE stands on it or is about to run onto it, 36 SHIELD RUSHes over a pillar due at each frame of the crossing (10 were lifted 3.2 m), a robot in the air spares nothing; and the gate's pad covers no unstable cell (it hid 36). Capped at 48 fps, where the rise pops a body on top; uncapped it does not | suite |
 | gun_range_probe | Live-fires the hitscan arsenal at the range floor; real angular deviation via bullet-hole decals verifies the accuracy model. A pull the gun refuses (cooldown not yet elapsed) is retried for up to 1.5 game s and fired rounds are counted, so a loaded runner delays a shot instead of dropping it (#202: CI saw 9 shotgun decals, one blast of two; the old probe with a 0.3 s gap reproduces it at 8). The shotgun case aims 6 m out, not 18, and wants every pellet of both blasts on the floor (18 of 18): at 18 m the camera looks 5 degrees down a 6 degree cone, so pellets scattered upward flew level past the gun's 35 m and 11 to 18 landed over 24 runs; CI rolled 9 against a gate of 10 with `fired=2` | suite |
 | gunner_probe | GUNNER suppresses a player at range; spin-up burst connects, dies cleanly | headless |
 | hallucination_probe | MODEL HALLUCINATION skirmish event: spawns EVENT_PHANTOMS phantoms and announces itself; a robot nearer a phantom targets it and its fire lands on the phantom, not the player; a robot nearer the player keeps the player; phantoms are not in the "player" group and the player's fire passes through them; when the hallucination ends they are gone and the robot turns back | suite |
