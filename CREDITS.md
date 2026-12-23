@@ -78,8 +78,8 @@ Blender and lost it, from the downloaded original that the shipped file's nodes 
 - **"Utility Robot"** by **nickheitzman** (https://sketchfab.com/3d-models/utility-robot-efe7b67fc77748949562e51c30795dd8), **CC-BY 4.0**: `utility_robot.glb`, the OPTICON.
 - **"Robot-Killer Model"** by **Moonlightlll** (https://sketchfab.com/3d-models/robot-killer-model-f3947935b27c4bb29da0734b31d2d37a), **CC-BY 4.0**: `robot-killer_model.glb`, the RONIN. Modified: decimated to 35 % of its triangles (`tools/blender/decimate.py`) and its 29 base-colour pictures over 512 px downscaled to 512 (`tools/glb_cap_textures.py`, #56).
 - **"Reap the Whirlwind"** by **TooManyDemons** (https://sketchfab.com/3d-models/reap-the-whirlwind-297e1595d6cf4466bf5c7803db8c5bd8), **CC-BY 4.0**: `reaper_whirlwind.glb`, the WHIRLWIND.
-- **"Robot arm wip 2"** by **3DHaupt** (https://sketchfab.com/3d-models/robot-arm-wip-2-cb006bfafc20421f9f6f674f127f918b), **CC-BY 4.0**: `robot_arm_wip_2.glb`, the MANUS boss.
-- **"Rusty Humanoid Robot With Claws"** by **Pigcraft** (https://sketchfab.com/3d-models/rusty-humanoid-robot-with-claws-6bb359bacbd046c5b7bc766b8c0e1933), **CC-BY 4.0**: `rusty_claws_robot.glb`, the BEHEMOTH-X boss.
+- **"Robot arm wip 2"** by **3DHaupt** (https://sketchfab.com/3d-models/robot-arm-wip-2-cb006bfafc20421f9f6f674f127f918b), **CC-BY 4.0**: `robot_arm_wip_2.glb`, the MANUS boss. Modified: decimated, and duplicate vertices welded.
+- **"Rusty Humanoid Robot With Claws"** by **Pigcraft** (https://sketchfab.com/3d-models/rusty-humanoid-robot-with-claws-6bb359bacbd046c5b7bc766b8c0e1933), **CC-BY 4.0**: `rusty_claws_robot.glb`, the BEHEMOTH-X boss. Modified: decimated, cut into limbs, and duplicate vertices welded.
 
 The next four lost their metadata on re-export and no original was left on the dev
 machine. Each was matched through the Sketchfab API on its triangle count and
