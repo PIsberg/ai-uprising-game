@@ -82,7 +82,7 @@ Player / feedback:
 victory`
 
 Enemies:
-`drone_hum, mech_step, acid_spit, overlord_glitch`
+`drone_hum, drone_dive, mech_step, acid_spit, overlord_glitch`
 
 Broadcast / UI:
 `eas_alert, broadcast_blip, radio_static`

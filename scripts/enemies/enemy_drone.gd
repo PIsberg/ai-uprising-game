@@ -45,6 +45,7 @@ var _strafing := false ## true on the plain drone; its subclasses keep their own
 var _run_left := 0
 var _run_t := 0.0
 var _laser: AimLaser = null
+var _siren: AudioStreamPlayer3D = null ## the run's own sound, riding on the drone (made on its first run)
 
 var _hover_phase: float = 0.0
 var _strafe_dir: float = 1.0
@@ -146,7 +147,8 @@ func _update_dive(delta: float) -> void:
 		if _strafing:
 			_run_left = STRAFE_SHOTS
 			_run_t = strafe_lead()
-		AudioBus.play_synth_at("drone_hum", global_position, 2.0, 1.6)
+		else:
+			AudioBus.play_synth_at("drone_hum", global_position, 2.0, 1.6)
 	if _diving:
 		_dive_time -= delta
 		if _dive_time <= 0.0:
@@ -154,6 +156,7 @@ func _update_dive(delta: float) -> void:
 			_dive_timer = randf_range(2.5, 4.5)
 			if _strafing:
 				_run_left = 0
+				_hush()
 				_attack_timer = attack_interval() # a beat after the run before it plinks again
 
 func _state_attack(delta: float) -> void:
@@ -238,6 +241,7 @@ func _on_died(_source: Node) -> void:
 	collision_mask = 1
 	if _hum_player and is_instance_valid(_hum_player):
 		_hum_player.stop()
+	_hush()
 	## Disintegrated: burns away in the air, no fall. Electrocuted: hangs and
 	## spasms, then loses lift as usual. Otherwise it tumbles down and bursts.
 	var style := _kill_style()
@@ -296,6 +300,8 @@ func _tick_run(delta: float) -> void:
 	_run_t -= delta
 	var k := STRAFE_SHOTS - _run_left
 	if _run_t > 0.0:
+		if k == 0 and (_siren == null or not _siren.playing):
+			_wail()
 		if muzzle:
 			if _laser == null:
 				_laser = AimLaser.on(self)
@@ -305,6 +311,33 @@ func _tick_run(delta: float) -> void:
 	_run_t += STRAFE_GAP
 	_run_left -= 1
 	_fire_at(_row_point(k), _run_left == 0)
+
+## Sounds the dive's siren so its climb ends as the first round leaves, whatever
+## the tier's warning and however much of it is left (a run an EMP cut into). It
+## rides on the drone, so a run from behind is heard coming from behind (#485).
+func _wail() -> void:
+	if AudioBus.suppress_world_sfx:
+		return
+	if _siren == null:
+		_siren = AudioStreamPlayer3D.new()
+		_siren.stream = AudioBus.synth("drone_dive")
+		_siren.volume_db = 1.0
+		_siren.unit_size = 5.0
+		_siren.max_distance = 60.0
+		_siren.bus = "SFXReverb"
+		add_child(_siren)
+	if _siren.stream == null:
+		return
+	_siren.pitch_scale = STRAFE_LEAD / strafe_lead()
+	_siren.play(maxf(0.0, STRAFE_LEAD - _run_t * _siren.pitch_scale))
+
+func _hush() -> void:
+	if _siren:
+		_siren.stop()
+
+func _drop_moves() -> void:
+	super._drop_moves()
+	_hush()
 
 ## Where round `k` of the run aims, 0 the first: on the floor short of the
 ## target, the last at its chest. The laser asks for the points between them.
