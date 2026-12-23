@@ -163,7 +163,7 @@ Sensitivity, FOV, invert-Y, framerate cap, graphics tier (Low/Medium/High/Ultra)
 | **Engine** | Godot 4.8, Forward+ renderer |
 | **Language** | GDScript (statically typed; the project compiles with warnings-as-errors) |
 | **Art** | Primitive meshes assembled + tinted in code/scenes, plus **CC0 low-poly models** (Quaternius robots, Kenney blaster kit) and CC0/CC-BY PBR textures — all listed in `CREDITS.md` |
-| **Audio** | 100% procedural — `SoundSynth` generates every sound (guns, impacts, music, ambience, UI) as `AudioStreamWAV` at startup (a music theme as four synced stems in an `AudioStreamSynchronized`); real samples can override them |
+| **Audio** | `SoundSynth` generates every sound (guns, impacts, music, ambience, UI) as `AudioStreamWAV` at startup (a music theme as four synced stems in an `AudioStreamSynchronized`); recorded CC0 takes override 14 of them (impacts, footsteps, explosions, gunshots) |
 | **Design philosophy** | Data-driven & code-built: levels are dictionaries, enemies/weapons/FX/cutscenes are built at runtime, so content is compact text and headless-testable |
 
 **Autoloads (singletons)** — `scripts/autoload/`:

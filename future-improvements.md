@@ -26,9 +26,10 @@ transparently via the override hook — `assets/audio/samples/<sound_id>.{ogg,wa
 shadows any `SoundSynth` id. ✅ **First pass shipped (2026-10-08)**: 8 ids (impacts,
 footsteps, explosions, plasma and drone shots) play level-matched Kenney CC0 takes in
 no-repeat rotation (`tools/import_samples.py`, `assets/audio/samples/README.md`).
-🎮 Needs a listen: the levels are matched by measurement, not by ear. Still open: the
-kinetic gunshots (`pistol_fire`, `rifle_fire`, `shotgun_fire`) and the music tracks, which
-the CC0 packs used do not cover; music also needs import-budget room (#56).
+✅ **Gunshots shipped (2026-12-23)**: the six cartridge guns layer a recorded CC0 shot over
+the synth's thump (#163). 🎮 Needs a listen: the levels are matched by measurement, not by
+ear. Still open: the music tracks, which the CC0 packs used do not cover and which need
+import-budget room (#56).
 
 ### Weapon-feel distinctness 🎮🎨
 Make each gun *feel* different (sound, recoil curve, screen impact), not just stat-different.

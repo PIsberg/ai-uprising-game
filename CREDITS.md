@@ -16,6 +16,13 @@ https://kenney.nl/assets/impact-sounds), released under **CC0 1.0** (public
 domain): no attribution required, credited here as courtesy. Re-encoded mono and
 level-matched to the synth sounds they replace by `tools/import_samples.py`.
 
+### Gunshots (`assets/audio/samples/{pistol,rifle,shotgun,magnum,longshot,chaingun}_fire_*.ogg`)
+**"The Free Firearm Sound Library"** by Ben Jaszczak, Brian Nelson, Kevin Heras and
+Matthew Nanney (https://opengameart.org/content/the-free-firearm-sound-library),
+released under **CC0 1.0** (public domain): no attribution required, credited here as
+courtesy. Cut to single shots, high-passed and layered over the game's own synthesized
+thump by `tools/import_samples.py`.
+
 ### PBR surface textures (`assets/textures/pbr/`)
 Concrete031, Concrete034, Concrete036, MetalPlates006, and MetalPlates007 from
 **ambientCG** (https://ambientcg.com),
