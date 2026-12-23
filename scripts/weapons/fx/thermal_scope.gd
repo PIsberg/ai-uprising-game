@@ -9,6 +9,8 @@ extends Node3D
 ## A silhouette is a second set of mesh instances kept HERE, on the robot's own
 ## meshes, skins and skeleton: nothing is added to the robot, whose death and
 ## dissolve effects go through all of its meshes.
+## Robots are duck-typed, never named: naming EnemyBase from a class the weapons
+## load closes a script load cycle (BlastPush).
 ## Group "thermal_ghost". (tests/thermal_scope_probe)
 
 const REACH := 70.0 ## m
@@ -36,7 +38,7 @@ func look(gun: Weapon, cam: Camera3D, aiming: bool, delta: float) -> void:
 		var found := _find(gun, cam) if live else {}
 		for r in _seen:
 			_seen[r]["want"] = 0.0
-		for r: EnemyBase in found:
+		for r: Node3D in found:
 			if not _seen.has(r):
 				if _seen.is_empty():
 					AudioBus.play_synth_ui("ui_hover", -4.0, 0.6)
@@ -68,8 +70,8 @@ func _find(gun: Weapon, cam: Camera3D) -> Dictionary:
 	var ahead := -cam.global_basis.z
 	var near: Array = []
 	for n in get_tree().get_nodes_in_group("enemy"):
-		var r := n as EnemyBase
-		if r == null or not r.hp.is_alive() or r.collision_layer & 4 == 0:
+		var r := n as CollisionObject3D
+		if r == null or not _alive(r) or r.collision_layer & 4 == 0:
 			continue # hijacked, or a cloud: the slug would not stop at it either
 		var to := r.global_position + Vector3.UP - eye
 		var far := to.length()
@@ -77,14 +79,18 @@ func _find(gun: Weapon, cam: Camera3D) -> Dictionary:
 			near.append([far * sin(ahead.angle_to(to)), r])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for pair: Array in near:
-		var r: EnemyBase = pair[1]
+		var r: Node3D = pair[1]
 		if gun.walls_between(eye, r.global_position + Vector3.UP) > 0:
 			out[r] = clampf(1.0 - (float(pair[0]) - ON_LINE) / 3.0, 0.0, 1.0)
 			if out.size() >= MOST:
 				break
 	return out
 
-func _ghost(r: EnemyBase) -> Array:
+func _alive(r: Node) -> bool:
+	var hp := r.get_node_or_null("Damageable")
+	return hp != null and hp.is_alive()
+
+func _ghost(r: Node3D) -> Array:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = SHADER
@@ -108,7 +114,7 @@ func _ghost(r: EnemyBase) -> Array:
 
 ## Keep a silhouette on its robot; false when it has faded or the robot is gone.
 func _follow(r: Variant, delta: float) -> bool:
-	if not is_instance_valid(r) or not (r as EnemyBase).hp.is_alive():
+	if not is_instance_valid(r) or not _alive(r):
 		return false
 	var s: Dictionary = _seen[r]
 	s["shown"] = move_toward(s["shown"], s["want"], delta * FADE)
