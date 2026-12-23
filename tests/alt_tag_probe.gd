@@ -22,6 +22,8 @@ extends Node3D
 ##     toasted, after the pickup's own toast has cleared (the toast line holds
 ##     one message), and once only: five modes, five hints, however often the
 ##     guns are drawn again.
+##   - on the Cascade and the Tempest Coil it counts what is live: the primed
+##     robots a DETONATE would set off (dark with none), the mines out (#545, #539).
 ## Timed on process frames (a toast lasts 2.4 s).
 ##   godot --headless --path . --audio-driver Dummy res://tests/alt_tag_probe.tscn
 
@@ -325,5 +327,61 @@ func _run() -> void:
 	await _wait(3.0)
 	_check("five modes, five hints, however often the guns are drawn", hints.size() - manual == 5, "%d, %d of them emitted by this probe" % [hints.size(), manual])
 
+	await _live_count()
+
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+## 8. What a tap would set off: the Cascade's tag counts the primed robots and is
+## dark with none (the tap only clicks then), the Tempest's counts its mines.
+func _live_count() -> void:
+	for path: String in ["res://scenes/weapons/cascade.tscn", "res://scenes/weapons/tempest.tscn"]:
+		if not wm.add_weapon(load(path) as PackedScene):
+			await _draw(path)
+	var gun := await _draw("res://scenes/weapons/cascade.tscn")
+	await _wait(0.3)
+	var idle := _light()
+	_check("nothing primed: DETONATE is dark and has no count", _text().contains("DETONATE") and not _text().contains("×")
+			and idle < 0.65, "'%s' %.2f" % [_text(), idle])
+	var robots: Array[EnemyBase] = []
+	for i in 3:
+		var e: EnemyBase = (load("res://scenes/enemies/android.tscn") as PackedScene).instantiate()
+		e.position = Vector3(-6 + i * 6, 0.1, -14)
+		add_child(e)
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+		robots.append(e)
+	await _frames(3)
+	for e in robots:
+		Cascade.prime(e, 1.0, 0.5, null)
+	for e in robots: # the charge's own clock still runs
+		e.get_node("CascadeCharge").process_mode = Node.PROCESS_MODE_ALWAYS
+	await _wait(0.3)
+	_check("three primed: it lights and says ×3", _text().contains("×3") and _light() > idle + 0.15, "'%s' %.2f" % [_text(), _light()])
+	gun.mag = 3
+	gun.ammo_changed.emit(gun.mag, gun.reserve)
+	await _frames(2)
+	_check("three primed and too few rounds: the count stays, the light goes", _text().contains("×3") and _light() < idle + 0.05, "'%s' %.2f" % [_text(), _light()])
+	gun.mag = gun.data.mag_size
+	robots[0].get_node("CascadeCharge").set("left", 0.0)
+	await _wait(0.3)
+	_check("one runs out: ×2", _text().contains("×2"), "'%s'" % _text())
+	await _wait(Cascade.PRIME_TIME)
+	_check("all run out: dark again", not _text().contains("×") and _light() < idle + 0.05, "'%s'" % _text())
+	for e in robots:
+		e.queue_free()
+
+	var coil := await _draw("res://scenes/weapons/tempest.tscn")
+	await _wait(0.3)
+	_check("no mine out: ARC MINE has no count", _text().contains("ARC MINE") and not _text().contains("×"), "'%s'" % _text())
+	var cam := wm.get_viewport().get_camera_3d()
+	for i in 2:
+		cam.global_rotation = Vector3(-0.8, 0.5 * i, 0) # at the floor: the player's own look levels it between shots
+		coil.mag = coil.data.mag_size
+		coil._cooldown = 0.0
+		coil.try_alt_fire(false, 0.016, cam, null)
+		coil.try_alt_fire(true, 0.016, cam, null)
+		coil.try_alt_fire(false, 0.016, cam, null)
+		await _wait(0.8)
+		_check("mine %d stuck: the tag says ×%d" % [i + 1, i + 1], _text().contains("×%d" % (i + 1)), "'%s'" % _text())
+	await _draw("res://scenes/weapons/rifle.tscn")
+	_check("another gun in hand shows no count", not _text().contains("×"), "'%s'" % _text())

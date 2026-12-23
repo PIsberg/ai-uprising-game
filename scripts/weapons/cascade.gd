@@ -83,20 +83,27 @@ static func prime(robot: Node, damage: float, radius: float, source: Node, gen: 
 	c.left = PRIME_TIME
 	c.mark()
 
-## Set off every live charge in the scene now, POP_DELAY apart so they read as
-## pop-pop-pop, as one chain: together they are one chain reaction (#545).
-## Returns how many went off.
-static func trip(tree: SceneTree) -> int:
+## Every live charge in the scene: what a trip would set off, and what the HUD's
+## alt-fire tag counts (Weapon.alt_live).
+static func charges(tree: SceneTree) -> Array[CascadeCharge]:
+	var out: Array[CascadeCharge] = []
 	if tree == null:
-		return 0
-	var n := 0
-	var chain := Chain.new()
+		return out
 	for e in tree.get_nodes_in_group("enemy"):
 		if not _hostile(e):
 			continue
 		var c := (e as Node).get_node_or_null("CascadeCharge") as CascadeCharge
-		if c == null or not c.live():
-			continue
+		if c != null and c.live():
+			out.append(c)
+	return out
+
+## Set off every live charge in the scene now, POP_DELAY apart so they read as
+## pop-pop-pop, as one chain: together they are one chain reaction (#545).
+## Returns how many went off.
+static func trip(tree: SceneTree) -> int:
+	var n := 0
+	var chain := Chain.new()
+	for c in charges(tree):
 		c.chain = chain
 		if c.pop(POP_DELAY * (n + 1)):
 			n += 1
