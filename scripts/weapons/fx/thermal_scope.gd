@@ -38,8 +38,12 @@ func look(gun: Weapon, cam: Camera3D, aiming: bool, delta: float) -> void:
 		var found := _find(gun, cam) if live else {}
 		for r in _seen:
 			_seen[r]["want"] = 0.0
-		for r: Node3D in found:
+		var built := false
+		for r: Node3D in found: # nearest the crosshair first
 			if not _seen.has(r):
+				if built:
+					continue # the next look's: several at once cost up to 5 ms
+				built = true
 				if _seen.is_empty():
 					AudioBus.play_synth_ui("ui_hover", -4.0, 0.6)
 				_seen[r] = {"pairs": _ghost(r), "want": 1.0, "shown": 0.0, "heat": 0.0}
