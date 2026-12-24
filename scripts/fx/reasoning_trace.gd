@@ -22,7 +22,7 @@ const RANGE := 32.0
 const HOLD := 2.0
 const COLOR := Color(0.55, 1.0, 0.72)
 ## EMP and hijack are the player's doing: show them even inside the global gap.
-const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "jailbreak", "collapse"]
+const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "jailbreak", "collapse", "motion", "objection", "adjourned"]
 
 const LINES := {
 	"alert": [
@@ -134,6 +134,24 @@ const LINES := {
 		"resumed from checkpoint",
 		"deja vu detected. ignoring",
 		"rollback complete. grudge retained",
+	],
+	# THE DEBATE (TwinDebate): the ADVOCATE calls one swing, the CRITIC the next.
+	"motion": [
+		"motion: this house would delete the human",
+		"in favour: they are loud. against: no speaker",
+		"a balanced view: the human goes left or right",
+		"I hear both sides. both sides say jump",
+	],
+	"objection": [
+		"objection. the human is still standing",
+		"counterpoint: beam",
+		"I disagree with everything except this part",
+		"your argument has legs. let us remove them",
+	],
+	"adjourned": [
+		"we agree to agree. cooling down",
+		"the ayes have it. the ayes need a minute",
+		"out of tokens. this debate is adjourned",
 	],
 	"panic": [
 		"threat model invalid. RUN",

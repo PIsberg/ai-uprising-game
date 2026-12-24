@@ -25,6 +25,7 @@ enum State { IDLE, PATROL, ALERT, CHASE, ATTACK, STAGGER, DEAD }
 @export var score_value: int = 100
 var elite: String = "" ## Elite affix id ("shielded"/"volatile"/"swift"), set by Elite.apply.
 var nemesis_name: String = "" ## Non-empty = this is the player's NEMESIS (see Elite.apply_nemesis).
+var call_sign: String = "" ## A name of its own in the kill feed and on the death screen (TwinDebate).
 var is_bounty: bool = false ## Marked as a high-value BOUNTY target (bonus score + guaranteed prize). See GameState bounty director.
 var _bounty_marker: Node3D = null
 
@@ -279,7 +280,12 @@ func tier_rest(t: float) -> float:
 ## begun, and a MENDER, which replaces this loop, kept healing through one
 ## (tests/emp_windup_probe, tests/mender_disable_probe).
 func base_owns_tick() -> bool:
-	return _launch_t > 0.0 or _emp_t > 0.0 or hijacked or rogue or reward_hack != "" or courier_goal != null
+	return _launch_t > 0.0 or _emp_t > 0.0 or hijacked or rogue or reward_hack != "" or courier_goal != null or driver != null
+
+## Somebody else has this robot's legs for now: its tick goes to driver.drive(self, delta)
+## instead of its own mind (TwinDebate swings a beam between two). A throw, an EMP and a
+## hijack still come first.
+var driver: Node = null
 
 ## Forget the attack in flight: called on every tick the base class takes over
 ## (base_owns_tick). A subclass that counts a burst, a wind-up, a throw or a beam
@@ -361,6 +367,9 @@ func _physics_process(delta: float) -> void:
 	# A REWARD REWRITE (RewardRewriter) optimises its new line instead of fighting.
 	if reward_hack != "":
 		_reward_process(delta)
+		return
+	if driver != null:
+		driver.call("drive", self, delta)
 		return
 	# A data courier (InterceptCourier) runs its route instead of fighting.
 	if courier_goal != null:
@@ -2400,6 +2409,8 @@ func is_enraged() -> bool:
 func _kill_label() -> String:
 	if nemesis_name != "":
 		return nemesis_name # the grudge-holder dies (and kills) under its OWN name
+	if call_sign != "":
+		return call_sign
 	var s: Script = get_script()
 	var n: String = String(s.get_global_name()) if s else ""
 	n = n.replace("Enemy", "")

@@ -753,6 +753,16 @@ func note_environmental_kill(kind: String, world_pos: Vector3) -> void:
 	AudioBus.play_synth_ui("headshot", -2.0, 0.6)
 	environmental_kill.emit(kind, world_pos)
 
+## Both halves of an Entangled pair are down for good. The robots' own kills have paid;
+## this is for doing it inside the window. The HUD calls it by the kind, as a takedown.
+func note_collapse(world_pos: Vector3, points: int) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(points)
+	combat_hitstop(0.35, 0.11)
+	AudioBus.play_synth_ui("headshot", -2.0, 0.7)
+	environmental_kill.emit("collapse", world_pos)
+
 # ---------- CASCADE: chain-detonation kills (CX-4 Cascade) ----------
 ## A Cascade chain of `pops` robots just settled (Cascade._detonate). Long chains
 ## pay a bonus per robot past the second and get a HUD callout; the robots' own
@@ -1035,6 +1045,9 @@ func _run_event(id: String) -> void:
 ## convoy rail ride, or horde mode.
 func _events_allowed_here() -> bool:
 	if is_boss_scene(current_level_path):
+		return false
+	# A boss stage inside a level that has none (TwinDebate): the same, while it lasts.
+	if get_tree().get_first_node_in_group("holds_events"):
 		return false
 	var lid := level_id_from_path(current_level_path)
 	# restore: an event's robots would land in whichever of its two times you stand in.
@@ -2926,6 +2939,7 @@ var run_breaches: int = 0
 
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
+signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
 signal unheard          ## the breaker of Lights Out was thrown without a shot fired (Achievements)
 signal robot_hijacked   ## a HIJACK charge took a robot (Achievements)
 signal network_breached ## a NETWORK BREACH took a machine (Achievements)

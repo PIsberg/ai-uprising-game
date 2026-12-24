@@ -289,6 +289,7 @@ func _ready() -> void:
 	_build_targets(def)
 	_build_lore(def)
 	_spawn_enemies(def)
+	_build_entangled(def)
 	_build_horde(def)
 	GameState.spawn_coop_partner(self) # co-op: player two, placed below (#402)
 	_place_player(def)
@@ -5456,6 +5457,7 @@ func _task_id(t: Dictionary) -> String:
 		"type_keys": return t.get("id", "login")
 		"click": return t.get("id", "grant")
 		"lesson": return t.get("id", "lesson")
+		"debate": return t.get("id", "debate")
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5517,6 +5519,8 @@ func _register_task_entry(t: Dictionary) -> void:
 		"lesson":
 			# Nothing to activate: SchoolHall completes it when the room is passed.
 			GameState.register_task(id, t["label"], 0.0, staged)
+		"debate":
+			GameState.register_task(id, t.get("label", "Settle the debate: bring down both twins"), 0.0, staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
 			GameState.register_task(id, t.get("label", "Reach extraction before the purge"), 0.0, staged)
@@ -5722,6 +5726,14 @@ func _activate_task(t: Dictionary) -> void:
 				if not ads.is_empty():
 					_desk.mouse.misclick_squad = func() -> void: _spawn_reinforcements(ads)
 				_desk.mouse.arm(id)
+		"debate":
+			var td := TwinDebate.new()
+			td.name = "TwinDebate"
+			var war := enemy_scene("warbot")
+			td.scenes = [war, war]
+			td.spots.assign(t["points"])
+			td.collapsed.connect(func() -> void: GameState.complete_task(id))
+			add_child(td)
 		"escape":
 			var ez := EscapeZone.new()
 			ez.task_id = id
@@ -6112,6 +6124,19 @@ func _spawn_enemies(def: Dictionary) -> void:
 				# were there before you, and a warp pillar would show you where.
 				sp.spawn_delay = 0.0 if _hall else 0.4 + j * 0.12
 			add_child(sp)
+
+## Entangled pairs (Entangled): two robots that rebuild each other until both are down.
+## They call themselves in, so the difficulty's thinning of the roster (GameState.
+## apply_level_scaling) never takes one half of a pair.
+func _build_entangled(def: Dictionary) -> void:
+	for e in def.get("entangled", []):
+		var pair := Entangled.new()
+		for kind in e["pair"]:
+			pair.scenes.append(enemy_scene(String(kind)))
+		pair.spots.assign(e["points"])
+		pair.trigger = float(e.get("trigger", 0.0))
+		pair.window = float(e.get("window", Entangled.WINDOW))
+		add_child(pair)
 
 func _place_player(def: Dictionary) -> void:
 	for p in GameState.players():

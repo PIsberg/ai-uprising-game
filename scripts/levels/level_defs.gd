@@ -470,6 +470,11 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 				e["trigger"] = float(e["trigger"]) * s
 			if e.has("range"):
 				e["range"] = float(e["range"]) * s
+	# Entangled pairs stand on the ground plane like any other robot.
+	for e in def.get("entangled", []):
+		e["points"] = [_sv(e["points"][0], s), _sv(e["points"][1], s)]
+		if e.has("trigger"):
+			e["trigger"] = float(e["trigger"]) * s
 	if def.has("horde_spawns"):
 		var pts: Array = []
 		for p in def["horde_spawns"]:
@@ -5169,6 +5174,18 @@ static func _gemini() -> Dictionary:
 						{"type": "sniper", "pos": Vector3(21, 0, 21)},
 					]},
 				]},
+			# The two minds the nexus was built on, in its south yard, before the way
+			# out opens: an Entangled pair that swings the beam between them.
+			{"type": "debate", "after": "survive", "label": "Settle the debate: bring down both twins",
+				"points": [Vector3(-3, 0, 24), Vector3(9, 0, 24)]},
+		],
+		# Two robots, one state (Entangled). The first pair stands in the entry band,
+		# where there is one way in and room for both. The second is the lesson in
+		# order: a BRUTE takes far longer to bring down than its ANDROID, so the
+		# ANDROID is the one to leave for last.
+		"entangled": [
+			{"pair": ["android", "android"], "points": [Vector3(3, 0, -19), Vector3(-11, 0, -18)], "trigger": 13.0},
+			{"pair": ["brute", "android"], "points": [Vector3(0, 0, 18), Vector3(9, 0, 16)], "trigger": 19.0},
 		],
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
@@ -5239,8 +5256,8 @@ static func _gemini() -> Dictionary:
 		"firewalls": [
 			{"pos": Vector3(13, 0, -13), "length": 6.5, "height": 4.1, "node": Vector3(-6, 0, -19),
 				"label": "Relay destroyed. The conduit is open."},
-			{"pos": Vector3(25, 0, 20), "length": 7, "height": 4.4, "yaw": 90, "opens_on": "survive",
-				"label": "Purge survived. The nexus firewall is down."},
+			{"pos": Vector3(25, 0, 20), "length": 7, "height": 4.4, "yaw": 90, "opens_on": "debate",
+				"label": "The debate is closed. The nexus firewall is down."},
 		],
 		# A raised vantage deck with a ramp up to it — verticality + a sightline to
 		# fight from, so the arena has somewhere to GO besides the floor.
@@ -5340,9 +5357,6 @@ static func _gemini() -> Dictionary:
 			{"type": "drone", "pos": Vector3(16, 3, 6), "trigger": 20, "pack": "gem_east"},
 			{"type": "spider", "pos": Vector3(-6, 0.5, 10), "trigger": 16, "pack": "gem_west"},
 			{"type": "spider", "pos": Vector3(12, 0.5, -10), "trigger": 18, "pack": "gem_east"},
-			# Brute intro: slow, distant and shielded — closes in while you clear the
-			# front, teaching you to circle to its unshielded sides/back.
-			{"type": "brute", "pos": Vector3(0, 0.5, 18)},
 			{"type": "sniper", "pos": Vector3(-20, 0.0, 20), "trigger": 22},
 			{"type": "seeker", "pos": Vector3(14, 2.5, 14), "trigger": 20, "pack": "gem_north"},
 			{"type": "seeker", "pos": Vector3(-14, 2.5, 6), "trigger": 22, "pack": "gem_west"},

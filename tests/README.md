@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-673 probes total: **346** wired into the headless suite (`suite`), **87**
+676 probes total: **348** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **240** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **241** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -393,6 +393,9 @@ or GPU-timing probes; `--headless` renders these black).
 | night_shift_probe | The hand (`NightShift`) against a real player: asleep and unhurt until woken, the ring stops over you, standing still costs 44, a walk started 0.25 s late gets out, carrying gives longer, the third attack is a sweep that something solid breaks, a roof hides you, three robots lured under it are flattened with credit, shot it stays away 16 s, a death ends the attack | suite |
 | airgap_level_probe | The Air Gap played by the real player on foot at 6x the clock: the note, eight keys and ENTER, a ride on the mouse and a click on GRANT, the USB key into the PC, the copy, and the run out over what stands clear of the coffee inside 60 % of its clock with the hand hunting, to the portal | suite |
 | airgap_shot | The Air Gap from 15 spots; `-- out=<dir> only=desk,giant stage=start\|login\|grant\|copy\|spill` | windowed |
+| entangled_probe | `Entangled`, two robots that are one state: they wait for a player inside their trigger and hold no spawner the difficulty could cull; 40 on one is 14 on the other, through a BRUTE's shield and never the last point; the survivor rebuilds the other where it fell in 8 s at 60 % and for no points, an EMP or a hijack on it holds the clock; both down inside the window collapses it, pays once and hurts who stands at the ends | suite |
+| twin_debate_probe | THE DEBATE (`TwinDebate`): one bar, their names, no skirmish event while it lasts; the ring is laid round the player where the floor is clear and not between walls; standing in it burns once a pass, a bot that jumps the amber beam and ducks the red one through Input takes 0 burns in 11 passes, two walls shut it out; spent after the last pass, stopped by an EMP, HUNG JURY when neither came back. Then GEMINI: goes live after the purge, room for the widest ring, the way out opens on it | suite |
+| entangled_shot | The pairs and THE DEBATE on GEMINI; `-- --out=<dir> [--only=pair,ghost,jump,duck,spent]` | windowed |
 | epoch_loop_probe | The training loop (`EpochLoop`, `LifeTape`, `Pupil`) with a real player on a bare floor: a pupil stands, ducks and fires where you did tick for tick, finds a robot 5 degrees off its line and not one 15 off, draws a robot's fire and takes a third of it; the bell, the clock and going down end an epoch and put you back on the pad whole; in the exam the same tape hurts, says so half a second before, can be broken, and dying asks the same question again | suite |
 | school_level_probe | The Training Loop played by one real player on foot at up to 6x the clock: the door shuts before a sprint gets there from the plate, no round crosses the glass and one hand is down before you are round it, the gun puts you down in the open and is passed while it is busy with a pupil, five questions with one more pupil each, one death in between, then the file burned and the portal | suite |
 | school_shot | The Training Loop from 12 spots; `-- out=<dir> only=spawn,corridor,gym,plate,hands,lane,yard,gun,exam,question,lines,staff` | windowed |

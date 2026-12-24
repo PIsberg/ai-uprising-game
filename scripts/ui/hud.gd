@@ -965,7 +965,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1796,6 +1796,7 @@ const DEATH_TIPS := {
 	"FLOOR SAW": "Floor saws run a fixed track — watch where the slot goes and step off it.",
 	"LASER GATE": "Laser gates are high or low — read the cue, then jump or slide.",
 	"LASER SWEEP": "Sweeps turn at a steady rate — move with the beam, not against it.",
+	"TWIN BEAM": "The amber beam is at your knees: jump. The red one is at your chest: duck. It changes only after it has passed you.",
 	"PENDULUM": "Pendulums are fastest at the bottom — cross as one reaches the top of its swing.",
 	"SENTRY": "Sentries need line of sight — break it, or hack one to fight for you.",
 	"SHOCK FLOOR": "Shock floors pulse — the dark tiles are safe between pulses.",
