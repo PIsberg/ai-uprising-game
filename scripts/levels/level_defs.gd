@@ -309,6 +309,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	for t in (def.get("constitution", {}) as Dictionary).get("tablets", []):
+		t["pos"] = _sv(t["pos"], s)
 	if def.has("crowd_vote"):
 		def["crowd_vote"]["pos"] = _sv(def["crowd_vote"]["pos"], s)
 	for e in (def.get("experts", {}) as Dictionary).get("tanks", []):
@@ -5485,6 +5487,17 @@ static func _claude() -> Dictionary:
 					"warn_title": "ANTI-TAMPER LOCKDOWN", "warn_text": "The vault cut its own power. Carry it out in the dark.",
 					"clear_title": "POWER RESTORED", "clear_text": "The constitution is uploading. The vault lights are back."}},
 		],
+		# THE CONSTITUTION: the law the vault's robots obey, on four tablets, and a shot at a
+		# word amends it (ANDROIDS SHALL BE HARMLESS). One by the way in, one in the chamber,
+		# one that looks at the decrypt zone and one along the walk out. The law that is up
+		# when you shoulder the decrypted core holds until you put it down, so the last
+		# choice is made before the dark. tests/constitution_probe.
+		"constitution": {"until": "weights", "tablets": [
+			{"pos": Vector3(-16.6, 0, -21.9), "yaw": 180},
+			{"pos": Vector3(8.9, 0, 3.9), "yaw": 180},
+			{"pos": Vector3(-17.4, 0, 15.6), "yaw": 90},
+			{"pos": Vector3(7.9, 0, 10.8), "yaw": 0},
+		]},
 		# The vault fights the decryption: once the keycard is in, a laser fence
 		# spins round the decrypt zone, a knee beam to jump and a chest beam to
 		# duck, while the sentinels converge. It dies with the decryption.

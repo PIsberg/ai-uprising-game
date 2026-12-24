@@ -150,6 +150,9 @@ func _register_jobs() -> void:
 	_job("crowd_boo", _robot_crowd.bind(2.2, false))
 	_job("lava_burn", _lava_burn.bind(0.4))
 	_job("router_switch", _router_switch.bind(0.9))
+	_job("stone_turn", _stone_turn.bind(0.32))
+	_job("gavel", _gavel.bind(1.1))
+	_job("law_broken", _law_broken.bind(1.0))
 	_job("arc_weld", _arc_weld.bind(1.5))
 	_job("line_horn", _line_horn.bind(1.8))
 	_job("eye_open", _eye_open.bind(2.8))
@@ -1688,6 +1691,59 @@ func _router_switch(duration: float) -> AudioStreamWAV:
 		if at > 0.0:
 			found = sin(TAU * (587.3 if at < 0.09 else 880.0) * t) * exp(-fmod(at, 0.09 if at < 0.09 else 1.0) * 14.0)
 		_write(bytes, i, tanh(click * 0.9 + found * 0.8) * 0.6 * minf(1.0, (duration - t) * 20.0))
+	return _to_stream(bytes)
+
+## A slab of stone turned over: a short grind that ends in a knock.
+func _stone_turn(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.12
+		var grind := low * 2.4 * (0.55 + 0.45 * sin(TAU * 38.0 * t)) * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.55, 0.62, u))
+		var at := t - duration * 0.6
+		var knock := 0.0
+		if at > 0.0:
+			knock = (sin(TAU * 170.0 * at) + 0.6 * sin(TAU * 410.0 * at)) * exp(-at * 42.0)
+		_write(bytes, i, tanh(grind + knock) * 0.6)
+	return _to_stream(bytes)
+
+## A gavel on its block, twice, in a large room.
+func _gavel(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var hall := PackedFloat32Array()
+	hall.resize(int(SR * 0.083))
+	for i in n:
+		var t := float(i) / SR
+		var dry := 0.0
+		for at: float in [0.0, 0.21]:
+			var s := t - at
+			if s >= 0.0:
+				dry += (sin(TAU * 236.0 * s) * exp(-s * 34.0) + 0.7 * sin(TAU * 688.0 * s) * exp(-s * 60.0)
+						+ (rng.randf() * 2.0 - 1.0) * exp(-s * 240.0) * 0.8)
+		var h := hall[i % hall.size()]
+		hall[i % hall.size()] = dry * 0.5 + h * 0.62
+		_write(bytes, i, tanh(dry * 0.9 + h * 0.55) * 0.62 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## Stone that cracks across, over a horn a half-tone off itself.
+func _law_broken(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var crack := 0.0
+		for at: float in [0.0, 0.05, 0.13]:
+			if t >= at:
+				crack += (rng.randf() * 2.0 - 1.0) * exp(-(t - at) * 46.0) * 0.8
+		var horn := (signf(sin(TAU * 155.6 * t)) + signf(sin(TAU * 164.8 * t))) * 0.22 * smoothstep(0.1, 0.18, t) * exp(-t * 2.4)
+		_write(bytes, i, tanh(crack + horn) * 0.6 * minf(1.0, (duration - t) * 14.0))
 	return _to_stream(bytes)
 
 ## An electric arc: a 100 Hz buzz that tears and catches, over frying.

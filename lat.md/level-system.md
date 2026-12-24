@@ -589,6 +589,18 @@ Eight robots stand frozen in tanks and a router keeps two awake, chosen by the g
 * A hijacked robot is not frozen; if it was meant to be, it is as soon as it is let go.
 * A robot that falls while it is held counts towards ROUTING ERROR (four).
 
+## The Constitution
+
+The robots of the vault obey a law of two words on four tablets, and a shot at a word turns it to the next (def key `constitution`, level `claude`).
+
+`Constitution` (`scripts/systems/constitution.gd`) is OPEN, IN_FORCE (18 s) or in COMMITTEE (9 s). A law passes 1.8 s after the last word was turned; the first word only offers kinds that are still about, and says how many.
+
+* HELPFUL hijacks the three nearest of the kind within 60 m for the length of the law. HARMLESS makes the law their `EnemyBase.driver`: they stand, turn to the player and are polite. HONEST gives them a `Damageable.soak` of 2 and a line over their head that is seen through walls (`admits`), and they give at least 0.5 s of notice before an attack.
+* A hit by the player on a HARMLESS robot breaks the law: all of that kind are HOSTILE for up to 12 s.
+* `answer_to(kind)`: with every law the vault makes the most numerous other kind HOSTILE (`EnemyBase.pace` 1.3, and that much sooner to fire). The tablet shows it before the law passes.
+* While `GameState.carrying` ([[level-system#Haul Payload]]) the law does not run out and there is no answer; what is written on the tablets when the core is shouldered becomes law. Put down, it has 4 s left. A broken law is not kept by carrying it.
+* The tablets' words are in group `shot_panel`: a hit gives no marker and no OVERLOAD.
+
 ## The Crowd Vote
 
 A stadium screen over the yard on which the robots' chat votes on the next rule of the level, and every hit on a half is a vote for it (def key `crowd_vote`, level `grok`).

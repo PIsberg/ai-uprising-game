@@ -318,6 +318,7 @@ func _ready() -> void:
 	_build_assembly_line(def)
 	_build_experts(def)
 	_build_crowd_vote(def)
+	_build_constitution(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -6218,6 +6219,17 @@ func _build_crowd_vote(def: Dictionary) -> void:
 	v.first = float(c.get("first", v.first))
 	v.extent = def.get("floor_size", v.extent)
 	add_child(v)
+
+## The law the level's robots obey, on tablets that can be shot at (Constitution).
+func _build_constitution(def: Dictionary) -> void:
+	var c: Dictionary = def.get("constitution", {})
+	if c.is_empty():
+		return
+	var law := Constitution.new()
+	law.name = "Constitution"
+	law.tablets = c["tablets"]
+	law.until = str(c.get("until", ""))
+	add_child(law)
 
 ## Eight robots in tanks and the router that wakes two of them (ExpertRouter), over the
 ## core it guards.
