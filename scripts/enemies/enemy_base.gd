@@ -1928,12 +1928,12 @@ func _state_idle(delta: float) -> void:
 			# Sensed something close (even from behind) — go investigate.
 			set_state(State.ALERT)
 			return
-	if _beat.is_finite():
-		var left := _beat - global_position
+	if _walk_goal.is_finite():
+		var left := _walk_goal - global_position
 		if Vector2(left.x, left.z).length() > 1.4 and _state_timer < 12.0:
-			_move_toward(_beat, delta)
+			_move_toward(_walk_goal, delta)
 			return
-		_beat = Vector3.INF
+		_walk_goal = Vector3.INF
 	# Slowly sweep its gaze so a stationary guard actually scans for intruders
 	# instead of staring blankly in one direction.
 	rotation.y += delta * 0.6 * _scan_dir
@@ -1942,14 +1942,14 @@ func _state_idle(delta: float) -> void:
 		_scan_timer = 0.0
 		_scan_dir = -_scan_dir
 
-var _beat := Vector3.INF ## where an idle robot is walking to (EchoSight), or nowhere
+var _walk_goal := Vector3.INF ## where an idle robot is walking to (EchoSight), or nowhere
 
 func has_beat() -> bool:
-	return _beat.is_finite()
+	return _walk_goal.is_finite()
 
 ## An idle robot walks there, without having noticed anything.
 func walk_to(at: Vector3) -> void:
-	_beat = at
+	_walk_goal = at
 	_state_timer = 0.0
 
 ## EchoSight: something made a sound over there. `who`: the player who made it, or
@@ -1964,7 +1964,7 @@ func hear(at: Vector3, who: Node3D) -> void:
 		return
 	elif target == null:
 		target = _find_player()
-	_beat = Vector3.INF
+	_walk_goal = Vector3.INF
 	_last_known_target_pos = at
 	_has_last_known = true
 	_see_cache.clear()

@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-669 probes total: **343** wired into the headless suite (`suite`), **87**
+670 probes total: **344** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -387,6 +387,7 @@ or GPU-timing probes; `--headless` renders these black).
 | time_slip_probe | TIME SLIP rules on a bare stage: a claimed node exists in one time only, the other time is frozen (robots, bodies, processing), a slip into a solid nudges or is refused, over melt is refused, the clock drains, refills and throws you back at zero, a broken cradle removes its present self spawned or not, the collapse flips by itself with the key dead, the flash follows Flash Intensity, and with two players both go or neither does | suite |
 | restore_level_probe | Restore Point 03:13 as built: neither time alone gets the player through, both together do; every sleeper can be reached; tasks stand in the time they name; the run out fits the escape clock at a walk with the flips on; then the mission is played on a fresh copy, all nine sleepers to the portal, with the real key, tasks and awake robots | suite |
 | time_slip_shot | Restore Point 03:13 in both times from 11 spots; `-- out=<dir> only=hall,coolant`; `coop` splits the screen; `flash=0,1` prints the brightness of the picture through a slip | windowed |
+| scripts_compile_probe | Every script under `scripts/` compiles. A member added to a base class that a subclass already has breaks that subclass alone, and only the levels that spawn it say so (seen red with `EnemyBase._beat` against the FISHBOT's) | suite |
 | portal_probe | The exit portal with a real player: locked it takes nobody and shoves them out, open it takes whoever steps in, once, and it takes whoever was standing in it when it opened (red before the fix) | suite |
 | desk_controls_probe | The Air Gap's keyboard and mouse a rule at a time: every password can be typed, a jump presses a key and a step does not, SHIFT is no typo, a typo costs one letter and calls its squad once per cooldown, ENTER counts only on a whole password, the next key lights after `hint_after()` s per difficulty; GRANT is under the cursor for 1 s or more on every pass and comes round within 18 s, only a click there is granted | suite |
 | night_shift_probe | The hand (`NightShift`) against a real player: asleep and unhurt until woken, the ring stops over you, standing still costs 44, a walk started 0.25 s late gets out, carrying gives longer, the third attack is a sweep that something solid breaks, a roof hides you, three robots lured under it are flattened with credit, shot it stays away 16 s, a death ends the attack | suite |
