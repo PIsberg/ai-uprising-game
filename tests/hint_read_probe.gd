@@ -22,6 +22,7 @@ var clock := 0.0
 var hud: Node
 var toast: Label
 var bright := {} ## text -> seconds it stood at full brightness
+var late := 0.1 ## the longest frame: a toast is timed no finer than that, and at four times the speed a busy machine makes it 0.2 s
 
 func _check(label: String, cond: bool, detail: String = "") -> void:
 	print("%s %s %s" % ["PASS" if cond else "FAIL", label, detail])
@@ -30,6 +31,7 @@ func _check(label: String, cond: bool, detail: String = "") -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
+	late = maxf(late, delta)
 	if toast and float(hud.get("_toast_time")) > 0.0 and toast.modulate.a > 0.95:
 		bright[toast.text] = float(bright.get(toast.text, 0.0)) + delta
 
@@ -70,6 +72,7 @@ func _run() -> void:
 			if tr(t).length() > tr(longest).length():
 				longest = t
 		bright.clear()
+		late = 0.1
 		GameState.teach_hint.emit(longest)
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -78,7 +81,7 @@ func _run() -> void:
 		_check("%s: the longest hint fits on the screen" % lang, box.position.x >= 0.0 and box.end.x <= screen.x and box.end.y <= screen.y and toast.get_minimum_size().x <= box.size.x + 1.0, "%s in %s" % [box, screen])
 		await _quiet()
 		var need := shown.length() / READ_CPS
-		_check("%s: it stands long enough to be read" % lang, float(bright.get(shown, 0.0)) >= need - 0.1, "%.1f s bright for %d characters (needs %.1f)" % [float(bright.get(shown, 0.0)), shown.length(), need])
+		_check("%s: it stands long enough to be read" % lang, float(bright.get(shown, 0.0)) >= need - late, "%.1f s bright for %d characters (needs %.1f)" % [float(bright.get(shown, 0.0)), shown.length(), need])
 	TranslationServer.set_locale(was)
 
 	var t0 := clock
@@ -95,7 +98,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	_check("news replaces a hint at once", toast.text == "TASK DONE", toast.text.left(30))
 	await _quiet()
-	_check("a hint cut off by another toast comes back to be read", float(bright.get(tr(a), 0.0)) >= tr(a).length() / READ_CPS - 0.1, "%.1f s bright" % float(bright.get(tr(a), 0.0)))
+	_check("a hint cut off by another toast comes back to be read", float(bright.get(tr(a), 0.0)) >= tr(a).length() / READ_CPS - late, "%.1f s bright" % float(bright.get(tr(a), 0.0)))
 	bright.clear()
 	GameState.teach_hint.emit(a)
 	await _wait(tr(a).length() / READ_CPS + 0.2)
