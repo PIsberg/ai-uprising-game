@@ -289,6 +289,35 @@ func base_owns_tick() -> bool:
 func _drop_moves() -> void:
 	pass
 
+## TimeSlip: this robot is not in the time the player is in. It drops its attack in
+## flight, leaves the "enemy" group (radar, homing, blasts and head counts all read
+## that) for "enemy_phased", and stops: hidden, not processing, its bodies out of
+## the physics world. phase_in puts it back as it was, slow on its first shot.
+var phased: bool = false
+var _phase_was: Array = []
+
+func phase_out() -> void:
+	if phased:
+		return
+	phased = true
+	_drop_moves()
+	_phase_was = [process_mode, visible, is_in_group("enemy")]
+	remove_from_group("enemy")
+	add_to_group("enemy_phased")
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+func phase_in(attack_delay: float = 0.0) -> void:
+	if not phased:
+		return
+	phased = false
+	process_mode = _phase_was[0]
+	visible = _phase_was[1]
+	remove_from_group("enemy_phased")
+	if _phase_was[2]:
+		add_to_group("enemy")
+	_attack_timer = maxf(_attack_timer, attack_delay)
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return

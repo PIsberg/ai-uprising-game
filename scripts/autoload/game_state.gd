@@ -188,6 +188,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_crucible.tscn",
 	"res://scenes/levels/level_lava_world.tscn",
 	"res://scenes/levels/level_titan.tscn",
+	"res://scenes/levels/level_restore.tscn",
 	"res://scenes/levels/level_archon.tscn",
 ]
 
@@ -1032,7 +1033,8 @@ func _events_allowed_here() -> bool:
 	if is_boss_scene(current_level_path):
 		return false
 	var lid := level_id_from_path(current_level_path)
-	if lid in ["convoy", "horde"]:
+	# restore: an event's robots would land in whichever of its two times you stand in.
+	if lid in ["convoy", "horde", "restore"]:
 		return false
 	return get_tree().get_first_node_in_group("player") is Node3D
 
@@ -1741,6 +1743,9 @@ const MECHANIC_HINTS := {
 	"shield_rush": "▣ SHIELD RUSH — shoot a BRUTE's shield and it charges. Step off its line when its shield turns orange: it runs past, and its shield hangs open.",
 	"tackle": "⤭ TACKLE — dashing into a robot throws it. Dash them into walls, off ledges and into the lava.",
 	"grapple": "◆ GRAPPLE — a blue mark under the crosshair means the hook reaches. Press [C] at a ledge's edge and it pulls you up onto it.",
+	"time_slip": "◷ TIME SLIP — press [T] to stand in this same spot at 03:13, before the robots woke. The time you leave stands still. Be out by 03:14.",
+	"unmade": "◷ UNMADE — break a robot asleep in its cradle at 03:13 and its present self never was. Each one costs you 5 seconds of the clock.",
+	"collapse": "◷ TIME IS LOOSE — it flips by itself now. The screen edge burns just before it does: do not be inside a door, or over the melt.",
 	"rewriter": "R(s) REWARD REWRITE — press [E] to pick the line, stay put to upload it. Robots nearby optimise it literally.",
 	"alt_charge": "◎ ALT-FIRE: CHARGE — hold [V] to charge, let go to fire one dead-straight shot at up to 3.4 times the damage. It costs 3 rounds.",
 	"alt_volley": "◎ ALT-FIRE: VOLLEY — tap [V] for 3 dead-straight rounds at once, then a short breather.",
@@ -2900,6 +2905,7 @@ var level_hijacks: int = 0 ## HIJACK charges that landed this level (a security 
 var run_hijacks: int = 0
 var run_breaches: int = 0
 
+signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal robot_hijacked   ## a HIJACK charge took a robot (Achievements)
 signal network_breached ## a NETWORK BREACH took a machine (Achievements)
 signal ending_recorded(id: String) ## the finale's choice was made (Achievements)

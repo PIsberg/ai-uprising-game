@@ -132,6 +132,13 @@ func _build_face() -> void:
 	_box(_angry, Vector3(0.09, 0.05, 0.02), Vector3(0.15, -0.11, 0), Vector3(0, 0, 40), red)
 	_angry.visible = false
 
+## Asleep in its cradle at 03:13 (SleeperCradle): the same smile with its eyes shut.
+func doze() -> void:
+	_happy.visible = true
+	_angry.visible = false
+	for i in [1, 2]: # the panel is 0, the eyes come next
+		(_happy.get_child(i) as Node3D).scale.y = 0.18
+
 ## Happy until it engages — angry the moment it's alerted / chasing / attacking.
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)

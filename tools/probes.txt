@@ -545,3 +545,7 @@ res://tests/fullscreen_key_probe.tscn
 res://tests/scene_skip_probe.tscn
 # Contact shadows: only the sun of a level that asks, HIGH and up.
 res://tests/contact_shadow_probe.tscn
+# TIME SLIP: one level at two times; the other time is frozen, the clock at 03:13, cradles, refusals, the collapse.
+res://tests/time_slip_probe.tscn
+# Restore Point 03:13 needs both times, every sleeper is reachable, and the run out fits its clock.
+res://tests/restore_level_probe.tscn

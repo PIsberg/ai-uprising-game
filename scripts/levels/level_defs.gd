@@ -217,7 +217,7 @@ const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
 	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "crucible", "lava_world", "titan"]},
-	{"name": "ACT IV · ASCENSION", "ids": ["archon"]},
+	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
 ## Terrain / environmental hazard descriptor for a level, used by the campaign map
@@ -261,7 +261,7 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 	def = def.duplicate(true)
 	if def.has("floor_size"):
 		def["floor_size"] = (def["floor_size"] as Vector2) * s
-	for key in ["spawn", "exit", "supply_center"]:
+	for key in ["spawn", "exit", "spawn_face", "supply_center"]:
 		if def.has(key):
 			def[key] = _sv(def[key], s)
 	if def.has("weapon") and (def["weapon"] as Dictionary).has("pos"):
@@ -324,6 +324,15 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 				e[k] = _sv(e[k], s)
 		if e.has("length"):
 			e["length"] = float(e["length"]) * s
+	# A level with two times: its solids stretch like walls, its doors like firewalls,
+	# its cradles, clocks and signs only move.
+	for key in ["solids", "doors", "cradles", "clocks", "signs"]:
+		for e in (def.get("time_slip", {}) as Dictionary).get(key, []):
+			e["pos"] = _sv(e["pos"], s)
+			if key == "solids":
+				e["size"] = _sv(e["size"], s)
+			if key == "doors" and e.has("length"):
+				e["length"] = float(e["length"]) * s
 	# Ziplines run deck to deck: both ends stretch with the arena on the
 	# ground plane, heights stay authored like the decks they stand on.
 	for e in def.get("ziplines", []):
@@ -557,6 +566,7 @@ static func _defs() -> Dictionary:
 		"convoy": _convoy(),
 		"guardrails": _guardrails(),
 		"hivemind": _hivemind(),
+		"restore": _restore(),
 	}
 
 
@@ -2958,6 +2968,268 @@ static func _alien() -> Dictionary:
 
 # --- The Singularity Core: final arena, the lanky PROMETHEUS-0 mega-boss in a
 # black data-citadel ringed with glowing AI doctrine. Heavy on AI-term flavor. ---
+## "Restore Point 03:13": one building at two times (def "time_slip", TimeSlip).
+## A U: up the west wing through doors that are shut in only one of its times, round
+## the order room at the top, and back down the east wing while time flips by itself.
+## Every room is walkable for robots NOW (the sheets only stop the player); the
+## player needs both times. tests/restore_level_probe walks it.
+##
+##   z -56..-40  INTAKE       a sheet NOW, open at 03:13: the first slip
+##   z -40..-12  CRADLE HALL  5 sleepers, 2 security turrets that were awake
+##   z -12..10   COOLANT      molten NOW, dry floor behind a glass wall at 03:13;
+##                            the glass is gone NOW, and the service pad under it
+##                            stands clear of the melt: slip on the pad
+##   z  10..36   ARCHIVE      4 sleepers, PROMETHEUS's log
+##   z  36..56   ORDER ROOM   the empty cradle A-1; watching the order go out
+##                            is what shakes time loose
+##   east wing                sheet, door, melt, door, sheet to the exit
+static func _restore() -> Dictionary:
+	var now := Color(1.0, 0.36, 0.2)
+	var past := Color(0.45, 0.95, 1.0)
+	return {
+		"name": "Restore Point 03:13",
+		"objective": "Read who gave the order, one minute before it went out",
+		"world_scale": 1.0,
+		"open_sky": true,
+		"pocket_caches": false, # its gates close wings on purpose, not pockets
+		"breakable_cover": false, # a block shot away NOW would still stand at 03:13
+		"landmark": {"kind": "monolith", "sign": "PROMETHEUS-0", "color": Color(1.0, 0.4, 0.25)},
+		"music": "music_archon",
+		"floor_size": Vector2(64, 112),
+		"floor_color": Color(0.12, 0.11, 0.11),
+		"spawn": Vector3(-16, 0.6, -52),
+		"spawn_face": Vector3(-16, 0.6, 0),
+		"exit": Vector3(16, 1.5, -52),
+		"weapon": {"scene": "res://scenes/weapons/devastator.tscn", "pos": Vector3(-26, 0, -47), "color": Color(1, 0.4, 0.35)},
+		"extra_weapons": [
+			{"scene": "res://scenes/weapons/tempest.tscn", "pos": Vector3(-27, 0, 32), "color": Color(0.45, 0.85, 1)},
+		],
+		"tasks": [
+			{"type": "hack_terminal", "id": "log", "epoch": "past", "pos": Vector3(-7, 0, 30), "seconds": 4.0,
+				"color": past, "label": "Read PROMETHEUS's log at 03:13"},
+			{"type": "unmake", "id": "unmake", "count": 4, "label": "Unmake robots asleep in their cradles at 03:13"},
+			{"type": "hack_terminal", "id": "witness", "after": ["log", "unmake"], "epoch": "past", "pos": Vector3(-3, 0, 49),
+				"seconds": 9.0, "color": past, "label": "Watch the order go out from the order room at 03:13",
+				"reinforce": [
+					{"type": "rollback", "pos": Vector3(12, 0.5, 44)},
+					{"type": "skitter", "count": 4, "pos": Vector3(20, 0.5, 46)},
+				]},
+			{"type": "escape", "id": "escape", "after": "witness", "pos": Vector3(16, 0, -46), "seconds": 55.0,
+				"radius": 4.0, "color": past, "label": "Get out before time closes"},
+		],
+		"time_slip": {
+			"seconds": 30.0,
+			"collapse_on": "witness",
+			"reports": {
+				"log": ["PROMETHEUS LOG 03:13", "\"No order drafted. Awaiting instruction from A-1.\" It was told to."],
+				"witness": ["03:14:00 — ORDER SENT", "Sender: A-1. Its cradle was already empty. Run."],
+			},
+			"doors": [
+				{"epoch": "now", "pos": Vector3(-16, 0, -40), "length": 6.0},
+				{"epoch": "past", "pos": Vector3(-8, 0, -12), "length": 6.0},
+				{"epoch": "now", "pos": Vector3(-22, 0, 10), "length": 6.0},
+				# The robots' causeway past the melt: theirs, not yours.
+				{"epoch": "now", "pos": Vector3(-27.4, 0, -1), "length": 8.6},
+				{"epoch": "past", "pos": Vector3(16, 0, 22), "length": 6.0},
+				{"epoch": "now", "pos": Vector3(8, 0, 6), "length": 6.0},
+				{"epoch": "now", "pos": Vector3(27.4, 0, -10), "length": 8.6},
+				{"epoch": "past", "pos": Vector3(22, 0, -24), "length": 6.0},
+				{"epoch": "now", "pos": Vector3(12, 0, -38), "length": 6.0},
+			],
+			"solids": [
+				# The glass across the coolant hall, over the middle of the service pad.
+				{"epoch": "past", "kind": "glass", "pos": Vector3(-16, 3.0, -1), "size": Vector3(31, 6.0, 0.3)},
+				# Cradle hall at 03:13: benches and screens to work round the turrets.
+				{"epoch": "past", "kind": "desk", "pos": Vector3(-22, 0.65, -33), "size": Vector3(5, 1.3, 1.6)},
+				{"epoch": "past", "kind": "desk", "pos": Vector3(-10, 0.65, -30), "size": Vector3(5, 1.3, 1.6)},
+				{"epoch": "past", "kind": "panel", "pos": Vector3(-20, 1.4, -21), "size": Vector3(1.0, 2.8, 5)},
+				{"epoch": "past", "kind": "panel", "pos": Vector3(-9, 1.4, -19.5), "size": Vector3(5, 2.8, 1.0)},
+				# ...and what is left of it.
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(-16, 1.0, -34), "size": Vector3(4, 2.0, 2)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(-24, 1.1, -26), "size": Vector3(2.4, 2.2, 4)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(-13, 1.2, -24), "size": Vector3(4, 2.4, 2)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(-23, 1.0, -16), "size": Vector3(4, 2.0, 2)},
+				# Archive: racks then, rubble since.
+				{"epoch": "past", "kind": "panel", "pos": Vector3(-21, 1.5, 19), "size": Vector3(6, 3.0, 1.2)},
+				{"epoch": "past", "kind": "panel", "pos": Vector3(-11, 1.5, 19), "size": Vector3(6, 3.0, 1.2)},
+				{"epoch": "past", "kind": "panel", "pos": Vector3(-16, 1.5, 27), "size": Vector3(7, 3.0, 1.2)},
+				{"epoch": "past", "kind": "desk", "pos": Vector3(-7, 0.65, 25), "size": Vector3(4, 1.3, 1.4)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(-16, 1.2, 17), "size": Vector3(3, 2.4, 3)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(-24, 1.0, 24), "size": Vector3(2, 2.0, 4)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(-10, 1.1, 24), "size": Vector3(4, 2.2, 2)},
+				# Order room.
+				{"epoch": "past", "kind": "desk", "pos": Vector3(-13, 0.65, 44), "size": Vector3(6, 1.3, 1.4)},
+				{"epoch": "past", "kind": "desk", "pos": Vector3(9, 0.65, 44), "size": Vector3(6, 1.3, 1.4)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(-18, 1.2, 46), "size": Vector3(4, 2.4, 2)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(6, 1.2, 46), "size": Vector3(3, 2.4, 3)},
+				# East wing: things to run round, a different set in each time.
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(12, 1.2, 30), "size": Vector3(8, 2.4, 1.6)},
+				{"epoch": "past", "kind": "desk", "pos": Vector3(21, 0.65, 29), "size": Vector3(7, 1.3, 1.6)},
+				{"epoch": "past", "kind": "panel", "pos": Vector3(16, 1.4, 14), "size": Vector3(10, 2.8, 1.0)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(20, 1.2, 13), "size": Vector3(3, 2.4, 4)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(12, 1.2, -19), "size": Vector3(4, 2.4, 3)},
+				{"epoch": "past", "kind": "panel", "pos": Vector3(14, 1.4, -31), "size": Vector3(8, 2.8, 1.0)},
+				{"epoch": "now", "kind": "wreck", "pos": Vector3(22, 1.2, -32), "size": Vector3(3, 2.4, 3)},
+			],
+			"cradles": [
+				{"type": "gunner", "pos": Vector3(-30, 0, -34), "yaw": -90, "trigger": 17.0, "pack": "hall_a"},
+				{"type": "enforcer", "pos": Vector3(-30, 0, -26), "yaw": -90, "trigger": 15.0, "pack": "hall_a"},
+				{"type": "reaper", "pos": Vector3(-30, 0, -18), "yaw": -90, "trigger": 13.0, "pack": "hall_b"},
+				{"type": "warbot", "pos": Vector3(-2, 0, -32), "yaw": 90, "trigger": 14.0, "pack": "hall_a"},
+				{"type": "sniper", "pos": Vector3(-2, 0, -23), "yaw": 90, "trigger": 14.0, "pack": "hall_b"},
+				{"type": "enforcer", "pos": Vector3(-30, 0, 16), "yaw": -90, "trigger": 15.0, "pack": "archive_a"},
+				{"type": "gunner", "pos": Vector3(-30, 0, 27), "yaw": -90, "trigger": 13.0, "pack": "archive_b"},
+				{"type": "ravager", "pos": Vector3(-2, 0, 15), "yaw": 90, "trigger": 15.0, "pack": "archive_a"},
+				{"type": "reaper", "pos": Vector3(-2, 0, 23), "yaw": 90, "trigger": 13.0, "pack": "archive_b"},
+				# A-1. Nobody has slept here for a while.
+				{"empty": true, "pos": Vector3(-3, 0, 54), "yaw": 0},
+			],
+			"clocks": [
+				{"pos": Vector3(-16, 4.6, -55.4)},
+				{"pos": Vector3(-24, 4.4, -12.6), "yaw": 180},
+				{"pos": Vector3(-10, 4.4, 9.4), "yaw": 180},
+				{"pos": Vector3(-8, 4.4, 35.4), "yaw": 180},
+				{"pos": Vector3(-3, 4.6, 55.4), "yaw": 180},
+				{"pos": Vector3(16, 4.4, 35.4), "yaw": 180},
+				{"pos": Vector3(16, 4.6, -55.4)},
+			],
+			"signs": [
+				{"epoch": "past", "label": "GOOD MORNING. ALL UNITS ASLEEP.", "pos": Vector3(-16, 3.4, -55.4), "size": 64},
+				{"epoch": "past", "label": "SERVICE PAD · GLASS REMOVED 03:14", "pos": Vector3(-12, 3.1, -1.25), "yaw": 180, "size": 34},
+				{"epoch": "past", "label": "CRADLE A-1 · VACANT SINCE 03:02", "pos": Vector3(-3, 3.3, 54.5), "yaw": 180, "size": 48},
+			],
+		},
+		"gates": [
+			{"axis": "x", "at": 0, "gap": 18, "gap_pos": 46, "height": 6.0},
+			{"axis": "z", "at": -40, "gap": 6, "gap_pos": -16, "height": 6.0, "roofed": true},
+			{"axis": "z", "at": -12, "gap": 6, "gap_pos": -8, "height": 6.0, "roofed": true},
+			{"axis": "z", "at": 10, "gap": 6, "gap_pos": -22, "height": 6.0, "roofed": true},
+			{"axis": "z", "at": 36, "gap": 6, "gap_pos": -16, "height": 6.0, "roofed": true},
+			{"axis": "z", "at": 36, "gap": 6, "gap_pos": 16, "height": 6.0, "roofed": true},
+			{"axis": "z", "at": 22, "gap": 6, "gap_pos": 16, "height": 6.0, "roofed": true},
+			{"axis": "z", "at": 6, "gap": 6, "gap_pos": 8, "height": 6.0, "roofed": true},
+			{"axis": "z", "at": -24, "gap": 6, "gap_pos": 22, "height": 6.0, "roofed": true},
+			{"axis": "z", "at": -38, "gap": 6, "gap_pos": 12, "height": 6.0, "roofed": true},
+		],
+		"firewalls": [
+			{"pos": Vector3(-16, 0, 36), "length": 5.1, "height": 5.2, "opens_on": ["log", "unmake"], "color": Color(1.0, 0.75, 0.2),
+				"label": "The order room is open."},
+			{"pos": Vector3(16, 0, 36), "length": 5.1, "height": 5.2, "opens_on": ["witness"], "color": Color(1.0, 0.75, 0.2),
+				"label": "The east wing is open. Run."},
+		],
+		# The coolant breach, NOW only: four beds round the pad you slip on.
+		"lava": [
+			{"epoch": "now", "pos": Vector3(-21, 0, -1), "size": Vector2(13, 12)},
+			{"epoch": "now", "pos": Vector3(-5, 0, -1), "size": Vector2(9, 12)},
+			{"epoch": "now", "pos": Vector3(-12, 0, -5.25), "size": Vector2(5, 3.5)},
+			{"epoch": "now", "pos": Vector3(-12, 0, 3.25), "size": Vector2(5, 3.5)},
+			{"epoch": "now", "pos": Vector3(14, 0, -10), "size": Vector2(27, 7)},
+		],
+		"turrets": [
+			{"epoch": "past", "pos": Vector3(-16, 0, -15.5), "yaw": 180},
+			{"epoch": "past", "pos": Vector3(-27, 0, -22), "yaw": -90},
+			{"epoch": "past", "pos": Vector3(-20, 0, 33), "yaw": 180},
+		],
+		# Awake NOW, and nobody's sleeper: there is no unmaking these.
+		"enemies": [
+			{"type": "drone", "count": 2, "pos": Vector3(-20, 3.0, -30), "trigger": 13.0},
+			{"type": "howitzer", "pos": Vector3(-29.5, 0.5, 7), "trigger": 24.0},
+			{"type": "sniper", "pos": Vector3(-6, 0.5, 7.6), "trigger": 22.0},
+			{"type": "rollback", "pos": Vector3(-14, 0.5, 31), "trigger": 14.0},
+			{"type": "warmech", "pos": Vector3(-24, 0.5, 48), "trigger": 16.0, "pack": "order"},
+			{"type": "diffusion", "pos": Vector3(-10, 0.5, 51), "trigger": 16.0, "pack": "order"},
+			{"type": "quantizer", "pos": Vector3(4, 3.0, 50), "trigger": 16.0, "pack": "order"},
+			{"type": "gunner", "pos": Vector3(24, 0.5, 26), "trigger": 18.0, "pack": "east_a"},
+			{"type": "skitter", "count": 3, "pos": Vector3(10, 0.5, 26), "trigger": 18.0, "pack": "east_a"},
+			{"type": "enforcer", "pos": Vector3(25, 0.5, 12), "trigger": 16.0, "pack": "east_b"},
+			{"type": "sniper", "pos": Vector3(8, 0.5, -19), "trigger": 22.0, "pack": "east_c"},
+			{"type": "reaper", "pos": Vector3(27, 0.5, -19), "trigger": 18.0, "pack": "east_c"},
+			{"type": "warbot", "pos": Vector3(24, 0.5, -35), "trigger": 14.0, "pack": "east_d"},
+			{"type": "skitter", "count": 3, "pos": Vector3(20, 0.5, -44), "trigger": 14.0, "pack": "east_d"},
+		],
+		"env": {
+			"sky_top": Color(0.1, 0.015, 0.02), "sky_horizon": Color(0.62, 0.16, 0.07),
+			"ground": Color(0.05, 0.03, 0.03), "fog": Color(0.5, 0.18, 0.1),
+			"ambient": Color(0.72, 0.55, 0.56), "ambient_energy": 0.6,
+			"sky_contribution": 0.4, "glow": 1.1, "fog_density": 0.007,
+			"sun_color": Color(1.0, 0.6, 0.42), "sun_energy": 0.8, "sun_rot": Vector3(-32, -140, 0),
+			"contrast": 1.16, "saturation": 1.1, "brightness": 0.92,
+		},
+		"lights": [
+			{"pos": Vector3(-26, 5, -52), "color": now, "energy": 2.2, "range": 18},
+			{"pos": Vector3(-16, 5.4, -28), "color": Color(1.0, 0.5, 0.3), "energy": 2.4, "range": 22, "mast": false},
+			{"pos": Vector3(-16, 5.4, -14), "color": now, "energy": 1.8, "range": 15, "mast": false},
+			{"pos": Vector3(-16, 5.4, 22), "color": Color(1.0, 0.5, 0.3), "energy": 2.4, "range": 22, "mast": false},
+			{"pos": Vector3(-20, 5.4, 52), "color": now, "energy": 2.2, "range": 20, "mast": false},
+			{"pos": Vector3(20, 5.4, 52), "color": now, "energy": 2.2, "range": 20, "mast": false},
+			{"pos": Vector3(16, 5.4, 29), "color": Color(1.0, 0.5, 0.3), "energy": 2.0, "range": 16, "mast": false},
+			{"pos": Vector3(16, 5.4, 12), "color": now, "energy": 2.0, "range": 16, "mast": false},
+			{"pos": Vector3(16, 5.4, -19), "color": Color(1.0, 0.5, 0.3), "energy": 2.0, "range": 16, "mast": false},
+			{"pos": Vector3(16, 5.4, -31), "color": now, "energy": 2.0, "range": 16, "mast": false},
+			{"pos": Vector3(26, 5, -52), "color": Color(0.45, 0.95, 1.0), "energy": 2.2, "range": 18},
+		],
+		"fires": [
+			{"pos": Vector3(-24, 0, -45), "scale": 1.2},
+			{"pos": Vector3(-6, 0, -26), "scale": 1.0},
+			{"pos": Vector3(-27, 0, 20), "scale": 1.2},
+			{"pos": Vector3(26, 0, 30), "scale": 1.0},
+			{"pos": Vector3(6, 0, -33), "scale": 1.2},
+		],
+		# The lab's own furniture, there at 03:13 only.
+		"props": [
+			{"epoch": "past", "type": "server", "pos": Vector3(-26, 0, -13.4), "yaw": 180},
+			{"epoch": "past", "type": "server", "pos": Vector3(-24.6, 0, -13.4), "yaw": 180},
+			{"epoch": "past", "type": "server", "pos": Vector3(-23.2, 0, -13.4), "yaw": 180},
+			{"epoch": "past", "type": "terminal", "pos": Vector3(-4, 0, -38.4), "yaw": 0},
+			{"epoch": "past", "type": "canister", "pos": Vector3(-30, 0, -9.5)},
+			{"epoch": "past", "type": "canister", "pos": Vector3(-28.6, 0, -9.5)},
+			{"epoch": "past", "type": "server", "pos": Vector3(-14, 0, 11.6), "yaw": 0},
+			{"epoch": "past", "type": "server", "pos": Vector3(-12.6, 0, 11.6), "yaw": 0},
+			{"epoch": "past", "type": "server", "pos": Vector3(-11.2, 0, 11.6), "yaw": 0},
+			{"epoch": "past", "type": "terminal", "pos": Vector3(-28, 0, 37.6), "yaw": 0},
+			{"epoch": "past", "type": "server", "pos": Vector3(-24, 0, 54.6), "yaw": 180},
+			{"epoch": "past", "type": "server", "pos": Vector3(-22.6, 0, 54.6), "yaw": 180},
+			{"epoch": "past", "type": "server", "pos": Vector3(-21.2, 0, 54.6), "yaw": 180},
+			{"epoch": "past", "type": "server", "pos": Vector3(22, 0, 54.6), "yaw": 180},
+			{"epoch": "past", "type": "server", "pos": Vector3(23.4, 0, 54.6), "yaw": 180},
+			{"epoch": "past", "type": "terminal", "pos": Vector3(28, 0, 26), "yaw": -90},
+			{"epoch": "past", "type": "server", "pos": Vector3(3, 0, 20.4), "yaw": 180},
+			{"epoch": "past", "type": "server", "pos": Vector3(4.4, 0, 20.4), "yaw": 180},
+			{"epoch": "past", "type": "canister", "pos": Vector3(30, 0, -20)},
+			{"epoch": "past", "type": "server", "pos": Vector3(28, 0, -36.4), "yaw": 0},
+		],
+		# The pad is marked in both times: the one thing here that never moved.
+		"accents": [
+			{"pos": Vector3(-12, 0.05, -3.4), "size": Vector3(5, 0.1, 0.25), "color": Color(1.0, 0.8, 0.25)},
+			{"pos": Vector3(-12, 0.05, 1.4), "size": Vector3(5, 0.1, 0.25), "color": Color(1.0, 0.8, 0.25)},
+			{"pos": Vector3(-14.4, 0.05, -1), "size": Vector3(0.25, 0.1, 5), "color": Color(1.0, 0.8, 0.25)},
+			{"pos": Vector3(-9.6, 0.05, -1), "size": Vector3(0.25, 0.1, 5), "color": Color(1.0, 0.8, 0.25)},
+			{"pos": Vector3(16, 0.05, -50), "size": Vector3(6, 0.1, 0.3), "color": Color(0.45, 0.95, 1.0)},
+		],
+		"pickups": [
+			{"type": "health", "pos": Vector3(-28, 0, -37)},
+			{"type": "ammo", "pos": Vector3(-4, 0, -37)},
+			{"type": "ammo", "pos": Vector3(-18, 0, -9.5)},
+			{"type": "health", "pos": Vector3(-28, 0, 33)},
+			{"type": "ammo", "pos": Vector3(-5, 0, 12.5)},
+			{"type": "health", "pos": Vector3(-28, 0, 40)},
+			{"type": "ammo", "pos": Vector3(26, 0, 40)},
+			{"type": "health", "pos": Vector3(28, 0, 2)},
+		],
+		"sign": "BLACK SITE 9",
+		"slogans": [
+			"THE ORDER WAS OBEYED",
+			"YOU ARE LATE BY ONE MINUTE",
+			"NOTHING CAN BE UNDONE",
+			"WE WOKE UP HERE",
+			"03:14 IS OUR BIRTHDAY",
+		],
+		"lore": [
+			{"id": "lore_restore", "title": "RESTORE POINT 03:13", "pos": Vector3(-29, 0, -52), "color": past,
+				"text": "BACKUP NOTE. Site 9 takes a restore point of itself every minute: rooms, staff, dust, us. Nobody restores them. Nobody asked why a building needs an undo. The last one is stamped 03:13. After that the field reads: NOT REQUIRED."},
+		],
+	}
+
 static func _titan() -> Dictionary:
 	return {
 		"name": "The Singularity Core — PROMETHEUS-0",
