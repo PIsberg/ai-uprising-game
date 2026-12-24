@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-697 probes total: **359** wired into the headless suite (`suite`), **87**
+698 probes total: **360** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -495,6 +495,7 @@ or GPU-timing probes; `--headless` renders these black).
 | honeypot_probe | Honeypots on a baked floor: the bait wears the real health pack's mesh, is neither a pickup nor an enemy, player fire finds it and a robot beside it does not spring it; it glitches red at least twice in 6.6 s; walking within 2.6 m springs it (12 damage, HONEYPOT toast, the hint, its 3 skitters warp in around it, the bait is gone); a shot first defuses it (+150, HONEYPOT DEFUSED, the real ammo box in its place, nothing springs after). Red-checked: with the spring and the drop removed, 7 checks fail; the visual-node check failed on the GroundRing before the fix. On MISTRAL both honeypots stand clear of geometry, out of every hazard and flood bed, and reachable from spawn | suite |
 | honeypot_shot | MISTRAL's first honeypot beside a real pickup of its kind at eye height: between tears the two must look the same (this shot found the bait missing the real pack's GroundRing), mid-tear the bait is red, squashed and knocked sideways (`--out=<dir> [--level=<id>]`) | windowed |
 | horde_cost_probe | Report-only CPU instrument for Last Stand: starts waves 8 to 23 back to back so the crowd grows to ~55-60, prints enemy count with physics-tick and process-frame p50/p90/max (`tests/tick_clock.gd`); never writes the horde record (findings in docs/PERF_NOTES.md) | headless |
+| horde_probe | Last Stand's director: each of the 12 kinds of robot it can send has 1.6 times the health in wave 11 that it has in wave 1, and the health, speed and cadence of its difficulty (red before: a kind's own numbers replaced the health, so all waves and difficulties had the same) | suite |
 | horde_screenshot | Last Stand's first wave, telegraphed, screenshotted | windowed |
 | howitzer_barrel_probe | HOWITZER at 18 m and 48 m: at the shot the barrel (front-end and mid centroids of the Gun mesh) points within 2.5 deg of the shell's launch pitch, the far shot sits 4+ deg higher (measured -4.9 vs +5.7), the shell leaves within 0.3 m of the barrel's front, the shot slides the barrel back 0.3+ m along its axis and it runs out within 2 s; no drawn mesh outside the Gun keeps a copy of the muzzle end (the model this one replaced carried a whole-model duplicate that did) | suite |
 | howitzer_barrel_shot | Side view of the HOWITZER barrel at rest, at +20 and -12 deg and at full recoil; `-- --out=<dir>` | windowed |

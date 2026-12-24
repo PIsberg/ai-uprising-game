@@ -25,6 +25,7 @@ const POOL := [
 const RECORDS_PATH := "user://records.cfg"
 const INTERMISSION := 8.0
 const FIRST_WAVE_DELAY := 5.0
+const WAVE_HEALTH := 0.06 ## more health for every wave after the first
 
 var spawn_points: Array = [] ## Perimeter Vector3s, set by the builder from the def.
 var supply_center := Vector3.ZERO
@@ -124,9 +125,11 @@ func _spawn(path: String, point: Vector3) -> void:
 	if eb:
 		# Campaign-difficulty scaling plus a steady per-wave ramp.
 		var cfg: Dictionary = GameState.difficulty_config()
-		eb.max_health *= cfg.get("health_mult", 1.0) * (1.0 + (wave - 1) * 0.06)
-		eb.attack_cooldown *= cfg.get("cooldown_mult", 1.0)
-		eb.move_speed *= cfg.get("speed_mult", 1.0)
+		# Through the multipliers: a subclass writes its own numbers in _ready, over
+		# whatever is set here (it did, so for long no wave was harder than another).
+		eb._health_mult *= cfg.get("health_mult", 1.0) * (1.0 + (wave - 1) * WAVE_HEALTH)
+		eb._cooldown_mult *= cfg.get("cooldown_mult", 1.0)
+		eb._speed_mult *= cfg.get("speed_mult", 1.0)
 		# Elites get steadily more common in deep waves.
 		Elite.maybe_apply(e, minf(0.3, Elite.roll_chance() + wave * 0.012))
 	e.position = point
