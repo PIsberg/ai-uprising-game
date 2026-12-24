@@ -88,6 +88,18 @@ func _run() -> void:
 	_check("disintegrate: robot gone after the dissolve", not is_instance_valid(e))
 	_check("disintegrate: ash scorch left", _has_scorch())
 
+	# 2b. Killed in the middle of its own shot: the flash on its gun is light, not
+	# chassis. Its cards lost their shader to the dissolve, and every frame of the
+	# flash was a script error.
+	var f := _robot(Vector3(60, 0, 0))
+	await _frames(3)
+	_wake(f)
+	var mf: Node3D = EnemyBase.MUZZLE_FLASH.instantiate()
+	f.add_child(mf)
+	KillFx.disintegrate(f)
+	_check("a muzzle flash keeps its shader when its robot dissolves", mf.star.material_override is ShaderMaterial)
+	await _frames(4)
+
 	# 3. Plasma projectile kill.
 	var plasma := _gun("plasma", shooter)
 	var p := _robot(Vector3(30, 0, 0))
