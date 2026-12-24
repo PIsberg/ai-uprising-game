@@ -575,6 +575,20 @@ LINE 04 builds war-bots over the player's head, and what is shot off one on the 
 * It runs while a player is within 42 m of the rail: 8 robots in all, 3 at once. When `batch_after` is done it makes `batch` more, one every 4.5 s, wherever the player is.
 * The landing is marked for 1.3 s and hurts who stands there; a robot on a crate slides clear of the next one.
 
+## The Expert Router
+
+Eight robots stand frozen in tanks and a router keeps two awake, chosen by the gun in the player's hand (def key `experts`, level `mistral`).
+
+`ExpertRouter` (`scripts/systems/expert_router.gd`) stands over a `destroy_core` task and starts when the tasks in `after` are done.
+
+* `reach_of(gun)` is SHORT for a gun that loses damage from nearer than 30 m, LONG for the rest. A robot `against` SHORT keeps its distance, one against LONG rushes, so the pair that is awake is the one the gun is worst at.
+* Another reach held for `TELL` (1.2 s) reroutes it: awake robots that do not fit get an `IceShell` ([[enemies#Frozen Robots]]) where they stand, and others thaw, those still in their tanks first. It then keeps to that for `COOL` (4 s).
+* Two are awake at most. One falls and another wakes 2.2 s later; when nobody is left for a reach it wakes the others.
+* In its tank a robot is out of the `enemy` group (`enemy_phased`, which the exit counts), invulnerable, and passes through its own glass, or physics would push it out.
+* `ObjectiveCore.warden` puts the same shield on the core as `jam_shielded` does, up for as long as `core_closed()`.
+* A hijacked robot is not frozen; if it was meant to be, it is as soon as it is let go.
+* A robot that falls while it is held counts towards ROUTING ERROR (four).
+
 ## The Attention Head
 
 An eye the size of a moon over the level's landmark that opens twice a minute, and while it looks burns whatever moves in its light (def key `attention`, level `alien`).

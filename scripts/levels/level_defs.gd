@@ -309,6 +309,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	for e in (def.get("experts", {}) as Dictionary).get("tanks", []):
+		e["pos"] = _sv(e["pos"], s)
 	for k in ["from", "to"]:
 		if (def.get("assembly_line", {}) as Dictionary).has(k):
 			def["assembly_line"][k] = _sv(def["assembly_line"][k], s)
@@ -4634,6 +4636,20 @@ static func _mistral() -> Dictionary:
 			{"pos": Vector3(22, 0, 14), "length": 8, "height": 4.2, "yaw": 90, "opens_on": "core",
 				"label": "Cryo-core down. The annex firewall has lost power."},
 		],
+		# 8 x 7B: eight robots frozen in tanks along the lab's south side, and a router over
+		# the core that keeps two of them awake once the coolant is gone: the ones that fit
+		# the gun in the player's hand. The core opens when all eight are down. An android,
+		# a mech and a brute of the old roster are in here now. tests/expert_router_probe.
+		"experts": {"after": ["pump_a", "pump_b"], "core": "core", "tanks": [
+			{"pos": Vector3(-8.5, 0, 23), "type": "android", "against": "short"},
+			{"pos": Vector3(-5.0, 0, 23), "type": "brute", "against": "long"},
+			{"pos": Vector3(-1.5, 0, 23), "type": "gunner", "against": "short"},
+			{"pos": Vector3(2.0, 0, 23), "type": "spider", "against": "long"},
+			{"pos": Vector3(5.5, 0, 23), "type": "sniper", "against": "short"},
+			{"pos": Vector3(9.0, 0, 23), "type": "dog", "against": "long"},
+			{"pos": Vector3(12.5, 0, 23), "type": "mech", "against": "short"},
+			{"pos": Vector3(16.0, 0, 23), "type": "hunter", "against": "long"},
+		]},
 		# Annex bulkheads: the ring is ROUTED, not open — in through the east
 		# gap, out over the exit-side gap (or over the top: the gallery
 		# sky-bridge clears both walls). Task level, so gating fits — this is
@@ -4736,15 +4752,12 @@ static func _mistral() -> Dictionary:
 			{"type": "drone", "pos": Vector3(-5, 2.5, -11)},
 			{"type": "android", "pos": Vector3(-11, 0.5, 9), "trigger": 15, "pack": "mistra_p1"},
 			{"type": "spider", "pos": Vector3(11, 0.5, -7), "trigger": 14, "pack": "mistra_p2"},
-			{"type": "reward", "pos": Vector3(13, 2.5, 11), "trigger": 16, "pack": "mistra_p3"},
-			{"type": "android", "pos": Vector3(2, 0.5, 14), "trigger": 17, "pack": "mistra_p4"},
-			{"type": "mech", "pos": Vector3(15, 0.5, 15), "trigger": 20, "pack": "mistra_p3"},
+			{"type": "reward", "pos": Vector3(13, 2.5, 11), "trigger": 16},
 			{"type": "gunner", "pos": Vector3(-13, 0.5, -10), "trigger": 16},
 			{"type": "android", "pos": Vector3(13, 0.5, -13), "trigger": 18, "pack": "mistra_p2"},
-			{"type": "skitter", "pos": Vector3(0, 0.5, 13), "count": 4, "trigger": 15, "pack": "mistra_p4"},
+			{"type": "skitter", "pos": Vector3(0, 0.5, 13), "count": 4, "trigger": 15},
 			# FORK BOMB debut: the vault's thinnest process forks when you kill it.
 			{"type": "forkbomb", "pos": Vector3(-13, 0.5, 13), "trigger": 19, "pack": "mistra_p1"},
-			{"type": "brute", "pos": Vector3(13, 0.5, 13), "trigger": 18, "pack": "mistra_p3"},
 			# Annex garrison (Act-I roster): a patrol band on the way in, a west-
 			# ring maintenance pack, a gunner POSTED ON the coolant gallery, and
 			# exit-yard guardians so the last leg isn't a free walk.

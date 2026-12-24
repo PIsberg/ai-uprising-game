@@ -316,6 +316,7 @@ func _ready() -> void:
 	_build_deep_learner(def)
 	_build_attention(def)
 	_build_assembly_line(def)
+	_build_experts(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -6203,6 +6204,22 @@ func _build_assembly_line(def: Dictionary) -> void:
 			a.set(k, c[k])
 	a.face(Vector3.ZERO)
 	add_child(a)
+
+## Eight robots in tanks and the router that wakes two of them (ExpertRouter), over the
+## core it guards.
+func _build_experts(def: Dictionary) -> void:
+	var c: Dictionary = def.get("experts", {})
+	if c.is_empty():
+		return
+	var r := ExpertRouter.new()
+	r.name = "ExpertRouter"
+	r.after = c.get("after", [])
+	r.core_id = str(c.get("core", r.core_id))
+	r.tanks = c["tanks"]
+	for t: Dictionary in def.get("tasks", []):
+		if _task_id(t) == r.core_id:
+			r.position = t.get("pos", Vector3.ZERO)
+	add_child(r)
 
 ## Entangled pairs (Entangled): two robots that rebuild each other until both are down.
 ## They call themselves in, so the difficulty's thinning of the roster (GameState.

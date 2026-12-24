@@ -147,6 +147,11 @@ func _let_go() -> void:
 	_bodies.clear()
 	robot.process_mode = _mode
 
+## Lets go now (ExpertRouter); a broken one has nothing to let go of.
+func thaw() -> void:
+	if not _broken:
+		_thaw()
+
 func _thaw() -> void:
 	_release()
 	robot._attack_timer = maxf(robot._attack_timer, SLOW_START)

@@ -31,6 +31,14 @@ var _shield_mat: StandardMaterial3D
 var _shield_flare: float = 0.0
 ## True while a jam zone covers the core (always true when not jam_shielded).
 var exposed: bool = true
+## Somebody it answers to instead (ExpertRouter): the same shield, up for as long as
+## `warden.core_closed()`; a shot at it is told to `warden.core_hit()`.
+var warden: Node = null:
+	set(w):
+		warden = w
+		if w != null and _shield == null:
+			_build_shield()
+			_update_shield(0.0)
 
 func _ready() -> void:
 	collision_layer = 1
@@ -75,7 +83,7 @@ func _in_jam() -> bool:
 	return false
 
 func _update_shield(delta: float) -> void:
-	exposed = _in_jam()
+	exposed = not bool(warden.call("core_closed")) if warden != null else _in_jam()
 	hp.invulnerable = not exposed
 	_shield_flare = maxf(0.0, _shield_flare - delta * 3.0)
 	if _shield:
@@ -86,6 +94,9 @@ func _update_shield(delta: float) -> void:
 ## Damageable calls this when a hit lands on the closed shield.
 func notify_shield_hit(_source = null) -> void:
 	_shield_flare = 1.0
+	if warden != null:
+		warden.call("core_hit")
+		return
 	GameState.teach_once("jam_relay", "The relay is mesh-shielded. Plant a jam beacon on it, then shoot.")
 
 func _build_visual() -> void:
@@ -174,7 +185,7 @@ func _build_visual() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if jam_shielded and not _dead:
+	if (jam_shielded or warden != null) and not _dead:
 		_update_shield(delta)
 	if _core_mat:
 		_core_mat.emission_energy_multiplier = 4.0 + sin(_t * 4.0) * 1.5

@@ -144,6 +144,7 @@ func _register_jobs() -> void:
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
 	_job("ice_break", _ice_break.bind(0.9))
+	_job("router_switch", _router_switch.bind(0.9))
 	_job("arc_weld", _arc_weld.bind(1.5))
 	_job("line_horn", _line_horn.bind(1.8))
 	_job("eye_open", _eye_open.bind(2.8))
@@ -1588,6 +1589,31 @@ func _eye_burn(duration: float) -> AudioStreamWAV:
 		var fall := sin(TAU * (1900.0 * t * exp(-t * 3.0))) * exp(-t * 7.0)
 		var fry := (white - hiss) * exp(-t * 4.5) * (0.5 + 0.5 * signf(sin(TAU * 47.0 * t)))
 		_write(bytes, i, tanh(crack * 1.4 + fall * 0.8 + fry * 0.5) * 0.7 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## An old exchange looking for a line: relays clattering faster and faster, then two
+## notes when it has one.
+func _router_switch(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var next := 0.0
+	var since := 9.0
+	var pitch := 900.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		if u < 0.72 and t >= next:
+			next = t + lerpf(0.09, 0.028, u / 0.72)
+			since = 0.0
+			pitch = 700.0 + 900.0 * rng.randf()
+		var click := sin(TAU * pitch * since) * exp(-since * 160.0) + (rng.randf() * 2.0 - 1.0) * exp(-since * 420.0)
+		since += 1.0 / SR
+		var at := t - duration * 0.74
+		var found := 0.0
+		if at > 0.0:
+			found = sin(TAU * (587.3 if at < 0.09 else 880.0) * t) * exp(-fmod(at, 0.09 if at < 0.09 else 1.0) * 14.0)
+		_write(bytes, i, tanh(click * 0.9 + found * 0.8) * 0.6 * minf(1.0, (duration - t) * 20.0))
 	return _to_stream(bytes)
 
 ## An electric arc: a 100 Hz buzz that tears and catches, over frying.

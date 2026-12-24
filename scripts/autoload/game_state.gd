@@ -1642,6 +1642,9 @@ func level_par_time(lid: String) -> float:
 	var n := 0
 	for e in def.get("enemies", []):
 		n += int((e as Dictionary).get("count", 1))
+	# Robots a system brings itself: twins (Entangled), frozen experts (ExpertRouter).
+	n += 2 * (def.get("entangled", []) as Array).size()
+	n += ((def.get("experts", {}) as Dictionary).get("tanks", []) as Array).size()
 	return 75.0 + 7.0 * float(n)
 
 # ---------- per-level best grade (replay incentive, persisted) ----------
@@ -2961,6 +2964,7 @@ signal hung_jury        ## THE DEBATE closed before either half came back (Achie
 signal absolute_zero    ## five frozen robots broken in one cold front (Achievements)
 signal feed_forward     ## the DEEP LEARNER has had five robots in one level (Achievements)
 signal all_you_need     ## three thrown robots burned by the ATTENTION HEAD in one level (Achievements)
+signal routing_error    ## four experts broken while the router had them frozen (Achievements)
 signal minimum_viable   ## a robot left LINE 04 with no legs, no guns and no face (Achievements)
 signal unlearned        ## and it was destroyed (Achievements)
 signal in_the_pocket    ## five robots destroyed in one unbroken run on the beat (Achievements)

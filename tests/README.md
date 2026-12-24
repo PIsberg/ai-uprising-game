@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-687 probes total: **354** wired into the headless suite (`suite`), **87**
+689 probes total: **355** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **246** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **247** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -402,6 +402,8 @@ or GPU-timing probes; `--headless` renders these black).
 | deep_learner_shot | The machine in the desert; `-- --out=<dir> [--only=mound,tell,up,over,down,mouth,die,cost]` (`cost` prints GPU ms) | windowed |
 | attention_head_probe | `AttentionHead` (the Hollow): the clock is up 6 s before it looks; who stands in the light is left alone, who walks is struck 2 to 4 times a look, a step is forgiven, and in the shade anyone may walk; 10 robot types that cover 1 to 21 m without it hardly stir while they are lit, the skitter, the dog and the ravager leap and burn, and one in the shade walks as far as without it; three thrown robots burn, are paid for and unlock ATTENTION IS ALL YOU NEED, a hijacked one is spared; a death or a coming surge shuts it. Then the real level: it hangs beside the dish, and how far the shade is (median 8 m) | suite |
 | attention_head_shot | The eye over the Hollow; `-- --out=<dir> [--only=shut,opening,look,shade,burn,near,cost]` (`cost` prints GPU ms) | windowed |
+| expert_router_probe | `ExpertRouter` at 5 times the pace: which guns are short; eight robots in the middle of eight tanks, out of reach and on nobody's list, the core behind them closed; a long gun wakes two rushers, a short one two shooters 1.2 s later and the first two stand still (0.00 m in 2 s), take double and are brittle; flicking guns every half second for 30 s gets no change, and no two changes come closer than 5.2 s; a hijacked robot is left alone; with one kind gone it wakes the other, never more than two; the fourth statue broken is the achievement. Then the real Mistral: tanks free, each of the eight walks 3 m out of its own, and the core opens last | suite |
+| expert_router_shot | The router room asleep, awake for each kind of gun, mid-reroute, a statue and the open core; `-- --out=<dir> [--only=asleep,tanks,tank,long,reroute,short,statue,open,cost]` (`cost` prints GPU ms with and without the tanks) | windowed |
 | assembly_line_probe | `AssemblyLine` (The Assembly) at 5 times the pace: a bare war-bot is hung when somebody is near, gets legs, guns and a face at its three machines, lands where the ring was and fights. Shot off with real rays from the floor: one leg (it hops, half as far as a whole one in 4 s), both (it slides clear on its crate, sits and shoots), one gun (only the other fires), both (it runs up and butts), the face (UNALIGNED: shoots a gunner and the player), everything (MINIMUM VIABLE PRODUCT). An EMP takes one off early; one shot down on the hook is a kill; a broken machine's part is missing on the next. The caps, and a batch that needs nobody near. Then the real level: nothing in the way of the rail, a path from the drop to the reactor, and the batch alone finishes the quota | suite |
 | assembly_line_shot | LINE 04 at work; `-- --out=<dir> [--only=entry,yard,legs,guns,face,crate,shed,broken,cost]` (`cost` prints GPU ms with and without it) | windowed |
 | cold_front_probe | `ColdFront` and `IceShell`: the lee is one ray upwind, low cover counts for who crouches, the map on the floor agrees with 400 rays; the front takes a robot when it gets there and not a metre before, and not the one behind the wall; a frozen robot neither walks nor shoots but is hit, takes double, breaks at a shove and breaks its neighbour, a flyer falls and breaks, a boss-class one is held half as long; a player in the open loses about 28 and half their speed; drivers, EMPs and dead robots are left alone. Then FROSTBREAK: from 464 places on a 4 m grid, in each of 3 winds, a lee is at most 24 m away on foot, and whoever walks at the warning makes it | suite |
