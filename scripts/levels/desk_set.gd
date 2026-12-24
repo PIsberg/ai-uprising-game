@@ -502,9 +502,10 @@ func _build_books() -> void:
 		_label(body, String(b[4]), Vector3(0, 0, sz.z * 0.5 + 0.03), sz.y * 0.42, Color(0.9, 0.85, 0.7))
 	var wood := mat(Color(0.72, 0.55, 0.28), 0.6)
 	var stick := mat(Color(0.86, 0.72, 0.5), 0.75)
-	_plank(Vector3(-34, 0, -20), Vector3(-43.4, 3.2, -22), 5.0, stick)
 	# Square on to each book and up to its edge, with floor in front of the foot: laid
-	# along the edge, a plank runs through the book and no robot gets past the corner.
+	# along the edge, a plank runs through the book and no robot gets past the corner,
+	# and one that goes on past the edge leaves a lip there that stops a player.
+	_plank(Vector3(-33.6, 0, -22.27), Vector3(-42.7, 3.2, -22), 5.0, stick)
 	_plank(Vector3(-52, 3.2, -15.6), Vector3(-52, 6.2, -22.0), 4.0, stick)
 	_plank(Vector3(-50.6, 6.2, -33.6), Vector3(-56.9, 8.6, -33.6), 3.6, stick)
 	# The ruler lands in front of the monitor: its shell is a wall across the roof.
