@@ -93,7 +93,8 @@ var _trigger_held_last: bool = false
 
 # Cached for animation
 var _viewmodel_home: Vector3
-var _elbow_tilt := Vector3.ZERO ## the gun tilt the left elbow was last steadied for
+const GUN_POSE := preload("res://scripts/weapons/gun_pose.gd")
+var _tipped := false ## the gun is off level, and the left elbow steadied for it
 var _slide_home: Vector3
 var _pump_home: Vector3
 var _slide_node: Node3D
@@ -286,7 +287,16 @@ func _apply_real_model() -> bool:
 			else:
 				mi.set_surface_override_material(i, _gunmetal_material(m, tint))
 	hands = ViewmodelHands.fit(viewmodel, grip, _fit_box, accent)
+	viewmodel.set_script(GUN_POSE)
+	viewmodel.connect("turned", _steady_elbow)
 	return true
+
+## The left elbow stays at the player's side while the gun is tipped.
+func _steady_elbow() -> void:
+	if viewmodel.rotation == Vector3.ZERO and not _tipped:
+		return
+	_tipped = viewmodel.rotation != Vector3.ZERO
+	hands.steady_elbow(Transform3D(viewmodel.basis, viewmodel.position - _viewmodel_home))
 
 ## Emissive accent for the kit's saturated detail surfaces: lit from within in
 ## the weapon's tracer colour, at an energy low enough to glow without blowing
@@ -521,9 +531,6 @@ func _build_heat_glow() -> void:
 func _process(delta: float) -> void:
 	_update_heat(delta)
 	_sig.on_process(delta)
-	if hands and viewmodel and viewmodel.rotation != _elbow_tilt:
-		_elbow_tilt = viewmodel.rotation
-		hands.steady_elbow(Transform3D(viewmodel.basis, viewmodel.position - _viewmodel_home))
 	if _ammo_label and readout_low():
 		# Low-mag pulse: the warning breathes at 3 Hz instead of sitting still.
 		_ammo_label.modulate.a = 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.0094))
