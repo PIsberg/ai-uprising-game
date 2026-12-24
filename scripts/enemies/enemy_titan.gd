@@ -57,6 +57,8 @@ func _begin_entrance() -> void:
 	_do_entrance.call_deferred()
 
 func _do_entrance() -> void:
+	if not is_inside_tree(): # the level changed in the frame it spawned
+		return
 	GameState.announce_boss(self)
 	AudioBus.play_synth_ui("eas_alert", -6.0)
 	var here := global_position

@@ -17,7 +17,7 @@ extends Node
 ##   godot --headless --path . --audio-driver Dummy res://tests/level_def_coverage_probe.tscn
 
 const TASK_TYPES := ["assassinate", "collect_shards", "destroy_core", "escape", "escort", "generative_zone", "haul",
-	"hack_terminal", "hold_zone", "intercept", "key", "kill_all", "kill_quota", "kill_switch", "none", "sabotage", "survive", "trace_signal"]
+	"hack_terminal", "hold_zone", "intercept", "key", "kill_all", "kill_quota", "kill_switch", "unmake", "none", "sabotage", "survive", "trace_signal"]
 const MIN_ENTRIES := 300 ## fewer than this and the walk itself is broken
 
 var _fail: Array[String] = []
@@ -47,6 +47,9 @@ func _ready() -> void:
 		for e in def.get("enemies", []):
 			if e is Dictionary and e.has("type"):
 				_enemy(id, "enemies", e["type"])
+		for c: Dictionary in def.get("time_slip", {}).get("cradles", []):
+			if not c.get("empty", false):
+				_enemy(id, "time_slip cradles", c.get("type", ""))
 		for t in def.get("tasks", []):
 			if not (t is Dictionary):
 				continue

@@ -227,8 +227,10 @@ func _clamp_after_pose() -> void:
 	if _mesh == null or not is_instance_valid(_mesh):
 		return
 	for i in 3:
+		if not is_inside_tree(): # taken out of the level before it was posed
+			return
 		await get_tree().process_frame
-	if not is_instance_valid(_mesh):
+	if not is_instance_valid(_mesh) or not is_inside_tree():
 		return
 	var skel := _mesh.find_child("Skeleton3D", true, false) as Skeleton3D
 	var ab := AABB()

@@ -102,7 +102,8 @@ func _run() -> void:
 		for i in range(1, path.size()):
 			var a := path[i - 1]
 			var b := path[i]
-			for g: Dictionary in gates:
+			for gi in gates.size():
+				var g: Dictionary = gates[gi]
 				var x_axis := String(g.get("axis", "z")) == "x"
 				var at := float(g.get("at", 0.0))
 				var a0 := a.x if x_axis else a.z
@@ -112,8 +113,13 @@ func _run() -> void:
 				var t := (at - a0) / (b0 - a0)
 				if lerpf(a.y, b.y, t) > float(g.get("height", 4.5)) - 0.5:
 					continue # over the top on a sky-bridge: the high road is authored
-				crossed += 1
 				var along := lerpf(a.z, b.z, t) if x_axis else lerpf(a.x, b.x, t)
+				# A level that closes off wings on purpose has a gate per wing: one
+				# is not there to be crossed in the other.
+				var span := _span(def, gi)
+				if not def.get("pocket_caches", true) and (along < span.x or along > span.y):
+					continue
+				crossed += 1
 				if absf(along - float(g.get("gap_pos", 0.0))) > float(g.get("gap", 5.5)) * 0.5 + 0.5:
 					round_it = "%s gate at %.1f crossed at %.1f, gap at %.1f" % [g.get("axis", "z"), at, along, g.get("gap_pos", 0.0)]
 		var reached := not path.is_empty() and path[path.size() - 1].distance_to(goal) < 2.0

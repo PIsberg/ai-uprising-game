@@ -137,6 +137,8 @@ func _ready() -> void:
 ## double shock ring blasting out with a hit-stop. Unique to the melee behemoth
 ## (GOLIATH drops, PROMETHEUS folds, GROK erupts — BEHEMOTH quakes the deck).
 func _do_entrance() -> void:
+	if not is_inside_tree(): # the level changed in the frame it spawned
+		return
 	GameState.announce_boss(self)
 	AudioBus.play_synth_ui("eas_alert", -6.0)
 	# Beat 1 — it wakes: a subterranean rumble, the reactor flares white-hot, and

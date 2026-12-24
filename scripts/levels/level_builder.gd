@@ -238,9 +238,10 @@ func _ready() -> void:
 		push_error("LevelBuilder: unknown level_id '%s'" % level_id)
 		return
 	_strip_lava_overlaps(def)
-	_build_environment(def)
+	_begin_time_slip(def)
+	_now_only(_build_environment, def)
 	_build_geometry(def)
-	_build_wall_details(def)
+	_now_only(_build_wall_details, def)
 	_build_buildings(def)
 	_build_ramps(def)
 	_build_stairs(def)
@@ -250,35 +251,35 @@ func _ready() -> void:
 	_build_props(def)
 	_build_hero(def)
 	_build_nexus(def)
-	_build_gi(def)
+	_now_only(_build_gi, def)
 	_build_accents(def)
-	_build_atmosphere(def)
-	_build_light_shafts(def)
+	_now_only(_build_atmosphere, def)
+	_now_only(_build_light_shafts, def)
 	_build_hero_lights(def)
-	_build_accent_strips(def)
-	_build_signage(def)
-	_build_floor_seams(def)
-	_build_grime(def)
-	_build_cover_trim(def)
-	_build_puddles(def)
-	_build_pipes(def)
+	_now_only(_build_accent_strips, def)
+	_now_only(_build_signage, def)
+	_now_only(_build_floor_seams, def)
+	_now_only(_build_grime, def)
+	_now_only(_build_cover_trim, def)
+	_now_only(_build_puddles, def)
+	_now_only(_build_pipes, def)
 	_build_facility_detail(def)
-	_build_outdoor_detail(def)
+	_now_only(_build_outdoor_detail, def)
 	_build_streets(def)
 	_build_streetlamps(def)
 	_build_trees(def)
-	_build_rubble(def)
-	_build_fires(def)
-	_build_weather(def)
-	_build_ash(def)
-	_build_lightning(def)
+	_now_only(_build_rubble, def)
+	_now_only(_build_fires, def)
+	_now_only(_build_weather, def)
+	_now_only(_build_ash, def)
+	_now_only(_build_lightning, def)
 	_build_beacons(def)
 	_build_disco(def)
 	_build_holograms(def)
-	_build_skyline(def)
-	_build_sky_traffic(def)
-	_build_stars(def)
-	_build_landmark(def)
+	_now_only(_build_skyline, def)
+	_now_only(_build_sky_traffic, def)
+	_now_only(_build_stars, def)
+	_now_only(_build_landmark, def)
 	_optimize_small_decor()
 	_build_tasks(def)
 	_build_bonus(def)
@@ -319,8 +320,11 @@ func _ready() -> void:
 	_build_ziplines(def)
 	_build_injectors(def)
 	_build_rewriters(def)
+	_build_time_slip(def)
 	_apply_objective_text(def)
 	GameState.apply_level_scaling(self) # difficulty: tune enemy/pickup counts
+	if _slip:
+		_slip.arm() # from here on, what appears belongs to the time it appeared in
 	_place_light_pylons() # after every solid exists, before the bake routes round them
 	if not def.get("open_sky", false):
 		_settle_luminaires.call_deferred(room_height(def))
@@ -332,6 +336,353 @@ func _ready() -> void:
 	## and the survival net showed its squad-rally still overwhelmed a
 	## reckless player inside the old 2.5s.
 	GameState.start_attack_grace(4.5 if is_equal_approx(GameState.campaign_progress(), 0.0) else 2.5)
+
+# ---------- two times (def "time_slip") ----------
+
+var _slip: TimeSlip
+
+func _begin_time_slip(def: Dictionary) -> void:
+	var ts: Dictionary = def.get("time_slip", {})
+	if ts.is_empty():
+		return
+	_slip = TimeSlip.new()
+	_slip.name = "TimeSlip"
+	_slip.budget = float(ts.get("seconds", 30.0))
+	_slip.collapse_on = String(ts.get("collapse_on", ""))
+	_slip.reports = ts.get("reports", {})
+	add_child(_slip)
+
+## Run a build step; on a level with two times, whatever it adds is NOW's alone.
+func _now_only(step: Callable, def: Dictionary) -> void:
+	if _slip == null:
+		step.call(def)
+		return
+	var had := {}
+	for root in [self, _nav_region]:
+		if root:
+			for c in root.get_children():
+				had[c] = true
+	step.call(def)
+	for root in [self, _nav_region]:
+		if root:
+			for c in root.get_children():
+				if not had.has(c) and not (c is WorldEnvironment or c is AudioStreamPlayer):
+					_slip.claim(c, TimeSlip.NOW)
+
+## Def entries may name the one time they stand in: "epoch": "now" | "past".
+func _claim_epoch(n: Node, e: Dictionary) -> void:
+	if _slip and e.has("epoch"):
+		_slip.claim(n, TimeSlip.PAST if String(e["epoch"]) == "past" else TimeSlip.NOW)
+
+const SLIP_ECHO := preload("res://shaders/time_echo.gdshader")
+
+## The 03:13 half of a level with two times, and the parts that differ (TimeSlip).
+## Everything here sits outside the navmesh region except NOW's own solids: robots
+## live in NOW and path through NOW.
+func _build_time_slip(def: Dictionary) -> void:
+	if _slip == null:
+		return
+	var ts: Dictionary = def["time_slip"]
+	var fs: Vector2 = def.get("floor_size", Vector2(40, 40))
+	var h := room_height(def)
+	for s in ts.get("solids", []):
+		var past := String(s.get("epoch", "past")) == "past"
+		_slip_solid(s["pos"], s["size"], past, _slip_material(String(s.get("kind", "panel")), past), not s.get("quiet", false))
+	for d in ts.get("doors", []):
+		_slip_door(d)
+	for c in ts.get("cradles", []):
+		_slip_cradle(c)
+	for c in ts.get("clocks", []):
+		var l := Label3D.new()
+		l.font_size = 160
+		l.pixel_size = 0.006
+		l.outline_size = 24
+		l.position = c["pos"]
+		l.rotation.y = deg_to_rad(float(c.get("yaw", 0.0)))
+		add_child(l)
+		_slip.add_clock(l)
+		var plate := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(4.6, 1.3, 0.1)
+		plate.mesh = pm
+		plate.material_override = MAT_SEAM
+		plate.position.z = -0.08
+		l.add_child(plate)
+	for sg in ts.get("signs", []):
+		var l := Label3D.new()
+		l.text = tr(String(sg["label"]))
+		l.font_size = int(sg.get("size", 72))
+		l.pixel_size = 0.006
+		l.modulate = sg.get("color", TimeSlip.COL_PAST)
+		l.position = sg["pos"]
+		l.rotation.y = deg_to_rad(float(sg.get("yaw", 0.0)))
+		add_child(l)
+		_claim_epoch(l, sg)
+	_slip_fences(def, h)
+	_slip_past_shell(fs, h)
+
+func _slip_material(kind: String, past: bool) -> Material:
+	if not past:
+		return MAT_PROP_B if kind == "wreck" else MAT_WALL_OUT
+	match kind:
+		"glass":
+			var g := StandardMaterial3D.new()
+			g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			g.albedo_color = Color(0.7, 0.92, 1.0, 0.22)
+			g.roughness = 0.08
+			g.metallic_specular = 0.8
+			g.emission_enabled = true
+			g.emission = Color(0.35, 0.8, 0.95)
+			g.emission_energy_multiplier = 0.12
+			return g
+		"desk":
+			return _color_material(Color(0.34, 0.42, 0.48), 0.45)
+	return _color_material(Color(0.82, 0.86, 0.9), 0.5)
+
+## A box that stands in one time, and its ghost in the other.
+func _slip_solid(at: Vector3, size: Vector3, past: bool, mat: Material, echo: bool = true) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "PastSolid" if past else "NowSolid"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = at
+	body.add_to_group("surf_metal")
+	var mi := MeshInstance3D.new()
+	mi.mesh = _beveled_box(size)
+	mi.mesh.material = mat
+	body.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	body.add_child(cs)
+	(self if past else _nav_region as Node).add_child(body)
+	_slip.claim(body, TimeSlip.PAST if past else TimeSlip.NOW)
+	if echo:
+		_slip_echo(at, size, past)
+	return body
+
+func _slip_echo(at: Vector3, size: Vector3, past: bool) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	var m := ShaderMaterial.new()
+	m.shader = SLIP_ECHO
+	m.set_shader_parameter("tint", TimeSlip.COL_PAST if past else TimeSlip.COL_NOW)
+	m.set_shader_parameter("box_size", size)
+	mi.material_override = m
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_slip.claim(mi, TimeSlip.NOW if past else TimeSlip.PAST)
+
+## A doorway shut in one time and open in the other: NOW a lockdown sheet that only
+## stops you (the robots' own), at 03:13 a clean-room door.
+func _slip_door(d: Dictionary) -> void:
+	var at: Vector3 = d["pos"]
+	var length: float = d.get("length", 6.0)
+	var height: float = d.get("height", 5.2)
+	if String(d.get("epoch", "now")) == "now":
+		var fw := FirewallBarrier.new()
+		fw.length = length - 0.9 # its posts stand inside the opening
+		fw.height = height
+		fw.quiet = true
+		fw.accent = TimeSlip.COL_NOW
+		fw.position = at
+		add_child(fw)
+		_slip.claim(fw, TimeSlip.NOW)
+		_slip_echo(at + Vector3.UP * height * 0.5, Vector3(length, height, 0.3), false)
+		return
+	var size := Vector3(length, height, 0.5)
+	_slip_solid(at + Vector3.UP * height * 0.5, size, true, _color_material(Color(0.78, 0.84, 0.88), 0.35))
+	for face in [-1.0, 1.0]:
+		for y in [1.1, height - 0.6]:
+			var bar := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(length - 0.3, 0.12, 0.04)
+			bar.mesh = bm
+			bar.material_override = _slip_glow(TimeSlip.COL_PAST, 2.0)
+			bar.position = at + Vector3(0, y, face * 0.27)
+			add_child(bar)
+			_slip.claim(bar, TimeSlip.PAST)
+
+func _slip_glow(col: Color, energy: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = energy
+	return m
+
+## A cradle against a wall, in both times. At 03:13 its robot sleeps in it
+## (SleeperCradle); NOW it stands open, and that robot is out on the floor.
+## "empty": nobody was ever in it when you got there.
+func _slip_cradle(c: Dictionary) -> void:
+	var at: Vector3 = c["pos"]
+	var yaw := deg_to_rad(float(c.get("yaw", 0.0)))
+	var b := Basis(Vector3.UP, yaw)
+	var fwd := -b.z
+	var along_x := absf(b.x.x) > 0.5
+	_add_box(at - fwd * 0.95 + Vector3.UP * 1.5, Vector3(2.4, 3.0, 0.4) if along_x else Vector3(0.4, 3.0, 2.4), MAT_TRIM, "surf_metal", "", "Cradle")
+	for side in [-1.0, 1.0]:
+		for past in [false, true]:
+			var bar := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.1, 2.6, 0.1)
+			bar.mesh = bm
+			bar.material_override = _slip_glow(SleeperCradle.SLEEP if past else TimeSlip.COL_NOW, 2.2 if past else 1.2)
+			bar.position = at + b.x * side * 1.0 - fwd * 0.7 + Vector3.UP * 1.5
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(bar)
+			_slip.claim(bar, TimeSlip.PAST if past else TimeSlip.NOW)
+	if c.get("empty", false):
+		return
+	var sp := EnemySpawner.new()
+	sp.enemy_scene = enemy_scene(String(c["type"]))
+	sp.position = at + fwd * 2.2 + Vector3.UP * 0.5
+	sp.spawn_on_ready = false
+	sp.trigger_radius = float(c.get("trigger", 16.0))
+	sp.pack_id = String(c.get("pack", ""))
+	add_child(sp)
+	var cr := SleeperCradle.new()
+	cr.enemy_scene = sp.enemy_scene
+	cr.spawner = sp
+	cr.slip = _slip
+	cr.position = at
+	cr.rotation.y = yaw
+	add_child(cr)
+	_slip.claim(cr, TimeSlip.PAST)
+
+## The gate walls are not for climbing over: a lockdown sheet stands on each of them
+## in the present (03:13 has its ceiling), on the layer that only stops the player.
+func _slip_fences(def: Dictionary, h: float) -> void:
+	for i in (def.get("gates", []) as Array).size():
+		var g: Dictionary = def["gates"][i]
+		var span := LevelDefs.gate_span(def, i)
+		var z_gate := String(g.get("axis", "z")) == "z"
+		var mid := (span.x + span.y) * 0.5
+		var length := span.y - span.x
+		var body := StaticBody3D.new()
+		body.name = "SlipFence"
+		body.collision_layer = FirewallBarrier.FIREWALL_LAYER
+		body.collision_mask = 0
+		body.position = Vector3(mid, h, float(g["at"])) if z_gate else Vector3(float(g["at"]), h, mid)
+		body.rotation.y = 0.0 if z_gate else PI * 0.5
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(length, 24.0, 1.4)
+		cs.shape = bs
+		cs.position.y = 12.05
+		body.add_child(cs)
+		var sheet := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(length, 1.8)
+		sheet.mesh = qm
+		var m := ShaderMaterial.new()
+		m.shader = FirewallBarrier.SHADER
+		m.set_shader_parameter("wall_color", Vector3(1.0, 0.36, 0.2))
+		m.set_shader_parameter("wall_size", qm.size)
+		m.set_shader_parameter("intensity", 0.6)
+		sheet.material_override = m
+		sheet.position.y = 0.9
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(sheet)
+		add_child(body)
+		_slip.claim(body, TimeSlip.NOW)
+
+## 03:13 itself: a ceiling of light panels over white walls and a polished floor.
+func _slip_past_shell(fs: Vector2, h: float) -> void:
+	var white := _color_material(Color(0.83, 0.87, 0.9), 0.42)
+	var floor_mat := _color_material(Color(0.42, 0.49, 0.55), 0.22) # darker than the walls, so a room has a bottom
+	var roof := _slip_solid(Vector3(0, h + 0.2, 0), Vector3(fs.x, 0.4, fs.y), true, white, false)
+	roof.add_to_group("level_ceiling")
+	var shell := {}
+	for c in _nav_region.get_children():
+		var n := String(c.get_meta("box", ""))
+		if n.begins_with("Arena") or n in ["GateWall", "GateRoof", "Cradle"]:
+			for mi in c.find_children("*", "MeshInstance3D", true, false):
+				shell[mi] = floor_mat if n == "ArenaFloor" else white
+	_slip.set_shell(shell)
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var panel := BoxMesh.new()
+	panel.size = Vector3(4.6, 0.06, 1.1)
+	panel.material = _slip_glow(Color(0.93, 0.98, 1.0), 1.6)
+	mm.mesh = panel
+	var spots: Array[Vector3] = []
+	var z := -fs.y * 0.5 + 4.0
+	while z < fs.y * 0.5:
+		var x := -fs.x * 0.5 + 8.0
+		while x < fs.x * 0.5:
+			spots.append(Vector3(x, h - 0.03, z))
+			x += 8.0
+		z += 6.0
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, spots[i]))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+	_slip.claim(mmi, TimeSlip.PAST)
+
+	# A line of light round the rooms at hand height, on both faces of every wall.
+	var strips: Array[Transform3D] = []
+	for c in _nav_region.get_children():
+		var n := String(c.get_meta("box", ""))
+		if not (n.begins_with("ArenaWall") or n == "GateWall"):
+			continue
+		var sz: Vector3 = ((c.get_child(1) as CollisionShape3D).shape as BoxShape3D).size
+		var x_wall := sz.x > sz.z
+		for face in [-1.0, 1.0]:
+			var off := Vector3(0, 1.15 - sz.y * 0.5, face * (sz.z * 0.5 + 0.02)) if x_wall else Vector3(face * (sz.x * 0.5 + 0.02), 1.15 - sz.y * 0.5, 0)
+			strips.append(Transform3D(Basis.from_scale(Vector3(sz.x, 1, 1) if x_wall else Vector3(1, 1, sz.z)), c.position + off))
+	for axis in 2:
+		var mine := strips.filter(func(t: Transform3D) -> bool: return (t.basis.x.x > 1.0) == (axis == 0))
+		var line := BoxMesh.new()
+		line.size = Vector3(1, 0.07, 0.03) if axis == 0 else Vector3(0.03, 0.07, 1)
+		line.material = _slip_glow(TimeSlip.COL_PAST, 1.4)
+		var lm := MultiMesh.new()
+		lm.transform_format = MultiMesh.TRANSFORM_3D
+		lm.mesh = line
+		lm.instance_count = mine.size()
+		for i in mine.size():
+			lm.set_instance_transform(i, mine[i])
+		var li := MultiMeshInstance3D.new()
+		li.multimesh = lm
+		li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(li)
+		_slip.claim(li, TimeSlip.PAST)
+
+	# Panel light has no edge: one shadowless key from above for shape, ambient for the rest.
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-68, 24, 0)
+	key.light_color = Color(0.94, 0.98, 1.0)
+	key.light_energy = 0.55
+	key.shadow_enabled = false
+	key.shadow_contact_shadows_allow = false
+	add_child(key)
+	_slip.claim(key, TimeSlip.PAST)
+
+	var past := Environment.new()
+	past.background_mode = Environment.BG_COLOR
+	past.background_color = Color(0.8, 0.88, 0.92)
+	past.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	past.ambient_light_color = Color(0.84, 0.92, 0.98)
+	past.ambient_light_energy = 0.7
+	past.tonemap_mode = _env.tonemap_mode
+	past.tonemap_white = _env.tonemap_white
+	past.glow_enabled = true
+	past.glow_intensity = 0.35
+	past.adjustment_enabled = true
+	past.adjustment_contrast = 1.05
+	past.adjustment_saturation = 0.95
+	for c in get_children():
+		if c is WorldEnvironment:
+			_slip.set_environments(c, past)
 
 ## Perf post-pass over the static dressing. Runs before tasks/pickups/enemies
 ## exist, so gameplay objects are never touched. Small decorative meshes
@@ -1087,6 +1438,7 @@ func _add_box(center: Vector3, size: Vector3, mat: Material, surface: String = "
 	var body := StaticBody3D.new()
 	if debug_name != "":
 		body.name = debug_name   # readable in ramp_probe "hit <name>" output
+		body.set_meta("box", debug_name) # a second one of the same name is renamed on add
 	body.collision_layer = 1
 	body.collision_mask = 0
 	body.position = center
@@ -2248,6 +2600,8 @@ func _gate_beacon(def: Dictionary, axis: String, at: float, gap_pos: float, gap:
 			mi.position = Vector3(at, post_h * 0.5, gap_pos + off)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		if _slip:
+			_slip.claim(mi, TimeSlip.NOW)
 
 ## A solid collidable box parented under the navmesh region so its walkable TOP
 ## bakes into the navmesh — platforms, tower landings and bridge decks are
@@ -2285,8 +2639,10 @@ func _build_props(def: Dictionary) -> void:
 		inst.position = pr["pos"]
 		if pr.has("yaw"):
 			inst.rotation.y = deg_to_rad(pr["yaw"])
-		# Add to the navmesh region so ground enemies path around it.
-		_nav_region.add_child(inst)
+		# Add to the navmesh region so ground enemies path around it (03:13 furniture
+		# is not in the robots' time, see TimeSlip).
+		(self if String(pr.get("epoch", "")) == "past" else _nav_region as Node).add_child(inst)
+		_claim_epoch(inst, pr)
 
 # ---------- hero centrepiece (opt-in via def "hero") ----------
 
@@ -2703,6 +3059,7 @@ func _build_firewalls(def: Dictionary) -> void:
 		fw.position = e.get("pos", Vector3.ZERO)
 		fw.rotation.y = deg_to_rad(float(e.get("yaw", 0.0)))
 		add_child(fw)
+		_claim_epoch(fw, e)
 
 ## Vision scanners: sweeping surveillance heads on masts. Hold the player in the
 ## cone with a clear line of sight and the authored `alarm` squad pours in
@@ -2988,7 +3345,9 @@ func _build_turrets(def: Dictionary) -> void:
 		var tur := SentryTurret.new()
 		tur.position = e.get("pos", Vector3.ZERO)
 		tur.rotation.y = deg_to_rad(float(e.get("yaw", 0.0)))
-		(_nav_region if _nav_region else self).add_child(tur)
+		# A 03:13 turret is not there when robots path (the navmesh is NOW's).
+		(_nav_region if _nav_region and String(e.get("epoch", "")) != "past" else self).add_child(tur)
+		_claim_epoch(tur, e)
 
 ## Lines of crumbling slabs over a hazard bed (CrumbleTile): `count` slabs
 ## evenly spaced strictly between `from` and `to` (the deck edges you jump
@@ -3024,6 +3383,7 @@ func _build_lava(def: Dictionary) -> void:
 		lava.position = entry.get("pos", Vector3.ZERO)
 		lava.rotation.y = deg_to_rad(entry.get("yaw", 0.0))
 		_nav_region.add_child(lava)
+		_claim_epoch(lava, entry)
 
 ## Floating dust motes / embers drifting through the play space — a cheap but
 ## atmospheric detail that catches the level's light. Density scales with the
@@ -5033,7 +5393,7 @@ func _build_tasks(def: Dictionary) -> void:
 			_reinforce_specs.append({"id": _task_id(t), "enemies": t["reinforce"], "fired": false})
 	for t in tasks:
 		if _prereqs_of(t).is_empty():
-			_activate_task(t)
+			_go_live(t)
 		else:
 			_staged_tasks.append(t)
 	if not _staged_tasks.is_empty() or not _reinforce_specs.is_empty():
@@ -5058,6 +5418,7 @@ func _task_id(t: Dictionary) -> String:
 		"escort": return t.get("id", "escort")
 		"intercept": return t.get("id", "courier")
 		"trace_signal": return t.get("id", "signal")
+		"unmake": return t.get("id", "unmake")
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5109,6 +5470,8 @@ func _register_task_entry(t: Dictionary) -> void:
 		"trace_signal":
 			# No goal meter: the SIGNAL bars live in the label (SignalTransmitter).
 			GameState.register_task(id, t.get("label", "Trace and destroy the hidden transmitter"), 0.0, staged)
+		"unmake":
+			GameState.register_task(id, t.get("label", "Unmake robots in their cradles at 03:13"), float(t.get("count", 3)), staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
 			GameState.register_task(id, t.get("label", "Reach extraction before the purge"), 0.0, staged)
@@ -5125,6 +5488,20 @@ func _build_bonus(def: Dictionary) -> void:
 	bo.label = String(b.get("label", ""))
 	bo.score = int(b.get("score", 500))
 	add_child(bo)
+
+## Activate a task; on a level with two times (TimeSlip) its objects stand in the
+## one its "epoch" names, or in both.
+func _go_live(t: Dictionary) -> void:
+	var had := get_child_count()
+	_activate_task(t)
+	if _slip == null:
+		return
+	for i in range(had, get_child_count()):
+		var n := get_child(i)
+		if n is EnemySpawner:
+			continue
+		_slip.release(n)
+		_claim_epoch(n, t)
 
 ## Spawn the task's world objects / hooks — the stage going "live".
 func _activate_task(t: Dictionary) -> void:
@@ -5278,6 +5655,11 @@ func _activate_task(t: Dictionary) -> void:
 				st.revealed.connect(func() -> void: _spawn_reinforcements.call_deferred(alarm))
 			add_child(st)
 			_relocate_when_clear(st)
+		"unmake":
+			# Any sleeper counts, also one broken before this stage went live.
+			if _slip:
+				_slip.unmade.connect(func(n: int) -> void: GameState.set_task_progress(id, float(n)))
+				GameState.set_task_progress(id, float(_slip.unmade_count))
 		"escape":
 			var ez := EscapeZone.new()
 			ez.task_id = id
@@ -5401,7 +5783,7 @@ func _on_tasks_progress() -> void:
 		if ready:
 			_staged_tasks.remove_at(i)
 			# Defer: we're inside a tasks_changed emission — don't mutate mid-signal.
-			_activate_task.call_deferred(t)
+			_go_live.call_deferred(t)
 	for spec in _reinforce_specs:
 		if not spec["fired"] and GameState.is_task_done(spec["id"]):
 			spec["fired"] = true
@@ -5677,8 +6059,9 @@ func _place_one(def: Dictionary, p: Node3D) -> void:
 	p.global_position = spawn
 	# Face the open arena, not whatever wall the spawn corner backs onto: aim
 	# at the exit (always across open ground from the spawn), falling back to
-	# the level centre. Player forward is -Z, hence atan2(-x, -z).
-	var look_at: Vector3 = def.get("exit", Vector3.ZERO)
+	# the level centre, unless the def names what to face ("spawn_face").
+	# Player forward is -Z, hence atan2(-x, -z).
+	var look_at: Vector3 = def.get("spawn_face", def.get("exit", Vector3.ZERO))
 	var dir := look_at - spawn
 	dir.y = 0.0
 	if dir.length() > 0.5:

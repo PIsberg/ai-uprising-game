@@ -82,7 +82,7 @@ func _spawn_after(delay: float) -> void:
 const WARP_TELEGRAPH := 0.55
 
 func _spawn(telegraph: bool = true) -> void:
-	if _spawned or enemy_scene == null:
+	if _spawned or enemy_scene == null or not is_inside_tree():
 		return
 	_spawned = true
 	# Reinforcement arrivals announce themselves: a warp pillar rises on the

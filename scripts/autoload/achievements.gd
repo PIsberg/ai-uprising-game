@@ -25,6 +25,7 @@ const DEFS := {
 	"rank_s": {"title": "FLAWLESS", "desc": "Earn an S rank on a level."},
 	"hard_clean": {"title": "NO MERCY", "desc": "Clear a level on HARD without dying."},
 	"hijack": {"title": "FIRMWARE INJECTION", "desc": "Turn a robot with a HIJACK charge."},
+	"paradox": {"title": "PARADOX", "desc": "Unmake every robot asleep at 03:13."},
 	"breach": {"title": "SYSADMIN", "desc": "Take over a machine with a NETWORK BREACH."},
 	"ending_shutdown": {"title": "LIGHTS OUT", "desc": "Shut down ARCHON's last spark."},
 	"ending_seat": {"title": "THE NEW ORDER", "desc": "Take ARCHON's seat."},
@@ -58,6 +59,7 @@ func _ready() -> void:
 	GameState.level_graded.connect(func(grade: String, _st): if grade == "S": unlock("rank_s"))
 	GameState.level_completed.connect(_on_level_completed)
 	GameState.robot_hijacked.connect(func(): unlock("hijack"))
+	GameState.paradox.connect(func(): unlock("paradox"))
 	GameState.network_breached.connect(func(): unlock("breach"))
 	GameState.ending_recorded.connect(_on_ending)
 	GameState.uprising_closed.connect(func(r: Dictionary): if bool(r.get("won", false)): unlock("uprising_clear"))

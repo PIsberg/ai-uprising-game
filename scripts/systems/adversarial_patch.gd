@@ -52,18 +52,13 @@ static func active_on(t: Node) -> AdversarialPatch:
 
 func _ready() -> void:
 	player = get_parent() as Node3D
-	if not InputMap.has_action(ACTION):
-		InputMap.add_action(ACTION)
-		var ev := InputEventKey.new()
-		ev.physical_keycode = KEY_T
-		InputMap.action_add_event(ACTION, ev)
-		var pad := InputEventJoypadButton.new()
-		pad.button_index = JOY_BUTTON_DPAD_LEFT
-		InputMap.action_add_event(ACTION, pad)
+	register_action()
 	GameState.shot_registered.connect(_on_shot)
 	var hp: Node = player.get_node_or_null("Damageable") if player else null
 	if hp:
-		hp.damaged.connect(func(_a, _s): GameState.teach_once("patch_key", GameState.MECHANIC_HINTS["patch_key"]))
+		hp.damaged.connect(func(_a, _s):
+			if TimeSlip.in_tree(get_tree()) == null:
+				GameState.teach_once("patch_key", GameState.MECHANIC_HINTS["patch_key"]))
 	_hud = CanvasLayer.new()
 	_hud.layer = 5
 	_hud.visible = false
@@ -77,11 +72,24 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_color", Color(0.85, 0.6, 1.0))
 	_hud.add_child(_label)
 
+static func register_action() -> void:
+	if InputMap.has_action(ACTION):
+		return
+	InputMap.add_action(ACTION)
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_T
+	InputMap.action_add_event(ACTION, ev)
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_DPAD_LEFT
+	InputMap.action_add_event(ACTION, pad)
+
 func _physics_process(delta: float) -> void:
 	_tick_tagged(delta)
 	if not active:
-		if _pin().just_pressed(ACTION) and not bool(player.get("_dead")) \
-				and not bool(player.get("linked_out")):
+		if TimeSlip.in_tree(get_tree()) != null:
+			return # on a level with two times this key slips between them
+		if _pin().just_pressed(ACTION) and player.get("_dead") != true \
+				and player.get("linked_out") != true:
 			activate()
 		return
 	_clock += delta

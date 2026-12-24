@@ -366,6 +366,22 @@ A `destroy_core` task with `jam_shielded` is immune until one of the player's ja
 * Only author it on a level with a `jammer` def, or the core can never die. Relay Node 9 (hivemind) stages the HIVE PRIME behind two of them.
 * `tests/jam_relay_probe` covers the shield rules against an unshielded control, the jammer invariant, and the staged PRIME on the built level.
 
+## Time Slip
+<!-- lat: { "require-code-mention": true } -->
+A level with a `time_slip` def exists at two times, NOW and 03:13, and the player swaps between them where they stand (`TimeSlip`, `scripts/systems/time_slip.gd`).
+
+* **The other time is frozen.** `claim(node, epoch)` gives a node to one time; the time you are not in is hidden with its processing off, which also takes its bodies out of physics. Unclaimed nodes are in both. After `arm()`, whatever enters the scene belongs to the time it appeared in.
+* **Robots live in NOW.** A robot leaves through `EnemyBase.phase_out()` (group `enemy_phased` instead of `enemy`) and returns through `phase_in(delay)`, which holds its fire 0.6 s. Anything that counts living robots must count `enemy_phased` too, as the portal does.
+* **The navmesh is NOW's alone.** Solids of 03:13 stay outside the navigation region.
+* **The clock:** 30 s at 03:13, back at 2 s per second in NOW, minus 5 s per cradle. At zero the player is thrown to where they slipped in, the key is dead for 4 s and the two nearest sleeping spawners wake.
+* **Refusals:** a slip into a solid moves the player up to 1 m or is refused; a slip onto NOW's melt is refused.
+* **Cradles:** a `SleeperCradle` at 03:13 is linked to its present self's spawner. Breaking it frees the spawner, or destroys the robot on return. All of them broken emits `GameState.paradox`.
+* **Co-op:** both players slip or neither does, and each half of the screen has its own clock and says whose spot is blocked. A downed partner is moved up to 6 m clear, so they never hold the other back. 03:14 returns each player to where they slipped in.
+* **Flash Intensity** scales the full-screen flash and the warning strobe (2.4 a second at most). At 0 the new time fades up from dark over 0.55 s and the warning is a steady glow.
+* **Collapse:** once `collapse_on` completes the level flips every 4.5 s with 1.2 s of warning, and the key does nothing.
+* Skirmish events are off on such a level (`GameState._events_allowed_here`), and the slip takes the ADVERSARIAL PATCH's key.
+* `tests/time_slip_probe` covers the rules on a bare stage; `tests/restore_level_probe` that Restore Point 03:13 needs both times, that every sleeper can be reached and that the run out fits its clock; `tests/time_slip_shot` (windowed) films it.
+
 ## Weather Shifts
 <!-- lat: { "require-code-mention": true } -->
 A survive wave's `weather` turns the level's own Environment against the player for the rest of the hold (`WeatherShift`).

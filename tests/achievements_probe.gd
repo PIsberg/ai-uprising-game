@@ -4,7 +4,7 @@ extends Node
 ## (2) each trigger unlocks its achievement through the real GameState signal:
 ##     a kill, the GODLIKE rampage tier, a perfect dodge, a CASCADE x6, OVERLOAD,
 ##     ADRENALINE, a settled nemesis, an S rank, a HARD clear without a death, a
-##     hijack, a network breach, each ending (and all three), an UPRISING clear
+##     hijack, a PARADOX, a network breach, each ending (and all three), an UPRISING clear
 ##     and a 3-day Daily Op streak; lifetime counters unlock at their target
 ##     (10 executions, 5 bounties, 500 kills), not before;
 ## (3) an unlock pops the toast once and is never re-announced;
@@ -82,6 +82,8 @@ func _run() -> void:
 	GameState.difficulty = diff0
 	GameState.note_hijack()
 	_check("FIRMWARE INJECTION on a hijack", _has("hijack"))
+	GameState.paradox.emit()
+	_check("PARADOX when the last sleeper is unmade", _has("paradox"))
 	GameState.note_breach()
 	_check("SYSADMIN on a network breach", _has("breach"))
 	GameState.endings_path = "user://records_ach_probe.cfg"

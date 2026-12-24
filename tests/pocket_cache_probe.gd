@@ -129,6 +129,10 @@ func _run() -> void:
 		var n_pockets := (rects as Array).size() if rects is Array else 0
 		var kinds_v: Variant = _defs_call("pocket_plan", [def, id])
 		var kinds: Array = kinds_v if kinds_v is Array else []
+		if not def.get("pocket_caches", true): # opted out: nothing may be added
+			_check("%s: opted out of caches, and gets none" % id,
+				(_marked(def, "pickups") + _marked(def, "honeypots") + _marked(def, "turrets")).is_empty())
+			continue
 		var want_sup := kinds.count("cache") + 2 * kinds.count("guard")
 		for k: String in kinds:
 			tally[k] = int(tally.get(k, 0)) + 1

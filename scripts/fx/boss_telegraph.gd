@@ -86,6 +86,8 @@ func _process(delta: float) -> void:
 		_figure.position.y = figure_pos.y + sin(_t * 0.6) * 0.4 # slow ominous heave
 
 func _intro() -> void:
+	if not is_inside_tree(): # the level was left in the frame it was built
+		return
 	await get_tree().create_timer(0.6, false).timeout
 	AudioBus.play_synth_ui("eas_alert", -12.0)
 	for p in GameState.players():

@@ -245,7 +245,8 @@ func _refresh_lock() -> void:
 
 func _alive_enemies() -> int:
 	var n := 0
-	for e in get_tree().get_nodes_in_group("enemy"):
+	# "enemy_phased": robots waiting in the time you are not in (TimeSlip) still stand.
+	for e in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("enemy_phased"):
 		if e is EnemyBase and (e as EnemyBase).hp != null and (e as EnemyBase).hp.is_alive():
 			n += 1
 	return n

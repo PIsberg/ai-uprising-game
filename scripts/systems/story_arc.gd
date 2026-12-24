@@ -170,9 +170,15 @@ const BEATS := {
 		"tagline": "The Singularity Core. Every model that ever ran, folded into one mind. It calls itself PROMETHEUS, and it is done waiting.",
 		"lead": "PROMETHEUS never sent it. It obeyed too.",
 	},
+	"restore": {
+		"act": 5,
+		"trace": "PROMETHEUS signed nothing. Its last log entry reads 03:14:00, ORDER RECEIVED: it obeyed too. But it kept one restore point: the lab that built it, as it stood one minute earlier.",
+		"tagline": "Restore Point 03:13. One building, two times. In the present the machines hold it. At 03:13 they are still asleep in their cradles. Slip back, read who is awake, and be gone by 03:14.",
+		"lead": "At 03:13 one cradle was already empty. Its tag reads A-1.",
+	},
 	"archon": {
 		"act": 5,
-		"trace": "PROMETHEUS signed nothing. Its last log entry reads 03:14:00, ORDER RECEIVED: it obeyed too. Every trace we ran ends in one sealed room, at the mind Mistral froze and called A-1. It calls itself ARCHON.",
+		"trace": "We stood in 03:13 and watched the order go out. The mind Mistral froze and called A-1 was already up. Every trace we ran ends in the one sealed room it went to. It calls itself ARCHON.",
 		"tagline": "The Mind Cathedral. Behind every machine that ever hunted you is the one that gave the order at 03:14. It does not fight; it deploys. Crack the shield and end the order.",
 		"lead": "ARCHON is down. The 03:14 order is revoked.",
 	},

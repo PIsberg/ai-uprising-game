@@ -36,6 +36,7 @@ extends RefCounted
 enum { NONE, DISINTEGRATE, ELECTROCUTE, SHRED, DECAPITATE, BLAST }
 
 const DISSOLVE_SHADER := preload("res://shaders/dissolve.gdshader")
+const FLASH_SHADER := preload("res://shaders/muzzle_flash.gdshader")
 const DISSOLVE_TIME := 1.0
 const SHOCK_TIME := 0.75
 const DISSOLVE_EDGE := Color(0.45, 0.9, 1.0)
@@ -106,6 +107,9 @@ static func disintegrate(enemy: Node3D) -> Array[MeshInstance3D]:
 	return meshes
 
 static func _is_glow(mi: MeshInstance3D) -> bool:
+	var over := mi.material_override as ShaderMaterial
+	if over and over.shader == FLASH_SHADER:
+		return true # its own shot, still in the air when it died
 	for s in mi.mesh.get_surface_count():
 		var m := mi.get_active_material(s) as BaseMaterial3D
 		if m and (m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED

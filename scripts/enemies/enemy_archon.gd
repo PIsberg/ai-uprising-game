@@ -308,6 +308,8 @@ func notify_shield_hit(source: Node) -> void:
 ## a glitchy boot, the core igniting and the shield snapping up before the first
 ## wave erupts.
 func _boot() -> void:
+	if not is_inside_tree(): # the level changed in the frame it spawned
+		return
 	GameState.announce_boss(self)
 	AudioBus.play_synth_ui("eas_alert", -6.0)
 	for q in GameState.players():

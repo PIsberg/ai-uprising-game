@@ -174,6 +174,14 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "digital"
 	},
+	"restore": {
+		"image": "res://assets/comics/level_restore.png",
+		"fx": [
+			{"kind": "glow", "u": 0.4, "v": 0.39, "size": 130, "color": C_RED}, # 03:1.. in the ruin
+			{"kind": "glow", "u": 0.6, "v": 0.39, "size": 130, "color": C_BLUE} # ..3:59 in the lab
+		],
+		"weather": "digital"
+	},
 	"archon": {
 		"image": "res://assets/comics/level_archon.png",
 		"fx": [

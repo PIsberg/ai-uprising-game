@@ -207,10 +207,10 @@ static func _add_marker(eb: EnemyBase, kind: String) -> void:
 	# a beat before measuring the silhouette, or the AABB scan below reads the
 	# model's pre-fit (often wildly wrong) scale.
 	for i in 4:
-		if not is_instance_valid(eb):
+		if not is_instance_valid(eb) or not eb.is_inside_tree():
 			return
 		await eb.get_tree().process_frame
-	if not is_instance_valid(eb) or eb.state == EnemyBase.State.DEAD:
+	if not is_instance_valid(eb) or not eb.is_inside_tree() or eb.state == EnemyBase.State.DEAD:
 		return
 	var top := 0.0
 	for mi in _collect_meshes(eb):
