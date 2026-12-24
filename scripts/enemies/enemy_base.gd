@@ -25,6 +25,7 @@ enum State { IDLE, PATROL, ALERT, CHASE, ATTACK, STAGGER, DEAD }
 @export var score_value: int = 100
 var elite: String = "" ## Elite affix id ("shielded"/"volatile"/"swift"), set by Elite.apply.
 var nemesis_name: String = "" ## Non-empty = this is the player's NEMESIS (see Elite.apply_nemesis).
+var hide_class: int = -1 ## WeaponData.DamageClass it was bred to take less from (GenePool); -1 = none.
 var call_sign: String = "" ## A name of its own in the kill feed and on the death screen (TwinDebate).
 var is_bounty: bool = false ## Marked as a high-value BOUNTY target (bonus score + guaranteed prize). See GameState bounty director.
 var _bounty_marker: Node3D = null

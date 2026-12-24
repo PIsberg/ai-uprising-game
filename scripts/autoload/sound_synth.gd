@@ -151,6 +151,8 @@ func _register_jobs() -> void:
 	_job("lava_burn", _lava_burn.bind(0.4))
 	_job("router_switch", _router_switch.bind(0.9))
 	_job("stone_turn", _stone_turn.bind(0.32))
+	_job("gene_show", _gene_show.bind(1.6))
+	_job("gene_cull", _gene_cull.bind(0.9))
 	_job("ctx_line", _ctx_line.bind(0.22))
 	_job("ctx_type", _ctx_type.bind(1.1))
 	_job("ctx_break", _ctx_break.bind(0.4))
@@ -1771,6 +1773,42 @@ func _lift_ding(duration: float) -> AudioStreamWAV:
 				var f: float = [880.0, 698.46][k]
 				s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.76 * at) * exp(-at * 9.0)) * exp(-at * 3.6)
 		_write(bytes, i, tanh(s * 0.7) * 0.42 * minf(1.0, (duration - t) * 10.0))
+	return _to_stream(bytes)
+
+## Three of them come up out of the floor as light: three notes, each on top of the last.
+func _gene_show(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 3:
+			var at := t - k * 0.22
+			if at < 0.0:
+				continue
+			var f: float = [174.6, 261.6, 392.0][k]
+			var grow := smoothstep(0.0, 0.35, at)
+			s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.003 * at) + 0.15 * sin(TAU * f * 5.01 * at) * exp(-at * 4.0)) * grow * 0.24
+		s *= 0.85 + 0.15 * sin(TAU * 7.0 * t)
+		_write(bytes, i, s * (1.0 - smoothstep(0.7, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## One is out: the same light let go of, down and torn up on the way.
+func _gene_cull(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var phase := 0.0
+	var hold := 0.0
+	for i in n:
+		var t := float(i) / SR
+		phase += TAU * (520.0 * exp(-t * 3.4) + 40.0) / SR
+		if i % 90 == 0:
+			hold = rng.randf_range(-1.0, 1.0)
+		var s := sin(phase) * 0.5 * exp(-t * 2.2)
+		s += hold * 0.34 * exp(-t * 5.0)
+		s += rng.randf_range(-1.0, 1.0) * 0.5 * exp(-t * 60.0)
+		_write(bytes, i, s * (1.0 - smoothstep(0.8, 1.0, t / duration)))
 	return _to_stream(bytes)
 
 ## A line drops into place: a soft knock with a note in it.

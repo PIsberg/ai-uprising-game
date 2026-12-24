@@ -172,8 +172,8 @@ nested inside the top-level `env` dictionary.
 | Key | Type | Effect | Consumed in | Scaled? | Probe |
 |---|---|---|---|---|---|
 | `enemies` | Array<{type,pos,trigger?,count?,pack?}> | Placed enemy spawner(s). `count` scatters a cluster from one entry (swarms); `pack` groups entries sharing an id into one squad that wakes together; `trigger` gates the spawn behind a radius instead of spawning on level load | `_spawn_enemies`; also feeds `LevelDefs.level_is_boss`, `GameState.level_par_time` (par time += 7s per enemy `count`) | Yes (pos); `trigger`/`range` (float) | `tests/pack_probe`, `tests/threat_probe` (report-only) |
-| `horde_spawns` | Array<Vector3> | Enables endless-siege `HordeDirector` wave spawning instead of (or alongside) placed enemies; also suppresses the default hologram pair | `_build_horde`, `_build_holograms` | Yes | `tests/horde_screenshot` (windowed) |
-| `supply_center` | Vector3 | Center point the horde director drops supplies around | `_build_horde` | Yes | — |
+| `horde_spawns` | Array<Vector3> | Enables endless-siege `HordeDirector` wave spawning instead of (or alongside) placed enemies, each wave bred from the last (`GenePool`); also suppresses the default hologram pair | `_build_horde`, `_build_holograms` | Yes | `tests/horde_probe`, `tests/horde_shot` (windowed) |
+| `supply_center` | Vector3 | Center point the horde director drops supplies around; the parents of the next wave (`GeneShow`) stand 2.5 m from it, 2 m up, 15 m across | `_build_horde` | Yes | `tests/horde_probe` |
 
 ## Tasks / Objectives
 

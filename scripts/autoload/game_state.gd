@@ -1844,7 +1844,8 @@ const _MATCHUP_HINT_ARMOUR := ["", "plated", "light", "networked"]
 const MATCHUP_CUE_GAP_MS := 140
 var _matchup_cue_ms: int = -100000
 
-func report_matchup(enemy_key: String, weapon: WeaponData, mult: float, world_pos: Vector3) -> void:
+## `bred`: the robot has a hide against this class (GenePool), which has nothing to do with its armour.
+func report_matchup(enemy_key: String, weapon: WeaponData, mult: float, world_pos: Vector3, bred := false) -> void:
 	var weak := mult >= DamageMatrix.WEAK_AT
 	if not weak and mult > DamageMatrix.RESIST_AT:
 		return
@@ -1854,7 +1855,9 @@ func report_matchup(enemy_key: String, weapon: WeaponData, mult: float, world_po
 		_matchup_cue_ms = now
 		AudioBus.play_synth_ui("hit_weak" if weak else "hit_resist", -7.0 if weak else -5.0, randf_range(0.95, 1.06))
 	var armour: String = _MATCHUP_HINT_ARMOUR[DamageMatrix.armour_of(enemy_key)]
-	if armour != "":
+	if bred:
+		teach_once("gene_hide", "▼ BRED AGAINST IT. The gun that did most of the last wave does 40% less to their children: change guns.")
+	elif armour != "":
 		var key := "%s_%s" % [armour, "weak" if weak else "resist"]
 		var text: String = MATCHUP_HINTS.get(key, "")
 		if not weak and text != "" and not _taught.has("matchup_" + key):
@@ -2961,6 +2964,7 @@ var run_breaches: int = 0
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
+signal line_culled(age: int) ## a parent shot out of Last Stand's gene pool, its line `age` generations old (Achievements, MachineFeed)
 signal absolute_zero    ## five frozen robots broken in one cold front (Achievements)
 signal feed_forward     ## the DEEP LEARNER has had five robots in one level (Achievements)
 signal all_you_need     ## three thrown robots burned by the ATTENTION HEAD in one level (Achievements)

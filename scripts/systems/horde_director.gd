@@ -4,6 +4,8 @@ extends Node
 ## enemies from a budget that grows with the wave number, harder archetypes
 ## unlock as waves climb, spawns telegraph with a light pillar at perimeter
 ## points, and the lull between waves drops supplies at the arena centre.
+## Every wave after the first is bred from the one before it (GenePool), and in the
+## lull its parents stand over the supplies for one to be shot out (GeneShow).
 ## Best wave reached persists to user://records.cfg. The run ends when the
 ## player dies (standard game-over flow) — there is no winning, only the leaderboard.
 
@@ -24,6 +26,8 @@ const POOL := [
 ]
 const RECORDS_PATH := "user://records.cfg"
 const INTERMISSION := 8.0
+const SHOW_AHEAD := 2.5 ## m on the player's side of the supply point, whose lamp stands on a post
+const SHOW_TIME := 4.0 ## more of it when there are parents to read and choose between
 const FIRST_WAVE_DELAY := 5.0
 const WAVE_HEALTH := 0.06 ## more health for every wave after the first
 
@@ -36,6 +40,9 @@ var _alive: int = 0
 var _lull: float = FIRST_WAVE_DELAY
 var _running: bool = true
 var _scenes: Dictionary = {} # path -> PackedScene, loaded lazily once
+var pool := GenePool.new()
+var show: GeneShow
+var _next: Array[GenePool.Genome] = [] # the wave being bred
 
 const PICKUP_HEALTH := preload("res://scenes/pickups/health_pack.tscn")
 const PICKUP_AMMO := preload("res://scenes/pickups/ammo_box.tscn")
@@ -44,7 +51,7 @@ const PICKUP_OVERCLOCK := preload("res://scenes/pickups/overclock.tscn")
 func _ready() -> void:
 	best = _load_best()
 	GameState.player_died.connect(func(): _running = false)
-	_update_hud("Hold out. First wave in %d…" % int(ceil(_lull)))
+	_update_hud(tr("Hold out. First wave in %d…") % int(ceil(_lull)))
 
 func _process(delta: float) -> void:
 	if not _running:
@@ -54,7 +61,7 @@ func _process(delta: float) -> void:
 		_lull -= delta
 		var now := int(ceil(_lull))
 		if now != before and now > 0:
-			_update_hud("WAVE %d incoming in %d…  ·  BEST: %d" % [wave + 1, now, best])
+			_update_hud(tr("WAVE %d incoming in %d…  ·  BEST: %d") % [wave + 1, now, best])
 			if now <= 3:
 				AudioBus.play_synth_ui("broadcast_blip", -6.0, 0.8 + (3 - now) * 0.15)
 		if _lull <= 0.0:
@@ -66,24 +73,59 @@ func _start_wave() -> void:
 		best = wave
 		_save_best()
 	AudioBus.play_synth_ui("eas_alert", -8.0)
-	# Spend the wave budget on whatever is unlocked, weighted random.
-	var budget := 5 + wave * 2
-	var picks: Array = []
-	var unlocked := POOL.filter(func(e): return e[0] <= wave)
-	while budget > 0:
-		var e: Array = unlocked.pick_random()
-		if e[2] > budget and not picks.is_empty():
-			break
-		picks.append(e[1])
-		budget -= e[2]
+	if is_instance_valid(show):
+		show.close()
+	pool.watch_players()
+	var picks := _next if not _next.is_empty() else pool.breed(_budget(wave), _unlocked(wave))
+	_next = []
 	_alive = picks.size()
-	_update_hud("WAVE %d — %d hostiles  ·  BEST: %d" % [wave, _alive, best])
+	_tell_wave()
 	# Stagger the spawns so the wave pours in instead of blinking in.
 	for i in picks.size():
 		_telegraph_spawn(picks[i], spawn_points.pick_random(), 0.4 + i * 0.35)
 
+func _budget(of_wave: int) -> int:
+	return 5 + of_wave * 2
+
+func _unlocked(of_wave: int) -> Array:
+	return POOL.filter(func(e: Array) -> bool: return e[0] <= of_wave)
+
+func _tell_wave() -> void:
+	var line: String = tr("WAVE %d — %d hostiles  ·  BEST: %d") % [wave, maxi(_alive, 0), best]
+	if pool.hide >= 0:
+		line += "\n" + tr("Their hide takes %s: use something else") % pool.hide_says()
+	_update_hud(line)
+
+# ---------- the next generation ----------
+
+func _breed() -> void:
+	pool.close()
+	_next = pool.breed(_budget(wave + 1), _unlocked(wave + 1))
+	if pool.parents.size() < 2:
+		return # nothing to choose between
+	_lull += SHOW_TIME
+	show = GeneShow.new()
+	show.name = "GeneShow"
+	show.pool = pool
+	show.generation = wave + 1
+	var seen_by := GameState.nearest_player(supply_center)
+	var from := (seen_by.global_position - supply_center) if seen_by else Vector3.BACK
+	from.y = 0.0
+	show.position = supply_center + from.normalized() * SHOW_AHEAD
+	show.rotation.y = atan2(from.x, from.z) + PI # they look at the player: a robot's front is -Z
+	get_parent().add_child(show)
+	show.culled.connect(_on_culled)
+	show.tell(_next)
+	GameState.teach_once("gene_pool", "Last Stand breeds its robots. The three that hurt you most are the parents of the next wave: shoot one out of the pool.")
+
+func _on_culled(i: int) -> void:
+	var line := pool.cull(i)
+	_next = pool.breed(_budget(wave + 1), _unlocked(wave + 1))
+	show.tell(_next)
+	GameState.line_culled.emit(line.genome.age)
+
 ## A rising light pillar marks the point, then the enemy materializes there.
-func _telegraph_spawn(path: String, point: Vector3, delay: float) -> void:
+func _telegraph_spawn(g: GenePool.Genome, point: Vector3, delay: float) -> void:
 	var t := get_tree().create_timer(delay, false)
 	t.timeout.connect(func():
 		if not _running:
@@ -94,7 +136,7 @@ func _telegraph_spawn(path: String, point: Vector3, delay: float) -> void:
 			if is_instance_valid(pillar):
 				pillar.queue_free()
 			if _running:
-				_spawn(path, point)))
+				_spawn(g, point)))
 
 func _make_pillar(point: Vector3) -> Node3D:
 	var mi := MeshInstance3D.new()
@@ -117,10 +159,10 @@ func _make_pillar(point: Vector3) -> Node3D:
 	AudioBus.play_synth_at("broadcast_blip", point, -4.0, 0.6)
 	return mi
 
-func _spawn(path: String, point: Vector3) -> void:
-	if not _scenes.has(path):
-		_scenes[path] = load(path)
-	var e := (_scenes[path] as PackedScene).instantiate() as Node3D
+func _spawn(g: GenePool.Genome, point: Vector3) -> void:
+	if not _scenes.has(g.path):
+		_scenes[g.path] = load(g.path)
+	var e := (_scenes[g.path] as PackedScene).instantiate() as Node3D
 	var eb := e as EnemyBase
 	if eb:
 		# Campaign-difficulty scaling plus a steady per-wave ramp.
@@ -130,8 +172,11 @@ func _spawn(path: String, point: Vector3) -> void:
 		eb._health_mult *= cfg.get("health_mult", 1.0) * (1.0 + (wave - 1) * WAVE_HEALTH)
 		eb._cooldown_mult *= cfg.get("cooldown_mult", 1.0)
 		eb._speed_mult *= cfg.get("speed_mult", 1.0)
-		# Elites get steadily more common in deep waves.
-		Elite.maybe_apply(e, minf(0.3, Elite.roll_chance() + wave * 0.012))
+		pool.dress(eb, g)
+		# Elites get steadily more common in deep waves. Never a bred one: it has a look
+		# and a twist of its own.
+		if g.age == 0:
+			Elite.maybe_apply(e, minf(0.3, Elite.roll_chance() + wave * 0.012))
 	e.position = point
 	get_parent().add_child(e) # parent to the level root, not current_scene
 	var d := e.get_node_or_null("Damageable") as Damageable
@@ -140,9 +185,10 @@ func _spawn(path: String, point: Vector3) -> void:
 
 func _on_enemy_down() -> void:
 	_alive -= 1
-	_update_hud("WAVE %d — %d hostiles  ·  BEST: %d" % [wave, maxi(_alive, 0), best])
+	_tell_wave()
 	if _alive <= 0 and _running:
 		_lull = INTERMISSION
+		_breed()
 		_drop_supplies()
 		AudioBus.play_synth_ui("victory_sting", -10.0, 1.2)
 

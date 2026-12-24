@@ -64,6 +64,10 @@ const ARMOUR := {
 const BOSSES := ["terminator", "overseer", "colossus", "manus", "smasher", "titan", "archon"]
 const BOSS_DAMP := 0.5
 
+## What a robot bred against a class of gun (EnemyBase.hide_class, set by GenePool) still takes
+## from it. Here and not there: a gun that loads GenePool loads EnemyBase inside its own load.
+const HIDE := 0.6
+
 ## A multiplier at or past these reads as a counter / a resist in the feedback.
 const WEAK_AT := 1.1
 const RESIST_AT := 0.95
@@ -111,7 +115,10 @@ static func mult(key: String, damage_class: int) -> float:
 static func mult_for(victim: Node, weapon: WeaponData) -> float:
 	if weapon == null or victim == null or not victim.has_method("codex_key"):
 		return 1.0
-	return mult(victim.codex_key(), weapon.damage_class)
+	var m := mult(victim.codex_key(), weapon.damage_class)
+	if victim.get("hide_class") == weapon.damage_class:
+		m *= HIDE
+	return m
 
 ## The gun in `datas` (WeaponData) that hits `key` hardest, when it counters it
 ## (mult >= WEAK_AT); null when none does. The resist hint names it (#350).

@@ -601,6 +601,18 @@ The robots of the Uplink have one memory of six lines between them, and who is n
 * With no line about a player, a robot that has not seen one for 1 s loses track and walks back to its post. While it knows nothing it shows a question mark, feels somebody only from 5 m, and takes 2.5 times the damage of the first shot.
 * [[level-system#Prompt Injection Terminals]] write a line as well. All robots but set pieces are jailbroken while it is in the window, and nobody types.
 
+## The Gene Pool
+
+Last Stand breeds each wave from the one before it: who hurt the players most has the most children (level `horde`).
+
+`HordeDirector` (`scripts/systems/horde_director.gd`) runs the waves, `GenePool` (`scripts/systems/gene_pool.gd`) keeps score and breeds, and `GeneShow` (`scripts/systems/gene_show.gd`) shows the parents in the lull. A wave has `5 + 2 * wave` points to spend.
+
+* A robot is worth what it took off the players' health, plus 0.2 for each second it lived (60 at most). The best of each kind may breed, the best three kinds do, and 65% of the next wave's points go to their children, 3 to 2 to 1. The rest is new.
+* Genes run from -2 to 4: hull is 18% health a step and 6% size, legs 8% speed, trigger 8% off the time between attacks. A child has one a step up and, half the time, another a step down. From 2 up the name says it (QUICK BRUTE), and legs leave a trail, trigger a glow.
+* The damage class that did at least 35% of the last wave's work, and more than any other, does 0.6 to the children (`EnemyBase.hide_class`, `DamageMatrix.HIDE`). Grenades, melee and hazards have no class.
+* Three parents stand over the supplies for 12 s. One shot takes one of them out of the pool, and its kind out of the whole next wave. The first 0.8 s take no shot, because the last round of the wave is still in the air.
+* Every robot has 6% more health per wave and the difficulty's share, through the `_mult`s. It was written to `max_health` before, which every kind sets itself.
+
 ## The Lift That Dreams
 
 The lift out of B-7 opens on one break room over and over, and one thing in it is made up (def key and task type `dream_lift`, level `sublevel`).

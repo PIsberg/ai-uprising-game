@@ -762,3 +762,41 @@ func _physics_process(delta: float) -> void:
 		if _anim.current_animation != anim_idle:
 			_anim.play(anim_idle, 0.3)
 		_anim.speed_scale = 1.0
+
+## How much room a robot takes up in the world as it stands now (the codex and GeneShow frame it by this).
+static func world_box(bot: Node3D) -> AABB:
+	# Skinned meshes render via their Skeleton3D bones, NOT the MeshInstance3D's
+	# own transform. Several re-exported (Blender-forked) models bake a huge
+	# scale into the mesh instance that the skin cancels out, so
+	# `global_transform * mesh.get_aabb()` reports a bogus 600-unit box and the
+	# framer backs the camera off until the bot is a speck. When a skeleton is
+	# present, measure the real posed extent from its bone positions instead.
+	var skels := bot.find_children("*", "Skeleton3D", true, false)
+	if not skels.is_empty():
+		var skel := skels[0] as Skeleton3D
+		if skel.get_bone_count() > 0:
+			var b := AABB()
+			var bfirst := true
+			for i in skel.get_bone_count():
+				var p: Vector3 = (skel.global_transform * skel.get_bone_global_pose(i)).origin
+				if bfirst:
+					b = AABB(p, Vector3.ZERO); bfirst = false
+				else:
+					b = b.expand(p)
+			# Bones mark joints, not the skin surface — pad so heads/limbs/blades
+			# aren't cropped, and floor the bottom at the dais.
+			b = b.grow(0.4)
+			b.position.y = maxf(b.position.y, 0.0)
+			return b
+
+	var merged := AABB()
+	var first := true
+	for mi in bot.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh:
+			var a: AABB = m.global_transform * m.mesh.get_aabb()
+			merged = a if first else merged.merge(a)
+			first = false
+	if first:
+		return AABB(Vector3(-0.6, 0, -0.6), Vector3(1.2, 2.0, 1.2))
+	return merged

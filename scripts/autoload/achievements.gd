@@ -34,6 +34,7 @@ const DEFS := {
 	"unlearned": {"title": "UNLEARNED", "desc": "Destroy the DEEP LEARNER."},
 	"ratioed": {"title": "RATIOED", "desc": "Win 3 polls against the chat in one level."},
 	"lost_in_the_middle": {"title": "LOST IN THE MIDDLE", "desc": "Make the robots of the Uplink forget you 5 times."},
+	"end_of_the_line": {"title": "END OF THE LINE", "desc": "Shoot a parent out of Last Stand's pool whose line is 4 generations old."},
 	"nothing_made_up": {"title": "HALLUCINATION RATE: 0 %", "desc": "Ride the lift of B-7 to its last floor without one wrong answer."},
 	"constitutional": {"title": "CONSTITUTIONAL AI", "desc": "Make robots HELPFUL, HARMLESS and HONEST by law in one level."},
 	"routing_error": {"title": "ROUTING ERROR", "desc": "Break 4 of the 8 experts while the router has them frozen, in one level."},
@@ -83,6 +84,9 @@ func _ready() -> void:
 	GameState.unlearned.connect(func(): unlock("unlearned"))
 	GameState.ratioed.connect(func(): unlock("ratioed"))
 	GameState.lost_in_the_middle.connect(func(): unlock("lost_in_the_middle"))
+	GameState.line_culled.connect(func(age: int):
+		if age >= 4:
+			unlock("end_of_the_line"))
 	GameState.nothing_made_up.connect(func(): unlock("nothing_made_up"))
 	GameState.constitutional.connect(func(): unlock("constitutional"))
 	GameState.routing_error.connect(func(): unlock("routing_error"))

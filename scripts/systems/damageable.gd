@@ -124,7 +124,8 @@ func apply_damage(amount: float, source = null, crit: bool = false, origin = nul
 		var pos: Vector3 = (owner_node as Node3D).global_position + Vector3.UP * 1.5
 		GameState.report_player_hit(mitigated, pos, killed, crit)
 		if hit_weapon != null and owner_node.has_method("codex_key"):
-			GameState.report_matchup(owner_node.codex_key(), hit_weapon, matchup, pos)
+			GameState.report_matchup(owner_node.codex_key(), hit_weapon, matchup, pos,
+					owner_node.get("hide_class") == hit_weapon.damage_class)
 		_spawn_damage_number(mitigated, pos, killed, crit)
 	if killed:
 		died.emit(source)

@@ -82,6 +82,7 @@ func _ready() -> void:
 		if active:
 			_event("clutch"))
 	GameState.boss_spawned.connect(func(_b: Node) -> void: _event("boss"))
+	GameState.line_culled.connect(func(_age: int) -> void: _event("culled"))
 	GameState.context_lost.connect(func(_times: int) -> void: _event("forgot"))
 	GameState.lift_answered.connect(func(_right: bool) -> void: _event("lift"))
 	GameState.law_passed.connect(func(_kind: String, _virtue: String) -> void: _event("law"))
