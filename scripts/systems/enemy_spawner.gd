@@ -17,6 +17,10 @@ signal spawned(enemy: Node3D)
 ## 32% were a single chassis type repeated.
 @export var pack_id: String = ""
 
+## Always this robot and nothing more: no elite roll, no nemesis in its place. A room
+## of the school (EpochLoop) has to be the same room every epoch.
+var plain: bool = false
+
 ## Seconds between each squadmate materialising. They pour in, they don't pop as
 ## one wall of robots.
 const PACK_STAGGER := 0.13
@@ -100,7 +104,7 @@ func _spawn(telegraph: bool = true) -> void:
 	# authored set-piece.
 	var scene := enemy_scene
 	var nemesis_data := {}
-	if GameState.nemesis_due() and not GameState.is_boss_scene(enemy_scene.resource_path):
+	if not plain and GameState.nemesis_due() and not GameState.is_boss_scene(enemy_scene.resource_path):
 		var ns := load(String(GameState.nemesis.get("scene", ""))) as PackedScene
 		if ns != null:
 			nemesis_data = GameState.claim_nemesis_spawn()
@@ -109,7 +113,7 @@ func _spawn(telegraph: bool = true) -> void:
 	_apply_difficulty(e)
 	if not nemesis_data.is_empty():
 		Elite.apply_nemesis(e, nemesis_data)
-	else:
+	elif not plain:
 		# A small difficulty-scaled share of spawns come up elite (pre-add, so the
 		# boosted exports land before the enemy's _ready wiring).
 		Elite.maybe_apply(e)

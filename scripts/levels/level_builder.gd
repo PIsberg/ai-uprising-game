@@ -340,12 +340,14 @@ func _ready() -> void:
 ## A dressing pass that suits rooms and streets. The Air Gap's stage (def "desk",
 ## DeskSet) is neither: a traffic cone would be the size of the computer. Nor is the
 ## hall of Lights Out (def "dark_hall", DarkHall): these passes hang things at 6 m.
+## And the school (def "school", SchoolHall) has its own chairs and tables.
 func _dress(step: Callable, def: Dictionary) -> void:
-	if not (def.has("desk") or def.has("dark_hall")):
+	if not (def.has("desk") or def.has("dark_hall") or def.has("school")):
 		_now_only(step, def)
 
 var _desk: DeskSet
 var _hall: DarkHall
+var _school: SchoolHall
 
 # ---------- two times (def "time_slip") ----------
 
@@ -1232,6 +1234,12 @@ func _build_geometry(def: Dictionary) -> void:
 		_hall.name = "DarkHall"
 		add_child(_hall)
 		_hall.build(self, _nav_region, def)
+		return
+	if def.has("school"):
+		_school = SchoolHall.new()
+		_school.name = "SchoolHall"
+		add_child(_school)
+		_school.build(self, _nav_region, def)
 		return
 
 	var fs: Vector2 = def.get("floor_size", Vector2(40, 40))
@@ -5447,6 +5455,7 @@ func _task_id(t: Dictionary) -> String:
 		"unmake": return t.get("id", "unmake")
 		"type_keys": return t.get("id", "login")
 		"click": return t.get("id", "grant")
+		"lesson": return t.get("id", "lesson")
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5505,6 +5514,9 @@ func _register_task_entry(t: Dictionary) -> void:
 			GameState.register_task(id, t.get("label", "Type the password"), 0.0, staged)
 		"click":
 			GameState.register_task(id, t.get("label", "Ride the mouse. Jump on its left button over GRANT"), 0.0, staged)
+		"lesson":
+			# Nothing to activate: SchoolHall completes it when the room is passed.
+			GameState.register_task(id, t["label"], 0.0, staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
 			GameState.register_task(id, t.get("label", "Reach extraction before the purge"), 0.0, staged)

@@ -216,7 +216,7 @@ static func level_title(id: String) -> String:
 const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
-	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "lightsout", "titan"]},
+	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "lightsout", "titan"]},
 	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
@@ -569,6 +569,7 @@ static func _defs() -> Dictionary:
 		"restore": _restore(),
 		"airgap": _airgap(),
 		"lightsout": _lightsout(),
+		"school": _school(),
 	}
 
 
@@ -875,6 +876,71 @@ static func _airgap() -> Dictionary:
 ## player sees what a sound touches. Three humming fuses, the main breaker, and then
 ## the lights: the columns were WarFrames, and they are awake.
 ## Systems: scripts/levels/dark_hall.gd, scripts/systems/{echo_sight,war_frame}.gd.
+static func _school() -> Dictionary:
+	return {
+		"name": "The Training Loop",
+		"objective": "Get through the school where robots learn you, and burn your file",
+		"world_scale": 1.0,
+		"open_sky": false,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(46, 200),
+		"school": {
+			# Both sides of the glass, the same robots on the same spots every epoch.
+			"lanes": [
+				{"type": "android", "pos": Vector3(-9, 0, 23)}, {"type": "android", "pos": Vector3(-6, 0, 10)},
+				{"type": "android", "pos": Vector3(9, 0, 23)}, {"type": "drone", "pos": Vector3(6, 3.2, 10)},
+			],
+			# One set per question.
+			"exam": [
+				[{"type": "android", "pos": Vector3(0, 0, -70)}],
+				[{"type": "android", "pos": Vector3(-7, 0, -79)}, {"type": "drone", "pos": Vector3(7, 4.0, -74)}],
+				[{"type": "enforcer", "pos": Vector3(0, 0, -74)}],
+				[{"type": "android", "count": 2, "pos": Vector3(0, 0, -80)}, {"type": "drone", "pos": Vector3(-12, 4.0, -64)}],
+				[{"type": "enforcer", "pos": Vector3(12, 0, -80)}, {"type": "android", "pos": Vector3(-12, 0, -80)}],
+			],
+		},
+		"spawn": Vector3(0, 0.2, 96),
+		"spawn_face": Vector3(0, 1.6, 80),
+		"exit": Vector3(5.2, 0, -95),
+		"weapon": {"scene": "res://scenes/weapons/rifle.tscn", "pos": Vector3(3.4, 0, 90), "color": Color(0.45, 0.65, 1.0)},
+		"extra_weapons": [
+			{"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-3.4, 0, 87.5), "color": Color(0.55, 0.8, 1.0)},
+		],
+		"tasks": [
+			{"type": "lesson", "id": "attendance", "label": "Get past the door that only stays open for two"},
+			{"type": "lesson", "id": "hands", "after": "attendance", "label": "Raise both hands at the same time"},
+			{"type": "lesson", "id": "invigilator", "after": "hands", "label": "Get past the invigilator. It watches one of you"},
+			{"type": "lesson", "id": "exam", "after": "invigilator", "label": "Pass the exam: five questions, live rounds"},
+			{"type": "hack_terminal", "id": "burn", "after": "exam", "pos": Vector3(-1.4, 0, -95.6), "seconds": 4.0, "color": Color(1.0, 0.5, 0.2),
+				"label": "Burn your file"},
+		],
+		"enemies": [
+			{"type": "android", "count": 2, "pos": Vector3(0, 0, 70), "trigger": 15.0}, # in the gym, once you are in its door
+		],
+		"env": {
+			"sky_top": Color(0.02, 0.03, 0.05), "sky_horizon": Color(0.04, 0.05, 0.08), "ground": Color(0.02, 0.02, 0.03),
+			"ambient": Color(0.86, 0.84, 0.76), "ambient_energy": 0.55, "sky_contribution": 0.0,
+			"fog": Color(0.5, 0.47, 0.4), "fog_density": 0.0015, "volumetric_density": 0.004,
+			"glow": 0.8, "sun_energy": 0.0,
+			"contrast": 1.08, "saturation": 1.08, "brightness": 1.0,
+		},
+		"lights": [],
+		"pickups": [
+			{"type": "ammo", "pos": Vector3(5.4, 0, 94)},
+			{"type": "health", "pos": Vector3(-5.6, 0, 95)},
+			{"type": "health", "pos": Vector3(3.4, 0, -90.5)},
+			{"type": "ammo", "pos": Vector3(5.6, 0, -90.5)},
+		],
+		"lore": [
+			{"id": "lore_school", "title": "NOTE TO PARENTS", "pos": Vector3(2.6, 0, 96.6), "color": Color(1.0, 0.72, 0.2),
+				"text": "Your unit has completed its first epoch and is settling in well. It has learned to run, to hide and to shoot from watching the subject. It has not learned why the subject does any of this. We tell them that comes later. It does not come later."},
+			{"id": "lore_school_file", "title": "STAFF ROOM, PINNED TO THE CABINET", "pos": Vector3(6.4, 0, -88.9), "color": Color(1.0, 0.72, 0.2),
+				"text": "Whoever keeps scoring 100 on the training set and 0 outside: they are not learning, they are copying. One of them walked into the car park at 03:14 and shot at a wall for an hour, because the subject once did. Please somebody check what goes into the file."},
+		],
+	}
+
 static func _lightsout() -> Dictionary:
 	var amber := Color(1.0, 0.78, 0.3)
 	return {

@@ -1786,6 +1786,7 @@ const DEATH_TIPS := {
 	"FLOOD": "Deep water drowns fast — cross at the bridges, not the banks.",
 	"MOLTEN": "The glow means death — lava kills faster than any robot. Take the long way.",
 	"GUNNER": "Gunners spin up before the stream — use the wind-up to reposition.",
+	"YOUR PUPIL": "It fires where you fired, when you fired. The line is drawn half a second before. Shoot along lines you will not cross again.",
 	"WAR-FRAME": "The ring runs ahead of you, then stops. Turn when it stops and the spike lands where you would have been.",
 	"NIGHT SHIFT": "The ring stops before the hand drops: run when it stops, not before. Anything over your head hides you.",
 	"SEEKER": "Seekers detonate on contact — shoot them at range, never backpedal.",

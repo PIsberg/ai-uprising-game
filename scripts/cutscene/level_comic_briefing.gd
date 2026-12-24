@@ -175,6 +175,14 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "sparks"
 	},
+	"school": {
+		"image": "res://assets/comics/level_school.png",
+		"fx": [
+			{"kind": "glow", "u": 0.3, "v": 0.57, "size": 46, "color": C_RED}, # The class, taking aim
+			{"kind": "glow", "u": 0.72, "v": 0.57, "size": 46, "color": C_RED}
+		],
+		"weather": "none"
+	},
 	"lightsout": {
 		"image": "res://assets/comics/level_lightsout.png",
 		"fx": [

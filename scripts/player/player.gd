@@ -4,6 +4,7 @@ extends CharacterBody3D
 signal health_changed(current: float, max: float)
 signal stamina_changed(current: float, max: float, exhausted: bool)
 signal died
+signal threw(who: Node, scene: PackedScene, at: Vector3, velocity: Vector3) ## a grenade left the hand (LifeTape)
 signal grenades_changed(count: int)
 signal pickup_message(text: String) ## Fired when a non-weapon pickup is collected (for the HUD toast).
 
@@ -1319,6 +1320,7 @@ func _throw_grenade() -> void:
 	var throw_vel := dir * 17.0 + Vector3.UP * 3.5 + Vector3(velocity.x, 0, velocity.z) * 0.5
 	if g.has_method("throw_grenade"):
 		g.throw_grenade(throw_vel, self)
+	threw.emit(self, grenade_kinds[grenade_type]["scene"], (g as Node3D).global_position, throw_vel)
 	if g is Grenade:
 		AIDirector.note_frag() # a frag habit earns RETURNER elites
 	AudioBus.play_synth_at("grenade_throw", global_position, -3.0, randf_range(0.95, 1.1))

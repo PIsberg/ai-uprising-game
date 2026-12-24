@@ -395,6 +395,19 @@ A level with a `desk` def is one desk at 1:100 (level `airgap`, `scripts/levels/
 * **Falling off** costs 20 health and puts the player back where they last stood; robots that go over are destroyed.
 * `tests/desk_controls_probe` and `tests/night_shift_probe` cover the rules; `tests/airgap_level_probe` plays the mission on foot; `tests/airgap_shot` (windowed) films it.
 
+## The Training Loop
+<!-- lat: { "require-code-mention": true } -->
+A level with a `school` def (level `school`) is played with who you were an epoch ago: `EpochLoop` starts a room over and a `Pupil` lives your last go beside you.
+
+* **An epoch** ends on the bell (the ADVERSARIAL PATCH's key), when the room's clock runs out, when somebody goes down or when a question is answered. Everybody is back on the pad with full health and at least three magazines a gun, `Room.reset` puts doors and targets back, and the room's own robots come in again on the same spots (`EnemySpawner.plain`: no elites, no nemesis). Robots of a second epoch pay 10 points at most and drop nothing.
+* **The tape** (`LifeTape`) holds feet, aim and height per physics tick, every `Weapon.fired` and every `threw` of the player. A room keeps its last 3 to 6 epochs, one tape per player.
+* **A lesson:** pupils are in group `player_phantom`, so robots shoot at them, for 0.35 of the damage. Their rounds hit robots within 8 degrees of the line and targets, never a player. The players' health has a floor of 1: down only ends the epoch, and ADRENALINE stays off.
+* **The exam** (`Room.live`): pupils stand on the robots' layer, can be broken, and fire at whoever is on the line, 9 damage, drawn 30 ticks ahead. Going down is a normal death; the same epoch starts again.
+* **The rooms** (`scripts/levels/school_hall.gd`): a door open only while a body stands on a plate; two hands that stay up 2.0 s after a hit with a pane of glass between them; the `Invigilator`, which takes the first body it sees and keeps it until it is down or 1 s out of sight, or whoever shoots it; five questions that count the player's own rounds only, 420 damage each.
+* **The file:** the blackboards print `AIDirector.dossier`. The task `burn` ends in `AIDirector.burn_dossier`: the dossier and this level's read are gone, countermeasures with them, and the next greetings say so. `GameState.quick_study` fires for 14 epochs or fewer.
+* `BoxSet` is the box stage it shares with `DarkHall`, `SplitClock` the clock and wipe it shares with `TimeSlip`. Skirmish events are off.
+* `tests/epoch_loop_probe` covers the rules on a bare floor, `tests/school_level_probe` plays the school on foot, `tests/school_shot` (windowed) films it.
+
 ## Lights Out
 <!-- lat: { "require-code-mention": true } -->
 A level with a `dark_hall` def (level `lightsout`) has no lamps: the player sees by sound (`EchoSight`) and the robots, who were never given eyes, hunt by it.

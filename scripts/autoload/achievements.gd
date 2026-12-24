@@ -1,5 +1,5 @@
 extends Node
-## ACHIEVEMENTS: 23 local unlocks for the game's signature moments, listening to
+## ACHIEVEMENTS: 24 local unlocks for the game's signature moments, listening to
 ## GameState's signals (no gameplay code calls in). Unlocks and lifetime counters
 ## persist in user://achievements.cfg; each unlock pops a toast once. A run booted
 ## from res://tests/ or res://tools/ never touches the player's file (the same rule
@@ -27,6 +27,7 @@ const DEFS := {
 	"hijack": {"title": "FIRMWARE INJECTION", "desc": "Turn a robot with a HIJACK charge."},
 	"paradox": {"title": "PARADOX", "desc": "Unmake every robot asleep at 03:13."},
 	"swatter": {"title": "PERCUSSIVE MAINTENANCE", "desc": "Lure 10 robots under the night shift's hand.", "count": 10},
+	"quick_study": {"title": "EARLY STOPPING", "desc": "Pass the exam of The Training Loop in 14 epochs or fewer."},
 	"unheard": {"title": "NOISE DISCIPLINE", "desc": "Throw the main breaker in Lights Out without firing a shot."},
 	"breach": {"title": "SYSADMIN", "desc": "Take over a machine with a NETWORK BREACH."},
 	"ending_shutdown": {"title": "LIGHTS OUT", "desc": "Shut down ARCHON's last spark."},
@@ -63,6 +64,7 @@ func _ready() -> void:
 	GameState.robot_hijacked.connect(func(): unlock("hijack"))
 	GameState.paradox.connect(func(): unlock("paradox"))
 	GameState.unheard.connect(func(): unlock("unheard"))
+	GameState.quick_study.connect(func(): unlock("quick_study"))
 	GameState.environmental_kill.connect(func(kind: String, _p): if kind == "hand": _count("swatted"))
 	GameState.network_breached.connect(func(): unlock("breach"))
 	GameState.ending_recorded.connect(_on_ending)

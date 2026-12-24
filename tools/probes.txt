@@ -557,6 +557,10 @@ res://tests/night_shift_probe.tscn
 res://tests/airgap_level_probe.tscn
 # The exit portal: locked, open, and opening round somebody who stands in it.
 res://tests/portal_probe.tscn
+# The epochs of The Training Loop: what a pupil copies, what its rounds hit, how an epoch ends, the exam.
+res://tests/epoch_loop_probe.tscn
+# The Training Loop played on foot: four rooms that take two of you, the burned file, the portal.
+res://tests/school_level_probe.tscn
 # The dark of Lights Out: what each step and shot carries, where a robot goes, the beat of a press, the ping, the lights.
 res://tests/echo_sight_probe.tscn
 # The giants of Lights Out: reach, ring, spike, the way out of it, robots under it, the march.

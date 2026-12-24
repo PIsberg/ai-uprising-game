@@ -9,7 +9,7 @@ extends Node3D
 ## Frames are downscaled to 1920 wide so a full run stays a few MB.
 
 const DEFAULT_LEVELS := ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss", "convoy",
-	"claude", "grok", "uplink", "overseer", "alien", "assembly", "sublevel",
+	"claude", "grok", "uplink", "overseer", "alien", "assembly", "school", "sublevel",
 	"frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap",
 	"crucible", "lava_world", "lightsout", "titan", "restore", "archon"]
 
