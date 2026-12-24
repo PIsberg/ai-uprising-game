@@ -269,13 +269,18 @@ func _steer(home: Vector3, tells: Array) -> void:
 	to = to.normalized()
 	var best := to
 	var top := -INF
-	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 3.1]:
+	# Out of breath a runner has 5.5 m/s, not 9: count on what there is.
+	var pace := clampf(Vector2(_p.velocity.x, _p.velocity.z).length(), 4.5, 9.0)
+	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, 3.1]:
 		var d := to.rotated(Vector3.UP, a)
 		var score := -absf(a)
 		for r in rings:
-			var there: Vector3 = _p.global_position + d * 7.5 * float(r[1])
-			if _flat(there, r[0]) < WarFrame.HIT_R + 0.8:
-				score -= 10.0
+			var there: Vector3 = _p.global_position + d * pace * float(r[1])
+			# The deeper it would end up in the ring the worse: with a flat price for being
+			# in it at all, a bot no way took out of it stood there choosing.
+			var deep := (WarFrame.HIT_R + 0.8 - _flat(there, r[0])) / (WarFrame.HIT_R + 0.8)
+			if deep > 0.0:
+				score -= 4.0 + 10.0 * deep
 		var ahead := _p.global_position + d * 2.5
 		if absf(ahead.x) > 6.5 and ahead.z < 44.0:
 			score -= 4.0 # into the racks
