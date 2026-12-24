@@ -15,6 +15,7 @@ extends Node3D
 ##   godot --headless --path . --audio-driver Dummy res://tests/lightsout_level_probe.tscn
 
 const FAST := 6
+const RUNNING := 2 # the run is read off what is drawn (a ring, a hand): at FAST there is too little of that
 const KEYS := ["move_forward", "move_back", "move_left", "move_right", "sprint", "crouch", "jump"]
 
 var _fails: Array[String] = []
@@ -25,6 +26,7 @@ var _cleared := false
 var _robots := 0
 var _hits := 0
 var _quiet := [0]
+var _rate := FAST
 
 func _check(ok: bool, what: String) -> void:
 	print(("  ok   " if ok else "  FAIL ") + what)
@@ -51,11 +53,16 @@ func _secs(s: float) -> void:
 	await _frames(int(s * 60.0))
 
 func _physics_process(_delta: float) -> void:
-	Engine.time_scale = FAST # a hit-stop hands back 1.0
+	Engine.time_scale = _rate # a hit-stop hands back 1.0
 	if _cleared:
 		for e in get_tree().get_nodes_in_group("enemy"):
 			if not e.is_queued_for_deletion():
 				e.queue_free()
+
+func _pace(rate: int) -> void:
+	_rate = rate
+	Engine.physics_ticks_per_second = 60 * rate
+	Engine.time_scale = rate
 
 func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
@@ -98,7 +105,7 @@ func _heard_now(ms: float) -> int:
 	return who.size()
 
 func _ready() -> void:
-	Engine.physics_ticks_per_second = 60 * FAST
+	_pace(FAST)
 	Engine.max_physics_steps_per_frame = 64
 	Engine.time_scale = FAST
 	seed(5)
@@ -139,8 +146,12 @@ func _ready() -> void:
 	echo._fix.clear()
 	echo.ping(_p)
 	var got := echo._fix.size()
-	await _secs(32.0 / EchoSight.PING_SPEED)
-	_check(seen < 0.1 and echo.shown(Vector3(0, 0, 12)) > 0.7, "a ping lights up the nave")
+	# Its light runs on drawn frames: take the best of a second round when it should come.
+	var best := 0.0
+	for i in int((32.0 / EchoSight.PING_SPEED + 1.0) * 60.0):
+		await get_tree().physics_frame
+		best = maxf(best, echo.shown(Vector3(0, 0, 12)))
+	_check(seen < 0.1 and best > 0.7, "a ping lights up the nave (%.2f)" % best)
 	_check(got <= near, "only those within %d m hear it (%d of %d)" % [int(EchoSight.PING_HEARD), got, _robots])
 	while echo.deaf(Vector3(0, 0, 20)):
 		await get_tree().physics_frame
@@ -204,6 +215,7 @@ func _ready() -> void:
 	var lit_at := 0.0
 	var gap := 99.0
 	var home := Vector3(0, 0, 54.5)
+	_pace(RUNNING)
 	Input.action_press("sprint")
 	var guard := 0
 	while _flat(_p.global_position, home) > 1.5 and guard < 60 * 60:
@@ -217,6 +229,7 @@ func _ready() -> void:
 				gap = minf(gap, _p.global_position.z - m.global_position.z)
 	for k in KEYS:
 		Input.action_release(k)
+	_pace(FAST)
 	var took := GameState.game_time() - start
 	_check(lit_at > 0.0 and lit_at < 8.0, "every light is on after %.1f s" % lit_at)
 	_check(sleeping.call() == 0, "and every giant awake")
