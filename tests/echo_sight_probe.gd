@@ -183,7 +183,10 @@ func _ready() -> void:
 	_check((_p.get_node("AdversarialPatch") as AdversarialPatch).active == false, "and puts no patch on")
 	_check(_heard == 1, "20 m away it is heard")
 	_check(not _echo.ping(_p), "the next one has to wait")
-	await _secs(20.0 / EchoSight.PING_SPEED + 0.1)
+	# The echo keeps its own time, on drawn frames: on a busy machine that is not
+	# the number of ticks that have gone by.
+	while _echo._clock - last[2] < 20.0 / EchoSight.PING_SPEED + 0.1:
+		await get_tree().physics_frame
 	_check(_echo.shown(_bot.global_position) > 0.7, "the echo shows the robot when it gets there")
 	await _secs(2.0)
 	_check(_echo.shown(Vector3(-20, 0, 0)) == 0.0, "and not for long: it walks out of that picture")
@@ -193,13 +196,14 @@ func _ready() -> void:
 	_p.call("_toggle_flashlight")
 	_check(not _p.call("flashlight_on"), "no torch in the dark")
 	_echo.rows = [-20.0, 0.0, 20.0]
-	var lit := [0]
-	_echo.row_on.connect(func(_z: float) -> void: lit[0] += 1)
+	var lit: Array[float] = []
+	var over := _echo._clock
+	_echo.row_on.connect(func(_z: float) -> void: lit.append(_echo._clock - over))
 	_echo.lights_on()
-	await _secs(0.5)
-	_check(_echo.dark and lit[0] == 0, "the breaker is over and for a moment nothing happens")
-	await _secs(0.9 + EchoSight.ROW_SEC * 3.0)
-	_check(not _echo.dark and lit[0] == 3 and not _echo._quad.visible, "then row by row, and the dark is gone")
+	while _echo.dark and _echo._clock - over < 8.0:
+		await get_tree().physics_frame
+	_check(lit.size() == 3 and lit[0] > 0.8, "the breaker is over and for a moment nothing happens (%s s)" % [lit])
+	_check(lit[-1] - lit[0] > EchoSight.ROW_SEC * 1.5 and not _echo.dark and not _echo._quad.visible, "then row by row, and the dark is gone")
 	_p.call("_toggle_flashlight")
 	_check(_p.call("flashlight_on"), "a torch is allowed now")
 	await _spawn("android", Vector3(0, 0, -10), Vector3.ZERO)
