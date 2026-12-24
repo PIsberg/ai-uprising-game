@@ -27,6 +27,8 @@ func _ready() -> void:
 
 ## Scanners and the player are built after the tasks: connect a frame later.
 func _hook() -> void:
+	if not is_inside_tree(): # the level was left in the frame it was built
+		return
 	match kind:
 		"ghost":
 			for sc in get_tree().get_nodes_in_group("scanner"):

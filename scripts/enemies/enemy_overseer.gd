@@ -89,6 +89,8 @@ func _ready() -> void:
 ## Portal arrival: a gate blinks open at flight height, the gunship slides out
 ## of it into the arena, then the gate collapses behind it.
 func _arrive() -> void:
+	if not is_inside_tree(): # the level changed in the frame it spawned
+		return
 	GameState.announce_boss(self)
 	AudioBus.play_synth_ui("eas_alert", -6.0)
 	var scene := get_tree().current_scene

@@ -79,13 +79,13 @@ func _run() -> void:
 		n += 1
 	_check("measured every enemy scene", n >= 40, "%d scenes" % n)
 	# A robot taken out of the level in the frame it spawned, or while its clamp
-	# waits for a pose: the clamp has no tree to wait on and must let it go. The
+	# waits for a pose: the clamp has no tree to wait on and must let it go, and a
+	# boss's entrance, called at the end of its spawn frame, must not start. The
 	# suite runner fails this probe on the script error it used to raise.
 	for wait in [0, 1]:
 		var gone: Array[Node] = []
 		for f in DirAccess.get_files_at("res://scenes/enemies"):
-			# Bosses stage an entrance in that frame, and nothing takes one out then.
-			if f.ends_with(".tscn") and not f.get_basename() in ["archon", "colossus", "manus", "overseer", "smasher", "terminator", "titan"]:
+			if f.ends_with(".tscn"):
 				var e = (load("res://scenes/enemies/" + f) as PackedScene).instantiate()
 				if e is EnemyBase:
 					e.process_mode = Node.PROCESS_MODE_DISABLED

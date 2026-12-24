@@ -113,6 +113,8 @@ func _ready() -> void:
 ## then it REARS and drives the whole fist down in a floor-quaking slam. Unique to
 ## the hand: it doesn't walk in, it drums itself awake.
 func _do_entrance() -> void:
+	if not is_inside_tree(): # the level changed in the frame it spawned
+		return
 	GameState.announce_boss(self)
 	AudioBus.play_synth_ui("eas_alert", -6.0)
 	# Knuckles rap the deck one by one — each strike a shock ring at a fingertip,
@@ -126,7 +128,7 @@ func _do_entrance() -> void:
 			if p.has_method("shake"):
 				p.shake(0.35)
 		await get_tree().create_timer(0.16, false).timeout
-		if state == State.DEAD:
+		if state == State.DEAD or not is_inside_tree():
 			return
 	# Then it REARS and drives the whole fist down — a floor-quaking slam ring.
 	AudioBus.play_synth_at("mech_step", global_position, 5.0, 0.3)

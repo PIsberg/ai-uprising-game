@@ -139,6 +139,8 @@ func _build() -> void:
 ## not in the physics space until it has stepped, hence the wait.
 func _stand_mast(metal: Material) -> void:
 	for i in 2:
+		if not is_inside_tree(): # the level was left in the frame it was built
+			return
 		await get_tree().physics_frame
 	if not is_inside_tree():
 		return

@@ -7,7 +7,8 @@ extends Node3D
 ##     ever stops being true, unload's sweep of group "enemy" can go);
 ##   - a bare queue_free() leaves every one of them standing;
 ##   - LevelIds.unload(level) leaves none, in the same frames;
-##   - it takes a null level without an error.
+##   - it takes a null level without an error;
+##   - and every level can be left in the frame it was built, or the next.
 ##   godot --headless --path . --audio-driver Dummy res://tests/level_unload_probe.tscn
 
 const LevelIds := preload("res://tests/level_ids.gd")
@@ -70,6 +71,26 @@ func _run() -> void:
 		LevelIds.unload(lvl)
 		await _frames(4)
 		_check("%s: LevelIds.unload leaves none" % id, again >= 3 and _robots().is_empty() and not is_instance_valid(lvl), "%d before, %d after" % [again, _robots().size()])
+
+	# Every level left in the frame it was built, and one frame later: what it calls
+	# deferred then runs with no tree to wait on. The suite runner fails this probe
+	# on the script errors that used to raise ("create_timer on a null value").
+	var left := 0
+	for id: String in LevelIds.all():
+		for wait in [0, 1]:
+			var brief: Node = (load("res://scenes/levels/level_%s.tscn" % id) as PackedScene).instantiate()
+			add_child(brief)
+			for i in wait:
+				await get_tree().process_frame
+			for e in _robots():
+				if not brief.is_ancestor_of(e):
+					e.queue_free()
+			remove_child(brief)
+			for i in 4:
+				await get_tree().process_frame
+			brief.free()
+			left += 1
+	_check("every level can be left as soon as it is built", left == LevelIds.all().size() * 2, "%d times" % left)
 
 	LevelIds.unload(null)
 	_check("unload takes a null level", true)

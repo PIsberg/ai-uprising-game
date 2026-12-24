@@ -166,6 +166,8 @@ func _ready() -> void:
 	_do_entrance.call_deferred()
 
 func _do_entrance() -> void:
+	if not is_inside_tree(): # the level changed in the frame it spawned
+		return
 	GameState.announce_boss(self)
 	AudioBus.play_synth_ui("eas_alert", -8.0)
 	# A subterranean rumble building under the deck before it erupts.

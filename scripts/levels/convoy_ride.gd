@@ -723,6 +723,8 @@ func _cull_stragglers(delta: float) -> void:
 			e.queue_free()
 
 func _board_player() -> void:
+	if not is_inside_tree(): # the level was left in the frame it was built
+		return
 	await get_tree().create_timer(0.6, false).timeout
 	for p in GameState.players(): # every player boards, side by side
 		var idx := int(p.get("player_index")) if p.get("player_index") != null else 0
