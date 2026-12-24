@@ -32,6 +32,7 @@ const DEFS := {
 	"in_the_pocket": {"title": "IN THE POCKET", "desc": "Destroy 5 robots without a shot off the beat."},
 	"feed_forward": {"title": "FEED FORWARD", "desc": "Let the DEEP LEARNER swallow 5 robots in one level."},
 	"unlearned": {"title": "UNLEARNED", "desc": "Destroy the DEEP LEARNER."},
+	"minimum_viable": {"title": "MINIMUM VIABLE PRODUCT", "desc": "Let a robot leave LINE 04 with no legs, no guns and no face."},
 	"all_you_need": {"title": "ATTENTION IS ALL YOU NEED", "desc": "Throw 3 robots off their feet while the ATTENTION HEAD looks, in one level."},
 	"hung_jury": {"title": "HUNG JURY", "desc": "Close THE DEBATE before either twin comes back."},
 	"unheard": {"title": "NOISE DISCIPLINE", "desc": "Throw the main breaker in Lights Out without firing a shot."},
@@ -75,6 +76,7 @@ func _ready() -> void:
 	GameState.in_the_pocket.connect(func(): unlock("in_the_pocket"))
 	GameState.feed_forward.connect(func(): unlock("feed_forward"))
 	GameState.unlearned.connect(func(): unlock("unlearned"))
+	GameState.minimum_viable.connect(func(): unlock("minimum_viable"))
 	GameState.all_you_need.connect(func(): unlock("all_you_need"))
 	GameState.hung_jury.connect(func(): unlock("hung_jury"))
 	GameState.environmental_kill.connect(func(kind: String, _p): if kind == "hand": _count("swatted"))

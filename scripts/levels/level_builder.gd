@@ -315,6 +315,7 @@ func _ready() -> void:
 	_build_groove(def)
 	_build_deep_learner(def)
 	_build_attention(def)
+	_build_assembly_line(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -6185,6 +6186,22 @@ func _build_attention(def: Dictionary) -> void:
 		if c.has(k):
 			a.set(k, float(c[k]))
 	a.heading = Landmark.heading_for(def)
+	add_child(a)
+
+## A line that builds war-bots over the player's head (AssemblyLine).
+func _build_assembly_line(def: Dictionary) -> void:
+	var c: Dictionary = def.get("assembly_line", {})
+	if c.is_empty():
+		return
+	var a := AssemblyLine.new()
+	a.name = "AssemblyLine"
+	a.from_at = c["from"]
+	a.to_at = c["to"]
+	a.ceiling = room_height(def)
+	for k: String in ["every", "before", "most", "batch_after", "batch", "batch_every"]:
+		if c.has(k):
+			a.set(k, c[k])
+	a.face(Vector3.ZERO)
 	add_child(a)
 
 ## Entangled pairs (Entangled): two robots that rebuild each other until both are down.

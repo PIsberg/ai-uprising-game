@@ -309,6 +309,9 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	for k in ["from", "to"]:
+		if (def.get("assembly_line", {}) as Dictionary).has(k):
+			def["assembly_line"][k] = _sv(def["assembly_line"][k], s)
 	# Route gates are part of the layout: their axis coordinate, opening width
 	# and opening offset all sit on the ground plane and stretch with the arena.
 	# Height/thickness stay authored (heights are sacred, like walls' sizes).
@@ -4267,9 +4270,9 @@ static func _assembly() -> Dictionary:
 			# The console stands at the foot of the reactor monolith (the hero at
 			# the origin, plinth radius 2.6), on the side that faces the spawn.
 			# Authored at the origin it sat inside the monolith and was nudged.
-			{"type": "sabotage", "label": "Overload the assembly reactor", "pos": Vector3(0, 0, -2.6), "seconds": 4.5, "color": Color(1.0, 0.55, 0.18),
-				"reinforce": [{"type": "android", "count": 6, "pos": Vector3(0, 0, 8)}]},
-			# The dying reactor dumps its power into one last production run.
+			{"type": "sabotage", "label": "Overload the assembly reactor", "pos": Vector3(0, 0, -2.6), "seconds": 4.5, "color": Color(1.0, 0.55, 0.18)},
+			# The dying reactor dumps its power into one last production run
+			# ("assembly_line", batch_after).
 			{"type": "kill_quota", "id": "batch", "after": "sabotage", "count": 6,
 				"label": "Scrap the emergency batch"},
 			# Meltdown: with the batch scrapped there is nothing left to bleed the
@@ -4377,6 +4380,12 @@ static func _assembly() -> Dictionary:
 			{"pos": Vector3(41.5, 0, 31.5), "size": Vector2(4.3, 3.0), "clearance": 3.6, "period": 3.6, "phase": 0.333},
 			{"pos": Vector3(47.15, 0, 31.5), "size": Vector2(4.3, 3.0), "clearance": 3.6, "period": 3.6, "phase": 0.667},
 		],
+		# LINE 04 itself, along the north bulkhead over the heads of whoever comes in
+		# through its gap: war-bots hung bare, fitted with legs, guns and a face on the
+		# way, dropped at the west end. Once the reactor is overloaded it runs the
+		# emergency batch. tests/assembly_line_probe.
+		"assembly_line": {"from": Vector3(31, 0, -27), "to": Vector3(6, 0, -27),
+			"batch_after": "sabotage", "batch": 6},
 		# Freight-ring bulkheads on the OLD perimeter line — the reactor yard
 		# stays uncaged and the sabotage point reachable. In through the north
 		# gap (under the catwalk sky-bridge, which crosses through the same

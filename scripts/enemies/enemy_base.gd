@@ -656,7 +656,7 @@ func _hijack_process(delta: float) -> void:
 		target = _hijack_find_foe(ESCORT_ENGAGE if escorting else HIJACK_SEEK_RANGE)
 		foe = target as EnemyBase
 	var dist := global_position.distance_to(foe.global_position) if foe else INF
-	if foe and dist <= maxf(attack_range, 10.0) and _hijack_can_see(foe):
+	if foe and dist <= turned_reach() and _hijack_can_see(foe):
 		_decelerate()
 		_face_target(delta)
 		if _hijack_zap_cd <= 0.0:
@@ -676,6 +676,10 @@ func _hijack_process(delta: float) -> void:
 	move_and_slide()
 	_update_hit_react(delta)
 	_update_locomotion_audio(delta)
+
+## How close a robot that has changed sides goes before it fires.
+func turned_reach() -> float:
+	return maxf(attack_range, 10.0)
 
 ## Nearest living robot on another side within seek range — the next mark
 ## (a rogue is a foe to a converted unit, and the other way round).
@@ -1133,7 +1137,8 @@ static func side_of(n: Node) -> int:
 # ---------- rogue fork (a third side) ----------
 ## Turn this chassis rogue (see `rogue`). Returns false for the dead or one
 ## already rogue. A converted unit that goes rogue leaves the player's side.
-func go_rogue() -> bool:
+## `tag` is what stands over it (AssemblyLine: UNALIGNED).
+func go_rogue(tag: String = "ROGUE FORK") -> bool:
 	if state == State.DEAD or hp == null or not hp.is_alive() or rogue:
 		return false
 	if hijacked:
@@ -1149,7 +1154,7 @@ func go_rogue() -> bool:
 	hp.died.connect(_cleanup_rogue.unbind(1), CONNECT_ONE_SHOT)
 	_spawn_hijack_fx(ROGUE_COLOR)
 	_rogue_tag = Label3D.new()
-	_rogue_tag.text = tr("ROGUE FORK")
+	_rogue_tag.text = tr(tag)
 	_rogue_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_rogue_tag.no_depth_test = true
 	_rogue_tag.fixed_size = true
@@ -1185,7 +1190,7 @@ func _rogue_process(delta: float) -> void:
 		target = _rogue_find_mark()
 	var t := target as Node3D
 	var dist := global_position.distance_to(t.global_position) if t else INF
-	if t and dist <= maxf(attack_range, 10.0) and _rogue_can_see(t):
+	if t and dist <= turned_reach() and _rogue_can_see(t):
 		_decelerate()
 		_face_target(delta)
 		if _hijack_zap_cd <= 0.0:

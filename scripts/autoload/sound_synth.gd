@@ -144,6 +144,8 @@ func _register_jobs() -> void:
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
 	_job("ice_break", _ice_break.bind(0.9))
+	_job("arc_weld", _arc_weld.bind(1.5))
+	_job("line_horn", _line_horn.bind(1.8))
 	_job("eye_open", _eye_open.bind(2.8))
 	_job("eye_look", _eye_look.bind(2.0))
 	_job("eye_shut", _eye_shut.bind(0.9))
@@ -1586,6 +1588,43 @@ func _eye_burn(duration: float) -> AudioStreamWAV:
 		var fall := sin(TAU * (1900.0 * t * exp(-t * 3.0))) * exp(-t * 7.0)
 		var fry := (white - hiss) * exp(-t * 4.5) * (0.5 + 0.5 * signf(sin(TAU * 47.0 * t)))
 		_write(bytes, i, tanh(crack * 1.4 + fall * 0.8 + fry * 0.5) * 0.7 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## An electric arc: a 100 Hz buzz that tears and catches, over frying.
+func _arc_weld(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var gate := 0.0
+	var want := 1.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		if i % 900 == 0:
+			want = 1.0 if rng.randf() < 0.72 else 0.08
+		gate = lerpf(gate, want, 0.02)
+		var white := rng.randf() * 2.0 - 1.0
+		low += (white - low) * 0.25
+		var buzz := signf(sin(TAU * 100.0 * t)) * 0.35 + signf(sin(TAU * 203.0 * t)) * 0.18
+		var out := (buzz * (0.6 + 0.4 * white) + (white - low) * 0.5) * gate
+		_write(bytes, i, tanh(out * 1.2) * 0.5 * minf(1.0, t * 30.0) * minf(1.0, (duration - t) * 8.0))
+	return _to_stream(bytes)
+
+## The plant's klaxon: two rough notes a fourth apart, twice.
+func _line_horn(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	var ph2 := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var beat := fmod(t, duration * 0.5) / (duration * 0.5)
+		var f := 233.0 if beat < 0.45 else 311.0
+		ph += TAU * f / SR
+		ph2 += TAU * f * 1.012 / SR
+		var env := smoothstep(0.0, 0.05, beat) * (1.0 - smoothstep(0.85, 0.98, beat))
+		var saw := (fmod(ph, TAU) / PI - 1.0) * 0.5 + (fmod(ph2, TAU) / PI - 1.0) * 0.5
+		_write(bytes, i, tanh((saw + 0.3 * sin(ph * 0.5)) * 1.6) * 0.55 * env)
 	return _to_stream(bytes)
 
 ## Something the size of a train under sand: a 34 Hz grind, teeth going round at 6 Hz,

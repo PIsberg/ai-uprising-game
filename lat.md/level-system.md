@@ -563,6 +563,18 @@ A tunnel borer under open sand that goes where it hears feet (def key `deep_lear
 * The bite takes 45 from a player (0.7 / 1 / 1.3 by difficulty), 420 from a robot and 160 from an `ObjectiveCore`. If it was following a player the kills are theirs (`GameState.apply_secondary_damage`, SWALLOWED).
 * Its body is one `Hull` on layer 4 with a shape per ring. The mouth counts double, a blast in the mouth triple, and a blast that finds several rings counts once (`modify_incoming_damage`). Under the sand it cannot be hurt.
 
+## The Assembly Line
+
+LINE 04 builds war-bots over the player's head, and what is shot off one on the hook is missing when it drops (def key `assembly_line`, level `assembly`).
+
+`AssemblyLine` (`scripts/systems/assembly_line.gd`) sends real `EnemyWarbot`s, spawned `bare` and held by `driver`, along an overhead rail past three machines.
+
+* The machines fit legs, guns and face (`FITS`). Each fitted part is a `Part` (45 health, layer 4) the size of its meshes; on the hook the robot's capsule shrinks to its chassis so it does not stand in front of them. A machine has 650 health, and once it is down no robot after it gets that part.
+* What a robot lacks is in `EnemyWarbot.lacks`: on one leg it hops at half speed, on none it sits on its crate and shoots, with one gun it fires that one, with none it runs up and butts, and without a face it goes rogue under the tag UNALIGNED.
+* A throw, an EMP, a hijack or ice takes a robot off the hook where it is, with what it has by then. One shot down off the hook is a kill.
+* It runs while a player is within 42 m of the rail: 8 robots in all, 3 at once. When `batch_after` is done it makes `batch` more, one every 4.5 s, wherever the player is.
+* The landing is marked for 1.3 s and hurts who stands there; a robot on a crate slides clear of the next one.
+
 ## The Attention Head
 
 An eye the size of a moon over the level's landmark that opens twice a minute, and while it looks burns whatever moves in its light (def key `attention`, level `alien`).

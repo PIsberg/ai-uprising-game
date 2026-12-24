@@ -132,6 +132,8 @@ func _run() -> void:
 	_check("FEED FORWARD comes with its fifth robot", _has("feed_forward") and not _has("unlearned"))
 	GameState.unlearned.emit()
 	_check("UNLEARNED comes with its end", _has("unlearned"))
+	GameState.minimum_viable.emit()
+	_check("MINIMUM VIABLE PRODUCT comes with the robot that has nothing", _has("minimum_viable"))
 	GameState.all_you_need.emit()
 	_check("ATTENTION IS ALL YOU NEED comes with the third robot", _has("all_you_need"))
 	_check("HUNG JURY waits for the debate", not _has("hung_jury"))

@@ -192,7 +192,7 @@ func _runtime_sublevel() -> void:
 	LevelIds.unload(lvl)
 	await _wait(0.3)
 
-# ---------- runtime: assembly (sabotage -> reinforce + kill_quota) ----------
+# ---------- runtime: assembly (sabotage -> LINE 04's batch + kill_quota) ----------
 
 func _alive_enemies() -> int:
 	var n := 0
@@ -214,9 +214,9 @@ func _runtime_assembly() -> void:
 	_check("assembly batch staged", _task_flag("batch", "staged"))
 	var before := _alive_enemies()
 	GameState.complete_task("sabotage")
-	await _wait(3.2) # staggered reinforcement wave pours in
+	await _wait(3.2) # LINE 04 hangs the first of its emergency batch
 	var after := _alive_enemies()
-	_check("assembly reinforce spawned", after >= before + 4, "%d -> %d" % [before, after])
+	_check("assembly batch on the line", AssemblyLine.now != null and AssemblyLine.now.on_batch and after > before, "%d -> %d" % [before, after])
 	_check("assembly batch live", not _task_flag("batch", "staged"))
 	for i in 6: # kill_quota counts kills and completes at the goal
 		GameState.enemy_killed.emit(100, "TEST")

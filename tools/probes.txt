@@ -564,6 +564,7 @@ res://tests/cold_front_probe.tscn
 res://tests/groove_probe.tscn
 res://tests/deep_learner_probe.tscn
 res://tests/attention_head_probe.tscn
+res://tests/assembly_line_probe.tscn
 res://tests/epoch_loop_probe.tscn
 # The Training Loop played on foot: four rooms that take two of you, the burned file, the portal.
 res://tests/school_level_probe.tscn
