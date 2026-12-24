@@ -589,6 +589,18 @@ Eight robots stand frozen in tanks and a router keeps two awake, chosen by the g
 * A hijacked robot is not frozen; if it was meant to be, it is as soon as it is let go.
 * A robot that falls while it is held counts towards ROUTING ERROR (four).
 
+## The Context Window
+
+The robots of the Uplink have one memory of six lines between them, and who is not in it has been forgotten (def key `context_window`, level `uplink`).
+
+`ContextWindow` (`scripts/systems/context_window.gd`) keeps `lines`, the oldest first; `write()` adds one and pushes out the first of seven. `ContextStrip` (`scripts/ui/context_strip.gd`) shows them on each player's part of the screen.
+
+* The robot nearest a player it sees is the `typist`: 2.4 s, with the line over its head. Shot, stunned or reeling it writes nothing. The next one starts 3 s after a line.
+* A line about a player brings the four nearest robots within 30 m. Three at once bring an android and a seeker, 25 s apart and 8 robots in all at most.
+* What pushes lines out: a robot shot (one), a phone, printer or fridge hit (three, then 10 s rest; idle robots within 24 m go and look), and a remark about nothing every 5 s.
+* With no line about a player, a robot that has not seen one for 1 s loses track and walks back to its post. While it knows nothing it shows a question mark, feels somebody only from 5 m, and takes 2.5 times the damage of the first shot.
+* [[level-system#Prompt Injection Terminals]] write a line as well. All robots but set pieces are jailbroken while it is in the window, and nobody types.
+
 ## The Lift That Dreams
 
 The lift out of B-7 opens on one break room over and over, and one thing in it is made up (def key and task type `dream_lift`, level `sublevel`).

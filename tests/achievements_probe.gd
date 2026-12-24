@@ -134,6 +134,8 @@ func _run() -> void:
 	_check("UNLEARNED comes with its end", _has("unlearned"))
 	GameState.ratioed.emit()
 	_check("RATIOED comes with the third poll", _has("ratioed"))
+	GameState.lost_in_the_middle.emit()
+	_check("LOST IN THE MIDDLE comes with the fifth time they forget", _has("lost_in_the_middle"))
 	GameState.nothing_made_up.emit()
 	_check("HALLUCINATION RATE: 0 % comes with a ride without a mistake", _has("nothing_made_up"))
 	GameState.constitutional.emit()

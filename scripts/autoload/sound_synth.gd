@@ -151,6 +151,13 @@ func _register_jobs() -> void:
 	_job("lava_burn", _lava_burn.bind(0.4))
 	_job("router_switch", _router_switch.bind(0.9))
 	_job("stone_turn", _stone_turn.bind(0.32))
+	_job("ctx_line", _ctx_line.bind(0.22))
+	_job("ctx_type", _ctx_type.bind(1.1))
+	_job("ctx_break", _ctx_break.bind(0.4))
+	_job("ctx_forget", _ctx_forget.bind(1.5))
+	_job("ctx_phone", _ctx_phone.bind(1.6))
+	_job("ctx_printer", _ctx_printer.bind(1.5))
+	_job("ctx_fridge", _ctx_fridge.bind(1.3))
 	_job("lift_door", _lift_door.bind(1.0))
 	_job("lift_ride", _lift_ride.bind(2.4))
 	_job("lift_ding", _lift_ding.bind(1.4))
@@ -1764,6 +1771,108 @@ func _lift_ding(duration: float) -> AudioStreamWAV:
 				var f: float = [880.0, 698.46][k]
 				s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.76 * at) * exp(-at * 9.0)) * exp(-at * 3.6)
 		_write(bytes, i, tanh(s * 0.7) * 0.42 * minf(1.0, (duration - t) * 10.0))
+	return _to_stream(bytes)
+
+## A line drops into place: a soft knock with a note in it.
+func _ctx_line(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := sin(TAU * (520.0 * t + 6.0 * (1.0 - exp(-t * 60.0)))) * exp(-t * 26.0)
+		s += 0.4 * sin(TAU * 1040.0 * t) * exp(-t * 44.0)
+		_write(bytes, i, s * 0.4 * (1.0 - smoothstep(0.75, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## Somebody types, fast and with two fingers.
+func _ctx_type(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var next := 0.0
+	var hit := -1.0
+	var tone := 1800.0
+	for i in n:
+		var t := float(i) / SR
+		if t >= next and t < duration - 0.12:
+			hit = t
+			next = t + rng.randf_range(0.055, 0.13)
+			tone = rng.randf_range(1500.0, 2600.0)
+		var a := t - hit if hit >= 0.0 else 1.0
+		var s := ((rng.randf() * 2.0 - 1.0) * 0.6 + sin(TAU * tone * a) * 0.5) * exp(-a * 210.0)
+		_write(bytes, i, s * 0.5)
+	return _to_stream(bytes)
+
+## The line it was typing falls apart.
+func _ctx_break(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var f := lerpf(1300.0, 160.0, sqrt(t / duration))
+		var s := signf(sin(TAU * f * t)) * 0.3 + (rng.randf() * 2.0 - 1.0) * 0.3 * exp(-t * 12.0)
+		_write(bytes, i, s * 0.45 * (1.0 - t / duration))
+	return _to_stream(bytes)
+
+## They forget: a chord that lets go of its notes one at a time, the highest first.
+func _ctx_forget(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 4:
+			var f: float = [261.63, 329.63, 392.0, 523.25][k]
+			var ends := duration * (1.0 - 0.2 * k)
+			var slide := 1.0 - 0.12 * smoothstep(ends * 0.5, ends, t)
+			s += sin(TAU * f * slide * t) * (1.0 - smoothstep(ends * 0.45, ends, t))
+		_write(bytes, i, s * 0.13 * minf(1.0, t * 30.0))
+	return _to_stream(bytes)
+
+## An old telephone: two hammers on two bells, twice.
+func _ctx_phone(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var u := fmod(t, 0.8)
+		var on := smoothstep(0.0, 0.01, u) * (1.0 - smoothstep(0.42, 0.62, u))
+		var beat := 0.55 + 0.45 * signf(sin(TAU * 21.0 * t))
+		var s := sin(TAU * 1385.0 * t) * beat + sin(TAU * 1720.0 * t) * (1.1 - beat) + 0.3 * sin(TAU * 3470.0 * t)
+		_write(bytes, i, s * on * 0.28)
+	return _to_stream(bytes)
+
+## The printer has a try at it: the head goes there and back, and it grinds to a stop.
+func _ctx_printer(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := fmod(t, 0.36) / 0.36
+		var f := 420.0 + 260.0 * (1.0 - absf(u * 2.0 - 1.0)) + (120.0 if int(t / 0.36) % 2 else 0.0)
+		var noise := rng.randf() * 2.0 - 1.0
+		low += (noise - low) * 0.25
+		var s := signf(sin(TAU * f * t)) * 0.22 * (1.0 - smoothstep(0.8, 1.0, u)) + low * 0.5
+		if t > duration * 0.72: # jammed
+			s = signf(sin(TAU * 58.0 * t)) * 0.4 + low * 0.7
+		_write(bytes, i, s * 0.5 * (1.0 - smoothstep(0.9, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## The fridge would like its door shut: three notes, politely, over its compressor.
+func _ctx_fridge(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var k := mini(2, int(t / 0.3))
+		var at := t - k * 0.3
+		var f: float = [783.99, 987.77, 1174.66][k]
+		var s := (sin(TAU * f * t) + 0.2 * sin(TAU * f * 3.0 * t)) * exp(-at * (7.0 if k < 2 else 3.5)) * minf(1.0, at * 200.0)
+		s += 0.25 * sin(TAU * 52.0 * t) + 0.12 * sin(TAU * 104.0 * t)
+		_write(bytes, i, s * 0.42 * (1.0 - smoothstep(0.85, 1.0, t / duration)))
 	return _to_stream(bytes)
 
 ## A picture that does not hold: the same few milliseconds over and over, each time from

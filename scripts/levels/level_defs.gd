@@ -313,6 +313,10 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 		t["pos"] = _sv(t["pos"], s)
 	if def.has("dream_lift"):
 		def["dream_lift"]["pos"] = _sv(def["dream_lift"]["pos"], s)
+	if def.has("context_window"):
+		def["context_window"]["pos"] = _sv(def["context_window"]["pos"], s)
+		for g in def["context_window"]["gadgets"]:
+			g["pos"] = _sv(g["pos"], s)
 	if def.has("crowd_vote"):
 		def["crowd_vote"]["pos"] = _sv(def["crowd_vote"]["pos"], s)
 	for e in (def.get("experts", {}) as Dictionary).get("tanks", []):
@@ -4225,8 +4229,24 @@ static func _uplink() -> Dictionary:
 			{"pos": Vector3(-17.0, 0, 0.0), "height": 9.0, "radius": 3.6},
 			{"pos": Vector3(17.0, 0, 0.0), "height": 7.0, "radius": 3.1},
 		],
-		# PROMPT INJECTION terminal (PromptInjector): stand at it to jailbreak the pack.
-		"injectors": [{"pos": Vector3(-8, 0, 3)}],
+		# THE CONTEXT WINDOW: what the robots up here know they know together, in six lines
+		# over the uplink (above its sky-bridge). A phone, a printer or a fridge that is hit
+		# fills three of them. tests/context_window_probe.
+		"context_window": {"pos": Vector3(0, 18.5, 0), "gadgets": [
+			{"kind": "phone", "pos": Vector3(-27, 0, -33.5), "yaw": -90},
+			{"kind": "printer", "pos": Vector3(-3, 0, -24), "yaw": 180},
+			{"kind": "fridge", "pos": Vector3(24, 0, -21), "yaw": -60},
+			{"kind": "phone", "pos": Vector3(12, 0, -4), "yaw": -90},
+			{"kind": "printer", "pos": Vector3(-13, 0, 3), "yaw": 90},
+			{"kind": "fridge", "pos": Vector3(5, 0, 13), "yaw": 180},
+			{"kind": "phone", "pos": Vector3(-5, 0, 24), "yaw": 180},
+			{"kind": "printer", "pos": Vector3(22, 0, 26), "yaw": -90},
+			{"kind": "fridge", "pos": Vector3(-34, 0, 5), "yaw": 90},
+		]},
+		# PROMPT INJECTION terminals (PromptInjector): up here the prompt is a line in that
+		# window, and holds for as long as it is in it. By the uplink, on the way to the
+		# booster, and before the long walk out with the escort.
+		"injectors": [{"pos": Vector3(-8, 0, 3)}, {"pos": Vector3(22, 0, -8)}, {"pos": Vector3(-24, 0, 27)}],
 		"enemies": [
 			{"type": "android", "pos": Vector3(-6, 0.5, -6)},
 			{"type": "android", "pos": Vector3(6, 0.5, 6)},

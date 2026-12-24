@@ -2056,13 +2056,15 @@ func _state_alert(delta: float) -> void:
 func _heard(t: Node3D) -> bool:
 	if EchoSight.now:
 		return EchoSight.now.senses(self, t)
+	if ContextWindow.now:
+		return ContextWindow.now.feels(self, t)
 	return global_position.distance_to(t.global_position) <= hearing_range
 
 ## Rally nearby allies onto a threat so a group engages together instead of one
 ## at a time. Only wakes idle/unaware robots; already-engaged ones are left be,
 ## which also keeps the alert from echoing forever.
 func _alert_allies(radius: float, threat: Node3D) -> void:
-	if threat == null:
+	if threat == null or ContextWindow.now: # there it has to be written down first
 		return
 	if EchoSight.now:
 		radius = minf(radius, EchoSight.SHOUT) # what it heard, only its neighbours are told

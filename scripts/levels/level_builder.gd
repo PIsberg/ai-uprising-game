@@ -321,6 +321,7 @@ func _ready() -> void:
 	_build_crowd_vote(def)
 	_build_constitution(def)
 	_build_dream_lift(def)
+	_build_context_window(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -6228,6 +6229,18 @@ func _build_crowd_vote(def: Dictionary) -> void:
 	v.first = float(c.get("first", v.first))
 	v.extent = def.get("floor_size", v.extent)
 	add_child(v)
+
+## The six lines all robots of the level remember together (ContextWindow).
+func _build_context_window(def: Dictionary) -> void:
+	var c: Dictionary = def.get("context_window", {})
+	if c.is_empty():
+		return
+	var w := ContextWindow.new()
+	w.name = "ContextWindow"
+	w.position = c.get("pos", Vector3(0, 13, 0))
+	w.gadgets_at = c.get("gadgets", [])
+	w.squad = func(specs: Array) -> void: _spawn_reinforcements.call_deferred(specs)
+	add_child(w)
 
 ## The law the level's robots obey, on tablets that can be shot at (Constitution).
 func _build_constitution(def: Dictionary) -> void:

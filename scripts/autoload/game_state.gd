@@ -2968,6 +2968,8 @@ signal crowd_ruled(id: String, upset: bool) ## the chat voted a rule in (CrowdVo
 signal ratioed          ## three polls won against the chat in one level (Achievements)
 signal law_passed(kind: String, virtue: String) ## a law of the CONSTITUTION is in force
 signal lift_answered(right: bool) ## the player said what is made up on a floor of the DreamLift, or that nothing is
+signal context_lost(times: int) ## the robots of the Uplink no longer have a line about a player (ContextWindow)
+signal lost_in_the_middle ## five times in one level (Achievements)
 signal nothing_made_up  ## the DreamLift ridden to its end without one wrong answer (Achievements)
 signal constitutional   ## HELPFUL, HARMLESS and HONEST have all been law in one level (Achievements)
 signal routing_error    ## four experts broken while the router had them frozen (Achievements)
