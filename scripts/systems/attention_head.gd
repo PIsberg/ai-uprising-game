@@ -114,6 +114,7 @@ func _ready() -> void:
 	_sun.light_energy = 0.0
 	_sun.shadow_enabled = true # not for looks: the shade is where it cannot see
 	_sun.shadow_opacity = 1.0
+	_sun.shadow_contact_shadows_allow = false # the level's own sun alone, where a level asks
 	_sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	_sun.directional_shadow_max_distance = 90.0
 	_sun.visible = false
