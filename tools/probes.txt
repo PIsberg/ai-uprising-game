@@ -555,3 +555,5 @@ res://tests/desk_controls_probe.tscn
 res://tests/night_shift_probe.tscn
 # The Air Gap played on foot from the sticky note to the portal, and the dry way out of the coffee.
 res://tests/airgap_level_probe.tscn
+# The exit portal: locked, open, and opening round somebody who stands in it.
+res://tests/portal_probe.tscn
