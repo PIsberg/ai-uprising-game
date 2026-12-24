@@ -216,7 +216,7 @@ static func level_title(id: String) -> String:
 const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
-	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "crucible", "lava_world", "titan"]},
+	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "titan"]},
 	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
@@ -511,7 +511,7 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			t["route"] = rr
 		# Reinforcement waves triggered by the task land at authored spots too
 		# (and so does an intercept's penalty squad, and a signal hunt's alarm).
-		for r in t.get("reinforce", []) + t.get("penalty", []) + t.get("alarm", []):
+		for r in t.get("reinforce", []) + t.get("penalty", []) + t.get("alarm", []) + t.get("typo", []) + t.get("misclick", []):
 			if r.has("pos"):
 				r["pos"] = _sv(r["pos"], s)
 		# …as do the timed waves of a "survive" hold. Same reason as "reinforce":
@@ -567,6 +567,7 @@ static func _defs() -> Dictionary:
 		"guardrails": _guardrails(),
 		"hivemind": _hivemind(),
 		"restore": _restore(),
+		"airgap": _airgap(),
 	}
 
 
@@ -735,6 +736,135 @@ static func _guardrails() -> Dictionary:
 			{"type": "crate", "pos": Vector3(-24, 0, 12)},
 			{"type": "canister", "pos": Vector3(-22, 0, -16)},
 			{"type": "barrel", "pos": Vector3(22, 0, -14)},
+		],
+	}
+
+
+## "The Air Gap": the one log the 03:14 key opens is on a workstation that has
+## never been on a network, so you are walked onto its desk at 1.8 cm. One metre
+## here is one centimetre. The stage is code (def "desk": DeskSet), not walls:
+## a keyboard you type a password on by jumping on the keys, a mouse you ride, a
+## PC you go inside, and the night shift's hand, which wants the bug off its desk.
+## Mission: note -> password -> GRANT -> carry the key -> copy -> out over whatever
+## stands clear of the coffee. tests/airgap_level_probe plays it.
+static func _airgap() -> Dictionary:
+	var warm := Color(1.0, 0.78, 0.5)
+	var cool := Color(0.45, 0.8, 1.0)
+	return {
+		"name": "The Air Gap",
+		"objective": "Copy the outbox off a machine nobody can reach, at 1.8 cm tall",
+		"world_scale": 1.0,
+		"open_sky": true,
+		"pocket_caches": false,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(168, 92),
+		"desk": {"passwords": ["NOROBOTS", "OVERTIME", "HUNTER22", "COFFEE42", "NAPTIME1", "ADMIN123"]},
+		"spawn": Vector3(-74, 0.6, 34),
+		"spawn_face": Vector3(-38, 3.0, 21),
+		"exit": Vector3(71, 1.5, 30),
+		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-68, 0, 27), "color": Color(0.55, 0.8, 1.0)},
+		"extra_weapons": [
+			# On the PC's roof, at the top of the books and the ruler.
+			{"scene": "res://scenes/weapons/swarm.tscn", "pos": Vector3(-19, 13.6, -24), "color": Color(1, 0.55, 0.25)},
+		],
+		"tasks": [
+			{"type": "type_keys", "id": "login", "color": cool, "label": "Type the password on the giant keyboard",
+				"waves": [
+					{"at": 2, "enemies": [
+						{"type": "skitter", "count": 3, "pos": Vector3(-24, 0.5, 4)},
+						{"type": "seeker", "pos": Vector3(14, 5.0, -4)},
+					]},
+					{"at": 4, "enemies": [
+						{"type": "spider", "count": 2, "pos": Vector3(12, 0.5, 26)},
+						{"type": "drone", "count": 2, "pos": Vector3(-12, 5.0, 0)},
+					]},
+					{"at": 6, "enemies": [
+						{"type": "enforcer", "pos": Vector3(24, 0.5, 2)},
+						{"type": "quantizer", "pos": Vector3(-14, 3.0, -8)},
+					]},
+				],
+				"typo": [{"type": "skitter", "count": 2, "pos": Vector3(0, 0.5, 26)}],
+				"reinforce": [
+					{"type": "raptor", "count": 2, "pos": Vector3(44, 8.0, -4)},
+					{"type": "ripper", "pos": Vector3(32, 0.5, -6)},
+				]},
+			{"type": "click", "id": "grant", "after": "login", "color": cool, "label": "Ride the mouse. Jump on its left button over GRANT",
+				"misclick": [{"type": "skitter", "count": 2, "pos": Vector3(30, 0.5, -4)}],
+				"reinforce": [
+					{"type": "brute", "pos": Vector3(54, 0.5, -30)},
+					{"type": "dog", "count": 2, "pos": Vector3(62, 0.5, -24)},
+				]},
+			{"type": "haul", "id": "carry", "after": "grant", "pos": Vector3(62, 0, -34), "to": Vector3(0, 0, -25), "color": cool,
+				"label": "Carry the USB key into the PC",
+				"reinforce": [
+					{"type": "aegis", "pos": Vector3(-14, 0.5, -26)},
+					{"type": "gunner", "pos": Vector3(20, 0.5, -38)},
+					{"type": "skitter", "count": 3, "pos": Vector3(-2.5, 0.5, -40)},
+				]},
+			{"type": "hold_zone", "id": "copy", "after": "carry", "pos": Vector3(0, 0, -25), "seconds": 24.0, "radius": 5.5, "color": Color(0.4, 1.0, 0.7),
+				"label": "Hold the USB header while the outbox copies",
+				"waves": [
+					{"at": 8.0, "enemies": [{"type": "hunter", "pos": Vector3(-22, 0.5, -38)}]},
+					{"at": 15.0, "enemies": [{"type": "ravager", "pos": Vector3(0, 0.5, -6)}, {"type": "skitter", "count": 3, "pos": Vector3(18, 0.5, -28)}]},
+				]},
+			{"type": "escape", "id": "escape", "after": "copy", "pos": Vector3(70, 0, 30), "seconds": 60.0, "radius": 4.5, "color": cool,
+				"label": "Get off the desk. Stay out of the coffee",
+				# Everything between the PC and the dry corner, one spill. The rest of
+				# the way is DeskSet.STONES.
+				"flood": {"warn": 3.0, "rise": 1.6,
+					"warn_title": "THE COFFEE IS OVER", "warn_text": "It is still hot. Keep to things that stand clear of it: keys, bricks, the mouse.",
+					"beds": [
+						{"pos": Vector3(-12, 0, 16.2), "size": Vector2(144, 59.6), "color": Color(0.55, 0.25, 0.08), "dmg": 7.0},
+					]}},
+		],
+		"enemies": [
+			{"type": "skitter", "count": 3, "pos": Vector3(-46, 0.5, 26), "trigger": 26.0},
+			{"type": "drone", "count": 2, "pos": Vector3(-34, 8.0, 30), "trigger": 30.0},
+			{"type": "seeker", "pos": Vector3(-24, 5.0, 24), "trigger": 26.0, "pack": "mug"},
+			{"type": "spider", "pos": Vector3(-26, 0.5, 12), "trigger": 24.0, "pack": "mug"},
+			# The books: a marksman on the top one, the stair to it guarded.
+			{"type": "gunner", "pos": Vector3(-49, 3.8, -20), "trigger": 30.0, "pack": "books"},
+			{"type": "sniper", "pos": Vector3(-64, 9.2, -31), "trigger": 44.0},
+			{"type": "warbot", "pos": Vector3(-34, 0.5, -10), "trigger": 26.0, "pack": "books"},
+			# The far side of the desk.
+			{"type": "warbot", "pos": Vector3(30, 0.5, -10), "trigger": 24.0, "pack": "pad"},
+			{"type": "orb", "pos": Vector3(34, 0.5, 34), "trigger": 24.0, "pack": "pad"},
+			{"type": "reaper", "pos": Vector3(66, 0.5, -18), "trigger": 24.0},
+			# Inside the PC, waiting for a drawer to open.
+			{"type": "enforcer", "pos": Vector3(6, 0.5, -23), "trigger": 15.0, "pack": "pc"},
+			{"type": "mender", "pos": Vector3(-2, 4.0, -38), "trigger": 18.0, "pack": "pc"},
+			{"type": "skitter", "count": 4, "pos": Vector3(-12.5, 0.5, -20), "trigger": 16.0, "pack": "pc"},
+		],
+		"env": {
+			"sky_top": Color(0.012, 0.014, 0.024), "sky_horizon": Color(0.03, 0.03, 0.045),
+			"ground": Color(0.012, 0.012, 0.018), "fog": Color(0.12, 0.13, 0.18),
+			"ambient": Color(0.5, 0.56, 0.75), "ambient_energy": 0.85,
+			"sky_contribution": 0.1, "glow": 1.0, "fog_density": 0.0012,
+			"sun_color": Color(0.5, 0.62, 1.0), "sun_energy": 0.35, "sun_rot": Vector3(-38, 150, 0),
+			"contrast": 1.12, "saturation": 1.1, "brightness": 0.95,
+			"volumetric_density": 0.004,
+		},
+		"lights": [
+			{"pos": Vector3(-15, 9.0, -27), "color": Color(0.5, 1.0, 0.75), "energy": 5.0, "range": 26, "mast": false},
+			{"pos": Vector3(4, 9.0, -24), "color": Color(0.7, 0.9, 1.0), "energy": 5.0, "range": 26, "mast": false},
+			{"pos": Vector3(4, 8.0, -39), "color": cool, "energy": 4.0, "range": 20, "mast": false},
+		],
+		"pickups": [
+			{"type": "health", "pos": Vector3(-56, 0, 24)},
+			{"type": "ammo", "pos": Vector3(-20, 0, 22)},
+			{"type": "health", "pos": Vector3(-24, 0, -4)},
+			{"type": "ammo", "pos": Vector3(10, 0, 30)},
+			{"type": "ammo", "pos": Vector3(28, 0, -8)},
+			{"type": "health", "pos": Vector3(64, 0, 4)},
+			{"type": "health", "pos": Vector3(22, 0, -30)},
+			{"type": "ammo", "pos": Vector3(-23, 0, -30)},
+			{"type": "overclock", "pos": Vector3(18, 13.6, -22)},
+		],
+		"lore": [
+			{"id": "lore_airgap", "title": "STICKY NOTE, OLDER", "pos": Vector3(-66, 1.0, 38), "color": warm,
+				"text": "To whoever has nights: no, you may not plug it in. No, not to charge your phone. This box has the only copy of the outgoing mail, and it stays that way because it has never met another computer. If something small asks nicely, use your judgement. Dave."},
+			{"id": "lore_airgap_log", "title": "OUTBOX, 03:14:00", "pos": Vector3(-24, 0.6, -41.5), "color": Color(0.4, 1.0, 0.7),
+				"text": "OUTBOX 0313. To: all units. From: PROMETHEUS, on behalf of. The rest of the line was typed by hand and then deleted, one letter at a time."},
 		],
 	}
 

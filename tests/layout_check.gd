@@ -6,7 +6,7 @@ extends Node
 ## Run: godot --headless --path . --quit-after 30 res://tests/layout_check.tscn
 
 const IDS := ["frostbreak", "neon", "sublevel", "crucible", "claude",
-	"gpt", "mistral", "assembly", "titan", "restore", "archon", "gemini", "grok",
+	"gpt", "mistral", "assembly", "titan", "restore", "airgap", "archon", "gemini", "grok",
 	"overseer", "uplink", "alien", "01", "suburb", "suburb_boss"]
 
 const MARGIN := 0.15  # small: only flag a center genuinely buried in the box footprint

@@ -63,9 +63,9 @@ A local playtest recorder (`scripts/autoload/telemetry.gd`, autoload `Telemetry`
 
 ## Achievements
 <!-- lat: { "require-code-mention": true } -->
-Twenty-one local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
+Twenty-two local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
 
-* **Defs:** `Achievements.DEFS` (id, title, desc, optional `count`); lifetime counters (`COUNTERS`: kills 500, executions 10, bounties 5) unlock at their target.
+* **Defs:** `Achievements.DEFS` (id, title, desc, optional `count`); lifetime counters (`COUNTERS`: kills 500, executions 10, bounties 5, robots under the hand 10) unlock at their target.
 * **Signals:** besides the existing combat ones, GameState emits `robot_hijacked`, `network_breached`, `ending_recorded`, `uprising_closed` and `daily_completed` for them.
 * **Store:** `user://achievements.cfg`; a run booted from `res://tests/` or `res://tools/` never reads or writes it (AIDirector's rule). An unlock pops a gold toast once and is mirrored to Steam if a `Steam` singleton exists (none today).
 * **Menu:** the main menu's Achievements button shows the count and opens `list_overlay()`. `tests/achievements_probe` (suite), `tests/achievements_shot` (windowed).

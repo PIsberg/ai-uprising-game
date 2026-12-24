@@ -549,3 +549,9 @@ res://tests/contact_shadow_probe.tscn
 res://tests/time_slip_probe.tscn
 # Restore Point 03:13 needs both times, every sleeper is reachable, and the run out fits its clock.
 res://tests/restore_level_probe.tscn
+# The Air Gap's keyboard and mouse: what a landing types, what a typo costs, how long GRANT is under the cursor.
+res://tests/desk_controls_probe.tscn
+# The night shift's hand: ring, slam, sweep, roof, robots under it, shot off the desk.
+res://tests/night_shift_probe.tscn
+# The Air Gap played on foot from the sticky note to the portal, and the dry way out of the coffee.
+res://tests/airgap_level_probe.tscn

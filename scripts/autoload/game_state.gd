@@ -185,6 +185,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_neon.tscn",
 	"res://scenes/levels/level_guardrails.tscn", # Generative Guardrails: anchor-tag a safe path across live-generated hazard terrain
 	"res://scenes/levels/level_hivemind.tscn",   # Geofenced Signal Jamming: jam beacons strip shields off the hive-mind flankers
+	"res://scenes/levels/level_airgap.tscn",     # The Air Gap: 1.8 cm tall on a night-shift desk, type the password by jumping on the keys
 	"res://scenes/levels/level_crucible.tscn",
 	"res://scenes/levels/level_lava_world.tscn",
 	"res://scenes/levels/level_titan.tscn",
@@ -1034,7 +1035,8 @@ func _events_allowed_here() -> bool:
 		return false
 	var lid := level_id_from_path(current_level_path)
 	# restore: an event's robots would land in whichever of its two times you stand in.
-	if lid in ["convoy", "horde", "restore"]:
+	# airgap: the ring they come from is over the edge of the desk half the time.
+	if lid in ["convoy", "horde", "restore", "airgap"]:
 		return false
 	return get_tree().get_first_node_in_group("player") is Node3D
 
@@ -1746,6 +1748,9 @@ const MECHANIC_HINTS := {
 	"time_slip": "◷ TIME SLIP — press [T] to stand in this same spot at 03:13, before the robots woke. The time you leave stands still. Be out by 03:14.",
 	"unmade": "◷ UNMADE — break a robot asleep in its cradle at 03:13 and its present self never was. Each one costs you 5 seconds of the clock.",
 	"collapse": "◷ TIME IS LOOSE — it flips by itself now. The screen edge burns just before it does: do not be inside a door, or over the melt.",
+	"typo": "⌨ TYPO: land on a wrong key and the last letter goes with it. A walk across the caps does not press them, only a jump does.",
+	"night_shift": "✋ THE HAND: its ring follows you, then stops. Move when it stops. It cannot see you under a roof, and it flattens robots too. Shoot it and it pulls back for a while.",
+	"desk_edge": "↓ THE EDGE: it is a long way down for somebody 1.8 cm tall. You are put back where you last stood. Robots are not.",
 	"rewriter": "R(s) REWARD REWRITE — press [E] to pick the line, stay put to upload it. Robots nearby optimise it literally.",
 	"alt_charge": "◎ ALT-FIRE: CHARGE — hold [V] to charge, let go to fire one dead-straight shot at up to 3.4 times the damage. It costs 3 rounds.",
 	"alt_volley": "◎ ALT-FIRE: VOLLEY — tap [V] for 3 dead-straight rounds at once, then a short breather.",

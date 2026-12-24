@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Join two renders of one shot down a torn middle line and ink them into a comic panel.
+"""Ink a render into a comic panel, or two renders of one shot joined down a torn middle line.
 
+    python tools/comic_ink.py <render.png> <out.png>
     python tools/comic_ink.py <left.png> <right.png> <out.png>
 
 Built for the Restore Point 03:13 briefing panel (tools/restore_panel.tscn renders the
-halves). Needs Pillow and NumPy. Same frame as the drawn panels in assets/comics:
+halves); one picture is enough for the rest (tools/airgap_panel.tscn). Needs Pillow and NumPy. Same frame as the drawn panels in assets/comics:
 1024x1024, a rough black border on a paper margin.
 """
 import sys
@@ -36,10 +37,7 @@ def ink(path):
     return Image.fromarray(out.astype("uint8"))
 
 
-def main():
-    left, right, dst = sys.argv[1:4]
-    a, b = ink(left), ink(right)
-    rng = np.random.default_rng(313)
+def torn(a, b, rng):
     pts, yy = [], 0
     while yy < SIZE + 40:
         pts.append((SIZE / 2 + 34 * (1 if len(pts) % 2 else -1) * rng.uniform(0.35, 1.0) + (SIZE / 2 - yy) * 0.12, yy))
@@ -50,6 +48,15 @@ def main():
     d = ImageDraw.Draw(im)
     d.line(pts, fill=(8, 10, 14), width=17, joint="curve")
     d.line(pts, fill=(215, 250, 255), width=7, joint="curve")
+    return im
+
+
+def main():
+    *src, dst = sys.argv[1:]
+    if len(src) not in (1, 2):
+        sys.exit(__doc__)
+    rng = np.random.default_rng(313)
+    im = ink(src[0]) if len(src) == 1 else torn(ink(src[0]), ink(src[1]), rng)
     # Paper margin and a hand-inked frame.
     paper = Image.new("RGB", (SIZE, SIZE), (206, 206, 202))
     noise = Image.fromarray(rng.integers(226, 256, (SIZE, SIZE), dtype="uint8"))

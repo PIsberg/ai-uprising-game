@@ -965,7 +965,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1786,6 +1786,7 @@ const DEATH_TIPS := {
 	"FLOOD": "Deep water drowns fast — cross at the bridges, not the banks.",
 	"MOLTEN": "The glow means death — lava kills faster than any robot. Take the long way.",
 	"GUNNER": "Gunners spin up before the stream — use the wind-up to reposition.",
+	"NIGHT SHIFT": "The ring stops before the hand drops: run when it stops, not before. Anything over your head hides you.",
 	"SEEKER": "Seekers detonate on contact — shoot them at range, never backpedal.",
 	"RAPTOR": "Raptors pounce off walls — fight them in the open, not in alleys.",
 	# Hazards: each names itself through _kill_label() (the substring is the key).

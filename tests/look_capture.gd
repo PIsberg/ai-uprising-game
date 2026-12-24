@@ -10,7 +10,7 @@ extends Node3D
 
 const DEFAULT_LEVELS := ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss", "convoy",
 	"claude", "grok", "uplink", "overseer", "alien", "assembly", "sublevel",
-	"frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind",
+	"frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap",
 	"crucible", "lava_world", "titan", "restore", "archon"]
 
 # Boss levels stage an entrance right at the spawn camera on the first frames;

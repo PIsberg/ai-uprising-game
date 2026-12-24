@@ -157,6 +157,15 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "rain"
 	},
+	"airgap": {
+		"image": "res://assets/comics/level_airgap.png",
+		"fx": [
+			{"kind": "glow", "u": 0.3, "v": 0.42, "size": 110, "color": C_RED}, # The night shift's eyes
+			{"kind": "glow", "u": 0.62, "v": 0.35, "size": 90, "color": C_RED},
+			{"kind": "glow", "u": 0.3, "v": 0.57, "size": 26, "color": C_BLUE} # The lamp on your pack
+		],
+		"weather": "none"
+	},
 	"crucible": {
 		"image": "res://assets/comics/level_crucible.png",
 		"fx": [

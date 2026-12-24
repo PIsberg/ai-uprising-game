@@ -241,7 +241,7 @@ func _ready() -> void:
 	_begin_time_slip(def)
 	_now_only(_build_environment, def)
 	_build_geometry(def)
-	_now_only(_build_wall_details, def)
+	_dress(_build_wall_details, def)
 	_build_buildings(def)
 	_build_ramps(def)
 	_build_stairs(def)
@@ -251,24 +251,24 @@ func _ready() -> void:
 	_build_props(def)
 	_build_hero(def)
 	_build_nexus(def)
-	_now_only(_build_gi, def)
+	_dress(_build_gi, def)
 	_build_accents(def)
 	_now_only(_build_atmosphere, def)
-	_now_only(_build_light_shafts, def)
+	_dress(_build_light_shafts, def)
 	_build_hero_lights(def)
-	_now_only(_build_accent_strips, def)
-	_now_only(_build_signage, def)
-	_now_only(_build_floor_seams, def)
-	_now_only(_build_grime, def)
-	_now_only(_build_cover_trim, def)
-	_now_only(_build_puddles, def)
-	_now_only(_build_pipes, def)
-	_build_facility_detail(def)
-	_now_only(_build_outdoor_detail, def)
+	_dress(_build_accent_strips, def)
+	_dress(_build_signage, def)
+	_dress(_build_floor_seams, def)
+	_dress(_build_grime, def)
+	_dress(_build_cover_trim, def)
+	_dress(_build_puddles, def)
+	_dress(_build_pipes, def)
+	_dress(_build_facility_detail, def)
+	_dress(_build_outdoor_detail, def)
 	_build_streets(def)
 	_build_streetlamps(def)
 	_build_trees(def)
-	_now_only(_build_rubble, def)
+	_dress(_build_rubble, def)
 	_now_only(_build_fires, def)
 	_now_only(_build_weather, def)
 	_now_only(_build_ash, def)
@@ -276,10 +276,10 @@ func _ready() -> void:
 	_build_beacons(def)
 	_build_disco(def)
 	_build_holograms(def)
-	_now_only(_build_skyline, def)
-	_now_only(_build_sky_traffic, def)
-	_now_only(_build_stars, def)
-	_now_only(_build_landmark, def)
+	_dress(_build_skyline, def)
+	_dress(_build_sky_traffic, def)
+	_dress(_build_stars, def)
+	_dress(_build_landmark, def)
 	_optimize_small_decor()
 	_build_tasks(def)
 	_build_bonus(def)
@@ -336,6 +336,14 @@ func _ready() -> void:
 	## and the survival net showed its squad-rally still overwhelmed a
 	## reckless player inside the old 2.5s.
 	GameState.start_attack_grace(4.5 if is_equal_approx(GameState.campaign_progress(), 0.0) else 2.5)
+
+## A dressing pass that suits rooms and streets. The Air Gap's stage (def "desk",
+## DeskSet) is neither: a traffic cone would be the size of the computer.
+func _dress(step: Callable, def: Dictionary) -> void:
+	if not def.has("desk"):
+		_now_only(step, def)
+
+var _desk: DeskSet
 
 # ---------- two times (def "time_slip") ----------
 
@@ -1207,6 +1215,13 @@ func _build_geometry(def: Dictionary) -> void:
 	nm.geometry_collision_mask = 1
 	_nav_region.navigation_mesh = nm
 	add_child(_nav_region)
+	if def.has("desk"):
+		# No floor and four walls: the stage is a desk top, open on every side.
+		_desk = DeskSet.new()
+		_desk.name = "DeskSet"
+		add_child(_desk)
+		_desk.build(self, _nav_region, def)
+		return
 
 	var fs: Vector2 = def.get("floor_size", Vector2(40, 40))
 	var hx := fs.x * 0.5
@@ -5419,6 +5434,8 @@ func _task_id(t: Dictionary) -> String:
 		"intercept": return t.get("id", "courier")
 		"trace_signal": return t.get("id", "signal")
 		"unmake": return t.get("id", "unmake")
+		"type_keys": return t.get("id", "login")
+		"click": return t.get("id", "grant")
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5472,6 +5489,11 @@ func _register_task_entry(t: Dictionary) -> void:
 			GameState.register_task(id, t.get("label", "Trace and destroy the hidden transmitter"), 0.0, staged)
 		"unmake":
 			GameState.register_task(id, t.get("label", "Unmake robots in their cradles at 03:13"), float(t.get("count", 3)), staged)
+		"type_keys":
+			# No goal meter: the letters live in the label (GiantKeyboard).
+			GameState.register_task(id, t.get("label", "Type the password"), 0.0, staged)
+		"click":
+			GameState.register_task(id, t.get("label", "Ride the mouse. Jump on its left button over GRANT"), 0.0, staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
 			GameState.register_task(id, t.get("label", "Reach extraction before the purge"), 0.0, staged)
@@ -5660,6 +5682,23 @@ func _activate_task(t: Dictionary) -> void:
 			if _slip:
 				_slip.unmade.connect(func(n: int) -> void: GameState.set_task_progress(id, float(n)))
 				GameState.set_task_progress(id, float(_slip.unmade_count))
+		"type_keys":
+			if _desk:
+				var squad: Array = t.get("typo", [])
+				if not squad.is_empty():
+					_desk.keyboard.typo_squad = func() -> void: _spawn_reinforcements(squad)
+				# Letters bring company: "waves" fire once each, at a count of right keys.
+				var due: Array = (t.get("waves", []) as Array).duplicate()
+				_desk.keyboard.typed.connect(func(n: int) -> void:
+					while not due.is_empty() and n >= int(due[0]["at"]):
+						_spawn_reinforcements(due.pop_front()["enemies"]))
+				_desk.keyboard.arm(_desk.password, id)
+		"click":
+			if _desk:
+				var ads: Array = t.get("misclick", [])
+				if not ads.is_empty():
+					_desk.mouse.misclick_squad = func() -> void: _spawn_reinforcements(ads)
+				_desk.mouse.arm(id)
 		"escape":
 			var ez := EscapeZone.new()
 			ez.task_id = id

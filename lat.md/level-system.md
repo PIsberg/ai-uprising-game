@@ -382,6 +382,19 @@ A level with a `time_slip` def exists at two times, NOW and 03:13, and the playe
 * Skirmish events are off on such a level (`GameState._events_allowed_here`), and the slip takes the ADVERSARIAL PATCH's key.
 * `tests/time_slip_probe` covers the rules on a bare stage; `tests/restore_level_probe` that Restore Point 03:13 needs both times, that every sleeper can be reached and that the run out fits its clock; `tests/time_slip_shot` (windowed) films it.
 
+## The Air Gap
+<!-- lat: { "require-code-mention": true } -->
+A level with a `desk` def is one desk at 1:100 (level `airgap`, `scripts/levels/desk_set.gd`): the player is 1.8 cm tall and one metre is one centimetre.
+
+* **The stage is code.** `DeskSet` builds the desk, the PC and its inside, monitor, keyboard, mouse, mug, books and lamp under the navigation region. `LevelBuilder._build_geometry` returns early for it and `_dress` skips the passes that dress floors and walls.
+* **The keyboard** (`GiantKeyboard`, task `type_keys`): a landing at 4.2 m/s or more presses the key under the feet, a step does not. A wrong key takes the last letter back and calls the `typo` squad once per 6 s. The caps only look pressed: moving collision under standing feet dropped the player through.
+* **The password** comes from the def's pool and stands on a sticky note on the mug. The task asks for the note until a player has it in view. A death keeps the password, a cleared level changes it.
+* **The mouse** (`GiantMouse`, task `click`) runs a figure eight; the monitor's cursor (`DeskMonitor`) reads the same curve, not the body's position, which is a tick late on a synced body. GRANT is under it about 2 s in every 16.
+* **The hand** (`NightShift`) sleeps until the login. A ring follows a player in the open, stops, and the hand lands there; every third attack is a sweep along a lane, broken by anything solid. A roof hides players, robots under it die with credit (`note_environmental_kill("hand")`), and 520 damage sends it away for 16 s, as long as the cursor takes to come round.
+* **The run out:** the `copy` task tips the mug, the escape's flood covers the desk, and `DeskSet.STONES` stand clear of it. Sweeps are off then, since the bricks are the only dry lane, and the ring gives 1.3 times as long.
+* **Falling off** costs 20 health and puts the player back where they last stood; robots that go over are destroyed.
+* `tests/desk_controls_probe` and `tests/night_shift_probe` cover the rules; `tests/airgap_level_probe` plays the mission on foot; `tests/airgap_shot` (windowed) films it.
+
 ## Weather Shifts
 <!-- lat: { "require-code-mention": true } -->
 A survive wave's `weather` turns the level's own Environment against the player for the rest of the hold (`WeatherShift`).
