@@ -151,6 +151,12 @@ func _register_jobs() -> void:
 	_job("lava_burn", _lava_burn.bind(0.4))
 	_job("router_switch", _router_switch.bind(0.9))
 	_job("stone_turn", _stone_turn.bind(0.32))
+	_job("lift_door", _lift_door.bind(1.0))
+	_job("lift_ride", _lift_ride.bind(2.4))
+	_job("lift_ding", _lift_ding.bind(1.4))
+	_job("lift_glitch", _lift_glitch.bind(0.55))
+	_job("lift_wrong", _lift_wrong.bind(0.7))
+	_job("lift_muzak", _lift_muzak.bind(9.6))
 	_job("gavel", _gavel.bind(1.1))
 	_job("law_broken", _law_broken.bind(1.0))
 	_job("arc_weld", _arc_weld.bind(1.5))
@@ -1710,6 +1716,121 @@ func _stone_turn(duration: float) -> AudioStreamWAV:
 			knock = (sin(TAU * 170.0 * at) + 0.6 * sin(TAU * 410.0 * at)) * exp(-at * 42.0)
 		_write(bytes, i, tanh(grind + knock) * 0.6)
 	return _to_stream(bytes)
+
+## Lift doors: a motor, two leaves on their rail, and the clap where they meet.
+func _lift_door(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.2
+		var run := smoothstep(0.0, 0.1, u) * (1.0 - smoothstep(0.58, 0.66, u))
+		var s := (low * 0.7 + sin(TAU * (84.0 + 22.0 * u) * t) * 0.22) * run
+		var at := t - duration * 0.63
+		if at > 0.0:
+			s += (sin(TAU * 118.0 * at) + 0.5 * sin(TAU * 317.0 * at) + low) * exp(-at * 22.0) * 0.8
+		_write(bytes, i, tanh(s) * 0.6)
+	return _to_stream(bytes)
+
+## The cab under way: the hum of the winch through the floor, and the joints of the rail.
+func _lift_ride(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.05
+		var gain := smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.8, 1.0, u))
+		var hum := sin(TAU * 47.0 * t) * 0.5 + sin(TAU * 94.0 * t) * 0.24 + sin(TAU * 141.5 * t) * 0.1 + low * 1.3
+		var beat := fmod(t, 0.41)
+		_write(bytes, i, tanh(hum * gain + sin(TAU * 73.0 * beat) * exp(-beat * 40.0) * 0.5 * gain) * 0.55)
+	return _to_stream(bytes)
+
+## The bell of a lift that has arrived: two notes going down.
+func _lift_ding(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 2:
+			var at := t - k * 0.24
+			if at > 0.0:
+				var f: float = [880.0, 698.46][k]
+				s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.76 * at) * exp(-at * 9.0)) * exp(-at * 3.6)
+		_write(bytes, i, tanh(s * 0.7) * 0.42 * minf(1.0, (duration - t) * 10.0))
+	return _to_stream(bytes)
+
+## A picture that does not hold: the same few milliseconds over and over, each time from
+## somewhere else.
+func _lift_glitch(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var f := 300.0
+	var step := 0
+	for i in n:
+		var t := float(i) / SR
+		var k := int(t / 0.045)
+		if k != step:
+			step = k
+			f = rng.randf_range(180.0, 2600.0)
+		var u := fmod(t, 0.045) / 0.045
+		var s := signf(sin(TAU * f * t)) * 0.45 + (rng.randf() * 2.0 - 1.0) * 0.3
+		s = roundf(s * 5.0) / 5.0 if step % 3 != 2 else 0.0
+		_write(bytes, i, s * (1.0 - u * 0.4) * 0.42 * (1.0 - smoothstep(0.7, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## Wrong: a rubber stamp comes down, and a buzzer.
+func _lift_wrong(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var stamp := (sin(TAU * 92.0 * t) * 1.2 + (rng.randf() * 2.0 - 1.0) * 0.5) * exp(-t * 26.0)
+		var buzz := (signf(sin(TAU * 116.5 * t)) + signf(sin(TAU * 123.5 * t))) * 0.2 * smoothstep(0.1, 0.14, t) * (1.0 - smoothstep(0.42, 0.5, t))
+		_write(bytes, i, tanh(stamp + buzz) * 0.6)
+	return _to_stream(bytes)
+
+## Lift music: eight bars of a bossa nova on a cheap electric piano, that loop.
+func _lift_muzak(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var beat := duration / 16.0
+	# Two bars a chord: IImaj7, ii7, V7, Imaj7, as lift music has it.
+	var chords := [[349.23, 440.0, 523.25, 659.26], [293.66, 349.23, 440.0, 523.25], [392.0, 493.88, 587.33, 698.46], [261.63, 329.63, 392.0, 493.88]]
+	var roots := [87.31, 73.42, 98.0, 65.41]
+	var tune := [659.26, 0.0, 783.99, 659.26, 587.33, 0.0, 523.25, 587.33, 698.46, 0.0, 659.26, 587.33, 493.88, 0.0, 523.25, 0.0]
+	var notes: Array = [] # [at, hz, gain, decay]
+	for b in 16:
+		var c: Array = chords[b / 4]
+		notes.append([b * beat, roots[b / 4] * (1.5 if b % 4 == 2 else 1.0), 0.34 if b % 2 == 0 else 0.0, 3.2])
+		if b % 4 in [0, 1, 3]:
+			for f: float in c:
+				notes.append([(b + (0.5 if b % 4 != 0 else 0.0)) * beat, f, 0.07, 4.5])
+		if tune[b] > 0.0:
+			notes.append([(b + (0.5 if b % 3 == 2 else 0.0)) * beat, tune[b], 0.13, 2.6])
+	for note: Array in notes:
+		if note[2] <= 0.0:
+			continue
+		var from := int(float(note[0]) * SR)
+		var f: float = note[1]
+		for j in int(1.1 * SR):
+			var t := float(j) / SR
+			var env := minf(1.0, t * 220.0) * exp(-t * float(note[3])) * (1.0 - smoothstep(0.9, 1.1, t))
+			# Over the seam: the last note rings into the first bar.
+			buf[(from + j) % n] += (sin(TAU * f * t + 0.9 * exp(-t * 8.0) * sin(TAU * f * 2.0 * t)) + 0.2 * sin(TAU * f * 3.0 * t) * exp(-t * 12.0)) * env * float(note[2])
+	var bytes := _silence(n)
+	for i in n:
+		_write(bytes, i, tanh(buf[i] * 1.2) * 0.7)
+	return _to_stream(bytes, true)
 
 ## A gavel on its block, twice, in a large room.
 func _gavel(duration: float) -> AudioStreamWAV:

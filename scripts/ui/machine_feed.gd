@@ -82,6 +82,7 @@ func _ready() -> void:
 		if active:
 			_event("clutch"))
 	GameState.boss_spawned.connect(func(_b: Node) -> void: _event("boss"))
+	GameState.lift_answered.connect(func(_right: bool) -> void: _event("lift"))
 	GameState.law_passed.connect(func(_kind: String, _virtue: String) -> void: _event("law"))
 	GameState.crowd_ruled.connect(func(_id: String, upset: bool) -> void: _event("outvoted" if upset else "voted"))
 	GameState.player_died.connect(_on_player_died)

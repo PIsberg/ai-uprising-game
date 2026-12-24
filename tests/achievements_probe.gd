@@ -134,6 +134,8 @@ func _run() -> void:
 	_check("UNLEARNED comes with its end", _has("unlearned"))
 	GameState.ratioed.emit()
 	_check("RATIOED comes with the third poll", _has("ratioed"))
+	GameState.nothing_made_up.emit()
+	_check("HALLUCINATION RATE: 0 % comes with a ride without a mistake", _has("nothing_made_up"))
 	GameState.constitutional.emit()
 	_check("CONSTITUTIONAL AI comes with the third virtue", _has("constitutional"))
 	GameState.routing_error.emit()

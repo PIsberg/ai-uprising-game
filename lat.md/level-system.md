@@ -589,6 +589,18 @@ Eight robots stand frozen in tanks and a router keeps two awake, chosen by the g
 * A hijacked robot is not frozen; if it was meant to be, it is as soon as it is let go.
 * A robot that falls while it is held counts towards ROUTING ERROR (four).
 
+## The Lift That Dreams
+
+The lift out of B-7 opens on one break room over and over, and one thing in it is made up (def key and task type `dream_lift`, level `sublevel`).
+
+`DreamLift` (`scripts/systems/dream_lift.gd`) goes SHUT, WAITING (its task is on), RIDING, ROOM and DONE. The task is done when the doors open in the level again. `DreamRoom` (`scripts/systems/dream_room.gd`) holds 25 things of 20 kinds, each with a `_draw_<key>(thing, on, wrong)`.
+
+* Two cabs: 1.5 s into a ride, with the doors shut, everybody in one is put at the same place in the other. Cameras see 42 m meanwhile and the level's nodes leave group `objective`.
+* `_draw_up()` plans seven floors: the room as it is; five with one thing wrong, from what is seen at a glance to what has to be looked for, one of which (4th to 6th) has nothing wrong; and one where all but one thing is made up.
+* A shot is an answer once no robot is left on the floor, and all that one blast hits is one answer. A wrong one marks the thing and brings a robot (two from the 4th floor on). Getting back in says that nothing is wrong: if something was, the floor comes again with another.
+* After 45 s on a clean floor the made-up thing crackles, after 72 s it flickers.
+* The room has its own navigation region, enabled only while somebody is there. The lift holds surprise events (group `holds_events`) for the length of the ride.
+
 ## The Constitution
 
 The robots of the vault obey a law of two words on four tablets, and a shot at a word turns it to the next (def key `constitution`, level `claude`).

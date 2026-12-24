@@ -227,6 +227,7 @@ const LEVEL_MUSIC := {
 }
 
 var _nav_region: NavigationRegion3D
+var _lift: DreamLift
 var _env: Environment
 var _pending_pylons: Array = [] ## [light_pos, color] per outdoor light, placed by _place_light_pylons
 var _tower_count: int = 0   ## cycles rooftop-pickup kind across a level's towers
@@ -319,6 +320,7 @@ func _ready() -> void:
 	_build_experts(def)
 	_build_crowd_vote(def)
 	_build_constitution(def)
+	_build_dream_lift(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -5466,6 +5468,7 @@ func _task_id(t: Dictionary) -> String:
 		"click": return t.get("id", "grant")
 		"lesson": return t.get("id", "lesson")
 		"debate": return t.get("id", "debate")
+		"dream_lift": return t.get("id", "lift")
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5529,6 +5532,9 @@ func _register_task_entry(t: Dictionary) -> void:
 			GameState.register_task(id, t["label"], 0.0, staged)
 		"debate":
 			GameState.register_task(id, t.get("label", "Settle the debate: bring down both twins"), 0.0, staged)
+		"dream_lift":
+			# No goal meter: the floors live in the label (DreamLift).
+			GameState.register_task(id, t.get("label", "Take the lift out"), 0.0, staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
 			GameState.register_task(id, t.get("label", "Reach extraction before the purge"), 0.0, staged)
@@ -5734,6 +5740,9 @@ func _activate_task(t: Dictionary) -> void:
 				if not ads.is_empty():
 					_desk.mouse.misclick_squad = func() -> void: _spawn_reinforcements(ads)
 				_desk.mouse.arm(id)
+		"dream_lift":
+			if _lift:
+				_lift.arm(id, t.get("label", "Take the lift out"))
 		"debate":
 			var td := TwinDebate.new()
 			td.name = "TwinDebate"
@@ -6230,6 +6239,21 @@ func _build_constitution(def: Dictionary) -> void:
 	law.tablets = c["tablets"]
 	law.until = str(c.get("until", ""))
 	add_child(law)
+
+## The lift that dreams up its floors (DreamLift), shut until its task starts it. Inside the
+## nav region, so that robots walk round the cab.
+func _build_dream_lift(def: Dictionary) -> void:
+	var c: Dictionary = def.get("dream_lift", {})
+	if c.is_empty():
+		return
+	_lift = DreamLift.new()
+	_lift.name = "DreamLift"
+	_lift.position = c["pos"]
+	_lift.rotation_degrees.y = c.get("yaw", 0.0)
+	_lift.stage = c.get("stage", 170.0)
+	for kind in DreamLift.CREW:
+		_lift.scenes[kind] = enemy_scene(kind)
+	add_child(_lift)
 
 ## Eight robots in tanks and the router that wakes two of them (ExpertRouter), over the
 ## core it guards.

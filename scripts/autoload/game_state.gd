@@ -2967,6 +2967,8 @@ signal all_you_need     ## three thrown robots burned by the ATTENTION HEAD in o
 signal crowd_ruled(id: String, upset: bool) ## the chat voted a rule in (CrowdVote); upset: the player's won
 signal ratioed          ## three polls won against the chat in one level (Achievements)
 signal law_passed(kind: String, virtue: String) ## a law of the CONSTITUTION is in force
+signal lift_answered(right: bool) ## the player said what is made up on a floor of the DreamLift, or that nothing is
+signal nothing_made_up  ## the DreamLift ridden to its end without one wrong answer (Achievements)
 signal constitutional   ## HELPFUL, HARMLESS and HONEST have all been law in one level (Achievements)
 signal routing_error    ## four experts broken while the router had them frozen (Achievements)
 signal minimum_viable   ## a robot left LINE 04 with no legs, no guns and no face (Achievements)

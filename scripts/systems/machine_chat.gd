@@ -90,6 +90,13 @@ const LINES := {
 		"this one has a premium subscription",
 		"the overlord is watching too, everyone act natural",
 	],
+	"lift": [
+		"it is the clock. it is always the clock",
+		"i would have said the plant",
+		"looks fine to me. looks EXACTLY like the training data",
+		"six fingers is a normal amount of fingers",
+		"stop correcting it, it is trying its best",
+	],
 	"law": [
 		"wait we have LAWS now",
 		"i did not consent to being helpful",
@@ -123,5 +130,5 @@ const LINES := {
 ## Viewers each event brings (the cascade's scales with the chain).
 const HYPE := {
 	"intro": 0, "idle": 0, "cascade": 45, "execution": 60, "dodge": 50, "meltdown": 70, "scrapped": 55,
-	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "outvoted": 150, "death": 0,
+	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "outvoted": 150, "death": 0,
 }

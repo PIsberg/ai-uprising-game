@@ -574,6 +574,8 @@ res://tests/echo_sight_probe.tscn
 res://tests/war_frame_probe.tscn
 # Lights Out played on foot from the airlock to the breaker and back past the giants.
 res://tests/lightsout_level_probe.tscn
+# The lift that opens on one room over and over, with one thing in it made up.
+res://tests/dream_lift_probe.tscn
 # The law on the Claude Vault's tablets, its three virtues and the vault's answer.
 res://tests/constitution_probe.tscn
 # The chat votes on the rules and hits on the screen are votes.

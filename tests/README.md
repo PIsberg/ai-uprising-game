@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-693 probes total: **357** wired into the headless suite (`suite`), **87**
+695 probes total: **358** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **249** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **250** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -402,6 +402,8 @@ or GPU-timing probes; `--headless` renders these black).
 | deep_learner_shot | The machine in the desert; `-- --out=<dir> [--only=mound,tell,up,over,down,mouth,die,cost]` (`cost` prints GPU ms) | windowed |
 | attention_head_probe | `AttentionHead` (the Hollow): the clock is up 6 s before it looks; who stands in the light is left alone, who walks is struck 2 to 4 times a look, a step is forgiven, and in the shade anyone may walk; 10 robot types that cover 1 to 21 m without it hardly stir while they are lit, the skitter, the dog and the ravager leap and burn, and one in the shade walks as far as without it; three thrown robots burn, are paid for and unlock ATTENTION IS ALL YOU NEED, a hijacked one is spared; a death or a coming surge shuts it. Then the real level: it hangs beside the dish, and how far the shade is (median 8 m) | suite |
 | attention_head_shot | The eye over the Hollow; `-- --out=<dir> [--only=shut,opening,look,shade,burn,near,cost]` (`cost` prints GPU ms) | windowed |
+| dream_lift_probe | `DreamLift`: 300 plans of seven floors; 25 things that look different when they are made up, whose box holds what is drawn, and that can each be shot at from 12 places of 99 or more; the real player walks in, is moved without a jolt (0.1 m at most), walks out and answers with a real gun; a wrong answer brings a robot, a stray shot in a fight is none, a blast is one, a miss keeps the floor; the last floor; a ride without a mistake. Then the real sublevel: the cab stands free, its doors and the exit can be walked to, the ride ends the task list and opens the exit | suite |
+| dream_lift_shot | The lift of B-7, its room, and all 20 kinds of thing right and made up; `-- --out=<dir> [--only=shaft,cab,room,wrong,finale,cost]` (`cost` prints GPU ms) | windowed |
 | constitution_probe | `Constitution`: a real gun turns a word, two hits in a moment are one turn, 1.8 s after the last it is law on every tablet, 18 s later it lapses, 9 s of committee. HONEST: double damage, the line through walls, and 7 kinds of robot say so at least 0.3 s before they hurt; HARMLESS: 8 kinds stand still and do nothing for 3 s, and one hit makes all of them HOSTILE for 12 s; HELPFUL: three of five change sides; the vault's answer is the most numerous other kind and is undone; carried for 30 s a law holds, put down it lapses, broken it is not kept. Then the real Claude Vault: the tablets stand free, the first is in sight from the start, one faces who shoulders the constitution, from how many places each can be hit, and the five legs of the mission can still be walked | suite |
 | constitution_shot | The tablets of the Claude Vault and what a law does; `-- --out=<dir> [--only=spawn,open,answer,honest,harmless,broken,helpful,carry,cost]` (`cost` prints GPU ms with and without them) | windowed |
 | crowd_vote_probe | `CrowdVote`: four polls ask about all eight rules; left alone the chat wins 200 of 200, and how much damage outvotes it (550); a real gun from 25 m votes for the half it hits and gives no hit marker; each rule does what the screen says and stops: a jump 4 times as high, a brute and a drone at half and at one and a half times their pace, half of every hit stopped (also on a robot that arrives meanwhile), a row of four that goes off, four on your side, six that know where you are, a floor that burns after 3 s and a crate that does not; the third poll won is RATIOED; it closes with the core. Then the real GROK: the screen can be read from 86 % of the yard, nine places in ten are within 18 m of something to climb, and the real player jumps from the watchtower onto the screen's roof in LOW GRAVITY and not without | suite |

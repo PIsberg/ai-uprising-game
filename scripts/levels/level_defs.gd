@@ -311,6 +311,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["size"] = (e["size"] as Vector2) * s
 	for t in (def.get("constitution", {}) as Dictionary).get("tablets", []):
 		t["pos"] = _sv(t["pos"], s)
+	if def.has("dream_lift"):
+		def["dream_lift"]["pos"] = _sv(def["dream_lift"]["pos"], s)
 	if def.has("crowd_vote"):
 		def["crowd_vote"]["pos"] = _sv(def["crowd_vote"]["pos"], s)
 	for e in (def.get("experts", {}) as Dictionary).get("tanks", []):
@@ -2029,7 +2031,13 @@ static func _sublevel() -> Dictionary:
 				"weather": {"blackout": true, "ambient_mult": 0.45, "exposure_mult": 0.55, "fog_mult": 1.0, "fade": 1.0,
 					"warn_title": "POWER CUT", "warn_text": "The controller killed the lights. The night shift sees in the dark.",
 					"clear_title": "POWER RESTORED", "clear_text": "Backup power is up. The shift is scrapped."}},
+			# The lift the whole level has been on its way to. It has one floor
+			# and dreams up the rest (DreamLift): spot what is made up.
+			{"type": "dream_lift", "after": "shift", "label": "Take the lift out"},
 		],
+		# Against the east wall, its doors to the exit yard. The room it opens on
+		# stands 170 m behind its back, outside the level.
+		"dream_lift": {"pos": Vector3(34.3, 0, 25), "yaw": -90, "stage": 170.0},
 		"open_sky": false,
 		# EXPANSION PASS (2× area): the 40² slalom core is untouched at the centre;
 		# a new outer service ring wraps it — bulkhead-routed way in, an elevated
