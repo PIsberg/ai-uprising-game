@@ -113,7 +113,7 @@ res://tests/escort_probe.tscn
 res://tests/haul_probe.tscn
 # Every campaign objective and weapon pickup stays where authored (no burial nudge).
 res://tests/task_reach_probe.tscn
-# The six pickups with no navmesh route (lift, grapple, jump, roof step) are reached by the real player (#498).
+# The nine pickups with no navmesh route (lift, grapple, jump, roof step, low gravity) are reached by the real player (#498).
 res://tests/pickup_route_probe.tscn
 # Every pickup in every built level is clear of geometry, air and lava, and on the navmesh or on a route the probe above walks (#528).
 res://tests/pickup_reach_sweep.tscn

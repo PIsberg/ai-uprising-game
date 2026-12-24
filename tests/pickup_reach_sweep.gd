@@ -17,7 +17,7 @@ extends Node3D
 
 const LevelIds := preload("res://tests/level_ids.gd")
 const Routes := preload("res://tests/pickup_route_probe.gd")
-## A SPOTS entry names its pickup to 0.1 m.
+## A SPOTS entry names its pickup to 0.1 m, or by "near" all of them on one roof.
 const SPOT_MATCH := 0.3
 
 var ok := true
@@ -152,7 +152,7 @@ func _run() -> void:
 			var faults := _faults(p, def, spawn)
 			var solid: Array = faults[0]
 			var nav: Array = faults[1]
-			var is_spot: bool = not spot.is_empty() and p.distance_to(spot["at"]) <= SPOT_MATCH
+			var is_spot: bool = not spot.is_empty() and p.distance_to(spot["at"]) <= float(spot.get("near", SPOT_MATCH))
 			if is_spot:
 				spot_seen = true
 			if solid.is_empty() and nav.is_empty():

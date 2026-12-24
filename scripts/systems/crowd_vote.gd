@@ -266,7 +266,7 @@ func _mark() -> void:
 ## A blue check over its head.
 func _check(e: EnemyBase) -> Label3D:
 	var l := Label3D.new()
-	l.text = "✔"
+	l.text = "✓"
 	l.font_size = 72
 	l.pixel_size = 0.0062
 	l.outline_size = 26
