@@ -142,6 +142,8 @@ func _register_jobs() -> void:
 	# A spent casing striking the floor a beat after ejection.
 	_job("sonar_ping", _sonar_ping.bind(1.5))
 	_job("school_bell", _school_bell.bind(1.1))
+	_job("ice_creak", _ice_creak.bind(0.7))
+	_job("ice_break", _ice_break.bind(0.9))
 	_job("brass_tink", _brass_tink.bind(0.09))
 	_job("ricochet", _ricochet.bind(0.3))
 	# Menu sounds campaign_map already referenced but nothing registered — both
@@ -1496,6 +1498,43 @@ func _school_bell(duration: float) -> AudioStreamWAV:
 		var ring := sin(TAU * f * t) + 0.55 * sin(TAU * f * 2.74 * t) + 0.3 * sin(TAU * f * 4.1 * t)
 		var env := 0.45 * exp(-since * 9.0) + 0.55 * exp(-since * 60.0)
 		_write(bytes, i, tanh(ring * env * 0.9) * 0.5 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+func _ice_creak(duration: float) -> AudioStreamWAV:
+	# Water going solid: ticks that crowd together as it closes, over a groan going up.
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var tick := 0.0
+	var pitch := 3000.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		if rng.randf() < lerpf(20.0, 170.0, u * u) / SR:
+			tick = 1.0
+			pitch = rng.randf_range(2200.0, 5200.0)
+		tick *= exp(-1.0 / (SR * 0.004))
+		var groan := sin(TAU * (90.0 * t + 70.0 * t * t)) * sin(TAU * 31.0 * t)
+		_write(bytes, i, (tick * sin(TAU * pitch * t) * 0.55 + groan * 0.22 * (1.0 - u)) * minf(1.0, (duration - t) * 14.0))
+	return _to_stream(bytes)
+
+func _ice_break(duration: float) -> AudioStreamWAV:
+	# One hard crack, then plates of it ringing out of tune and falling for a while.
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var rings: Array = []
+	for k in 14:
+		rings.append([rng.randf_range(0.0, 0.34) * (0.0 if k < 5 else 1.0), rng.randf_range(1700.0, 7200.0),
+			rng.randf_range(9.0, 26.0), rng.randf_range(0.10, 0.26)])
+	for i in n:
+		var t := float(i) / SR
+		var s := (rng.randf() * 2.0 - 1.0) * exp(-t * 55.0) * 0.8 + sin(TAU * 140.0 * t) * exp(-t * 30.0) * 0.5
+		for r in rings:
+			var at: float = t - float(r[0])
+			if at > 0.0:
+				s += sin(TAU * float(r[1]) * at) * exp(-at * float(r[2])) * float(r[3])
+		_write(bytes, i, tanh(s * 1.1) * 0.7 * minf(1.0, (duration - t) * 12.0))
 	return _to_stream(bytes)
 
 func _sonar_ping(duration: float) -> AudioStreamWAV:

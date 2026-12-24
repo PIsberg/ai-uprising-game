@@ -13,6 +13,7 @@ uniform float grain_amount : hint_range(0.0, 0.2) = 0.035;
 uniform float sharpen : hint_range(0.0, 1.5) = 0.35;
 uniform float speed_warp : hint_range(0.0, 1.0) = 0.0; // sprint: radial streak + tunnel
 uniform float low_health : hint_range(0.0, 1.0) = 0.0; // critical: pulsing red rim + drained color
+uniform float frost : hint_range(0.0, 1.0) = 0.0; // chilled (ColdFront): ice grows in from the edges
 uniform bool advanced_post_process_enabled = true;
 
 // Color grade: a lift/gamma/gain style tint + contrast + saturation trim, picked
@@ -157,6 +158,34 @@ void fragment() {
 		col = mix(col, vec3(0.42, 0.015, 0.015), clamp(rim, 0.0, 0.78));
 		float grey = dot(col, vec3(0.333));
 		col = mix(col, vec3(grey), low_health * 0.22);
+	}
+
+	// Ice from the edges: cells with bright seams, thicker towards the rim.
+	if (frost > 0.001) {
+		vec2 q = uv * vec2(px.y / px.x, 1.0) * 11.0;
+		vec2 cell = floor(q);
+		float near = 8.0;
+		float next = 8.0;
+		float lift = 0.0;
+		for (int y = -1; y <= 1; y++) {
+			for (int x = -1; x <= 1; x++) {
+				vec2 c = cell + vec2(float(x), float(y));
+				vec2 p = c + vec2(hash(c), hash(c + 17.3));
+				float d = length(p - q);
+				if (d < near) {
+					next = near;
+					near = d;
+					lift = hash(c + 5.1);
+				} else {
+					next = min(next, d);
+				}
+			}
+		}
+		float seam = smoothstep(0.16, 0.0, next - near);
+		float r = sqrt(r2) * 1.42 + (lift - 0.5) * 0.22;
+		float ice = smoothstep(1.02 - 0.5 * frost, 1.18 - 0.36 * frost, r);
+		col = mix(col, vec3(0.74, 0.88, 1.0) * (0.55 + 0.45 * lift) + seam * 0.3, ice * (0.45 + 0.4 * seam));
+		col = mix(col, col * vec3(0.82, 0.95, 1.12), frost * 0.5);
 	}
 
 	// Animated film grain (luminance-only so it stays neutral).

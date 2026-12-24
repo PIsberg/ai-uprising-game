@@ -28,6 +28,7 @@ const DEFS := {
 	"paradox": {"title": "PARADOX", "desc": "Unmake every robot asleep at 03:13."},
 	"swatter": {"title": "PERCUSSIVE MAINTENANCE", "desc": "Lure 10 robots under the night shift's hand.", "count": 10},
 	"quick_study": {"title": "EARLY STOPPING", "desc": "Pass the exam of The Training Loop in 14 epochs or fewer."},
+	"absolute_zero": {"title": "ABSOLUTE ZERO", "desc": "Break 5 frozen robots in one cold front."},
 	"hung_jury": {"title": "HUNG JURY", "desc": "Close THE DEBATE before either twin comes back."},
 	"unheard": {"title": "NOISE DISCIPLINE", "desc": "Throw the main breaker in Lights Out without firing a shot."},
 	"breach": {"title": "SYSADMIN", "desc": "Take over a machine with a NETWORK BREACH."},
@@ -66,6 +67,7 @@ func _ready() -> void:
 	GameState.paradox.connect(func(): unlock("paradox"))
 	GameState.unheard.connect(func(): unlock("unheard"))
 	GameState.quick_study.connect(func(): unlock("quick_study"))
+	GameState.absolute_zero.connect(func(): unlock("absolute_zero"))
 	GameState.hung_jury.connect(func(): unlock("hung_jury"))
 	GameState.environmental_kill.connect(func(kind: String, _p): if kind == "hand": _count("swatted"))
 	GameState.network_breached.connect(func(): unlock("breach"))

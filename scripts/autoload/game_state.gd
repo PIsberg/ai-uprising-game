@@ -763,6 +763,16 @@ func note_collapse(world_pos: Vector3, points: int) -> void:
 	AudioBus.play_synth_ui("headshot", -2.0, 0.7)
 	environmental_kill.emit("collapse", world_pos)
 
+## A frozen robot broke (IceShell). The robot's own kill has paid.
+const SHATTER_BONUS := 60
+func note_shatter(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(SHATTER_BONUS)
+	stat_scrapped += 1
+	combat_hitstop(0.4, 0.07)
+	environmental_kill.emit("shatter", world_pos)
+
 # ---------- CASCADE: chain-detonation kills (CX-4 Cascade) ----------
 ## A Cascade chain of `pops` robots just settled (Cascade._detonate). Long chains
 ## pay a bonus per robot past the second and get a HUD callout; the robots' own
@@ -2940,6 +2950,7 @@ var run_breaches: int = 0
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
+signal absolute_zero    ## five frozen robots broken in one cold front (Achievements)
 signal unheard          ## the breaker of Lights Out was thrown without a shot fired (Achievements)
 signal robot_hijacked   ## a HIJACK charge took a robot (Achievements)
 signal network_breached ## a NETWORK BREACH took a machine (Achievements)

@@ -1568,6 +1568,28 @@ static func _frostbreak() -> Dictionary:
 			{"pos": Vector3(13, 2.5, -2), "size": Vector3(1.6, 5, 14)},
 			{"pos": Vector3(-4, 1.2, -14), "size": Vector3(4, 2.4, 3)},
 			{"pos": Vector3(8, 1.2, 13), "size": Vector3(4, 2.4, 3)},
+			# Windbreaks: crossed slabs along the outer ring, which had stretches of 30 m
+			# and more with nothing to stand behind. A cross has a lee in every wind.
+			{"pos": Vector3(-31, 1.3, -20), "size": Vector3(4, 2.6, 0.8)}, # west ring
+			{"pos": Vector3(-31, 1.25, -20), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(-29.5, 1.3, 29), "size": Vector3(4, 2.6, 0.8)}, # south-west corner
+			{"pos": Vector3(-29.5, 1.25, 29), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(7, 1.3, 24), "size": Vector3(4, 2.6, 0.8)}, # south drift
+			{"pos": Vector3(7, 1.25, 24), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(24, 1.3, 30), "size": Vector3(4, 2.6, 0.8)}, # by the exit
+			{"pos": Vector3(24, 1.25, 30), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(30.5, 1.3, 11), "size": Vector3(4, 2.6, 0.8)}, # east drift
+			{"pos": Vector3(30.5, 1.25, 11), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(25, 1.3, -31), "size": Vector3(4, 2.6, 0.8)}, # north-east pocket, clear of its cache
+			{"pos": Vector3(25, 1.25, -31), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(18.5, 1.3, 3), "size": Vector3(4, 2.6, 0.8)}, # east yard
+			{"pos": Vector3(18.5, 1.25, 3), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(-31, 1.3, 3), "size": Vector3(4, 2.6, 0.8)}, # west drift
+			{"pos": Vector3(-31, 1.25, 3), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(-21, 1.3, -31), "size": Vector3(4, 2.6, 0.8)}, # by the spawn
+			{"pos": Vector3(-21, 1.25, -31), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(3, 1.3, -31.5), "size": Vector3(4, 2.6, 0.8)}, # under the weather deck
+			{"pos": Vector3(3, 1.25, -31.5), "size": Vector3(0.8, 2.5, 4)},
 		],
 		"accents": [
 			{"pos": Vector3(-9, 0.05, -4), "size": Vector3(0.3, 0.1, 16), "color": Color(0.6, 0.85, 1.0)},
@@ -1587,6 +1609,13 @@ static func _frostbreak() -> Dictionary:
 			{"pos": Vector3(7,0,9), "size": Vector2(28,3.2), "color": Color(0.3,0.8,1.0), "dmg": 18.0},
 			{"pos": Vector3(26,0,-2), "size": Vector2(3.2,20), "color": Color(0.3,0.8,1.0), "dmg": 18.0},
 		],
+		# The storm is no backdrop: every 42 s a wall of ice wind crosses the yard and
+		# freezes what stands in the open, robots too (ColdFront). The comb's fins run
+		# north to south, so each has a lee against the two winds that cross them; the
+		# third blows down the fins and leaves only their ends and the slabs. Breaking
+		# the storm loose (the whiteout hold) brings one after the other.
+		"cold_front": {"winds": [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1)],
+			"first": 22.0, "every": 42.0, "rush": {"after": "thaw", "until": "survive", "every": 17.0}},
 		# Icefield bulkheads on the OLD perimeter line — heaved ice walls that
 		# route the ring; the WARDEN's comb stays uncaged and the thaw terminal
 		# reachable. In through the north-west gap (under the weather-deck

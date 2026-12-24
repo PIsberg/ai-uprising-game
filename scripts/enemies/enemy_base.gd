@@ -287,6 +287,24 @@ func base_owns_tick() -> bool:
 ## hijack still come first.
 var driver: Node = null
 
+## The ice this robot stands in (IceShell), or null. It dies in splinters while it does.
+var ice: Node = null
+
+## What lies over the robot's own materials, under the hit flash (IceShell's ice); null
+## takes it off.
+var _worn: Material = null
+
+func wear(m: Material) -> void:
+	_worn = m
+	if _flash_tween == null or not _flash_tween.is_valid():
+		_clear_hit_flash()
+
+## A stopped robot's tweens stop with it, and the flash with them: end it first.
+func end_hit_flash() -> void:
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_clear_hit_flash()
+
 ## Forget the attack in flight: called on every tick the base class takes over
 ## (base_owns_tick). A subclass that counts a burst, a wind-up, a throw or a beam
 ## down after super._physics_process clears it here; one that also STARTS an
@@ -1781,7 +1799,7 @@ func _consider_cover_seek(_amount: float, source: Node) -> void:
 ## past that. A kill any of these finishes is an environmental kill ("impact"
 ## or "fall": GameState.note_environmental_kill), like a melt in lava.
 func launch(v: Vector3, seconds: float) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or ice != null: # frozen to the floor
 		return
 	velocity = v
 	_launch_t = seconds + 0.3
@@ -2445,7 +2463,7 @@ func _muzzle_flash() -> void:
 		muzzle.add_child(MUZZLE_FLASH.instantiate())
 
 func _play_hit_flash() -> void:
-	if _mesh_instances.is_empty() or _flash_mat == null:
+	if _mesh_instances.is_empty() or _flash_mat == null or ice != null:
 		return
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()
@@ -2470,7 +2488,7 @@ func _play_hit_flash() -> void:
 func _clear_hit_flash() -> void:
 	for m in _mesh_instances:
 		if is_instance_valid(m):
-			m.material_overlay = null
+			m.material_overlay = _worn
 
 var _shed_stage: int = 0 ## How many armour panels have torn off (one per health threshold).
 var _weak_core: MeshInstance3D = null ## Glowing precision target exposed once the first panel sheds.
@@ -2928,6 +2946,8 @@ func _on_died(_source: Node) -> void:
 		_prep_kill_fx()
 	if style == KillFx.DISINTEGRATE:
 		KillFx.disintegrate(self)
+	elif style == KillFx.SHATTER:
+		KillFx.shatter(self)
 	elif style == KillFx.ELECTROCUTE:
 		KillFx.electrocute(self, _classic_death_fx)
 	elif style == KillFx.SHRED:
@@ -2943,6 +2963,8 @@ func _on_died(_source: Node) -> void:
 ## classic blast: their kill-cam is framed around it. Read it inside _on_died,
 ## while `died` is still being emitted (the weapon untags right after).
 func _kill_style() -> int:
+	if ice != null and score_value < 1000:
+		return KillFx.SHATTER
 	var style: int = hp.kill_fx if hp and score_value < 1000 else KillFx.NONE
 	if style == KillFx.DECAPITATE and _head_bone().is_empty():
 		return KillFx.NONE # no neck to lose: the ordinary death

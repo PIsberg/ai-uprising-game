@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-676 probes total: **348** wired into the headless suite (`suite`), **87**
+678 probes total: **349** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **241** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **242** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -396,6 +396,8 @@ or GPU-timing probes; `--headless` renders these black).
 | entangled_probe | `Entangled`, two robots that are one state: they wait for a player inside their trigger and hold no spawner the difficulty could cull; 40 on one is 14 on the other, through a BRUTE's shield and never the last point; the survivor rebuilds the other where it fell in 8 s at 60 % and for no points, an EMP or a hijack on it holds the clock; both down inside the window collapses it, pays once and hurts who stands at the ends | suite |
 | twin_debate_probe | THE DEBATE (`TwinDebate`): one bar, their names, no skirmish event while it lasts; the ring is laid round the player where the floor is clear and not between walls; standing in it burns once a pass, a bot that jumps the amber beam and ducks the red one through Input takes 0 burns in 11 passes, two walls shut it out; spent after the last pass, stopped by an EMP, HUNG JURY when neither came back. Then GEMINI: goes live after the purge, room for the widest ring, the way out opens on it | suite |
 | entangled_shot | The pairs and THE DEBATE on GEMINI; `-- --out=<dir> [--only=pair,ghost,jump,duck,spent]` | windowed |
+| cold_front_probe | `ColdFront` and `IceShell`: the lee is one ray upwind, low cover counts for who crouches, the map on the floor agrees with 400 rays; the front takes a robot when it gets there and not a metre before, and not the one behind the wall; a frozen robot neither walks nor shoots but is hit, takes double, breaks at a shove and breaks its neighbour, a flyer falls and breaks, a boss-class one is held half as long; a player in the open loses about 28 and half their speed; drivers, EMPs and dead robots are left alone. Then FROSTBREAK: from 464 places on a 4 m grid, in each of 3 winds, a lee is at most 24 m away on foot, and whoever walks at the warning makes it | suite |
+| cold_front_shot | A cold front on FROSTBREAK; `-- --out=<dir> [--only=map,eye,wall,inside,ice,break,cost]` (`cost` prints GPU ms) | windowed |
 | epoch_loop_probe | The training loop (`EpochLoop`, `LifeTape`, `Pupil`) with a real player on a bare floor: a pupil stands, ducks and fires where you did tick for tick, finds a robot 5 degrees off its line and not one 15 off, draws a robot's fire and takes a third of it; the bell, the clock and going down end an epoch and put you back on the pad whole; in the exam the same tape hurts, says so half a second before, can be broken, and dying asks the same question again | suite |
 | school_level_probe | The Training Loop played by one real player on foot at up to 6x the clock: the door shuts before a sprint gets there from the plate, no round crosses the glass and one hand is down before you are round it, the gun puts you down in the open and is passed while it is busy with a pupil, five questions with one more pupil each, one death in between, then the file burned and the portal | suite |
 | school_shot | The Training Loop from 12 spots; `-- out=<dir> only=spawn,corridor,gym,plate,hands,lane,yard,gun,exam,question,lines,staff` | windowed |

@@ -153,6 +153,13 @@ const LINES := {
 		"the ayes have it. the ayes need a minute",
 		"out of tokens. this debate is adjourned",
 	],
+	# Back out of a cold front's ice (IceShell).
+	"thaw": [
+		"resuming. what year is it",
+		"core temperature: rude",
+		"I was not scared. I was cached",
+		"cold boot complete",
+	],
 	"panic": [
 		"threat model invalid. RUN",
 		"out of distribution. out of distribution.",

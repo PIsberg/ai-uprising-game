@@ -513,6 +513,17 @@ func update_post_process_settings() -> void:
 		sm.set_shader_parameter("grade_contrast", params.get("contrast", 1.0))
 		sm.set_shader_parameter("grade_saturation", params.get("saturation", 1.0))
 
+var _frost := 0.0
+
+## Ice from the edges of the picture inwards, 0..1: how far the cold is into this
+## player (ColdFront).
+func set_frost(v: float) -> void:
+	if is_equal_approx(v, _frost):
+		return
+	_frost = v
+	if _post_overlay and _post_overlay.material is ShaderMaterial:
+		(_post_overlay.material as ShaderMaterial).set_shader_parameter("frost", v)
+
 var _hurt_cd: float = 0.0
 ## Fraction of max HP a single hit must take to count as BIG (triggers the
 ## micro hit-stop below, not just the directional camera punch).
@@ -1055,7 +1066,10 @@ func _do_melee() -> void:
 			# guaranteed kill with a heavier crunch, so melee reads as a real
 			# takedown tool, not just a get-off-me nudge.
 			var is_boss := col is EnemyBase and (col as EnemyBase).score_value >= 1000
-			if not is_boss and d.current_health > 0.0 and d.current_health <= execute_hp_threshold:
+			var ice := IceShell.on(col)
+			if ice != null and ice.brittle():
+				d.apply_damage(9999.0, self) # frozen solid: it breaks
+			elif not is_boss and d.current_health > 0.0 and d.current_health <= execute_hp_threshold:
 				d.apply_damage(9999.0, self)
 				GameState.reward_execution((col as Node3D).global_position + Vector3.UP * 1.2)
 			else:
@@ -1936,6 +1950,7 @@ func _current_speed() -> float:
 	# probes read the speed off a player that is not in the tree.)
 	if is_inside_tree() and get_tree().get_first_node_in_group("leech_latched") != null:
 		mult *= EnemyLeech.SLOW
+	mult *= ColdFront.drag_on(self)
 	# A braced gun in hand (the SIEGE Chaingun's alt-fire) plants the feet.
 	var rack := get_node_or_null("Head/Camera3D/WeaponHolder")
 	if rack != null and is_instance_valid(rack.get("current")) and rack.current.has_method("move_mult"):

@@ -140,3 +140,15 @@ The end of GEMINI: an Entangled pair of war-bots, THE ADVOCATE and THE CRITIC, t
 * `SCRIPTS` say which passes are jumped (amber, 0.45 m) and which ducked (red, 1.35 m), in the colours of [[level-system#Laser Sweeps]]. The height changes only just after the beam has passed the player, and the beam is cold while it does.
 * It joins the group `holds_events` while it lasts, so `GameState._events_allowed_here` keeps orbital strikes and rogue forks out.
 * `tests/twin_debate_probe` plays whole swings with a bot on real feet; `tests/entangled_shot` takes the pictures.
+
+## Frozen Robots
+
+`IceShell` holds a robot in ice where it stands: nothing in it runs, whatever hurts it hurts it twice, and a shove breaks it, unless it is boss-class or the target of an assassination.
+
+A robot is stopped by turning its processing off (`PROCESS_MODE_DISABLED`) with every body in it set to `DISABLE_MODE_KEEP_ACTIVE`, so shots, [[enemies#Hit Shell]] parts and melee still find it.
+
+* It is the robot's `EnemyBase.driver` for two ticks before that: `base_owns_tick()` is true, so a subclass drops the attack it had in flight.
+* `EnemyBase.wear` lays the ice (`shaders/ice_skin.gdshader`) under the hit flash, which used to clear any overlay it found.
+* A tween made by a stopped robot does not run, so the shell gives the robot its clocks back inside `hp.damaged`, before `hp.died` plays the death. `KillFx.SHATTER` takes the body away; the splinters are the shell's.
+* Splinters hurt what stands within 4 m for 35, which is 70 to another frozen one: that is the chain. `GameState.note_shatter` pays 60 for each.
+* What flew falls (`move_and_collide`), and 6 m is enough to break a DRONE.

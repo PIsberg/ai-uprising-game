@@ -311,6 +311,7 @@ func _ready() -> void:
 	_build_nests(def)
 	_build_honeypots(def)
 	_build_wind(def)
+	_build_cold_front(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -6124,6 +6125,23 @@ func _spawn_enemies(def: Dictionary) -> void:
 				# were there before you, and a warp pillar would show you where.
 				sp.spawn_delay = 0.0 if _hall else 0.4 + j * 0.12
 			add_child(sp)
+
+## A wall of ice wind across the level (ColdFront), over and over. Directions and
+## seconds only, so nothing of it is scaled; its field is the level's floor.
+func _build_cold_front(def: Dictionary) -> void:
+	var c: Dictionary = def.get("cold_front", {})
+	if c.is_empty():
+		return
+	var f := ColdFront.new()
+	f.extent = def.get("floor_size", Vector2(40, 40))
+	f.winds = c.get("winds", f.winds)
+	f.first = float(c.get("first", f.first))
+	f.every = float(c.get("every", f.every))
+	var rush: Dictionary = c.get("rush", {})
+	f.rush_after = str(rush.get("after", ""))
+	f.rush_until = str(rush.get("until", ""))
+	f.rush_every = float(rush.get("every", f.rush_every))
+	add_child(f)
 
 ## Entangled pairs (Entangled): two robots that rebuild each other until both are down.
 ## They call themselves in, so the difficulty's thinning of the roster (GameState.

@@ -560,6 +560,7 @@ res://tests/portal_probe.tscn
 # The epochs of The Training Loop: what a pupil copies, what its rounds hit, how an epoch ends, the exam.
 res://tests/entangled_probe.tscn
 res://tests/twin_debate_probe.tscn
+res://tests/cold_front_probe.tscn
 res://tests/epoch_loop_probe.tscn
 # The Training Loop played on foot: four rooms that take two of you, the burned file, the portal.
 res://tests/school_level_probe.tscn
