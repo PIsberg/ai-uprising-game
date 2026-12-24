@@ -574,5 +574,7 @@ res://tests/echo_sight_probe.tscn
 res://tests/war_frame_probe.tscn
 # Lights Out played on foot from the airlock to the breaker and back past the giants.
 res://tests/lightsout_level_probe.tscn
+# An interior's fittings hang on its walls.
+res://tests/wall_fittings_probe.tscn
 # Every script compiles (a base class member a subclass already has breaks that subclass alone).
 res://tests/scripts_compile_probe.tscn

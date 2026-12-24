@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-686 probes total: **353** wired into the headless suite (`suite`), **87**
+687 probes total: **354** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -715,6 +715,7 @@ or GPU-timing probes; `--headless` renders these black).
 | victory_shot | Victory finale at fixed timeline moments (headless renders black) | windowed |
 | voice_probe | Every `AudioBus.VOICE_CATEGORIES` clip resolves on disk; `play_voice_at` fires; per-family pack resolution + fallback works | suite |
 | wallrun_probe | Sprinting into a wall engages wall-run (tangent velocity hold); wall-jump launches with expected carry | headless |
+| wall_fittings_probe | An interior's vents, junction boxes, pipes and status panels hang on its four outer walls (`LevelBuilder._facility_wall_fittings` called on a bare builder), not in mid-air across the room: 22 of 24 did | suite |
 | warbot_crossfire_probe | WARBOT cross-fire lands: the two-barrel V is a half-width in metres at the target (was a fixed 6 deg that missed a still player by 3 capsule radii at 11 m); asserts >= 160 damage in 48 s at preferred range (3 bolts / 14.9 with the old V, 282 to 450 over 16 runs fixed; the window was 12 s with a bar of 40 until a CI run landed 39.6, the 12 s spread being 54.5 to 128.7 over 24 local runs). First shipped in #80, which merged into a topic branch and never reached main; restored after enemy_silence_report found the 2-of-120 hit rate | suite |
 | warbot_face_probe | WAR-BOT's mood face flips green/happy idle to red/angry once it engages the player | suite |
 | warbot_view_probe | Warbot's happy-idle then angry-combat face, for tuning procedural face/cannon offsets | windowed |

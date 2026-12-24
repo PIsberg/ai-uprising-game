@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - **The left elbow keeps up with the gun.** During a reload the arm was turned for where the gun had been a frame earlier, so on a slow machine the sleeve's cut end swung into a wide view: it showed at 126 degrees at 60 frames a second and at 88 at 12. It now needs 137 at any frame rate, more than the widest view the game has (`viewmodel_hands_probe`).
+- **Wall fittings hang on the walls.** The vents, junction boxes, pipes and blinking status panels of every interior were laid out along the way a wall faces instead of along the wall, so 22 of each 24 stood in mid-air in a cross through the middle of the room, or outside it. They are on the four outer walls now (`wall_fittings_probe`).
 - **No robot arrives for a level that has gone.** A robot that warped in during the very frame its level was left landed anyway, beside the level instead of in it (`level_unload_probe`).
 - **An exit that opens round you takes you.** A portal only counted stepping into it, so whoever was already standing in it when the last objective completed was left there until they walked out and back in. The Air Gap's escape ring reaches its portal, so that happened to players who got out in time (`portal_probe`).
 - **The torch comes on at the first press.** The first [L] of every level only clicked: the light started out switched on in the dark of its own first frame, and the press turned it off (`night_vision_probe`).

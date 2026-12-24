@@ -4026,7 +4026,7 @@ func _facility_wall_fittings(fs: Vector2, density: float) -> void:
 		var n: Vector3 = w["n"]
 		var length: float = w["len"]
 		var yaw: float = w["yaw"]
-		var along := Vector3(0, 0, 1).rotated(Vector3.UP, yaw)  # runs along the wall
+		var along := Vector3.RIGHT.rotated(Vector3.UP, yaw)  # runs along the wall
 		var x := -length * 0.5 + 3.0
 		var k := 0
 		while x <= length * 0.5 - 3.0:
