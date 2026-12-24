@@ -132,6 +132,8 @@ func _run() -> void:
 	_check("FEED FORWARD comes with its fifth robot", _has("feed_forward") and not _has("unlearned"))
 	GameState.unlearned.emit()
 	_check("UNLEARNED comes with its end", _has("unlearned"))
+	GameState.ratioed.emit()
+	_check("RATIOED comes with the third poll", _has("ratioed"))
 	GameState.routing_error.emit()
 	_check("ROUTING ERROR comes with the fourth statue", _has("routing_error"))
 	GameState.minimum_viable.emit()

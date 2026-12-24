@@ -574,6 +574,8 @@ res://tests/echo_sight_probe.tscn
 res://tests/war_frame_probe.tscn
 # Lights Out played on foot from the airlock to the breaker and back past the giants.
 res://tests/lightsout_level_probe.tscn
+# The chat votes on the rules and hits on the screen are votes.
+res://tests/crowd_vote_probe.tscn
 # Two of eight frozen robots awake, by the gun in the player's hand.
 res://tests/expert_router_probe.tscn
 # An interior's fittings hang on its walls.

@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-689 probes total: **355** wired into the headless suite (`suite`), **87**
+691 probes total: **356** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **247** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **248** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -402,6 +402,8 @@ or GPU-timing probes; `--headless` renders these black).
 | deep_learner_shot | The machine in the desert; `-- --out=<dir> [--only=mound,tell,up,over,down,mouth,die,cost]` (`cost` prints GPU ms) | windowed |
 | attention_head_probe | `AttentionHead` (the Hollow): the clock is up 6 s before it looks; who stands in the light is left alone, who walks is struck 2 to 4 times a look, a step is forgiven, and in the shade anyone may walk; 10 robot types that cover 1 to 21 m without it hardly stir while they are lit, the skitter, the dog and the ravager leap and burn, and one in the shade walks as far as without it; three thrown robots burn, are paid for and unlock ATTENTION IS ALL YOU NEED, a hijacked one is spared; a death or a coming surge shuts it. Then the real level: it hangs beside the dish, and how far the shade is (median 8 m) | suite |
 | attention_head_shot | The eye over the Hollow; `-- --out=<dir> [--only=shut,opening,look,shade,burn,near,cost]` (`cost` prints GPU ms) | windowed |
+| crowd_vote_probe | `CrowdVote`: four polls ask about all eight rules; left alone the chat wins 200 of 200, and how much damage outvotes it (550); a real gun from 25 m votes for the half it hits and gives no hit marker; each rule does what the screen says and stops: a jump 4 times as high, a brute and a drone at half and at one and a half times their pace, half of every hit stopped (also on a robot that arrives meanwhile), a row of four that goes off, four on your side, six that know where you are, a floor that burns after 3 s and a crate that does not; the third poll won is RATIOED; it closes with the core. Then the real GROK: the screen can be read from 86 % of the yard, nine places in ten are within 18 m of something to climb, and the real player jumps from the watchtower onto the screen's roof in LOW GRAVITY and not without | suite |
+| crowd_vote_shot | The screen over GROK and its rules; `-- --out=<dir> [--only=rest,ask,won,far,floor,verified,argue,roof,cost]` (`cost` prints GPU ms with and without it, and with the floor alight) | windowed |
 | expert_router_probe | `ExpertRouter` at 5 times the pace: which guns are short; eight robots in the middle of eight tanks, out of reach and on nobody's list, the core behind them closed; a long gun wakes two rushers, a short one two shooters 1.2 s later and the first two stand still (0.00 m in 2 s), take double and are brittle; flicking guns every half second for 30 s gets no change, and no two changes come closer than 5.2 s; a hijacked robot is left alone; with one kind gone it wakes the other, never more than two; the fourth statue broken is the achievement. Then the real Mistral: tanks free, each of the eight walks 3 m out of its own, and the core opens last | suite |
 | expert_router_shot | The router room asleep, awake for each kind of gun, mid-reroute, a statue and the open core; `-- --out=<dir> [--only=asleep,tanks,tank,long,reroute,short,statue,open,cost]` (`cost` prints GPU ms with and without the tanks) | windowed |
 | assembly_line_probe | `AssemblyLine` (The Assembly) at 5 times the pace: a bare war-bot is hung when somebody is near, gets legs, guns and a face at its three machines, lands where the ring was and fights. Shot off with real rays from the floor: one leg (it hops, half as far as a whole one in 4 s), both (it slides clear on its crate, sits and shoots), one gun (only the other fires), both (it runs up and butts), the face (UNALIGNED: shoots a gunner and the player), everything (MINIMUM VIABLE PRODUCT). An EMP takes one off early; one shot down on the hook is a kill; a broken machine's part is missing on the next. The caps, and a batch that needs nobody near. Then the real level: nothing in the way of the rail, a path from the drop to the reactor, and the batch alone finishes the quota | suite |

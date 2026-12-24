@@ -309,6 +309,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	if def.has("crowd_vote"):
+		def["crowd_vote"]["pos"] = _sv(def["crowd_vote"]["pos"], s)
 	for e in (def.get("experts", {}) as Dictionary).get("tanks", []):
 		e["pos"] = _sv(e["pos"], s)
 	for k in ["from", "to"]:
@@ -5847,6 +5849,11 @@ static func _grok() -> Dictionary:
 			{"pos": Vector3(39, 6.5, 26), "yaw": 0, "sweep": 70, "period": 5.0, "tilt": 22,
 				"alarm": [{"type": "dog", "count": 3, "pos": Vector3(37, 0, 12)}]},
 		],
+		# @GROK IS THIS TRUE: a stadium screen over the yard, on which the robots who watch
+		# the stream vote on the rules of the fight every 37 s, until the mainframe is down.
+		# Every hit on half of it is a vote. Its roof can be reached from the watchtower
+		# while LOW GRAVITY holds. tests/crowd_vote_probe.
+		"crowd_vote": {"pos": Vector3(0, 5.6, 0), "until": "core"},
 		# Spilled reactor plasma carves the black-site floor into a forced path.
 		"lava": [
 			{"pos": Vector3(-9,0,-8), "size": Vector2(34,3.5), "color": Color(1.0,0.3,0.22), "dmg": 18.0},
@@ -5933,6 +5940,23 @@ static func _grok() -> Dictionary:
 			{"type": "crate", "pos": Vector3(33, 0, -2)},
 			{"type": "lamp", "pos": Vector3(34, 0, 14)},
 			{"type": "canister", "pos": Vector3(37, 0, 26)},
+			# To stand on when the chat votes the floor lava ("crowd_vote"): the yard had
+			# places 60 m from anything a player can climb.
+			{"type": "sandbags", "pos": Vector3(-28.5, 0, -27), "yaw": 30},
+			{"type": "crate_stack", "pos": Vector3(-28.5, 0, -14.5), "yaw": 15},
+			{"type": "barrier", "pos": Vector3(-28.5, 0, 3), "yaw": 80},
+			{"type": "sandbags", "pos": Vector3(-28.5, 0, 17), "yaw": 100},
+			{"type": "crate_stack", "pos": Vector3(-17, 0, -21.5), "yaw": 40},
+			{"type": "sandbags", "pos": Vector3(-4.5, 0, -23), "yaw": 5},
+			{"type": "barrier", "pos": Vector3(5.5, 0, -20.5), "yaw": 160},
+			{"type": "crate_stack", "pos": Vector3(24.3, 0, -21.5), "yaw": 60},
+			{"type": "barrier", "pos": Vector3(-17.5, 0, -2.5), "yaw": 20},
+			{"type": "crate_stack", "pos": Vector3(-20, 0, 11), "yaw": 75},
+			{"type": "sandbags", "pos": Vector3(26, 0, 14), "yaw": 90},
+			{"type": "crate_stack", "pos": Vector3(20.5, 0, 23.5), "yaw": 25},
+			{"type": "barrier", "pos": Vector3(24, 0, -11), "yaw": 95},
+			{"type": "crate_stack", "pos": Vector3(-2, 0, -33), "yaw": 10},
+			{"type": "sandbags", "pos": Vector3(7, 0, 33), "yaw": 170},
 		],
 		# PROMPT INJECTION terminal (PromptInjector): stand at it to jailbreak the pack.
 		"injectors": [{"pos": Vector3(10, 0, 1)}],

@@ -317,6 +317,7 @@ func _ready() -> void:
 	_build_attention(def)
 	_build_assembly_line(def)
 	_build_experts(def)
+	_build_crowd_vote(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -6204,6 +6205,19 @@ func _build_assembly_line(def: Dictionary) -> void:
 			a.set(k, c[k])
 	a.face(Vector3.ZERO)
 	add_child(a)
+
+## The screen the robots who watch vote on (CrowdVote).
+func _build_crowd_vote(def: Dictionary) -> void:
+	var c: Dictionary = def.get("crowd_vote", {})
+	if c.is_empty():
+		return
+	var v := CrowdVote.new()
+	v.name = "CrowdVote"
+	v.position = c.get("pos", Vector3(0, 7, 0))
+	v.until = str(c.get("until", ""))
+	v.first = float(c.get("first", v.first))
+	v.extent = def.get("floor_size", v.extent)
+	add_child(v)
 
 ## Eight robots in tanks and the router that wakes two of them (ExpertRouter), over the
 ## core it guards.

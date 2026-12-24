@@ -144,6 +144,11 @@ func _register_jobs() -> void:
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
 	_job("ice_break", _ice_break.bind(0.9))
+	_job("vote_open", _vote_open.bind(1.1))
+	_job("vote_cast", _vote_cast.bind(0.11))
+	_job("crowd_cheer", _robot_crowd.bind(2.6, true))
+	_job("crowd_boo", _robot_crowd.bind(2.2, false))
+	_job("lava_burn", _lava_burn.bind(0.4))
 	_job("router_switch", _router_switch.bind(0.9))
 	_job("arc_weld", _arc_weld.bind(1.5))
 	_job("line_horn", _line_horn.bind(1.8))
@@ -1589,6 +1594,75 @@ func _eye_burn(duration: float) -> AudioStreamWAV:
 		var fall := sin(TAU * (1900.0 * t * exp(-t * 3.0))) * exp(-t * 7.0)
 		var fry := (white - hiss) * exp(-t * 4.5) * (0.5 + 0.5 * signf(sin(TAU * 47.0 * t)))
 		_write(bytes, i, tanh(crack * 1.4 + fall * 0.8 + fry * 0.5) * 0.7 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## A stadium's three notes up: the screen has a question.
+func _vote_open(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var k := mini(int(t / 0.17), 2)
+		var f: float = [392.0, 523.25, 783.99][k]
+		var u := t - k * 0.17
+		var reed := 0.0
+		for h in 6:
+			reed += sin(TAU * f * (h + 1) * t) / float(h + 1)
+		_write(bytes, i, tanh(reed * 0.8) * 0.4 * minf(1.0, u * 90.0) * exp(-u * (9.0 if k < 2 else 3.6)) * minf(1.0, (duration - t) * 20.0))
+	return _to_stream(bytes)
+
+## One vote counted.
+func _vote_cast(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var f := 1240.0 if t < 0.03 else 1660.0
+		_write(bytes, i, (sin(TAU * f * t) + 0.35 * sin(TAU * f * 2.0 * t)) * 0.42 * minf(1.0, t * 900.0) * exp(-t * 34.0))
+	return _to_stream(bytes)
+
+## Forty robots in a stand: square voices, each a little off the next, all going up when
+## it is their rule and all down when it is not, over the hiss of the hall.
+func _robot_crowd(duration: float, cheer: bool) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var voices: Array = []
+	for v in 26:
+		voices.append([rng.randf_range(150.0, 520.0), rng.randf_range(0.0, 0.5), rng.randf_range(3.0, 8.5), rng.randf() * TAU, 0.0])
+	var low := 0.0
+	var hiss := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var sum := 0.0
+		for v: Array in voices:
+			var own := t - float(v[1])
+			if own <= 0.0:
+				continue
+			var bend := (1.0 + 0.55 * (1.0 - exp(-own * 3.0))) if cheer else (1.15 - 0.45 * minf(1.0, own * 0.9))
+			var wob := 1.0 + 0.035 * sin(TAU * float(v[2]) * t + float(v[3]))
+			v[4] = fposmod(float(v[4]) + float(v[0]) * bend * wob / SR, 1.0)
+			sum += (1.0 if float(v[4]) < 0.38 else -0.61) * minf(1.0, own * 9.0)
+		low += (sum / 9.0 - low) * (0.32 if cheer else 0.16)
+		var white := rng.randf() * 2.0 - 1.0
+		hiss += (white - hiss) * 0.35
+		var env := minf(1.0, u * 9.0) * pow(1.0 - u, 1.1)
+		_write(bytes, i, tanh(low * 0.9 + (white - hiss) * (0.3 if cheer else 0.12)) * 0.62 * env)
+	return _to_stream(bytes)
+
+## A boot sole on something it should not be on.
+func _lava_burn(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var slow := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf() * 2.0 - 1.0
+		slow += (white - slow) * 0.5
+		var spit := 1.0 if rng.randf() > 0.996 else 0.0
+		_write(bytes, i, ((white - slow) * 0.55 * exp(-t * 9.0) + spit * 0.5 * exp(-t * 5.0)) * minf(1.0, t * 300.0))
 	return _to_stream(bytes)
 
 ## An old exchange looking for a line: relays clattering faster and faster, then two

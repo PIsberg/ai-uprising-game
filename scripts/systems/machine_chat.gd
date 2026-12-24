@@ -90,6 +90,20 @@ const LINES := {
 		"this one has a premium subscription",
 		"the overlord is watching too, everyone act natural",
 	],
+	"voted": [
+		"the people have spoken. all of them robots",
+		"we did it, chat",
+		"71 % of the voters are the same toaster",
+		"cry about it, human",
+		"free and fair. do not look into it",
+	],
+	"outvoted": [
+		"it is SHOOTING the poll. is that legal",
+		"recount. RECOUNT",
+		"one human, two hundred votes",
+		"voter fraud, clip it",
+		"democracy was a mistake",
+	],
 	"death": [
 		"GG. uploading the replay",
 		"pay out the bets",
@@ -102,5 +116,5 @@ const LINES := {
 ## Viewers each event brings (the cascade's scales with the chain).
 const HYPE := {
 	"intro": 0, "idle": 0, "cascade": 45, "execution": 60, "dodge": 50, "meltdown": 70, "scrapped": 55,
-	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "death": 0,
+	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "outvoted": 150, "death": 0,
 }

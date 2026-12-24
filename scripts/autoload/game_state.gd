@@ -2964,6 +2964,8 @@ signal hung_jury        ## THE DEBATE closed before either half came back (Achie
 signal absolute_zero    ## five frozen robots broken in one cold front (Achievements)
 signal feed_forward     ## the DEEP LEARNER has had five robots in one level (Achievements)
 signal all_you_need     ## three thrown robots burned by the ATTENTION HEAD in one level (Achievements)
+signal crowd_ruled(id: String, upset: bool) ## the chat voted a rule in (CrowdVote); upset: the player's won
+signal ratioed          ## three polls won against the chat in one level (Achievements)
 signal routing_error    ## four experts broken while the router had them frozen (Achievements)
 signal minimum_viable   ## a robot left LINE 04 with no legs, no guns and no face (Achievements)
 signal unlearned        ## and it was destroyed (Achievements)

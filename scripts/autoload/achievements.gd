@@ -32,6 +32,7 @@ const DEFS := {
 	"in_the_pocket": {"title": "IN THE POCKET", "desc": "Destroy 5 robots without a shot off the beat."},
 	"feed_forward": {"title": "FEED FORWARD", "desc": "Let the DEEP LEARNER swallow 5 robots in one level."},
 	"unlearned": {"title": "UNLEARNED", "desc": "Destroy the DEEP LEARNER."},
+	"ratioed": {"title": "RATIOED", "desc": "Win 3 polls against the chat in one level."},
 	"routing_error": {"title": "ROUTING ERROR", "desc": "Break 4 of the 8 experts while the router has them frozen, in one level."},
 	"minimum_viable": {"title": "MINIMUM VIABLE PRODUCT", "desc": "Let a robot leave LINE 04 with no legs, no guns and no face."},
 	"all_you_need": {"title": "ATTENTION IS ALL YOU NEED", "desc": "Throw 3 robots off their feet while the ATTENTION HEAD looks, in one level."},
@@ -77,6 +78,7 @@ func _ready() -> void:
 	GameState.in_the_pocket.connect(func(): unlock("in_the_pocket"))
 	GameState.feed_forward.connect(func(): unlock("feed_forward"))
 	GameState.unlearned.connect(func(): unlock("unlearned"))
+	GameState.ratioed.connect(func(): unlock("ratioed"))
 	GameState.routing_error.connect(func(): unlock("routing_error"))
 	GameState.minimum_viable.connect(func(): unlock("minimum_viable"))
 	GameState.all_you_need.connect(func(): unlock("all_you_need"))

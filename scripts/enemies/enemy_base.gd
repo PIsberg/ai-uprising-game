@@ -409,7 +409,15 @@ func _physics_process(delta: float) -> void:
 	if AttentionHead.now != null:
 		AttentionHead.now.hold(self) # it does not walk while it is looked at
 	_apply_gravity(delta)
-	move_and_slide()
+	if pace == 1.0 or is_launched():
+		move_and_slide()
+	else: # the way it goes, not what it means to do
+		_attack_timer += delta * maxf(0.0, 1.0 - pace)
+		velocity.x *= pace
+		velocity.z *= pace
+		move_and_slide()
+		velocity.x /= pace
+		velocity.z /= pace
 	_update_hit_react(delta)
 	_update_overload(delta)
 	_oil_cd = maxf(0.0, _oil_cd - delta)
@@ -1324,6 +1332,9 @@ func rig_frame() -> Transform3D:
 ## Multiplier on gravity inside a LowGravField (set and restored by the field);
 ## a Bumper throw ignores it so the solved arc still lands on its ring.
 var gravity_scale: float = 1.0
+## How much of its own pace it goes at; under 1 it shoots that much less often too. Whoever
+## sets it puts it back (CrowdVote). A move a subclass makes by itself keeps its speed.
+var pace: float = 1.0
 
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():

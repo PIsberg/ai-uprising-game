@@ -589,6 +589,19 @@ Eight robots stand frozen in tanks and a router keeps two awake, chosen by the g
 * A hijacked robot is not frozen; if it was meant to be, it is as soon as it is let go.
 * A robot that falls while it is held counts towards ROUTING ERROR (four).
 
+## The Crowd Vote
+
+A stadium screen over the yard on which the robots' chat votes on the next rule of the level, and every hit on a half is a vote for it (def key `crowd_vote`, level `grok`).
+
+`CrowdVote` (`scripts/systems/crowd_vote.gd`) rests 7 s, asks for 12 and rules for 15 to 20. A poll is one rule good for the player against one bad, drawn from two bags of four, so none comes again before the others have been.
+
+* The chat votes 8 to 20 at a time, 0.75 of it for the bad rule: left alone it wins 200 polls of 200. A hit adds 0.5 votes per damage; about 550 damage wins nine polls in ten.
+* Good: LOW GRAVITY (players and robots at a quarter), SLOW NEWS DAY (`pace` 0.5, cooldowns too), CIVIL DISCOURSE (the four nearest are hijacked), CHAIN REACTION.
+* Bad: THE FLOOR IS LAVA (feet under 0.5 m burn after 3 s; robots' do not), DOXXED (six idle robots hear where you are), VERIFIED ROBOTS (`Damageable.soak` 0.5), GOING VIRAL (`pace` 1.5).
+* `_lift` undoes a rule; anything a rule sets has to be put back there.
+* The screen's roof is out of reach but for LOW GRAVITY and a run off the watchtower.
+* It is in `holds_events` until the task in `until` is done, so it never overlaps a CHAT POLL.
+
 ## The Attention Head
 
 An eye the size of a moon over the level's landmark that opens twice a minute, and while it looks burns whatever moves in its light (def key `attention`, level `alien`).
