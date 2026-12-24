@@ -178,8 +178,11 @@ func _campaign() -> void:
 			var ex: Vector3 = def.get("exit", Vector3.ZERO)
 			_check(not beds.any(func(b): return _in_bed(b, ex)), "%s: exit %v stays dry" % [id, ex])
 			var dry := 0
-			for pl in def.get("platforms", []):
-				var top: Vector3 = (pl["pos"] as Vector3) + Vector3(0, (pl["size"] as Vector3).y * 0.5, 0)
+			var decks: Array = def.get("platforms", []).map(func(pl): return [pl["pos"], pl["size"]])
+			if def.has("desk"): # its decks are the things lying about on it
+				decks = DeskSet.STONES
+			for pl in decks:
+				var top: Vector3 = (pl[0] as Vector3) + Vector3(0, (pl[1] as Vector3).y * 0.5, 0)
 				if not beds.any(func(b): return _in_bed(b, top)):
 					dry += 1
 			_check(dry >= MIN_DRY_DECKS, "%s: %d decks stay dry (>= %d)" % [id, dry, MIN_DRY_DECKS])

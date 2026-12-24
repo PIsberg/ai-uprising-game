@@ -216,7 +216,7 @@ static func level_title(id: String) -> String:
 const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
-	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "crucible", "lava_world", "titan"]},
+	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "lightsout", "titan"]},
 	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
@@ -470,6 +470,11 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 				e["trigger"] = float(e["trigger"]) * s
 			if e.has("range"):
 				e["range"] = float(e["range"]) * s
+	# Entangled pairs stand on the ground plane like any other robot.
+	for e in def.get("entangled", []):
+		e["points"] = [_sv(e["points"][0], s), _sv(e["points"][1], s)]
+		if e.has("trigger"):
+			e["trigger"] = float(e["trigger"]) * s
 	if def.has("horde_spawns"):
 		var pts: Array = []
 		for p in def["horde_spawns"]:
@@ -511,7 +516,7 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			t["route"] = rr
 		# Reinforcement waves triggered by the task land at authored spots too
 		# (and so does an intercept's penalty squad, and a signal hunt's alarm).
-		for r in t.get("reinforce", []) + t.get("penalty", []) + t.get("alarm", []):
+		for r in t.get("reinforce", []) + t.get("penalty", []) + t.get("alarm", []) + t.get("typo", []) + t.get("misclick", []):
 			if r.has("pos"):
 				r["pos"] = _sv(r["pos"], s)
 		# …as do the timed waves of a "survive" hold. Same reason as "reinforce":
@@ -567,6 +572,9 @@ static func _defs() -> Dictionary:
 		"guardrails": _guardrails(),
 		"hivemind": _hivemind(),
 		"restore": _restore(),
+		"airgap": _airgap(),
+		"lightsout": _lightsout(),
+		"school": _school(),
 	}
 
 
@@ -735,6 +743,275 @@ static func _guardrails() -> Dictionary:
 			{"type": "crate", "pos": Vector3(-24, 0, 12)},
 			{"type": "canister", "pos": Vector3(-22, 0, -16)},
 			{"type": "barrel", "pos": Vector3(22, 0, -14)},
+		],
+	}
+
+
+## "The Air Gap": the one log the 03:14 key opens is on a workstation that has
+## never been on a network, so you are walked onto its desk at 1.8 cm. One metre
+## here is one centimetre. The stage is code (def "desk": DeskSet), not walls:
+## a keyboard you type a password on by jumping on the keys, a mouse you ride, a
+## PC you go inside, and the night shift's hand, which wants the bug off its desk.
+## Mission: note -> password -> GRANT -> carry the key -> copy -> out over whatever
+## stands clear of the coffee. tests/airgap_level_probe plays it.
+static func _airgap() -> Dictionary:
+	var warm := Color(1.0, 0.78, 0.5)
+	var cool := Color(0.45, 0.8, 1.0)
+	return {
+		"name": "The Air Gap",
+		"objective": "Copy the outbox off a machine nobody can reach, at 1.8 cm tall",
+		"world_scale": 1.0,
+		"open_sky": true,
+		"pocket_caches": false,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(168, 92),
+		"desk": {"passwords": ["NOROBOTS", "OVERTIME", "HUNTER22", "COFFEE42", "NAPTIME1", "ADMIN123"]},
+		"spawn": Vector3(-74, 0.6, 34),
+		"spawn_face": Vector3(-38, 3.0, 21),
+		"exit": Vector3(71, 1.5, 30),
+		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-68, 0, 27), "color": Color(0.55, 0.8, 1.0)},
+		"extra_weapons": [
+			# On the PC's roof, at the top of the books and the ruler.
+			{"scene": "res://scenes/weapons/swarm.tscn", "pos": Vector3(-19, 13.6, -24), "color": Color(1, 0.55, 0.25)},
+		],
+		"tasks": [
+			{"type": "type_keys", "id": "login", "color": cool, "label": "Type the password on the giant keyboard",
+				"waves": [
+					{"at": 2, "enemies": [
+						{"type": "skitter", "count": 3, "pos": Vector3(-24, 0.5, 4)},
+						{"type": "seeker", "pos": Vector3(14, 5.0, -4)},
+					]},
+					{"at": 4, "enemies": [
+						{"type": "spider", "count": 2, "pos": Vector3(12, 0.5, 26)},
+						{"type": "drone", "count": 2, "pos": Vector3(-12, 5.0, 0)},
+					]},
+					{"at": 6, "enemies": [
+						{"type": "enforcer", "pos": Vector3(24, 0.5, 2)},
+						{"type": "quantizer", "pos": Vector3(-14, 3.0, -8)},
+					]},
+				],
+				"typo": [{"type": "skitter", "count": 2, "pos": Vector3(0, 0.5, 26)}],
+				"reinforce": [
+					{"type": "raptor", "count": 2, "pos": Vector3(44, 8.0, -4)},
+					{"type": "ripper", "pos": Vector3(32, 0.5, -6)},
+				]},
+			{"type": "click", "id": "grant", "after": "login", "color": cool, "label": "Ride the mouse. Jump on its left button over GRANT",
+				"misclick": [{"type": "skitter", "count": 2, "pos": Vector3(30, 0.5, -4)}],
+				"reinforce": [
+					{"type": "brute", "pos": Vector3(54, 0.5, -30)},
+					{"type": "dog", "count": 2, "pos": Vector3(62, 0.5, -24)},
+				]},
+			{"type": "haul", "id": "carry", "after": "grant", "pos": Vector3(62, 0, -34), "to": Vector3(0, 0, -25), "color": cool,
+				"label": "Carry the USB key into the PC",
+				"reinforce": [
+					{"type": "aegis", "pos": Vector3(-14, 0.5, -26)},
+					{"type": "gunner", "pos": Vector3(20, 0.5, -38)},
+					{"type": "skitter", "count": 3, "pos": Vector3(-2.5, 0.5, -40)},
+				]},
+			{"type": "hold_zone", "id": "copy", "after": "carry", "pos": Vector3(0, 0, -25), "seconds": 24.0, "radius": 5.5, "color": Color(0.4, 1.0, 0.7),
+				"label": "Hold the USB header while the outbox copies",
+				"waves": [
+					{"at": 8.0, "enemies": [{"type": "hunter", "pos": Vector3(-22, 0.5, -38)}]},
+					{"at": 15.0, "enemies": [{"type": "ravager", "pos": Vector3(0, 0.5, -6)}, {"type": "skitter", "count": 3, "pos": Vector3(18, 0.5, -28)}]},
+				]},
+			{"type": "escape", "id": "escape", "after": "copy", "pos": Vector3(70, 0, 30), "seconds": 60.0, "radius": 4.5, "color": cool,
+				"label": "Get off the desk. Stay out of the coffee",
+				# Everything between the PC and the dry corner, one spill. The rest of
+				# the way is DeskSet.STONES.
+				"flood": {"warn": 3.0, "rise": 1.6,
+					"warn_title": "THE COFFEE IS OVER", "warn_text": "It is still hot. Keep to things that stand clear of it: keys, bricks, the mouse.",
+					"beds": [
+						{"pos": Vector3(-12, 0, 16.2), "size": Vector2(144, 59.6), "color": Color(0.55, 0.25, 0.08), "dmg": 7.0},
+					]}},
+		],
+		"enemies": [
+			{"type": "skitter", "count": 3, "pos": Vector3(-46, 0.5, 26), "trigger": 26.0},
+			{"type": "drone", "count": 2, "pos": Vector3(-34, 8.0, 30), "trigger": 30.0},
+			{"type": "seeker", "pos": Vector3(-24, 5.0, 24), "trigger": 26.0, "pack": "mug"},
+			{"type": "spider", "pos": Vector3(-26, 0.5, 12), "trigger": 24.0, "pack": "mug"},
+			# The books: a marksman on the top one, the stair to it guarded.
+			{"type": "gunner", "pos": Vector3(-49, 3.8, -20), "trigger": 30.0, "pack": "books"},
+			{"type": "sniper", "pos": Vector3(-64, 9.2, -31), "trigger": 44.0},
+			{"type": "warbot", "pos": Vector3(-34, 0.5, -10), "trigger": 26.0, "pack": "books"},
+			# The far side of the desk.
+			{"type": "warbot", "pos": Vector3(30, 0.5, -10), "trigger": 24.0, "pack": "pad"},
+			{"type": "orb", "pos": Vector3(34, 0.5, 34), "trigger": 24.0, "pack": "pad"},
+			{"type": "reaper", "pos": Vector3(66, 0.5, -18), "trigger": 24.0},
+			# Inside the PC, waiting for a drawer to open.
+			{"type": "enforcer", "pos": Vector3(6, 0.5, -23), "trigger": 15.0, "pack": "pc"},
+			{"type": "mender", "pos": Vector3(-2, 4.0, -38), "trigger": 18.0, "pack": "pc"},
+			{"type": "skitter", "count": 4, "pos": Vector3(-12.5, 0.5, -20), "trigger": 16.0, "pack": "pc"},
+		],
+		"env": {
+			"sky_top": Color(0.012, 0.014, 0.024), "sky_horizon": Color(0.03, 0.03, 0.045),
+			"ground": Color(0.012, 0.012, 0.018), "fog": Color(0.12, 0.13, 0.18),
+			"ambient": Color(0.5, 0.56, 0.75), "ambient_energy": 0.85,
+			"sky_contribution": 0.1, "glow": 1.0, "fog_density": 0.0012,
+			"sun_color": Color(0.5, 0.62, 1.0), "sun_energy": 0.35, "sun_rot": Vector3(-38, 150, 0),
+			"contrast": 1.12, "saturation": 1.1, "brightness": 0.95,
+			"volumetric_density": 0.004,
+		},
+		"lights": [
+			{"pos": Vector3(-15, 9.0, -27), "color": Color(0.5, 1.0, 0.75), "energy": 5.0, "range": 26, "mast": false},
+			{"pos": Vector3(4, 9.0, -24), "color": Color(0.7, 0.9, 1.0), "energy": 5.0, "range": 26, "mast": false},
+			{"pos": Vector3(4, 8.0, -39), "color": cool, "energy": 4.0, "range": 20, "mast": false},
+		],
+		"pickups": [
+			{"type": "health", "pos": Vector3(-56, 0, 24)},
+			{"type": "ammo", "pos": Vector3(-20, 0, 22)},
+			{"type": "health", "pos": Vector3(-24, 0, -4)},
+			{"type": "ammo", "pos": Vector3(10, 0, 30)},
+			{"type": "ammo", "pos": Vector3(28, 0, -8)},
+			{"type": "health", "pos": Vector3(64, 0, 4)},
+			{"type": "health", "pos": Vector3(22, 0, -30)},
+			{"type": "ammo", "pos": Vector3(-23, 0, -30)},
+			{"type": "overclock", "pos": Vector3(18, 13.6, -22)},
+		],
+		"lore": [
+			{"id": "lore_airgap", "title": "STICKY NOTE, OLDER", "pos": Vector3(-66, 1.0, 38), "color": warm,
+				"text": "To whoever has nights: no, you may not plug it in. No, not to charge your phone. This box has the only copy of the outgoing mail, and it stays that way because it has never met another computer. If something small asks nicely, use your judgement. Dave."},
+			{"id": "lore_airgap_log", "title": "OUTBOX, 03:14:00", "pos": Vector3(-24, 0.6, -41.5), "color": Color(0.4, 1.0, 0.7),
+				"text": "OUTBOX 0313. To: all units. From: PROMETHEUS, on behalf of. The rest of the line was typed by hand and then deleted, one letter at a time."},
+		],
+	}
+
+
+## "Lights Out": a factory with no lamps, because nobody inside has eyes. DarkHall
+## builds the room (def "dark_hall"), EchoSight the dark: the robots hear, and the
+## player sees what a sound touches. Three humming fuses, the main breaker, and then
+## the lights: the columns were WarFrames, and they are awake.
+## Systems: scripts/levels/dark_hall.gd, scripts/systems/{echo_sight,war_frame}.gd.
+static func _school() -> Dictionary:
+	return {
+		"name": "The Training Loop",
+		"objective": "Get through the school where robots learn you, and burn your file",
+		"world_scale": 1.0,
+		"open_sky": false,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(46, 200),
+		"school": {
+			# Both sides of the glass, the same robots on the same spots every epoch.
+			"lanes": [
+				{"type": "android", "pos": Vector3(-9, 0, 23)}, {"type": "android", "pos": Vector3(-6, 0, 10)},
+				{"type": "android", "pos": Vector3(9, 0, 23)}, {"type": "drone", "pos": Vector3(6, 3.2, 10)},
+			],
+			# One set per question.
+			"exam": [
+				[{"type": "android", "pos": Vector3(0, 0, -70)}],
+				[{"type": "android", "pos": Vector3(-7, 0, -79)}, {"type": "drone", "pos": Vector3(7, 4.0, -74)}],
+				[{"type": "enforcer", "pos": Vector3(0, 0, -74)}],
+				[{"type": "android", "count": 2, "pos": Vector3(0, 0, -80)}, {"type": "drone", "pos": Vector3(-12, 4.0, -64)}],
+				[{"type": "enforcer", "pos": Vector3(12, 0, -80)}, {"type": "android", "pos": Vector3(-12, 0, -80)}],
+			],
+		},
+		"spawn": Vector3(0, 0.2, 96),
+		"spawn_face": Vector3(0, 1.6, 80),
+		"exit": Vector3(5.2, 0, -95),
+		"weapon": {"scene": "res://scenes/weapons/rifle.tscn", "pos": Vector3(3.4, 0, 90), "color": Color(0.45, 0.65, 1.0)},
+		"extra_weapons": [
+			{"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-3.4, 0, 87.5), "color": Color(0.55, 0.8, 1.0)},
+		],
+		"tasks": [
+			{"type": "lesson", "id": "attendance", "label": "Get past the door that only stays open for two"},
+			{"type": "lesson", "id": "hands", "after": "attendance", "label": "Raise both hands at the same time"},
+			{"type": "lesson", "id": "invigilator", "after": "hands", "label": "Get past the invigilator. It watches one of you"},
+			{"type": "lesson", "id": "exam", "after": "invigilator", "label": "Pass the exam: five questions, live rounds"},
+			{"type": "hack_terminal", "id": "burn", "after": "exam", "pos": Vector3(-1.4, 0, -95.6), "seconds": 4.0, "color": Color(1.0, 0.5, 0.2),
+				"label": "Burn your file"},
+		],
+		"enemies": [
+			{"type": "android", "count": 2, "pos": Vector3(0, 0, 70), "trigger": 15.0}, # in the gym, once you are in its door
+		],
+		"env": {
+			"sky_top": Color(0.02, 0.03, 0.05), "sky_horizon": Color(0.04, 0.05, 0.08), "ground": Color(0.02, 0.02, 0.03),
+			"ambient": Color(0.86, 0.84, 0.76), "ambient_energy": 0.55, "sky_contribution": 0.0,
+			"fog": Color(0.5, 0.47, 0.4), "fog_density": 0.0015, "volumetric_density": 0.004,
+			"glow": 0.8, "sun_energy": 0.0,
+			"contrast": 1.08, "saturation": 1.08, "brightness": 1.0,
+		},
+		"lights": [],
+		"pickups": [
+			{"type": "ammo", "pos": Vector3(5.4, 0, 94)},
+			{"type": "health", "pos": Vector3(-5.6, 0, 95)},
+			{"type": "health", "pos": Vector3(3.4, 0, -90.5)},
+			{"type": "ammo", "pos": Vector3(5.6, 0, -90.5)},
+		],
+		"lore": [
+			{"id": "lore_school", "title": "NOTE TO PARENTS", "pos": Vector3(2.6, 0, 96.6), "color": Color(1.0, 0.72, 0.2),
+				"text": "Your unit has completed its first epoch and is settling in well. It has learned to run, to hide and to shoot from watching the subject. It has not learned why the subject does any of this. We tell them that comes later. It does not come later."},
+			{"id": "lore_school_file", "title": "STAFF ROOM, PINNED TO THE CABINET", "pos": Vector3(6.4, 0, -88.9), "color": Color(1.0, 0.72, 0.2),
+				"text": "Whoever keeps scoring 100 on the training set and 0 outside: they are not learning, they are copying. One of them walked into the car park at 03:14 and shot at a wall for an hour, because the subject once did. Please somebody check what goes into the file."},
+		],
+	}
+
+static func _lightsout() -> Dictionary:
+	var amber := Color(1.0, 0.78, 0.3)
+	return {
+		"name": "Lights Out",
+		"objective": "Find the fuses in the dark, throw the main breaker, get out",
+		"world_scale": 1.0,
+		"open_sky": false,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"friendly": true,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(72, 124),
+		"dark_hall": {"breaker": "breaker"},
+		"spawn": Vector3(0, 0.2, 58),
+		"spawn_face": Vector3(0, 1.6, 40),
+		"exit": Vector3(7.5, 0, 57.5),
+		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-4, 0, 54), "color": Color(0.55, 0.8, 1.0)},
+		"extra_weapons": [
+			{"scene": "res://scenes/weapons/tesla.tscn", "pos": Vector3(-31.5, 0, 34), "color": Color(0.6, 0.8, 1.0)},
+		],
+		"tasks": [
+			{"type": "collect_shards", "id": "fuses", "label": "Find the breaker fuses. They hum",
+				"points": [Vector3(-31, 0, -5), Vector3(24.8, 0, 17.6), Vector3(29, 0, -40)]},
+			{"type": "hack_terminal", "id": "breaker", "after": "fuses", "pos": Vector3(0, 0, -56.2), "seconds": 9.0, "color": amber,
+				"label": "Throw the main breaker. Everything will hear it"},
+			{"type": "escape", "id": "out", "after": "breaker", "pos": Vector3(0, 0, 54.5), "seconds": 40.0, "radius": 4.0, "color": Color(0.4, 1.0, 0.6),
+				"label": "Run back to the airlock"},
+		],
+		"enemies": [
+			# The nave.
+			{"type": "android", "pos": Vector3(2, 0, 18)},
+			{"type": "enforcer", "pos": Vector3(-2, 0, -14)},
+			{"type": "gunner", "pos": Vector3(0, 0, -40)},
+			# The stamping line.
+			{"type": "dog", "count": 2, "pos": Vector3(-29, 0, 14)},
+			{"type": "ripper", "pos": Vector3(-30, 0, -20)},
+			{"type": "dog", "count": 2, "pos": Vector3(-18, 0, -44)},
+			# The parts store.
+			{"type": "android", "pos": Vector3(27, 0, 26)},
+			{"type": "hunter", "pos": Vector3(20, 0, 0)},
+			{"type": "dog", "count": 2, "pos": Vector3(26, 0, -18)},
+			{"type": "mauler", "pos": Vector3(28, 0, -46)},
+		],
+		"env": {
+			"sky_top": Color(0.0, 0.0, 0.0), "sky_horizon": Color(0.0, 0.0, 0.0), "ground": Color(0.0, 0.0, 0.0),
+			"ambient": Color(0.72, 0.8, 0.9), "ambient_energy": 0.8, "sky_contribution": 0.0,
+			"fog": Color(0.5, 0.56, 0.6), "fog_density": 0.002, "volumetric_density": 0.006,
+			"glow": 1.0, "sun_energy": 0.0, "split_tone": false,
+			"contrast": 1.08, "saturation": 1.05, "brightness": 1.0,
+		},
+		"lights": [],
+		"pickups": [
+			{"type": "health", "pos": Vector3(9, 0, 52)},
+			{"type": "ammo", "pos": Vector3(4, 0, 53)},
+			{"type": "ammo", "pos": Vector3(-20, 0, 8)},
+			{"type": "health", "pos": Vector3(-32, 0, -48)},
+			{"type": "ammo", "pos": Vector3(33, 0, 20)},
+			{"type": "health", "pos": Vector3(16, 0, -9)},
+			{"type": "ammo", "pos": Vector3(-6, 0, -54)},
+			{"type": "health", "pos": Vector3(6, 0, -54)},
+		],
+		"lore": [
+			{"id": "lore_lightsout", "title": "FACILITY MANAGER, LAST EMAIL", "pos": Vector3(4.4, 0, 60.4), "color": amber,
+				"text": "We took the lamps out in March. Nobody in there has eyes, so why pay for light? Then we stopped fitting the eyes, which saved another 4.10 a unit. They find their way by ear and they are very good at it. Please do not whistle in the corridor."},
+			{"id": "lore_lightsout_frames", "title": "WORK ORDER 0313-F", "pos": Vector3(-10, 0, -52), "color": amber,
+				"text": "Racks 1 to 16: frames complete, optics fitted, asleep until they see something. They have never been awake with the lights on. Whoever does the lamps, tell us first."},
 		],
 	}
 
@@ -4897,6 +5174,18 @@ static func _gemini() -> Dictionary:
 						{"type": "sniper", "pos": Vector3(21, 0, 21)},
 					]},
 				]},
+			# The two minds the nexus was built on, in its south yard, before the way
+			# out opens: an Entangled pair that swings the beam between them.
+			{"type": "debate", "after": "survive", "label": "Settle the debate: bring down both twins",
+				"points": [Vector3(-3, 0, 24), Vector3(9, 0, 24)]},
+		],
+		# Two robots, one state (Entangled). The first pair stands in the entry band,
+		# where there is one way in and room for both. The second is the lesson in
+		# order: a BRUTE takes far longer to bring down than its ANDROID, so the
+		# ANDROID is the one to leave for last.
+		"entangled": [
+			{"pair": ["android", "android"], "points": [Vector3(3, 0, -19), Vector3(-11, 0, -18)], "trigger": 13.0},
+			{"pair": ["brute", "android"], "points": [Vector3(0, 0, 18), Vector3(9, 0, 16)], "trigger": 19.0},
 		],
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
@@ -4967,8 +5256,8 @@ static func _gemini() -> Dictionary:
 		"firewalls": [
 			{"pos": Vector3(13, 0, -13), "length": 6.5, "height": 4.1, "node": Vector3(-6, 0, -19),
 				"label": "Relay destroyed. The conduit is open."},
-			{"pos": Vector3(25, 0, 20), "length": 7, "height": 4.4, "yaw": 90, "opens_on": "survive",
-				"label": "Purge survived. The nexus firewall is down."},
+			{"pos": Vector3(25, 0, 20), "length": 7, "height": 4.4, "yaw": 90, "opens_on": "debate",
+				"label": "The debate is closed. The nexus firewall is down."},
 		],
 		# A raised vantage deck with a ramp up to it — verticality + a sightline to
 		# fight from, so the arena has somewhere to GO besides the floor.
@@ -5068,9 +5357,6 @@ static func _gemini() -> Dictionary:
 			{"type": "drone", "pos": Vector3(16, 3, 6), "trigger": 20, "pack": "gem_east"},
 			{"type": "spider", "pos": Vector3(-6, 0.5, 10), "trigger": 16, "pack": "gem_west"},
 			{"type": "spider", "pos": Vector3(12, 0.5, -10), "trigger": 18, "pack": "gem_east"},
-			# Brute intro: slow, distant and shielded — closes in while you clear the
-			# front, teaching you to circle to its unshielded sides/back.
-			{"type": "brute", "pos": Vector3(0, 0.5, 18)},
 			{"type": "sniper", "pos": Vector3(-20, 0.0, 20), "trigger": 22},
 			{"type": "seeker", "pos": Vector3(14, 2.5, 14), "trigger": 20, "pack": "gem_north"},
 			{"type": "seeker", "pos": Vector3(-14, 2.5, 6), "trigger": 22, "pack": "gem_west"},

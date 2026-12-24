@@ -4,6 +4,7 @@ extends CharacterBody3D
 signal health_changed(current: float, max: float)
 signal stamina_changed(current: float, max: float, exhausted: bool)
 signal died
+signal threw(who: Node, scene: PackedScene, at: Vector3, velocity: Vector3) ## a grenade left the hand (LifeTape)
 signal grenades_changed(count: int)
 signal pickup_message(text: String) ## Fired when a non-weapon pickup is collected (for the HUD toast).
 
@@ -736,6 +737,11 @@ func _input(event: InputEvent) -> void:
 ## A tight forward spot parented to the camera, built lazily on first toggle.
 var _flashlight: SpotLight3D
 func _toggle_flashlight() -> void:
+	if EchoSight.now and EchoSight.now.dark:
+		# The airlock of Lights Out keeps every torch, and one would spoil the dark.
+		AudioBus.play_synth_ui("ui_deny", -6.0)
+		GameState.skirmish_event.emit("NO TORCH", "The airlock kept it. Nothing that shines goes in.")
+		return
 	if _flashlight == null:
 		_flashlight = SpotLight3D.new()
 		_flashlight.light_color = Color(0.96, 0.97, 1.0)
@@ -745,6 +751,7 @@ func _toggle_flashlight() -> void:
 		_flashlight.spot_attenuation = 1.1
 		_flashlight.spot_angle_attenuation = 1.6
 		_flashlight.shadow_enabled = true
+		_flashlight.visible = false # so the first press turns it on, not off
 		camera.add_child(_flashlight)
 		# Near the muzzle, aimed straight down the camera's -Z (forward).
 		_flashlight.position = Vector3(0.25, -0.12, -0.2)
@@ -1313,6 +1320,7 @@ func _throw_grenade() -> void:
 	var throw_vel := dir * 17.0 + Vector3.UP * 3.5 + Vector3(velocity.x, 0, velocity.z) * 0.5
 	if g.has_method("throw_grenade"):
 		g.throw_grenade(throw_vel, self)
+	threw.emit(self, grenade_kinds[grenade_type]["scene"], (g as Node3D).global_position, throw_vel)
 	if g is Grenade:
 		AIDirector.note_frag() # a frag habit earns RETURNER elites
 	AudioBus.play_synth_at("grenade_throw", global_position, -3.0, randf_range(0.95, 1.1))

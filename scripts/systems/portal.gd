@@ -224,6 +224,7 @@ func _process(delta: float) -> void:
 	if _check_timer >= 0.35:
 		_check_timer = 0.0
 		_refresh_lock()
+		_take_whoever_is_in()
 
 ## Re-evaluates the level task checklist. The "kill_all" task is driven from the
 ## live enemy count (completed once hostiles have existed and none remain); other
@@ -268,6 +269,14 @@ func unlock() -> void:
 		tw.tween_property(_visual, "scale", Vector3.ONE * 1.25, 0.18)
 		tw.tween_property(_visual, "scale", Vector3.ONE, 0.22)
 	GameState.objective_unlocked.emit("✓ Objective complete — step into the portal")
+
+## It opened round somebody (an escape ring next to the exit): nobody steps in who
+## is in already, so look.
+func _take_whoever_is_in() -> void:
+	if _locked or _completed:
+		return
+	for b in get_overlapping_bodies():
+		_on_body_entered(b)
 
 func _on_body_entered(body: Node) -> void:
 	if _completed:

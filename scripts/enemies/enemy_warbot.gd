@@ -23,6 +23,10 @@ const LEGS := ["LegL", "LegR"]
 var _gait := BipedGait.new(0.9, 0.42) ## 0.9 m a stride on short legs, 0.42 rad each side at full speed
 var _gait_tried := false
 
+## One face whatever it is doing: "kind" keeps the smile on, "cross" the frown
+## (TwinDebate's two). "" is the face that follows its mood.
+var mood: String = ""
+
 var _happy: Node3D
 var _angry: Node3D
 var _angry_now: bool = false
@@ -145,6 +149,8 @@ func _physics_process(delta: float) -> void:
 	if state != State.DEAD:
 		_tick_gait(delta)
 	var hostile := state == State.ALERT or state == State.CHASE or state == State.ATTACK
+	if mood != "":
+		hostile = mood == "cross"
 	if hostile != _angry_now:
 		_angry_now = hostile
 		if _happy:

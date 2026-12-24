@@ -140,6 +140,8 @@ func _register_jobs() -> void:
 	_job("hit_weak", _hit_weak.bind(0.16))
 	_job("hit_resist", _hit_resist.bind(0.2))
 	# A spent casing striking the floor a beat after ejection.
+	_job("sonar_ping", _sonar_ping.bind(1.5))
+	_job("school_bell", _school_bell.bind(1.1))
 	_job("brass_tink", _brass_tink.bind(0.09))
 	_job("ricochet", _ricochet.bind(0.3))
 	# Menu sounds campaign_map already referenced but nothing registered — both
@@ -1480,6 +1482,39 @@ func _kill_thock(duration: float) -> AudioStreamWAV:
 
 ## A spent casing striking the floor: one tiny bright ping with a fast noise
 ## transient. The caller randomises pitch so a burst scatters into a tinkle.
+func _school_bell(duration: float) -> AudioStreamWAV:
+	# A clapper between two gongs, 21 strokes a second, and the gongs ringing on after it.
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var stop := duration * 0.62
+	for i in n:
+		var t := float(i) / SR
+		var last := minf(t, stop)
+		var since := t - floorf(last * 21.0) / 21.0
+		var gong := int(floorf(last * 21.0)) % 2
+		var f := 1870.0 if gong == 0 else 2210.0
+		var ring := sin(TAU * f * t) + 0.55 * sin(TAU * f * 2.74 * t) + 0.3 * sin(TAU * f * 4.1 * t)
+		var env := 0.45 * exp(-since * 9.0) + 0.55 * exp(-since * 60.0)
+		_write(bytes, i, tanh(ring * env * 0.9) * 0.5 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+func _sonar_ping(duration: float) -> AudioStreamWAV:
+	# A clean falling chirp, then the room handing it back four times, each darker.
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 5:
+			var at: float = t - float([0.0, 0.17, 0.31, 0.52, 0.8][k])
+			if at < 0.0:
+				continue
+			var f: float = lerpf(1480.0, 1240.0, clampf(at * 8.0, 0.0, 1.0)) * (1.0 - 0.012 * k)
+			var env := (1.0 - exp(-at * 700.0)) * exp(-at * (9.0 + 2.0 * k))
+			s += (sin(TAU * f * at) + 0.18 * sin(TAU * f * 2.0 * at)) * env * pow(0.42, k)
+		_write(bytes, i, tanh(s * 1.1) * 0.55)
+	return _to_stream(bytes)
+
 func _brass_tink(duration: float) -> AudioStreamWAV:
 	var rng := _rng()
 	var n := int(duration * SR)

@@ -965,7 +965,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1786,6 +1786,9 @@ const DEATH_TIPS := {
 	"FLOOD": "Deep water drowns fast — cross at the bridges, not the banks.",
 	"MOLTEN": "The glow means death — lava kills faster than any robot. Take the long way.",
 	"GUNNER": "Gunners spin up before the stream — use the wind-up to reposition.",
+	"YOUR PUPIL": "It fires where you fired, when you fired. The line is drawn half a second before. Shoot along lines you will not cross again.",
+	"WAR-FRAME": "The ring runs ahead of you, then stops. Turn when it stops and the spike lands where you would have been.",
+	"NIGHT SHIFT": "The ring stops before the hand drops: run when it stops, not before. Anything over your head hides you.",
 	"SEEKER": "Seekers detonate on contact — shoot them at range, never backpedal.",
 	"RAPTOR": "Raptors pounce off walls — fight them in the open, not in alleys.",
 	# Hazards: each names itself through _kill_label() (the substring is the key).
@@ -1793,6 +1796,7 @@ const DEATH_TIPS := {
 	"FLOOR SAW": "Floor saws run a fixed track — watch where the slot goes and step off it.",
 	"LASER GATE": "Laser gates are high or low — read the cue, then jump or slide.",
 	"LASER SWEEP": "Sweeps turn at a steady rate — move with the beam, not against it.",
+	"TWIN BEAM": "The amber beam is at your knees: jump. The red one is at your chest: duck. It changes only after it has passed you.",
 	"PENDULUM": "Pendulums are fastest at the bottom — cross as one reaches the top of its swing.",
 	"SENTRY": "Sentries need line of sight — break it, or hack one to fight for you.",
 	"SHOCK FLOOR": "Shock floors pulse — the dark tiles are safe between pulses.",

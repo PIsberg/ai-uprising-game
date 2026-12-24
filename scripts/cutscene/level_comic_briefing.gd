@@ -157,6 +157,15 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "rain"
 	},
+	"airgap": {
+		"image": "res://assets/comics/level_airgap.png",
+		"fx": [
+			{"kind": "glow", "u": 0.3, "v": 0.42, "size": 110, "color": C_RED}, # The night shift's eyes
+			{"kind": "glow", "u": 0.62, "v": 0.35, "size": 90, "color": C_RED},
+			{"kind": "glow", "u": 0.3, "v": 0.57, "size": 26, "color": C_BLUE} # The lamp on your pack
+		],
+		"weather": "none"
+	},
 	"crucible": {
 		"image": "res://assets/comics/level_crucible.png",
 		"fx": [
@@ -165,6 +174,23 @@ const LEVEL_COMIC_DEFS := {
 			{"kind": "glow", "u": 0.25, "v": 0.75, "size": 60, "color": C_BLUE} # Player shield
 		],
 		"weather": "sparks"
+	},
+	"school": {
+		"image": "res://assets/comics/level_school.png",
+		"fx": [
+			{"kind": "glow", "u": 0.3, "v": 0.57, "size": 46, "color": C_RED}, # The class, taking aim
+			{"kind": "glow", "u": 0.72, "v": 0.57, "size": 46, "color": C_RED}
+		],
+		"weather": "none"
+	},
+	"lightsout": {
+		"image": "res://assets/comics/level_lightsout.png",
+		"fx": [
+			{"kind": "glow", "u": 0.31, "v": 0.6, "size": 26, "color": C_BLUE}, # The lamp on your pack
+			{"kind": "glow", "u": 0.17, "v": 0.27, "size": 80, "color": C_RED}, # Eyes, a rack each side
+			{"kind": "glow", "u": 0.74, "v": 0.27, "size": 80, "color": C_RED}
+		],
+		"weather": "none"
 	},
 	"titan": {
 		"image": "res://assets/comics/level_titan.png",

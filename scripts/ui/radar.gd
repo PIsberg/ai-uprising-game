@@ -77,6 +77,8 @@ func _draw() -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if e is EnemyBase and not (e as EnemyBase).hp.is_alive():
 			continue
+		if EchoSight.now and e is Node3D and EchoSight.now.shown((e as Node3D).global_position) <= 0.0:
+			continue # in the dark the dish shows what the last sound reached
 		if e is Node3D:
 			# Elites read as a bigger gold blip so a priority threat is spottable
 			# on the radar, not just by its in-world glow.

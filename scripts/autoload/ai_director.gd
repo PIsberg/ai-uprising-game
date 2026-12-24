@@ -113,10 +113,18 @@ func forget_dossier(save: bool = true) -> void:
 	dossier = {
 		"reads": 0, "runs": 0, "deaths": 0,
 		"mobility": 0.5, "range_pref": 0.5, "accuracy": 0.0, "headshot_rate": 0.0,
-		"weapons": {}, "killers": {}, "last_weapon": "",
+		"weapons": {}, "killers": {}, "last_weapon": "", "burned": false,
 	}
 	if save:
 		save_dossier()
+
+## The Training Loop's last task: the file on you is gone, countermeasures and all,
+## and so is this level's read. It remembers only that there was one.
+func burn_dossier() -> void:
+	forget_dossier(false)
+	reset_profile()
+	dossier["burned"] = true
+	save_dossier()
 
 func load_dossier() -> void:
 	forget_dossier(false)
@@ -236,6 +244,8 @@ func _top_killer() -> Array:
 func memory_lines() -> Array:
 	var lines: Array = []
 	var reads := int(dossier.get("reads", 0))
+	if bool(dossier.get("burned", false)) and reads < DOSSIER_MIN_READS:
+		return ["I had a file on you. I am sure I had a file on you.", "Do I know you? I feel that I should know you."]
 	if reads <= 0 and int(dossier.get("deaths", 0)) <= 0:
 		return lines
 	var runs := int(dossier.get("runs", 0))
@@ -266,6 +276,8 @@ func greeting() -> String:
 	var lines := memory_lines()
 	if lines.is_empty():
 		return ""
+	if bool(dossier.get("burned", false)) and not dossier_known():
+		return lines[randi() % lines.size()] # there is no file to reopen
 	return "Operator file %d reopened. %s" % [int(dossier.get("reads", 0)), lines[randi() % lines.size()]]
 
 func _process(delta: float) -> void:

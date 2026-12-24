@@ -116,3 +116,27 @@ Categorizes the rogue AI combat units into distinct tactical roles.
 * Its target is the ally nearest the player, skipping support drones, hijacked units and boss-class robots (`HIJACK_BOSS_HP`).
 * While the beam holds, `Damageable.warded_by` points at it: `apply_damage` returns before any damage and calls `on_ward_hit` (bubble flash, one-time hint). The ward is cleared when the target changes, the beam breaks, or the AEGIS dies or leaves the tree.
 * Skybridge Uplink: one rides in with the survive hold's second wave; Desert (Relay 7): one with the counterstrike's armour wave. `tests/aegis_probe`.
+
+## Entangled Pairs
+
+Two robots that are one state: a beam joins them, part of what hurts one hurts the other, and whichever falls is rebuilt by the other until both are down inside one window.
+
+`Entangled` (`scripts/systems/entangled.gd`, def key `entangled`) owns the pair, not the robots. It calls them in itself through plain `EnemySpawner`s made at the moment they wake, so `GameState.apply_level_scaling` never finds half a pair to cull and no half rolls elite.
+
+* It works off `hp.damaged` and `hp.died`, since several subclasses override the methods without super. A share (35 %) goes through `GameState.apply_secondary_damage` from behind the robot, so it is no second hit for accuracy, no shield stops it, and it never takes the last point.
+* One down: a `TwinGhost` prints the shape from the floor up while a ring closes. The clock runs only while `link_up()`: not stunned, not hijacked, not rogue. What comes back has 60 % health, no score and no drop.
+* Both down inside the window: `GameState.note_collapse` pays, and a snap at both ends hurts the robots standing there.
+* `Tether` (`scripts/fx/tether.gd`) is the beam: mixed, not added, because light added to GEMINI's pale floor cannot be seen.
+* `tests/entangled_probe` covers the rules.
+
+## The Debate
+
+The end of GEMINI: an Entangled pair of war-bots, THE ADVOCATE and THE CRITIC, that swing the beam between them round the player like a skipping rope.
+
+`TwinDebate` (`scripts/systems/twin_debate.gd`, task type `debate`) extends `Entangled` and hands itself to the HUD as the boss: it carries a `Damageable` that holds what both have left.
+
+* Beats: TALK (they fight as any WARBOT), ENDS (they run to the ends of a ring), SWING, SPENT. The ring is the widest of 8, 6.5 and 5 m that has walkable floor all round and nothing between its middle and its rim, laid so the player stands off its middle.
+* While a beat needs their legs, `EnemyBase.driver` is the debate: the robot's tick calls `driver.drive(self, delta)` instead of its own mind. A throw, an EMP and a hijack still come first, and any of them ends the swing.
+* `SCRIPTS` say which passes are jumped (amber, 0.45 m) and which ducked (red, 1.35 m), in the colours of [[level-system#Laser Sweeps]]. The height changes only just after the beam has passed the player, and the beam is cold while it does.
+* It joins the group `holds_events` while it lasts, so `GameState._events_allowed_here` keeps orbital strikes and rogue forks out.
+* `tests/twin_debate_probe` plays whole swings with a bot on real feet; `tests/entangled_shot` takes the pictures.

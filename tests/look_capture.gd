@@ -9,9 +9,9 @@ extends Node3D
 ## Frames are downscaled to 1920 wide so a full run stays a few MB.
 
 const DEFAULT_LEVELS := ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss", "convoy",
-	"claude", "grok", "uplink", "overseer", "alien", "assembly", "sublevel",
-	"frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind",
-	"crucible", "lava_world", "titan", "restore", "archon"]
+	"claude", "grok", "uplink", "overseer", "alien", "assembly", "school", "sublevel",
+	"frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap",
+	"crucible", "lava_world", "lightsout", "titan", "restore", "archon"]
 
 # Boss levels stage an entrance right at the spawn camera on the first frames;
 # give them longer to settle so the shot shows the arena, not the drop-pod.

@@ -241,7 +241,7 @@ func _ready() -> void:
 	_begin_time_slip(def)
 	_now_only(_build_environment, def)
 	_build_geometry(def)
-	_now_only(_build_wall_details, def)
+	_dress(_build_wall_details, def)
 	_build_buildings(def)
 	_build_ramps(def)
 	_build_stairs(def)
@@ -251,24 +251,24 @@ func _ready() -> void:
 	_build_props(def)
 	_build_hero(def)
 	_build_nexus(def)
-	_now_only(_build_gi, def)
+	_dress(_build_gi, def)
 	_build_accents(def)
 	_now_only(_build_atmosphere, def)
-	_now_only(_build_light_shafts, def)
+	_dress(_build_light_shafts, def)
 	_build_hero_lights(def)
-	_now_only(_build_accent_strips, def)
-	_now_only(_build_signage, def)
-	_now_only(_build_floor_seams, def)
-	_now_only(_build_grime, def)
-	_now_only(_build_cover_trim, def)
-	_now_only(_build_puddles, def)
-	_now_only(_build_pipes, def)
-	_build_facility_detail(def)
-	_now_only(_build_outdoor_detail, def)
+	_dress(_build_accent_strips, def)
+	_dress(_build_signage, def)
+	_dress(_build_floor_seams, def)
+	_dress(_build_grime, def)
+	_dress(_build_cover_trim, def)
+	_dress(_build_puddles, def)
+	_dress(_build_pipes, def)
+	_dress(_build_facility_detail, def)
+	_dress(_build_outdoor_detail, def)
 	_build_streets(def)
 	_build_streetlamps(def)
 	_build_trees(def)
-	_now_only(_build_rubble, def)
+	_dress(_build_rubble, def)
 	_now_only(_build_fires, def)
 	_now_only(_build_weather, def)
 	_now_only(_build_ash, def)
@@ -276,10 +276,10 @@ func _ready() -> void:
 	_build_beacons(def)
 	_build_disco(def)
 	_build_holograms(def)
-	_now_only(_build_skyline, def)
-	_now_only(_build_sky_traffic, def)
-	_now_only(_build_stars, def)
-	_now_only(_build_landmark, def)
+	_dress(_build_skyline, def)
+	_dress(_build_sky_traffic, def)
+	_dress(_build_stars, def)
+	_dress(_build_landmark, def)
 	_optimize_small_decor()
 	_build_tasks(def)
 	_build_bonus(def)
@@ -289,6 +289,7 @@ func _ready() -> void:
 	_build_targets(def)
 	_build_lore(def)
 	_spawn_enemies(def)
+	_build_entangled(def)
 	_build_horde(def)
 	GameState.spawn_coop_partner(self) # co-op: player two, placed below (#402)
 	_place_player(def)
@@ -336,6 +337,18 @@ func _ready() -> void:
 	## and the survival net showed its squad-rally still overwhelmed a
 	## reckless player inside the old 2.5s.
 	GameState.start_attack_grace(4.5 if is_equal_approx(GameState.campaign_progress(), 0.0) else 2.5)
+
+## A dressing pass that suits rooms and streets. The Air Gap's stage (def "desk",
+## DeskSet) is neither: a traffic cone would be the size of the computer. Nor is the
+## hall of Lights Out (def "dark_hall", DarkHall): these passes hang things at 6 m.
+## And the school (def "school", SchoolHall) has its own chairs and tables.
+func _dress(step: Callable, def: Dictionary) -> void:
+	if not (def.has("desk") or def.has("dark_hall") or def.has("school")):
+		_now_only(step, def)
+
+var _desk: DeskSet
+var _hall: DarkHall
+var _school: SchoolHall
 
 # ---------- two times (def "time_slip") ----------
 
@@ -697,7 +710,10 @@ func _optimize_small_decor() -> void:
 		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			continue # its builder already tuned it
 		var s := mi.get_aabb().size
-		var ext := maxf(s.x, maxf(s.y, s.z))
+		# An FBX comes in at a hundredth under a node that scales it back up: by its own
+		# box, a 13 m frame was a pebble and faded out at 50 m.
+		var up := maxf(1.0, mi.global_basis.get_scale().abs()[mi.global_basis.get_scale().abs().max_axis_index()])
+		var ext := maxf(s.x, maxf(s.y, s.z)) * up
 		if ext < 0.6:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if mi.visibility_range_end <= 0.0:
@@ -1207,6 +1223,25 @@ func _build_geometry(def: Dictionary) -> void:
 	nm.geometry_collision_mask = 1
 	_nav_region.navigation_mesh = nm
 	add_child(_nav_region)
+	if def.has("desk"):
+		# No floor and four walls: the stage is a desk top, open on every side.
+		_desk = DeskSet.new()
+		_desk.name = "DeskSet"
+		add_child(_desk)
+		_desk.build(self, _nav_region, def)
+		return
+	if def.has("dark_hall"):
+		_hall = DarkHall.new()
+		_hall.name = "DarkHall"
+		add_child(_hall)
+		_hall.build(self, _nav_region, def)
+		return
+	if def.has("school"):
+		_school = SchoolHall.new()
+		_school.name = "SchoolHall"
+		add_child(_school)
+		_school.build(self, _nav_region, def)
+		return
 
 	var fs: Vector2 = def.get("floor_size", Vector2(40, 40))
 	var hx := fs.x * 0.5
@@ -5419,6 +5454,10 @@ func _task_id(t: Dictionary) -> String:
 		"intercept": return t.get("id", "courier")
 		"trace_signal": return t.get("id", "signal")
 		"unmake": return t.get("id", "unmake")
+		"type_keys": return t.get("id", "login")
+		"click": return t.get("id", "grant")
+		"lesson": return t.get("id", "lesson")
+		"debate": return t.get("id", "debate")
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5472,6 +5511,16 @@ func _register_task_entry(t: Dictionary) -> void:
 			GameState.register_task(id, t.get("label", "Trace and destroy the hidden transmitter"), 0.0, staged)
 		"unmake":
 			GameState.register_task(id, t.get("label", "Unmake robots in their cradles at 03:13"), float(t.get("count", 3)), staged)
+		"type_keys":
+			# No goal meter: the letters live in the label (GiantKeyboard).
+			GameState.register_task(id, t.get("label", "Type the password"), 0.0, staged)
+		"click":
+			GameState.register_task(id, t.get("label", "Ride the mouse. Jump on its left button over GRANT"), 0.0, staged)
+		"lesson":
+			# Nothing to activate: SchoolHall completes it when the room is passed.
+			GameState.register_task(id, t["label"], 0.0, staged)
+		"debate":
+			GameState.register_task(id, t.get("label", "Settle the debate: bring down both twins"), 0.0, staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
 			GameState.register_task(id, t.get("label", "Reach extraction before the purge"), 0.0, staged)
@@ -5660,6 +5709,31 @@ func _activate_task(t: Dictionary) -> void:
 			if _slip:
 				_slip.unmade.connect(func(n: int) -> void: GameState.set_task_progress(id, float(n)))
 				GameState.set_task_progress(id, float(_slip.unmade_count))
+		"type_keys":
+			if _desk:
+				var squad: Array = t.get("typo", [])
+				if not squad.is_empty():
+					_desk.keyboard.typo_squad = func() -> void: _spawn_reinforcements(squad)
+				# Letters bring company: "waves" fire once each, at a count of right keys.
+				var due: Array = (t.get("waves", []) as Array).duplicate()
+				_desk.keyboard.typed.connect(func(n: int) -> void:
+					while not due.is_empty() and n >= int(due[0]["at"]):
+						_spawn_reinforcements(due.pop_front()["enemies"]))
+				_desk.keyboard.arm(_desk.password, id)
+		"click":
+			if _desk:
+				var ads: Array = t.get("misclick", [])
+				if not ads.is_empty():
+					_desk.mouse.misclick_squad = func() -> void: _spawn_reinforcements(ads)
+				_desk.mouse.arm(id)
+		"debate":
+			var td := TwinDebate.new()
+			td.name = "TwinDebate"
+			var war := enemy_scene("warbot")
+			td.scenes = [war, war]
+			td.spots.assign(t["points"])
+			td.collapsed.connect(func() -> void: GameState.complete_task(id))
+			add_child(td)
 		"escape":
 			var ez := EscapeZone.new()
 			ez.task_id = id
@@ -6046,8 +6120,23 @@ func _spawn_enemies(def: Dictionary) -> void:
 				sp.trigger_radius = trig
 			else:
 				sp.spawn_on_ready = true
-				sp.spawn_delay = 0.4 + j * 0.12 # stagger the cluster so it pours in
+				# Stagger the cluster so it pours in. Not in the dark hall: its robots
+				# were there before you, and a warp pillar would show you where.
+				sp.spawn_delay = 0.0 if _hall else 0.4 + j * 0.12
 			add_child(sp)
+
+## Entangled pairs (Entangled): two robots that rebuild each other until both are down.
+## They call themselves in, so the difficulty's thinning of the roster (GameState.
+## apply_level_scaling) never takes one half of a pair.
+func _build_entangled(def: Dictionary) -> void:
+	for e in def.get("entangled", []):
+		var pair := Entangled.new()
+		for kind in e["pair"]:
+			pair.scenes.append(enemy_scene(String(kind)))
+		pair.spots.assign(e["points"])
+		pair.trigger = float(e.get("trigger", 0.0))
+		pair.window = float(e.get("window", Entangled.WINDOW))
+		add_child(pair)
 
 func _place_player(def: Dictionary) -> void:
 	for p in GameState.players():

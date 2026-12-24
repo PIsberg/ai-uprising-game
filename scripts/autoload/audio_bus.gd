@@ -8,6 +8,9 @@ extends Node
 # meaningfully taxing the audio mixer.
 const POOL_SIZE := 24
 
+## A positional sound was asked for, whether or not anything played (EchoSight draws them).
+signal sounded(id: String, at: Vector3, volume_db: float)
+
 var _pool: Array[AudioStreamPlayer3D] = []
 var _next: int = 0
 
@@ -692,6 +695,8 @@ func stop_ambience() -> void:
 		_ambience2.stop()
 
 func play_synth_at(id: String, position: Vector3, volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:
+	if not suppress_world_sfx:
+		sounded.emit(id, position, volume_db)
 	var stream := synth(id)
 	if stream:
 		play_at(stream, position, volume_db, pitch_scale)

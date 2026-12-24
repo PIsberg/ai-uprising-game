@@ -549,3 +549,25 @@ res://tests/contact_shadow_probe.tscn
 res://tests/time_slip_probe.tscn
 # Restore Point 03:13 needs both times, every sleeper is reachable, and the run out fits its clock.
 res://tests/restore_level_probe.tscn
+# The Air Gap's keyboard and mouse: what a landing types, what a typo costs, how long GRANT is under the cursor.
+res://tests/desk_controls_probe.tscn
+# The night shift's hand: ring, slam, sweep, roof, robots under it, shot off the desk.
+res://tests/night_shift_probe.tscn
+# The Air Gap played on foot from the sticky note to the portal, and the dry way out of the coffee.
+res://tests/airgap_level_probe.tscn
+# The exit portal: locked, open, and opening round somebody who stands in it.
+res://tests/portal_probe.tscn
+# The epochs of The Training Loop: what a pupil copies, what its rounds hit, how an epoch ends, the exam.
+res://tests/entangled_probe.tscn
+res://tests/twin_debate_probe.tscn
+res://tests/epoch_loop_probe.tscn
+# The Training Loop played on foot: four rooms that take two of you, the burned file, the portal.
+res://tests/school_level_probe.tscn
+# The dark of Lights Out: what each step and shot carries, where a robot goes, the beat of a press, the ping, the lights.
+res://tests/echo_sight_probe.tscn
+# The giants of Lights Out: reach, ring, spike, the way out of it, robots under it, the march.
+res://tests/war_frame_probe.tscn
+# Lights Out played on foot from the airlock to the breaker and back past the giants.
+res://tests/lightsout_level_probe.tscn
+# Every script compiles (a base class member a subclass already has breaks that subclass alone).
+res://tests/scripts_compile_probe.tscn

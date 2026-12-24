@@ -1,5 +1,5 @@
 extends Node
-## ACHIEVEMENTS: 20 local unlocks for the game's signature moments, listening to
+## ACHIEVEMENTS: 24 local unlocks for the game's signature moments, listening to
 ## GameState's signals (no gameplay code calls in). Unlocks and lifetime counters
 ## persist in user://achievements.cfg; each unlock pops a toast once. A run booted
 ## from res://tests/ or res://tools/ never touches the player's file (the same rule
@@ -26,6 +26,10 @@ const DEFS := {
 	"hard_clean": {"title": "NO MERCY", "desc": "Clear a level on HARD without dying."},
 	"hijack": {"title": "FIRMWARE INJECTION", "desc": "Turn a robot with a HIJACK charge."},
 	"paradox": {"title": "PARADOX", "desc": "Unmake every robot asleep at 03:13."},
+	"swatter": {"title": "PERCUSSIVE MAINTENANCE", "desc": "Lure 10 robots under the night shift's hand.", "count": 10},
+	"quick_study": {"title": "EARLY STOPPING", "desc": "Pass the exam of The Training Loop in 14 epochs or fewer."},
+	"hung_jury": {"title": "HUNG JURY", "desc": "Close THE DEBATE before either twin comes back."},
+	"unheard": {"title": "NOISE DISCIPLINE", "desc": "Throw the main breaker in Lights Out without firing a shot."},
 	"breach": {"title": "SYSADMIN", "desc": "Take over a machine with a NETWORK BREACH."},
 	"ending_shutdown": {"title": "LIGHTS OUT", "desc": "Shut down ARCHON's last spark."},
 	"ending_seat": {"title": "THE NEW ORDER", "desc": "Take ARCHON's seat."},
@@ -34,7 +38,7 @@ const DEFS := {
 	"uprising_clear": {"title": "UPRISING", "desc": "Clear all five sectors of an UPRISING run."},
 	"daily_streak": {"title": "CREATURE OF HABIT", "desc": "Clear the Daily Op three days in a row."},
 }
-const COUNTERS := {"kills_500": "kills", "executioner": "executions", "bounty": "bounties"}
+const COUNTERS := {"kills_500": "kills", "executioner": "executions", "bounty": "bounties", "swatter": "swatted"}
 
 var unlocked: Dictionary = {} ## id -> true
 var counters: Dictionary = {} ## counter name -> lifetime count
@@ -60,6 +64,10 @@ func _ready() -> void:
 	GameState.level_completed.connect(_on_level_completed)
 	GameState.robot_hijacked.connect(func(): unlock("hijack"))
 	GameState.paradox.connect(func(): unlock("paradox"))
+	GameState.unheard.connect(func(): unlock("unheard"))
+	GameState.quick_study.connect(func(): unlock("quick_study"))
+	GameState.hung_jury.connect(func(): unlock("hung_jury"))
+	GameState.environmental_kill.connect(func(kind: String, _p): if kind == "hand": _count("swatted"))
 	GameState.network_breached.connect(func(): unlock("breach"))
 	GameState.ending_recorded.connect(_on_ending)
 	GameState.uprising_closed.connect(func(r: Dictionary): if bool(r.get("won", false)): unlock("uprising_clear"))

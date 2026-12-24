@@ -40,8 +40,12 @@ func _run() -> void:
 		var def: Dictionary = LevelDefs.get_def(id)
 		if not def.get("open_sky", false):
 			continue
-		n_open += 1
 		var spec: Dictionary = def.get("landmark", {})
+		if def.has("desk"):
+			# A desk stands in a room: what is past its edge is a wall, not a skyline.
+			_check("%s (a desk) says it has none" % id, String(spec.get("kind", "")) == "none", str(spec))
+			continue
+		n_open += 1
 		_check("%s authors a landmark" % id, KINDS.has(String(spec.get("kind", ""))), str(spec))
 		var lm := Landmark.build_for(self, def, Color(0.6, 0.8, 1.0), false)
 		if lm == null:

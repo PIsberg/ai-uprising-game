@@ -25,6 +25,7 @@ enum State { IDLE, PATROL, ALERT, CHASE, ATTACK, STAGGER, DEAD }
 @export var score_value: int = 100
 var elite: String = "" ## Elite affix id ("shielded"/"volatile"/"swift"), set by Elite.apply.
 var nemesis_name: String = "" ## Non-empty = this is the player's NEMESIS (see Elite.apply_nemesis).
+var call_sign: String = "" ## A name of its own in the kill feed and on the death screen (TwinDebate).
 var is_bounty: bool = false ## Marked as a high-value BOUNTY target (bonus score + guaranteed prize). See GameState bounty director.
 var _bounty_marker: Node3D = null
 
@@ -279,7 +280,12 @@ func tier_rest(t: float) -> float:
 ## begun, and a MENDER, which replaces this loop, kept healing through one
 ## (tests/emp_windup_probe, tests/mender_disable_probe).
 func base_owns_tick() -> bool:
-	return _launch_t > 0.0 or _emp_t > 0.0 or hijacked or rogue or reward_hack != "" or courier_goal != null
+	return _launch_t > 0.0 or _emp_t > 0.0 or hijacked or rogue or reward_hack != "" or courier_goal != null or driver != null
+
+## Somebody else has this robot's legs for now: its tick goes to driver.drive(self, delta)
+## instead of its own mind (TwinDebate swings a beam between two). A throw, an EMP and a
+## hijack still come first.
+var driver: Node = null
 
 ## Forget the attack in flight: called on every tick the base class takes over
 ## (base_owns_tick). A subclass that counts a burst, a wind-up, a throw or a beam
@@ -361,6 +367,9 @@ func _physics_process(delta: float) -> void:
 	# A REWARD REWRITE (RewardRewriter) optimises its new line instead of fighting.
 	if reward_hack != "":
 		_reward_process(delta)
+		return
+	if driver != null:
+		driver.call("drive", self, delta)
 		return
 	# A data courier (InterceptCourier) runs its route instead of fighting.
 	if courier_goal != null:
@@ -1458,6 +1467,10 @@ func _compute_can_see(t: Node3D) -> bool:
 	var dist := to.length()
 	if dist > sight_range:
 		return false
+	# Nobody fitted eyes in here: it is as sure of you as your last sound made it.
+	var by_ear := EchoSight.now != null
+	if by_ear and not EchoSight.now.senses(self, t):
+		return false
 	# A player standing in the dark (lights shot out, a blackout) is invisible
 	# to optics past DARK_SIGHT_RANGE until a shot or a flashlight gives them
 	# away. Bosses see regardless. Hearing (_heard) still keeps a close fix.
@@ -1467,7 +1480,7 @@ func _compute_can_see(t: Node3D) -> bool:
 	# Point-blank, the cone doesn't apply: a robot doesn't ignore a target at
 	# its shoulder just because its nav heading faces a wall. LOS still must
 	# be clear (the raycast below), so this never sees through geometry.
-	if dist > close_sense_range:
+	if dist > close_sense_range and not by_ear:
 		var forward := -eye.global_transform.basis.z
 		var angle := rad_to_deg(forward.angle_to(to.normalized()))
 		if angle > sight_angle_deg * 0.5:
@@ -1924,6 +1937,12 @@ func _state_idle(delta: float) -> void:
 			# Sensed something close (even from behind) — go investigate.
 			set_state(State.ALERT)
 			return
+	if _walk_goal.is_finite():
+		var left := _walk_goal - global_position
+		if Vector2(left.x, left.z).length() > 1.4 and _state_timer < 12.0:
+			_move_toward(_walk_goal, delta)
+			return
+		_walk_goal = Vector3.INF
 	# Slowly sweep its gaze so a stationary guard actually scans for intruders
 	# instead of staring blankly in one direction.
 	rotation.y += delta * 0.6 * _scan_dir
@@ -1931,6 +1950,44 @@ func _state_idle(delta: float) -> void:
 	if _scan_timer > 2.5:
 		_scan_timer = 0.0
 		_scan_dir = -_scan_dir
+
+var _walk_goal := Vector3.INF ## where an idle robot is walking to (EchoSight), or nowhere
+
+func has_beat() -> bool:
+	return _walk_goal.is_finite()
+
+## An idle robot walks there, without having noticed anything.
+func walk_to(at: Vector3) -> void:
+	_walk_goal = at
+	_state_timer = 0.0
+
+## EchoSight: something made a sound over there. `who`: the player who made it, or
+## null for a bang nobody is standing next to, which does not call a robot off
+## somebody it has hold of.
+func hear(at: Vector3, who: Node3D) -> void:
+	if state == State.DEAD or hijacked or _escort_or_courier():
+		return
+	if who:
+		target = who
+	elif target and _can_see(target):
+		return
+	elif target == null:
+		target = _find_player()
+	_walk_goal = Vector3.INF
+	_last_known_target_pos = at
+	_has_last_known = true
+	_see_cache.clear()
+	if state in [State.IDLE, State.PATROL, State.ALERT]:
+		set_state(State.CHASE)
+
+func _escort_or_courier() -> bool:
+	return escort_goal != null or courier_goal != null
+
+## EchoSight: nothing more to hear where it went. Back to its rounds.
+func lose_track() -> void:
+	_has_last_known = false
+	if state in [State.ALERT, State.CHASE, State.ATTACK]:
+		set_state(State.IDLE)
 
 func _state_patrol(_delta: float) -> void:
 	_state_idle(_delta) # default: same as idle unless overridden
@@ -1953,6 +2010,8 @@ func _state_alert(delta: float) -> void:
 ## Picks up a nearby target by "sound" — within hearing range, ignoring the
 ## sight cone — so robots aren't blind to a player flanking or behind them.
 func _heard(t: Node3D) -> bool:
+	if EchoSight.now:
+		return EchoSight.now.senses(self, t)
 	return global_position.distance_to(t.global_position) <= hearing_range
 
 ## Rally nearby allies onto a threat so a group engages together instead of one
@@ -1961,6 +2020,8 @@ func _heard(t: Node3D) -> bool:
 func _alert_allies(radius: float, threat: Node3D) -> void:
 	if threat == null:
 		return
+	if EchoSight.now:
+		radius = minf(radius, EchoSight.SHOUT) # what it heard, only its neighbours are told
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if e == self:
 			continue
@@ -2348,6 +2409,8 @@ func is_enraged() -> bool:
 func _kill_label() -> String:
 	if nemesis_name != "":
 		return nemesis_name # the grudge-holder dies (and kills) under its OWN name
+	if call_sign != "":
+		return call_sign
 	var s: Script = get_script()
 	var n: String = String(s.get_global_name()) if s else ""
 	n = n.replace("Enemy", "")

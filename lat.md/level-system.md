@@ -382,6 +382,44 @@ A level with a `time_slip` def exists at two times, NOW and 03:13, and the playe
 * Skirmish events are off on such a level (`GameState._events_allowed_here`), and the slip takes the ADVERSARIAL PATCH's key.
 * `tests/time_slip_probe` covers the rules on a bare stage; `tests/restore_level_probe` that Restore Point 03:13 needs both times, that every sleeper can be reached and that the run out fits its clock; `tests/time_slip_shot` (windowed) films it.
 
+## The Air Gap
+<!-- lat: { "require-code-mention": true } -->
+A level with a `desk` def is one desk at 1:100 (level `airgap`, `scripts/levels/desk_set.gd`): the player is 1.8 cm tall and one metre is one centimetre.
+
+* **The stage is code.** `DeskSet` builds the desk, the PC and its inside, monitor, keyboard, mouse, mug, books and lamp under the navigation region. `LevelBuilder._build_geometry` returns early for it and `_dress` skips the passes that dress floors and walls.
+* **The keyboard** (`GiantKeyboard`, task `type_keys`): a landing at 4.2 m/s or more presses the key under the feet, a step does not. A wrong key takes the last letter back and calls the `typo` squad once per 6 s. The caps only look pressed: moving collision under standing feet dropped the player through.
+* **The password** comes from the def's pool and stands on a sticky note on the mug. The task asks for the note until a player has it in view. A death keeps the password, a cleared level changes it.
+* **The mouse** (`GiantMouse`, task `click`) runs a figure eight; the monitor's cursor (`DeskMonitor`) reads the same curve, not the body's position, which is a tick late on a synced body. GRANT is under it about 2 s in every 16.
+* **The hand** (`NightShift`) sleeps until the login. A ring follows a player in the open, stops, and the hand lands there; every third attack is a sweep along a lane, broken by anything solid. A roof hides players, robots under it die with credit (`note_environmental_kill("hand")`), and 520 damage sends it away for 16 s, as long as the cursor takes to come round.
+* **The run out:** the `copy` task tips the mug, the escape's flood covers the desk, and `DeskSet.STONES` stand clear of it. Sweeps are off then, since the bricks are the only dry lane, and the ring gives 1.3 times as long.
+* **Falling off** costs 20 health and puts the player back where they last stood; robots that go over are destroyed.
+* `tests/desk_controls_probe` and `tests/night_shift_probe` cover the rules; `tests/airgap_level_probe` plays the mission on foot; `tests/airgap_shot` (windowed) films it.
+
+## The Training Loop
+<!-- lat: { "require-code-mention": true } -->
+A level with a `school` def (level `school`) is played with who you were an epoch ago: `EpochLoop` starts a room over and a `Pupil` lives your last go beside you.
+
+* **An epoch** ends on the bell (the ADVERSARIAL PATCH's key), when the room's clock runs out, when somebody goes down or when a question is answered. Everybody is back on the pad with full health and at least three magazines a gun, `Room.reset` puts doors and targets back, and the room's own robots come in again on the same spots (`EnemySpawner.plain`: no elites, no nemesis). Robots of a second epoch pay 10 points at most and drop nothing.
+* **The tape** (`LifeTape`) holds feet, aim and height per physics tick, every `Weapon.fired` and every `threw` of the player. A room keeps its last 3 to 6 epochs, one tape per player.
+* **A lesson:** pupils are in group `player_phantom`, so robots shoot at them, for 0.35 of the damage. Their rounds hit robots within 8 degrees of the line and targets, never a player. The players' health has a floor of 1: down only ends the epoch, and ADRENALINE stays off.
+* **The exam** (`Room.live`): pupils stand on the robots' layer, can be broken, and fire at whoever is on the line, 9 damage, drawn 30 ticks ahead. Going down is a normal death; the same epoch starts again.
+* **The rooms** (`scripts/levels/school_hall.gd`): a door open only while a body stands on a plate; two hands that stay up 2.0 s after a hit with a pane of glass between them; the `Invigilator`, which takes the first body it sees and keeps it until it is down or 1 s out of sight, or whoever shoots it; five questions that count the player's own rounds only, 420 damage each.
+* **The file:** the blackboards print `AIDirector.dossier`. The task `burn` ends in `AIDirector.burn_dossier`: the dossier and this level's read are gone, countermeasures with them, and the next greetings say so. `GameState.quick_study` fires for 14 epochs or fewer.
+* `BoxSet` is the box stage it shares with `DarkHall`, `SplitClock` the clock and wipe it shares with `TimeSlip`. Skirmish events are off.
+* `tests/epoch_loop_probe` covers the rules on a bare floor, `tests/school_level_probe` plays the school on foot, `tests/school_shot` (windowed) films it.
+
+## Lights Out
+<!-- lat: { "require-code-mention": true } -->
+A level with a `dark_hall` def (level `lightsout`) has no lamps: the player sees by sound (`EchoSight`) and the robots, who were never given eyes, hunt by it.
+
+* **Sight:** `AudioBus.play_synth_at` emits `sounded`, and every sound is a pulse that leaves points on what it passes (`shaders/echo_sight.gdshader`, one fullscreen quad over a room that is lit all along). PING, on the ADVERSARIAL PATCH's key, reaches 44 m and is heard at 24. The radar shows a robot only where a pulse has just shown it.
+* **Hearing:** `EnemyBase` asks `EchoSight.senses` in place of its optics. A robot knows where the player is for 0.7 s after a step it heard (creep 2.5 m, walk 6, run 15) and 1.5 s after a shot (42 m), and at arm's length. Then it walks to where the sound was, waits 4 s and goes back to its rounds. A bang nobody stands next to calls it there.
+* **The beat:** a `StampPress` slam deafens everything within 30 m for 0.6 s.
+* **The hall** (`scripts/levels/dark_hall.gd`) is a normal lit room in code. Finishing the def's `breaker` task turns the floodlights on row by row (`lights_on`), and the frames wake in the same order. The robots stay blind.
+* **The frames** (`WarFrame`, 13 m, no body): a ring leads the player for 0.5 s, stops, and the spike lands on it 0.84 s later. Two start a swing at least 0.45 s apart. Robots under it die with credit, two frames march down the nave, and nothing lands south of `fence`, the airlock's wall.
+* Skirmish events and the torch are off. `GameState.unheard` fires when the breaker goes over with no shot fired.
+* `tests/echo_sight_probe` covers the rules, `tests/war_frame_probe` the spike, `tests/lightsout_level_probe` plays the mission on foot, `tests/lightsout_shot` (windowed) films it.
+
 ## Weather Shifts
 <!-- lat: { "require-code-mention": true } -->
 A survive wave's `weather` turns the level's own Environment against the player for the rest of the hold (`WeatherShift`).

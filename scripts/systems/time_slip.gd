@@ -50,7 +50,6 @@ const WAKE_RANGE := 34.0
 const ATTACK_DELAY := 0.6     ## a robot that thaws needs this long to fire
 const COL_PAST := Color(0.45, 0.95, 1.0)
 const COL_NOW := Color(1.0, 0.36, 0.2)
-const WIPE := preload("res://shaders/time_slip_wipe.gdshader")
 
 var budget: float = 30.0
 var collapse_on: String = ""
@@ -76,10 +75,9 @@ var _env_now: Environment
 var _env_past: Environment
 var _shell: Dictionary = {}    ## MeshInstance3D -> what it wears at 03:13
 var _clocks: Array[Label3D] = []
-var _hud: CanvasLayer
+var _hud: SplitClock
 var _faces: Array = []         ## one clock per player: {box, digits, bar, hint, note}
 var _wipe: ColorRect
-var _wipe_t: float = 1.0
 var _tick_s: int = -1
 var _teach_t: float = 0.0
 
@@ -283,7 +281,7 @@ func request_slip() -> bool:
 
 ## `who` is the player whose spot it is about; null is everyone.
 func _deny(reason: String, text: String, arg: int = -1, who: Node = null) -> bool:
-	_fit_faces()
+	_hud.fit()
 	var ps := GameState.players()
 	for i in _faces.size():
 		var mine: bool = who == null or i >= ps.size() or ps[i] == who
@@ -314,8 +312,7 @@ func _go(to: int) -> void:
 		_we.environment = _env_past if to == PAST else _env_now
 		GraphicsSettings.apply_to_environment(_we.environment, bool(_we.get_meta("open_sky", true)))
 	_paint_clocks()
-	_wipe_t = 0.0
-	_wipe.material.set_shader_parameter("tint", COL_PAST if to == PAST else COL_NOW)
+	_hud.start_wipe(COL_PAST if to == PAST else COL_NOW)
 	AudioBus.play_synth_ui("tape_rewind", -5.0, 1.5 if to == PAST else 0.85)
 	if to == NOW:
 		_unmake_doomed.call_deferred()
@@ -467,86 +464,15 @@ func _paint_clocks() -> void:
 			l.text = stamp(clock) if epoch == PAST and not collapsing else "03:14:00"
 			l.modulate = COL_PAST if epoch == PAST else COL_NOW
 
-## The HUD's own swap of a key token for the live binding (loaded late: the HUD's
-## scripts reach back here through the player).
-func _fill_keys(text: String, on_pad: bool = false) -> String:
-	var hud := load("res://scripts/ui/hud.gd") as Script
-	var was = hud.get("pad_active")
-	if on_pad: # player two is always on one, whatever player one last touched
-		hud.set("pad_active", true)
-	var out: String = hud.call("fill_keys", text)
-	hud.set("pad_active", was)
-	return out
-
 func _build_hud() -> void:
-	_hud = CanvasLayer.new()
-	_hud.layer = 5
+	_hud = SplitClock.new()
 	add_child(_hud)
-	_wipe = ColorRect.new()
-	_wipe.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_wipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = WIPE
-	_wipe.material = m
-	_wipe.visible = false
-	_hud.add_child(_wipe)
-	_fit_faces()
-
-## A clock for each player, in the middle of their half of the screen.
-func _fit_faces() -> void:
-	var n := maxi(1, GameState.players().size())
-	if _faces.size() == n:
-		return
-	for f in _faces:
-		f["box"].queue_free()
-	_faces.clear()
-	for i in n:
-		_faces.append(_build_face((float(i) + 0.5) / float(n)))
-
-func _build_face(across: float) -> Dictionary:
-	var box := Control.new()
-	box.anchor_left = across
-	box.anchor_right = across
-	box.anchor_top = 1.0
-	box.anchor_bottom = 1.0
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(box)
-	# Above the meters and the subtitles, below the crosshair.
-	var digits := _label(box, Rect2(-160, -348, 320, 44), 32)
-	var back := ColorRect.new()
-	back.color = Color(0, 0, 0, 0.45)
-	back.position = Vector2(-100, -302)
-	back.size = Vector2(200, 5)
-	box.add_child(back)
-	var bar := ColorRect.new()
-	bar.position = back.position
-	bar.size = back.size
-	box.add_child(bar)
-	var hint := _label(box, Rect2(-320, -294, 640, 26), 16)
-	return {"box": box, "digits": digits, "bar": bar, "hint": hint, "note": 0.0}
-
-func _label(parent: Control, r: Rect2, px: int) -> Label:
-	var l := Label.new()
-	l.position = r.position
-	l.size = r.size
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	l.add_theme_constant_override("outline_size", 6)
-	parent.add_child(l)
-	return l
+	_wipe = _hud.wipe
+	_faces = _hud.faces
+	_hud.fit()
 
 func _process(delta: float) -> void:
-	_hud.visible = GameState.current_state == GameState.State.PLAYING
-	_fit_faces()
-	if _wipe_t < 1.0:
-		_wipe_t = minf(1.0, _wipe_t + delta / 0.55)
-	var warn := flip_warning()
-	_wipe.visible = _wipe_t < 1.0 or warn > 0.0
-	if _wipe.visible:
-		_wipe.material.set_shader_parameter("progress", _wipe_t)
-		_wipe.material.set_shader_parameter("warning", warn)
-		_wipe.material.set_shader_parameter("flash", GraphicsSettings.flash_intensity)
+	_hud.tick(delta, flip_warning())
 	var past := epoch == PAST
 	var col := COL_PAST if past else COL_NOW
 	if past and not collapsing and clock < 8.0:
@@ -554,14 +480,11 @@ func _process(delta: float) -> void:
 	var left := 1.0 - _flip_t / FLIP_EVERY if collapsing else clock / budget
 	for i in _faces.size():
 		var f: Dictionary = _faces[i]
-		f["digits"].text = "03:14:00" if collapsing else (stamp(clock) if past else tr("PRESENT"))
-		f["digits"].modulate = col
-		f["bar"].color = col
-		f["bar"].size.x = 200.0 * clampf(left, 0.0, 1.0)
+		_hud.show_face(i, "03:14:00" if collapsing else (stamp(clock) if past else tr("PRESENT")), col, left)
 		f["note"] = maxf(0.0, float(f["note"]) - delta)
 		if f["note"] <= 0.0:
 			f["hint"].text = tr("TIME IS COMING LOOSE") if collapsing \
-					else _fill_keys(tr("[T] BACK TO THE PRESENT") if past else tr("[T] SLIP TO 03:13"), i > 0)
+					else SplitClock.keys(tr("[T] BACK TO THE PRESENT") if past else tr("[T] SLIP TO 03:13"), i > 0)
 	var s := int(ceil(clock))
 	if past and s != _tick_s:
 		_tick_s = s

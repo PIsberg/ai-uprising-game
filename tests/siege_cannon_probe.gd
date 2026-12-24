@@ -85,14 +85,32 @@ func _muzzles(e: Node3D, howitzer: bool) -> Array:
 		out.append(e.to_global(acc / maxf(n, 1)))
 	return out
 
+const BORE := 0.4 ## m behind the muzzle that is still inside the barrel (the kit runs it out first)
+
+## [distance to the nearest muzzle of `e`, which one] for the shell `n`. One that
+## starts inside the barrel, straight behind its muzzle, is as good as at it.
+func _sample(e: EnemyBase, n: Node3D, howitzer: bool, shots: Array) -> void:
+	if not is_instance_valid(n) or not is_instance_valid(e):
+		return
+	var tips := _muzzles(e, howitzer)
+	var best := 99.0
+	var which := -1
+	for i in tips.size():
+		var off := e.to_local(n.global_position) - e.to_local(tips[i])
+		off.z = off.z if off.z < 0.0 else maxf(0.0, off.z - BORE)
+		if off.length() < best:
+			best = off.length()
+			which = i
+	shots.append([best, which])
+
 ## Shells fired by `e` within `frames`, each as [distance to the nearest muzzle,
-## which muzzle (index)], sampled the frame the shell appears.
+## which muzzle (index)], sampled at the end of the tick that fired it: a tick later
+## it has flown and the cannon has kicked, more ticks later under load.
 func _watch(e: EnemyBase, shell_scene: String, howitzer: bool, frames: int) -> Array:
 	var shots: Array = []
-	var pending: Array = []
 	var on_added := func(n: Node) -> void:
 		if n.scene_file_path == shell_scene:
-			pending.append(n)
+			_sample.call_deferred(e, n, howitzer, shots)
 	get_tree().node_added.connect(on_added)
 	for f in frames:
 		await get_tree().physics_frame
@@ -108,19 +126,6 @@ func _watch(e: EnemyBase, shell_scene: String, howitzer: bool, frames: int) -> A
 						d = minf(d, (orb as Node3D).global_position.distance_to(t))
 					orb_d.append(d)
 			set_meta("orbs", orb_d)
-		for n: Node in pending:
-			if not is_instance_valid(n):
-				continue
-			var tips := _muzzles(e, howitzer)
-			var best := 99.0
-			var which := -1
-			for i in tips.size():
-				var d: float = (n as Node3D).global_position.distance_to(tips[i])
-				if d < best:
-					best = d
-					which = i
-			shots.append([best, which])
-		pending.clear()
 	get_tree().node_added.disconnect(on_added)
 	return shots
 
