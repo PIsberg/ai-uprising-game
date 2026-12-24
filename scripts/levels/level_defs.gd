@@ -7251,6 +7251,11 @@ static func _desert() -> Dictionary:
 			{"pos": Vector3(18, 0, 16), "yaw": 225},
 			{"pos": Vector3(32, 0, 22), "yaw": 135},
 		],
+		# THE DEEP LEARNER: it lays Relay 7's cable, and goes where it hears feet. The
+		# basin is open sand between rocks and mesas, which is what it needs and what
+		# keeps you alive. The breaker run is a sprint: it hears that.
+		# tests/deep_learner_probe.
+		"deep_learner": {"first": 18.0, "health": 2400},
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
 		"landmark": {"kind": "dish", "sign": "WOPR"},

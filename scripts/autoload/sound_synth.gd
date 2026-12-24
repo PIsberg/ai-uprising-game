@@ -144,6 +144,8 @@ func _register_jobs() -> void:
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
 	_job("ice_break", _ice_break.bind(0.9))
+	_job("borer_rumble", _borer_rumble.bind(3.0))
+	_job("borer_roar", _borer_roar.bind(2.2))
 	_job("drop_riser", _drop_riser.bind(1.875))
 	_job("drop_hit", _drop_hit.bind(1.4))
 	_job("brass_tink", _brass_tink.bind(0.09))
@@ -1518,6 +1520,44 @@ func _ice_creak(duration: float) -> AudioStreamWAV:
 		tick *= exp(-1.0 / (SR * 0.004))
 		var groan := sin(TAU * (90.0 * t + 70.0 * t * t)) * sin(TAU * 31.0 * t)
 		_write(bytes, i, (tick * sin(TAU * pitch * t) * 0.55 + groan * 0.22 * (1.0 - u)) * minf(1.0, (duration - t) * 14.0))
+	return _to_stream(bytes)
+
+## Something the size of a train under sand: a 34 Hz grind, teeth going round at 6 Hz,
+## and gravel. Loops: every part of it has whole periods in `duration`.
+func _borer_rumble(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	var grit := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf() * 2.0 - 1.0
+		low += (white - low) * 0.012
+		grit += (white - grit) * 0.16
+		var teeth := pow(0.5 + 0.5 * sin(TAU * 6.0 * t), 3.0)
+		var s := sin(TAU * 34.0 * t + 0.8 * sin(TAU * 6.0 * t)) * 0.34 + low * 3.4 + grit * teeth * 0.42
+		var seam := minf(1.0, minf(t, duration - t) / 0.02) # the noise has no period of its own
+		_write(bytes, i, s * lerpf(0.55, 1.0, seam) * 0.8)
+	return _to_stream(bytes, true)
+
+## It comes up: ground tearing, then a mouth of metal howling two notes down.
+func _borer_roar(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var phase := 0.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var white := rng.randf() * 2.0 - 1.0
+		low += (white - low) * lerpf(0.3, 0.05, u)
+		phase += TAU * (62.0 + 46.0 * sin(PI * minf(1.0, u * 1.6)) + 5.0 * sin(TAU * 11.0 * t)) / SR
+		var howl := tanh(3.0 * (sin(phase) + 0.6 * sin(phase * 1.51) + 0.35 * sin(phase * 2.98)))
+		var s := low * 1.3 * exp(-t * 2.4) + howl * 0.42 * smoothstep(0.04, 0.3, t) * (1.0 - smoothstep(0.55, 1.0, u)) \
+			+ sin(TAU * 41.0 * t) * exp(-t * 3.0) * 0.6
+		_write(bytes, i, s * 0.8)
 	return _to_stream(bytes)
 
 ## Four beats at 128 BPM of noise and a saw climbing two octaves, with a snare roll that

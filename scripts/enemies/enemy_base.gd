@@ -2626,48 +2626,7 @@ func _begin_telegraph(dur: float) -> void:
 ## `called_off` is false: a shell already in the air lands whatever became of the
 ## robot that threw it.
 func spawn_ground_warning(center: Vector3, radius: float, dur: float, col: Color = Color(1.0, 0.22, 0.15), called_off: bool = true) -> void:
-	var parent := get_tree().current_scene
-	if parent == null:
-		return
-	var root := StrikeZone.new()
-	root.robot = self if called_off else null
-	parent.add_child(root)
-	ReachRing.lay(root, center, radius, 0.06) # on a deck or a ramp, not at the world's zero
-	# Filling disc.
-	var disc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius; cm.bottom_radius = radius; cm.height = 0.02; cm.radial_segments = 40
-	disc.mesh = cm
-	var dm := StandardMaterial3D.new()
-	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	dm.albedo_color = Color(col.r, col.g, col.b, 0.0)
-	disc.material_override = dm
-	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(disc)
-	# Rim that expands out to the full radius as the strike charges.
-	var rim := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = radius * 0.9; tm.outer_radius = radius; tm.rings = 40; tm.ring_segments = 6
-	rim.mesh = tm
-	var rmat := StandardMaterial3D.new()
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.emission_enabled = true
-	rmat.albedo_color = col; rmat.emission = col; rmat.emission_energy_multiplier = 3.5
-	rim.material_override = rmat
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rim.position = Vector3(0, 0.02, 0)
-	rim.scale = Vector3(0.06, 1.0, 0.06)
-	root.add_child(rim)
-	var tw := root.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(dm, "albedo_color:a", 0.34, dur)
-	tw.tween_property(rim, "scale", Vector3.ONE, dur * 0.92).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.set_parallel(false)
-	tw.tween_property(dm, "albedo_color:a", 0.7, 0.06) # impact flash
-	tw.tween_property(dm, "albedo_color:a", 0.0, 0.12)
-	tw.tween_callback(root.queue_free)
+	StrikeZone.disc(get_tree().current_scene, center, radius, dur, col, self if called_off else null)
 
 const SLAM_COVER_DAMAGE := 120.0 ## base hit a shockwave ring deals to breakable cover
 

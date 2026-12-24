@@ -313,6 +313,7 @@ func _ready() -> void:
 	_build_wind(def)
 	_build_cold_front(def)
 	_build_groove(def)
+	_build_deep_learner(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -6156,6 +6157,21 @@ func _build_groove(def: Dictionary) -> void:
 	g.phrase = int(c.get("phrase", g.phrase))
 	g.rest = int(c.get("rest", g.rest))
 	add_child(g)
+
+## The machine under the sand (DeepLearner). It finds its own way: seconds and health only.
+func _build_deep_learner(def: Dictionary) -> void:
+	var c: Dictionary = def.get("deep_learner", {})
+	if c.is_empty():
+		return
+	var d := DeepLearner.new()
+	d.name = "DeepLearner"
+	d.extent = def.get("floor_size", d.extent)
+	d.first = float(c.get("first", d.first))
+	d.health = float(c.get("health", d.health))
+	var sand := str(def.get("floor_material", ""))
+	if sand != "":
+		d.sand = load(sand) as StandardMaterial3D
+	add_child(d)
 
 ## Entangled pairs (Entangled): two robots that rebuild each other until both are down.
 ## They call themselves in, so the difficulty's thinning of the roster (GameState.

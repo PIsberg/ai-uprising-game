@@ -550,3 +550,15 @@ A level that runs on its own music (def key `groove`, level `neon`): robots atta
 * `judge(shooter)` is asked by `Weapon` for every round through `GameState.beat_worth`: x1.5 within 0.095 s of a beat (NORMAL), a quarter more for each beat in a row up to x2.5, and back to x1 after a shot off it. Spraying hits a beat now and then and never keeps a run.
 * In the break (`resting`) it is every free robot's `EnemyBase.driver`. Those that are stunned, hijacked, frozen or couriers carry on. The drop opens every cooldown for 0.1 s whatever a robot plays.
 * `BeatRing` draws the beat, the run, the break's countdown and the drop round the crosshair, so nothing needs to be heard. `RobotModel` leans and lifts every model with `sway`, and a [[level-system#Shock Floors]] turn is a bar.
+
+## The Deep Learner
+
+A tunnel borer under open sand that goes where it hears feet (def key `deep_learner`, level `desert`): it bites what stands there, player or robot, and is in the open for three seconds each time.
+
+`DeepLearner` (`scripts/systems/deep_learner.gd`) runs ROAM, HUNT, LISTEN, TELL, BREACH, REST. It is not an `EnemyBase`: it is in no enemy count, no radar and no wave.
+
+* `hear(at, carries, who)` takes every sound. Players' steps and blasts arrive through `AudioBus.sounded`; walking robots are asked twice a second (`_ask_robots`). It follows the sound with the most metres to spare, and what it follows pales by `FORGET` a second.
+* `open_at(p)` says whether it can come up: sand at the height of the floor for 2.4 m round, no lava, no breaker or mast within 3 m. `way_up` finds the nearest such place within 4.5 m, and there is none for who stands on a rock.
+* `_strike` leads a runner by `LEAD` of the tell, so the ring opens ahead of them, and turning or stopping is the way out. Both the bite and the landing are marked with `StrikeZone.disc`.
+* The bite takes 45 from a player (0.7 / 1 / 1.3 by difficulty), 420 from a robot and 160 from an `ObjectiveCore`. If it was following a player the kills are theirs (`GameState.apply_secondary_damage`, SWALLOWED).
+* Its body is one `Hull` on layer 4 with a shape per ring. The mouth counts double, a blast in the mouth triple, and a blast that finds several rings counts once (`modify_incoming_damage`). Under the sand it cannot be hurt.
