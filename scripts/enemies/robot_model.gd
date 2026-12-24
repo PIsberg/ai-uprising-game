@@ -667,9 +667,10 @@ func _apply_lean(delta: float) -> void:
 	if "damage_heat" in _parent:
 		list = _parent.damage_heat * 0.09
 	_lean_roll = lerpf(_lean_roll, -lat * bank_max * (FLYER_BANK if air else 1.0) + list, t)
+	var sway := Groove.now.sway(_parent) if Groove.now != null else Vector2.ZERO # lean, lift
 	_mesh.transform = Transform3D(
-		_mesh_base.basis * Basis.from_euler(Vector3(_lean_pitch, 0.0, _lean_roll)),
-		_mesh_base.origin)
+		_mesh_base.basis * Basis.from_euler(Vector3(_lean_pitch, 0.0, _lean_roll + sway.x)),
+		_mesh_base.origin + Vector3.UP * sway.y)
 
 ## Height of a robot's top above `body`'s feet, from the AABBs of `meshes`.
 ## Several skinned Quaternius GLBs (gunner, hunter, raptor, ravager, hive,

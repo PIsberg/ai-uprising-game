@@ -16,7 +16,7 @@ signal refused ## a press while the gun reloads or rests (GunClock)
 # every read goes through these. GameState owns the multipliers.
 
 func eff_damage() -> float:
-	return data.damage * GameState.upgrade_mult("damage") * GameState.damage_mult() * GameState.rampage_damage_mult() * GameState.adrenaline_damage_mult() * GameState.directive_damage_mult() * _alt_boost \
+	return data.damage * GameState.upgrade_mult("damage") * GameState.damage_mult() * GameState.rampage_damage_mult() * GameState.adrenaline_damage_mult() * GameState.directive_damage_mult() * _alt_boost * _groove \
 		* AIDirector.countermeasure_mult(data.display_name) # the overlord patched against your crutch gun
 
 ## Effective fire rate — OVERDRIVE and a high kill-streak RAMPAGE both crank it up
@@ -650,6 +650,7 @@ const ALT_CHARGE_TIME := 0.9   # seconds to a full charge
 const CHARGE_LEAST := 0.25     # share of it under which a release looses nothing
 
 var _alt_boost := 1.0          # damage multiplier folded into eff_damage()
+var _groove := 1.0             # what the beat makes of the shot being fired (Groove), 1 between shots
 var _alt_tight := false        # zero-spread flag read by _do_shot
 var _alt_slug := false         # collapse pellets read by _do_shot
 var _alt_charge := 0.0
@@ -1095,6 +1096,7 @@ func _do_shot() -> void:
 	if _active_camera == null or data == null:
 		return
 	GameState.register_shot() # accuracy stat for the end-of-level grade
+	_groove = GameState.beat_worth(_active_shooter)
 	var spread := deg_to_rad(shot_spread_deg(_active_aiming, _active_shooter))
 	_register_spread_shot(_active_aiming)
 	var origin := _active_camera.global_position
@@ -1127,6 +1129,7 @@ func _do_shot() -> void:
 	Haptics.pulse(0.35, maxf(clampf(eff_damage() * float(data.pellets) / 140.0, 0.0, 0.85), data.fire_thump * 0.9),
 		0.09 + 0.08 * data.fire_thump)
 	fired.emit(self)
+	_groove = 1.0
 
 ## The live cone half-angle in degrees: base spread opened by bloom and
 ## movement, tightened by ADS and a cold first shot. The HUD reticle reads this
@@ -1509,6 +1512,7 @@ func _update_beam(delta: float) -> void:
 	mag -= 1
 	ammo_changed.emit(mag, reserve)
 	GameState.register_shot()
+	_groove = GameState.beat_worth(_active_shooter)
 	_heat = minf(1.0, _heat + 0.06)
 	# The beam's own voice per tick (tesla_fire), the old shared zap if it has none.
 	AudioBus.play_synth_at(data.sound_id + "_fire" if data.sound_id != "" else "drone_shot", from, -9.0, randf_range(0.9, 1.15))
@@ -1536,6 +1540,7 @@ func _update_beam(delta: float) -> void:
 				_spawn_impact(hit.position, hit.normal, _surface_of(col, false) if col else "concrete")
 		_sig.on_beam_tick(hit.position, hit.normal, dmg_node.get_parent() if dmg_node else col, dmg_node != null)
 	fired.emit(self)
+	_groove = 1.0
 
 func _ensure_beam() -> void:
 	if is_instance_valid(_beam):

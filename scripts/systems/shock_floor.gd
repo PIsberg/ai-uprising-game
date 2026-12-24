@@ -67,6 +67,12 @@ func tile_state(ix: int, iz: int) -> Tile:
 	var into := fposmod(_t, WARN_TIME + ZAP_TIME)
 	return Tile.WARN if into < WARN_TIME else Tile.ZAP
 
+## Four beats of the song stretched over one group's turn, its glow and its arc two each.
+func _beat_time(beats: float) -> float:
+	var into := fposmod(beats, 4.0) * 0.5
+	var turn := WARN_TIME * minf(into, 1.0) + ZAP_TIME * maxf(0.0, into - 1.0)
+	return floorf(beats / 4.0) * (WARN_TIME + ZAP_TIME) + turn
+
 ## The tile under a world point, or (-1, -1) off the floor.
 func tile_at(p: Vector3) -> Vector2i:
 	var local := p - global_position
@@ -180,6 +186,8 @@ func _apply() -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if Groove.now != null: # in a level that runs on its music a turn is a bar: two beats of glow, two of arc
+		_t = _beat_time(Groove.now.beats)
 	var g := active_group()
 	var zap := fposmod(_t, WARN_TIME + ZAP_TIME) >= WARN_TIME
 	if g != _group:

@@ -221,3 +221,7 @@ func _fire_one_shot() -> void:
 
 func _perform_attack() -> void:
 	_start_burst()
+
+## Shoots on the tick its cooldown ends: no wind-up of the base's (Groove).
+func wind_up() -> float:
+	return 0.0

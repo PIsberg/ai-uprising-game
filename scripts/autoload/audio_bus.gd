@@ -496,6 +496,31 @@ func _hot_wanted() -> bool:
 	var hp = _boss.get("hp")
 	return hp == null or not hp.has_method("is_alive") or hp.is_alive()
 
+# A level that runs on the music (Groove) needs its drums heard outside a fight too, and
+# gone in the break; and the record slows with the game in bullet-time, so that the beat
+# it plays and the beat that counts stay one.
+enum Mix { OWN, GROOVE, REST }
+const GROOVE_DRUMS_DB := -5.0
+const REST_BED_DB := -14.0
+var beat_mix := Mix.OWN
+var record_speed := 1.0
+
+## How fast the score plays, 1 at its written tempo.
+func music_pitch() -> float:
+	return lerpf(1.0, 1.09, _combat) * record_speed if record_speed > 0.0 else 1.0
+
+## Where the score is as it is heard, in seconds of its loop; -1 when it is not one of
+## the synth's own themes (a sample file has a tempo nobody knows) or does not play.
+func music_time() -> float:
+	if _music == null or not _music.playing or not (_music.stream is AudioStreamSynchronized):
+		return -1.0
+	if _out_latency < 0.0:
+		_out_latency = AudioServer.get_output_latency() # too dear to ask every tick
+	return maxf(0.0, _music.get_playback_position()
+		+ (AudioServer.get_time_since_last_mix() - _out_latency) * _music.pitch_scale)
+
+var _out_latency := -1.0
+
 func _mix_layers(delta: float) -> void:
 	var sync := _music.stream as AudioStreamSynchronized
 	if sync == null:
@@ -509,6 +534,12 @@ func _mix_layers(delta: float) -> void:
 		"lead": lerpf(LEAD_CALM_DB, 0.0, smoothstep(0.1, 0.5, _combat)),
 		"hot": maxf(linear_to_db(_hot), LAYER_FLOOR_DB) if _hot > 0.0 else LAYER_FLOOR_DB,
 	}
+	if beat_mix == Mix.GROOVE:
+		dbs["drums"] = maxf(dbs["drums"], GROOVE_DRUMS_DB)
+	elif beat_mix == Mix.REST:
+		dbs["drums"] = LAYER_FLOOR_DB
+		dbs["bed"] = REST_BED_DB
+		dbs["lead"] = 0.0
 	for i in mini(sync.stream_count, MUSIC_LAYERS.size()):
 		var db: float = dbs.get(MUSIC_LAYERS[i], 0.0)
 		sync.set_sync_stream_volume(i, db)
@@ -542,7 +573,7 @@ func _process(delta: float) -> void:
 		_shock_lp.cutoff_hz = SHOCK_OPEN_HZ
 	_mix_layers(delta)
 	_music.volume_db = vol
-	_music.pitch_scale = lerpf(1.0, 1.09, _combat)
+	_music.pitch_scale = music_pitch()
 
 func _start_music() -> void:
 	if not _music_enabled:

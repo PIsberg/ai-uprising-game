@@ -144,6 +144,8 @@ func _register_jobs() -> void:
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
 	_job("ice_break", _ice_break.bind(0.9))
+	_job("drop_riser", _drop_riser.bind(1.875))
+	_job("drop_hit", _drop_hit.bind(1.4))
 	_job("brass_tink", _brass_tink.bind(0.09))
 	_job("ricochet", _ricochet.bind(0.3))
 	# Menu sounds campaign_map already referenced but nothing registered — both
@@ -1516,6 +1518,44 @@ func _ice_creak(duration: float) -> AudioStreamWAV:
 		tick *= exp(-1.0 / (SR * 0.004))
 		var groan := sin(TAU * (90.0 * t + 70.0 * t * t)) * sin(TAU * 31.0 * t)
 		_write(bytes, i, (tick * sin(TAU * pitch * t) * 0.55 + groan * 0.22 * (1.0 - u)) * minf(1.0, (duration - t) * 14.0))
+	return _to_stream(bytes)
+
+## Four beats at 128 BPM of noise and a saw climbing two octaves, with a snare roll that
+## doubles on the third: the break before THE DROP (Groove).
+func _drop_riser(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var phase := 0.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		phase += TAU * 110.0 * pow(2.0, u * 2.0) / SR
+		var saw := fposmod(phase, TAU) / TAU * 2.0 - 1.0
+		var white := rng.randf() * 2.0 - 1.0
+		low += (white - low) * lerpf(0.04, 0.75, u * u) # the noise opens up
+		var gap := duration / (8.0 if u < 0.5 else 16.0)
+		var roll := white * exp(-fmod(t, gap) * 34.0)
+		var s := (low * 0.5 + saw * 0.22 + roll * 0.35) * (0.12 + 0.88 * u * u)
+		_write(bytes, i, s * minf(1.0, (duration - t) / 0.02))
+	return _to_stream(bytes)
+
+## The drop itself: a sub falling from 95 to 34 Hz under a crash.
+func _drop_hit(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var phase := 0.0
+	var last := 0.0
+	for i in n:
+		var t := float(i) / SR
+		phase += TAU * (34.0 + 61.0 * exp(-t * 9.0)) / SR
+		var white := rng.randf() * 2.0 - 1.0
+		var crash := (white - last) * exp(-t * 4.5) * 0.28
+		last = white
+		var s := sin(phase) * exp(-t * 2.6) * 0.8 + crash + white * exp(-t * 90.0) * 0.4
+		_write(bytes, i, s * minf(1.0, (duration - t) / 0.05))
 	return _to_stream(bytes)
 
 func _ice_break(duration: float) -> AudioStreamWAV:

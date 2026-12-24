@@ -654,3 +654,7 @@ func _on_died(source: Node) -> void:
 			p.shake(1.0)
 	GameState.hit_stop(0.3, 0.45)
 	super._on_died(source)
+
+## Shoots on the tick its cooldown ends: no wind-up of the base's (Groove).
+func wind_up() -> float:
+	return 0.0

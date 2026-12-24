@@ -1493,6 +1493,14 @@ func reset_level_stats() -> void:
 ## dark away for LightLevel.EXPOSE_MS of play, which slow motion and the pause
 ## menu do not shorten (tests/shootable_light_probe).
 var _last_shot_ms: int = -100000
+## The running level's Groove, or null. Untyped, and asked through here: a gun that named
+## the class would load EnemyBase inside its own load, and its pickups with it.
+var groove: Node = null
+
+## What the beat makes of a shot fired now, as a factor on its damage.
+func beat_worth(shooter: Node) -> float:
+	return groove.call("judge", shooter) if is_instance_valid(groove) else 1.0
+
 signal shot_registered ## The player fired: an AdversarialPatch drops on it.
 
 func register_shot() -> void:
@@ -2951,6 +2959,7 @@ signal paradox          ## the last sleeper of a Time Slip level was unmade (Ach
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
 signal absolute_zero    ## five frozen robots broken in one cold front (Achievements)
+signal in_the_pocket    ## five robots destroyed in one unbroken run on the beat (Achievements)
 signal unheard          ## the breaker of Lights Out was thrown without a shot fired (Achievements)
 signal robot_hijacked   ## a HIJACK charge took a robot (Achievements)
 signal network_breached ## a NETWORK BREACH took a machine (Achievements)

@@ -538,3 +538,15 @@ A wall of ice wind that crosses the level over and over (def key `cold_front`, l
 * The clock over the meters is `SplitClock`'s, one per player: seconds until it is on you, and whether you stand in the lee.
 * `rush` brings them faster between two tasks. On Frostbreak that is the whiteout hold ([[level-system#Weather Shifts]]).
 * A level that takes the key needs shelter everywhere. `tests/cold_front_probe` measures it on Frostbreak: from a 4 m grid of places, in each wind, on foot. Before the crossed windbreaks in the outer ring some places had none at all.
+
+## On the Beat
+
+A level that runs on its own music (def key `groove`, level `neon`): robots attack on the beat, shots on it hit harder, and every 32 beats everybody stops to dance before they all fire at once.
+
+`Groove` (`scripts/systems/groove.gd`) keeps `beats`, the song's position. It counts game time and leans on `AudioBus.music_time()`, which is the playback position plus the time since the last mix less the output latency.
+
+* After the pause menu the song is somewhere else: the clock jumps forward to the same place in the bar, never back. In bullet-time `AudioBus.record_speed` slows the music with the game, so the two stay one.
+* `cue(e, left)` is asked by `EnemyBase` every tick and holds a finished cooldown until `wind_up()` seconds before a beat the robot plays: every fourth from 1.7 s of cooldown, the two and the four, or all of them up to 1.0 s.
+* `judge(shooter)` is asked by `Weapon` for every round through `GameState.beat_worth`: x1.5 within 0.095 s of a beat (NORMAL), a quarter more for each beat in a row up to x2.5, and back to x1 after a shot off it. Spraying hits a beat now and then and never keeps a run.
+* In the break (`resting`) it is every free robot's `EnemyBase.driver`. Those that are stunned, hijacked, frozen or couriers carry on. The drop opens every cooldown for 0.1 s whatever a robot plays.
+* `BeatRing` draws the beat, the run, the break's countdown and the drop round the crosshair, so nothing needs to be heard. `RobotModel` leans and lifts every model with `sway`, and a [[level-system#Shock Floors]] turn is a bar.

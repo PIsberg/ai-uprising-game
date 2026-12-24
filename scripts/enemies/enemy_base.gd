@@ -272,6 +272,12 @@ func tier_tell(t: float) -> float:
 func tier_rest(t: float) -> float:
 	return t * clampf(_cooldown_mult, 0.75, 1.6)
 
+## Seconds from the tick its cooldown ends to the shot: a level that runs on its music
+## (Groove) opens the cooldown that much ahead of the beat. A subclass that shoots on that
+## very tick, or charges in its own way, says so (tests/groove_probe times them).
+func wind_up() -> float:
+	return telegraph_time
+
 ## True while this base class runs a state ahead of any AI: thrown, EMP'd or
 ## jailbroken, hijacked, rogue, rewritten or couriering. A subclass whose
 ## _physics_process starts its own moves before calling super (a wind-up, a
@@ -394,6 +400,8 @@ func _physics_process(delta: float) -> void:
 		_courier_process(delta)
 		return
 	_attack_timer = maxf(0.0, _attack_timer - delta)
+	if Groove.now != null:
+		_attack_timer = Groove.now.cue(self, _attack_timer) # in time with the music
 	_state_timer += delta
 	recoil = move_toward(recoil, 0.0, delta * 9.0)
 	_perceive()

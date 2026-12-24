@@ -227,3 +227,7 @@ func _spit() -> void:
 	AudioBus.play_synth_at("acid_spit", origin, -1.0, randf_range(0.95, 1.08))
 	if _dive:
 		_peel = 0.6
+
+## Shoots on the tick its cooldown ends: no wind-up of the base's (Groove).
+func wind_up() -> float:
+	return 0.0

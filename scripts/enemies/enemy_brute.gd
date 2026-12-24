@@ -619,3 +619,7 @@ func _set_shield_glow(grid: float, emission: float) -> void:
 		_shield_mat.set_shader_parameter("grid_intensity", grid)
 	elif _shield_mat:
 		_shield_mat.emission_energy_multiplier = emission
+
+## The slam lands a wind-up of its own after the eye flare (Groove).
+func wind_up() -> float:
+	return super.wind_up() + tier_tell(windup_time)

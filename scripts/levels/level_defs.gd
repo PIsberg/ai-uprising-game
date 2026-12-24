@@ -1821,6 +1821,10 @@ static func _neon() -> Dictionary:
 			{"pos": Vector3(22, 0.05, 18), "size": Vector3(0.4, 0.1, 7), "color": Color(0.2, 0.9, 1.0)},
 			{"pos": Vector3(26, 0.05, 22), "size": Vector3(4, 0.1, 3), "color": Color(1.0, 0.4, 0.9)},
 		],
+		# The arcade runs on its own music (music_techno, 128 BPM): robots fire on the
+		# beat, shots on it hit harder, and every 32 beats they stop and dance for four
+		# before THE DROP. tests/groove_probe.
+		"groove": {"bpm": 128, "phrase": 32, "rest": 4},
 		"sign": "NEON ARCADE — LEVEL 3",
 		# ARCADE CCTV: two cams on masts at the booth's back corners sweep the
 		# broadcast booth. Get held in a beam while you hold the booth and the

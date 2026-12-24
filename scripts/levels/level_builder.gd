@@ -312,6 +312,7 @@ func _ready() -> void:
 	_build_honeypots(def)
 	_build_wind(def)
 	_build_cold_front(def)
+	_build_groove(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -6142,6 +6143,19 @@ func _build_cold_front(def: Dictionary) -> void:
 	f.rush_until = str(rush.get("until", ""))
 	f.rush_every = float(rush.get("every", f.rush_every))
 	add_child(f)
+
+## The level runs on its own music (Groove): beats, so nothing of it is scaled.
+func _build_groove(def: Dictionary) -> void:
+	var c: Dictionary = def.get("groove", {})
+	if c.is_empty():
+		return
+	var g := Groove.new()
+	g.name = "Groove"
+	g.extent = def.get("floor_size", g.extent)
+	g.bpm = float(c.get("bpm", g.bpm))
+	g.phrase = int(c.get("phrase", g.phrase))
+	g.rest = int(c.get("rest", g.rest))
+	add_child(g)
 
 ## Entangled pairs (Entangled): two robots that rebuild each other until both are down.
 ## They call themselves in, so the difficulty's thinning of the roster (GameState.

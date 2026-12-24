@@ -365,3 +365,7 @@ func _fire_at(aim: Vector3, scatter: bool) -> void:
 	if proj.has_method("launch"):
 		proj.launch(dir * projectile_speed, self, projectile_damage, 0.0, 0.0)
 	AudioBus.play_synth_at("drone_shot", muzzle.global_position, -4.0, randf_range(0.95, 1.05))
+
+## Shoots on the tick its cooldown ends: no wind-up of the base's (Groove).
+func wind_up() -> float:
+	return 0.0
