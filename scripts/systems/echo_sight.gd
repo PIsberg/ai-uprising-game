@@ -109,6 +109,8 @@ func _ready() -> void:
 	_settle.call_deferred()
 
 func _settle() -> void:
+	if not is_inside_tree():
+		return # left in the frame it was built
 	for n in get_tree().root.find_children("*", "ReflectionProbe", true, false):
 		(n as ReflectionProbe).cull_mask &= ~LAYER
 	for n in get_tree().get_nodes_in_group("hazard"):
