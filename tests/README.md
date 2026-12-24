@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-665 probes total: **340** wired into the headless suite (`suite`), **87**
+669 probes total: **343** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **238** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **239** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -392,6 +392,10 @@ or GPU-timing probes; `--headless` renders these black).
 | night_shift_probe | The hand (`NightShift`) against a real player: asleep and unhurt until woken, the ring stops over you, standing still costs 44, a walk started 0.25 s late gets out, carrying gives longer, the third attack is a sweep that something solid breaks, a roof hides you, three robots lured under it are flattened with credit, shot it stays away 16 s, a death ends the attack | suite |
 | airgap_level_probe | The Air Gap played by the real player on foot at 6x the clock: the note, eight keys and ENTER, a ride on the mouse and a click on GRANT, the USB key into the PC, the copy, and the run out over what stands clear of the coffee inside 60 % of its clock with the hand hunting, to the portal | suite |
 | airgap_shot | The Air Gap from 15 spots; `-- out=<dir> only=desk,giant stage=start\|login\|grant\|copy\|spill` | windowed |
+| echo_sight_probe | The dark of Lights Out (`EchoSight`) with a real player and real robots: one 10 m off looks straight at you and does nothing until the dark is gone; a crouch, a walk and a run carry what they should; a robot goes to where the sound was, gives up and goes back to its rounds; a bang calls it off; a shot in the wake of a press is not heard and one after it is; the ping, its cooldown and what it shows; no torch until the lights are on | suite |
+| war_frame_probe | A giant of Lights Out (`WarFrame`): asleep until woken, reach 5 to 15.5 m, the ring stops before the spike lands on it, standing still costs 34, a walk from its middle is enough, running straight on is not and turning is, home afterwards, a robot under it is scrap with credit, a marcher treads on whoever it catches | suite |
+| lightsout_level_probe | Lights Out played by the real player on foot at 6x the clock: nobody hears you stand in the airlock, a ping and a shot are heard as far as they say, three fuses with one press crossed on its beat, the breaker, the lights, and the run back past ten swings with at most 2 hits and two frames behind, to the portal | suite |
+| lightsout_shot | Lights Out from 13 spots; `-- out=<dir> only=lock,step,ping,look,store,line,shot,fuse,rows,reveal,awake,face,spike,march` | windowed |
 | bonus_objective_probe | Optional bonus objectives: a ghost bonus is won and paid once when the tasks complete with no scanner alarm, one alarm loses it for good, a lost bonus never seals the exit; a dry bonus survives a robot hit (control) and is lost to hazard damage; a deathless bonus is lost to one death; every campaign bonus has a known kind and a label, ghost only with scanners, dry only with hazard beds; live, neon's bonus hooks all its scanners and lava_world's hooks the real player, and the debrief highlights show a won bonus with its score and a lost one unpaid (red-checked: failing on any damage breaks the control) | suite |
 | flood_surge_probe | Hazard surges: a flood warns before it burns, rises and burns a body on the floor while a deck 1.6 m up over the same bed stays dry, death clears the beds and play resuming re-runs the warning, completing the hold drains and frees them; then every campaign flood scales with the world, lands with 5 s of hold left, has no overlapping beds, leaves the exit and 3+ decks dry and every later supply on dry ground; live, each flood level is built and its beds burn bodies in them but not one on the exit (red-checked: dropping the death reset and the drain fails 6 checks) | suite |
 | flood_shot | Each campaign flood and weather shift framed from over the exit side: before, mid-warning / mid-fade, and risen / closed in | windowed |

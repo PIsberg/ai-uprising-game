@@ -57,7 +57,7 @@ func _ready() -> void:
 	var hp: Node = player.get_node_or_null("Damageable") if player else null
 	if hp:
 		hp.damaged.connect(func(_a, _s):
-			if TimeSlip.in_tree(get_tree()) == null:
+			if TimeSlip.in_tree(get_tree()) == null and EchoSight.now == null:
 				GameState.teach_once("patch_key", GameState.MECHANIC_HINTS["patch_key"]))
 	_hud = CanvasLayer.new()
 	_hud.layer = 5
@@ -86,8 +86,8 @@ static func register_action() -> void:
 func _physics_process(delta: float) -> void:
 	_tick_tagged(delta)
 	if not active:
-		if TimeSlip.in_tree(get_tree()) != null:
-			return # on a level with two times this key slips between them
+		if TimeSlip.in_tree(get_tree()) != null or EchoSight.now:
+			return # on a level with two times this key slips between them, in the dark it pings
 		if _pin().just_pressed(ACTION) and player.get("_dead") != true \
 				and player.get("linked_out") != true:
 			activate()

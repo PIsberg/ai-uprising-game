@@ -168,7 +168,13 @@ const BEATS := {
 		"act": 5,
 		"trace": "The Crucible's pour-gate opens onto the Vulcan Forge. Past its molten sea is the Singularity Core.",
 		"tagline": "Vulcan Forge. They tapped the planet's heart and pour war-frames out of it. The only road is a lattice of catwalks over the glow. One slip and the Forge takes back its iron.",
-		"lead": "Past the molten sea: the Singularity Core.",
+		"lead": "The frames it pours go next door, to a plant with no lamps.",
+	},
+	"lightsout": {
+		"act": 5,
+		"trace": "The Forge pours war-frames, and nobody has ever seen one walk. They go to a lights-out plant between here and the Core: no staff, no lamps, and since March no eyes in the robots that run it. What the plant finishes, it stores.",
+		"tagline": "Lights Out. No windows, no lamps, nobody to need them. The robots hunt by ear, and so will you: what makes a sound is what you can see. Find three fuses, throw the main breaker, and do not lean on the columns.",
+		"lead": "The columns were the war-frames. Past them: the Singularity Core.",
 	},
 	"titan": {
 		"act": 5,

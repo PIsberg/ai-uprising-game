@@ -395,6 +395,18 @@ A level with a `desk` def is one desk at 1:100 (level `airgap`, `scripts/levels/
 * **Falling off** costs 20 health and puts the player back where they last stood; robots that go over are destroyed.
 * `tests/desk_controls_probe` and `tests/night_shift_probe` cover the rules; `tests/airgap_level_probe` plays the mission on foot; `tests/airgap_shot` (windowed) films it.
 
+## Lights Out
+<!-- lat: { "require-code-mention": true } -->
+A level with a `dark_hall` def (level `lightsout`) has no lamps: the player sees by sound (`EchoSight`) and the robots, who were never given eyes, hunt by it.
+
+* **Sight:** `AudioBus.play_synth_at` emits `sounded`, and every sound is a pulse that leaves points on what it passes (`shaders/echo_sight.gdshader`, one fullscreen quad over a room that is lit all along). PING, on the ADVERSARIAL PATCH's key, reaches 44 m and is heard at 24. The radar shows a robot only where a pulse has just shown it.
+* **Hearing:** `EnemyBase` asks `EchoSight.senses` in place of its optics. A robot knows where the player is for 0.7 s after a step it heard (creep 2.5 m, walk 6, run 15) and 1.5 s after a shot (42 m), and at arm's length. Then it walks to where the sound was, waits 4 s and goes back to its rounds. A bang nobody stands next to calls it there.
+* **The beat:** a `StampPress` slam deafens everything within 30 m for 0.6 s.
+* **The hall** (`scripts/levels/dark_hall.gd`) is a normal lit room in code. Finishing the def's `breaker` task turns the floodlights on row by row (`lights_on`), and the frames wake in the same order. The robots stay blind.
+* **The frames** (`WarFrame`, 13 m, no body): a ring leads the player for 0.5 s, stops, and the spike lands on it 0.84 s later. Two start a swing at least 0.45 s apart. Robots under it die with credit, two frames march down the nave, and nothing lands south of `fence`, the airlock's wall.
+* Skirmish events and the torch are off. `GameState.unheard` fires when the breaker goes over with no shot fired.
+* `tests/echo_sight_probe` covers the rules, `tests/war_frame_probe` the spike, `tests/lightsout_level_probe` plays the mission on foot, `tests/lightsout_shot` (windowed) films it.
+
 ## Weather Shifts
 <!-- lat: { "require-code-mention": true } -->
 A survive wave's `weather` turns the level's own Environment against the player for the rest of the hold (`WeatherShift`).

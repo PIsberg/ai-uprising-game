@@ -175,6 +175,15 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "sparks"
 	},
+	"lightsout": {
+		"image": "res://assets/comics/level_lightsout.png",
+		"fx": [
+			{"kind": "glow", "u": 0.31, "v": 0.6, "size": 26, "color": C_BLUE}, # The lamp on your pack
+			{"kind": "glow", "u": 0.17, "v": 0.27, "size": 80, "color": C_RED}, # Eyes, a rack each side
+			{"kind": "glow", "u": 0.74, "v": 0.27, "size": 80, "color": C_RED}
+		],
+		"weather": "none"
+	},
 	"titan": {
 		"image": "res://assets/comics/level_titan.png",
 		"fx": [

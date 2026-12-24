@@ -118,6 +118,9 @@ func _run() -> void:
 	_check("9 robots under the hand and one in lava are not PERCUSSIVE MAINTENANCE", not _has("swatter"), str(Achievements.progress("swatter")))
 	GameState.environmental_kill.emit("hand", Vector3.ZERO)
 	_check("PERCUSSIVE MAINTENANCE at 10", _has("swatter"))
+	_check("NOISE DISCIPLINE waits for the breaker", not _has("unheard"))
+	GameState.unheard.emit()
+	_check("and comes with it, no shot fired", _has("unheard"))
 	for i in 5:
 		GameState.bounty_claimed.emit(300)
 	_check("BOUNTY HUNTER at 5 bounties", _has("bounty"))

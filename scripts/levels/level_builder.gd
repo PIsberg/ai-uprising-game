@@ -338,12 +338,14 @@ func _ready() -> void:
 	GameState.start_attack_grace(4.5 if is_equal_approx(GameState.campaign_progress(), 0.0) else 2.5)
 
 ## A dressing pass that suits rooms and streets. The Air Gap's stage (def "desk",
-## DeskSet) is neither: a traffic cone would be the size of the computer.
+## DeskSet) is neither: a traffic cone would be the size of the computer. Nor is the
+## hall of Lights Out (def "dark_hall", DarkHall): these passes hang things at 6 m.
 func _dress(step: Callable, def: Dictionary) -> void:
-	if not def.has("desk"):
+	if not (def.has("desk") or def.has("dark_hall")):
 		_now_only(step, def)
 
 var _desk: DeskSet
+var _hall: DarkHall
 
 # ---------- two times (def "time_slip") ----------
 
@@ -705,7 +707,10 @@ func _optimize_small_decor() -> void:
 		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			continue # its builder already tuned it
 		var s := mi.get_aabb().size
-		var ext := maxf(s.x, maxf(s.y, s.z))
+		# An FBX comes in at a hundredth under a node that scales it back up: by its own
+		# box, a 13 m frame was a pebble and faded out at 50 m.
+		var up := maxf(1.0, mi.global_basis.get_scale().abs()[mi.global_basis.get_scale().abs().max_axis_index()])
+		var ext := maxf(s.x, maxf(s.y, s.z)) * up
 		if ext < 0.6:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if mi.visibility_range_end <= 0.0:
@@ -1221,6 +1226,12 @@ func _build_geometry(def: Dictionary) -> void:
 		_desk.name = "DeskSet"
 		add_child(_desk)
 		_desk.build(self, _nav_region, def)
+		return
+	if def.has("dark_hall"):
+		_hall = DarkHall.new()
+		_hall.name = "DarkHall"
+		add_child(_hall)
+		_hall.build(self, _nav_region, def)
 		return
 
 	var fs: Vector2 = def.get("floor_size", Vector2(40, 40))
@@ -6085,7 +6096,9 @@ func _spawn_enemies(def: Dictionary) -> void:
 				sp.trigger_radius = trig
 			else:
 				sp.spawn_on_ready = true
-				sp.spawn_delay = 0.4 + j * 0.12 # stagger the cluster so it pours in
+				# Stagger the cluster so it pours in. Not in the dark hall: its robots
+				# were there before you, and a warp pillar would show you where.
+				sp.spawn_delay = 0.0 if _hall else 0.4 + j * 0.12
 			add_child(sp)
 
 func _place_player(def: Dictionary) -> void:

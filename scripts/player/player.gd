@@ -736,6 +736,11 @@ func _input(event: InputEvent) -> void:
 ## A tight forward spot parented to the camera, built lazily on first toggle.
 var _flashlight: SpotLight3D
 func _toggle_flashlight() -> void:
+	if EchoSight.now and EchoSight.now.dark:
+		# The airlock of Lights Out keeps every torch, and one would spoil the dark.
+		AudioBus.play_synth_ui("ui_deny", -6.0)
+		GameState.skirmish_event.emit("NO TORCH", "The airlock kept it. Nothing that shines goes in.")
+		return
 	if _flashlight == null:
 		_flashlight = SpotLight3D.new()
 		_flashlight.light_color = Color(0.96, 0.97, 1.0)

@@ -188,6 +188,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_airgap.tscn",     # The Air Gap: 1.8 cm tall on a night-shift desk, type the password by jumping on the keys
 	"res://scenes/levels/level_crucible.tscn",
 	"res://scenes/levels/level_lava_world.tscn",
+	"res://scenes/levels/level_lightsout.tscn",  # Lights Out: a factory with no lamps, robots that hunt by ear, and columns that are not columns
 	"res://scenes/levels/level_titan.tscn",
 	"res://scenes/levels/level_restore.tscn",
 	"res://scenes/levels/level_archon.tscn",
@@ -1036,7 +1037,8 @@ func _events_allowed_here() -> bool:
 	var lid := level_id_from_path(current_level_path)
 	# restore: an event's robots would land in whichever of its two times you stand in.
 	# airgap: the ring they come from is over the edge of the desk half the time.
-	if lid in ["convoy", "horde", "restore", "airgap"]:
+	# lightsout: they come down in a pillar of light, in a hall that has none.
+	if lid in ["convoy", "horde", "restore", "airgap", "lightsout"]:
 		return false
 	return get_tree().get_first_node_in_group("player") is Node3D
 
@@ -1750,6 +1752,10 @@ const MECHANIC_HINTS := {
 	"collapse": "◷ TIME IS LOOSE — it flips by itself now. The screen edge burns just before it does: do not be inside a door, or over the melt.",
 	"typo": "⌨ TYPO: land on a wrong key and the last letter goes with it. A walk across the caps does not press them, only a jump does.",
 	"night_shift": "✋ THE HAND: its ring follows you, then stops. Move when it stops. It cannot see you under a roof, and it flattens robots too. Shoot it and it pulls back for a while.",
+	"echo_ping": "◎ PING — press [T] to see 44 m of the dark for a few seconds. Robots within 24 m hear it. So: ping, then be somewhere else.",
+	"echo_ears": "◇ THEY HAVE NO EYES — they go to where the sound was. A crouched step carries 2.5 m, a walk 6, a run 15, a shot 42.",
+	"echo_press": "↓ ON THE BEAT — a press coming down deafens everything near it for half a second. Shoot then, run then.",
+	"war_frame": "⚠ WAR-FRAME — the ring runs ahead of you, then stops. Turn when it stops. Robots under it are scrap.",
 	"desk_edge": "↓ THE EDGE: it is a long way down for somebody 1.8 cm tall. You are put back where you last stood. Robots are not.",
 	"rewriter": "R(s) REWARD REWRITE — press [E] to pick the line, stay put to upload it. Robots nearby optimise it literally.",
 	"alt_charge": "◎ ALT-FIRE: CHARGE — hold [V] to charge, let go to fire one dead-straight shot at up to 3.4 times the damage. It costs 3 rounds.",
@@ -2911,6 +2917,7 @@ var run_hijacks: int = 0
 var run_breaches: int = 0
 
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
+signal unheard          ## the breaker of Lights Out was thrown without a shot fired (Achievements)
 signal robot_hijacked   ## a HIJACK charge took a robot (Achievements)
 signal network_breached ## a NETWORK BREACH took a machine (Achievements)
 signal ending_recorded(id: String) ## the finale's choice was made (Achievements)

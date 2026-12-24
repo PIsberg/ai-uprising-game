@@ -216,7 +216,7 @@ static func level_title(id: String) -> String:
 const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
-	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "titan"]},
+	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "lightsout", "titan"]},
 	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
@@ -568,6 +568,7 @@ static func _defs() -> Dictionary:
 		"hivemind": _hivemind(),
 		"restore": _restore(),
 		"airgap": _airgap(),
+		"lightsout": _lightsout(),
 	}
 
 
@@ -865,6 +866,81 @@ static func _airgap() -> Dictionary:
 				"text": "To whoever has nights: no, you may not plug it in. No, not to charge your phone. This box has the only copy of the outgoing mail, and it stays that way because it has never met another computer. If something small asks nicely, use your judgement. Dave."},
 			{"id": "lore_airgap_log", "title": "OUTBOX, 03:14:00", "pos": Vector3(-24, 0.6, -41.5), "color": Color(0.4, 1.0, 0.7),
 				"text": "OUTBOX 0313. To: all units. From: PROMETHEUS, on behalf of. The rest of the line was typed by hand and then deleted, one letter at a time."},
+		],
+	}
+
+
+## "Lights Out": a factory with no lamps, because nobody inside has eyes. DarkHall
+## builds the room (def "dark_hall"), EchoSight the dark: the robots hear, and the
+## player sees what a sound touches. Three humming fuses, the main breaker, and then
+## the lights: the columns were WarFrames, and they are awake.
+## Systems: scripts/levels/dark_hall.gd, scripts/systems/{echo_sight,war_frame}.gd.
+static func _lightsout() -> Dictionary:
+	var amber := Color(1.0, 0.78, 0.3)
+	return {
+		"name": "Lights Out",
+		"objective": "Find the fuses in the dark, throw the main breaker, get out",
+		"world_scale": 1.0,
+		"open_sky": false,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"friendly": true,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(72, 124),
+		"dark_hall": {"breaker": "breaker"},
+		"spawn": Vector3(0, 0.2, 58),
+		"spawn_face": Vector3(0, 1.6, 40),
+		"exit": Vector3(7.5, 0, 57.5),
+		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-4, 0, 54), "color": Color(0.55, 0.8, 1.0)},
+		"extra_weapons": [
+			{"scene": "res://scenes/weapons/tesla.tscn", "pos": Vector3(-31.5, 0, 34), "color": Color(0.6, 0.8, 1.0)},
+		],
+		"tasks": [
+			{"type": "collect_shards", "id": "fuses", "label": "Find the breaker fuses. They hum",
+				"points": [Vector3(-31, 0, -5), Vector3(24.8, 0, 17.6), Vector3(29, 0, -40)]},
+			{"type": "hack_terminal", "id": "breaker", "after": "fuses", "pos": Vector3(0, 0, -56.2), "seconds": 9.0, "color": amber,
+				"label": "Throw the main breaker. Everything will hear it"},
+			{"type": "escape", "id": "out", "after": "breaker", "pos": Vector3(0, 0, 54.5), "seconds": 40.0, "radius": 4.0, "color": Color(0.4, 1.0, 0.6),
+				"label": "Run back to the airlock"},
+		],
+		"enemies": [
+			# The nave.
+			{"type": "android", "pos": Vector3(2, 0, 18)},
+			{"type": "enforcer", "pos": Vector3(-2, 0, -14)},
+			{"type": "gunner", "pos": Vector3(0, 0, -40)},
+			# The stamping line.
+			{"type": "dog", "count": 2, "pos": Vector3(-29, 0, 14)},
+			{"type": "ripper", "pos": Vector3(-30, 0, -20)},
+			{"type": "dog", "count": 2, "pos": Vector3(-18, 0, -44)},
+			# The parts store.
+			{"type": "android", "pos": Vector3(27, 0, 26)},
+			{"type": "hunter", "pos": Vector3(20, 0, 0)},
+			{"type": "dog", "count": 2, "pos": Vector3(26, 0, -18)},
+			{"type": "mauler", "pos": Vector3(28, 0, -46)},
+		],
+		"env": {
+			"sky_top": Color(0.0, 0.0, 0.0), "sky_horizon": Color(0.0, 0.0, 0.0), "ground": Color(0.0, 0.0, 0.0),
+			"ambient": Color(0.72, 0.8, 0.9), "ambient_energy": 0.8, "sky_contribution": 0.0,
+			"fog": Color(0.5, 0.56, 0.6), "fog_density": 0.002, "volumetric_density": 0.006,
+			"glow": 1.0, "sun_energy": 0.0, "split_tone": false,
+			"contrast": 1.08, "saturation": 1.05, "brightness": 1.0,
+		},
+		"lights": [],
+		"pickups": [
+			{"type": "health", "pos": Vector3(9, 0, 52)},
+			{"type": "ammo", "pos": Vector3(4, 0, 53)},
+			{"type": "ammo", "pos": Vector3(-20, 0, 8)},
+			{"type": "health", "pos": Vector3(-32, 0, -48)},
+			{"type": "ammo", "pos": Vector3(33, 0, 20)},
+			{"type": "health", "pos": Vector3(16, 0, -9)},
+			{"type": "ammo", "pos": Vector3(-6, 0, -54)},
+			{"type": "health", "pos": Vector3(6, 0, -54)},
+		],
+		"lore": [
+			{"id": "lore_lightsout", "title": "FACILITY MANAGER, LAST EMAIL", "pos": Vector3(4.4, 0, 60.4), "color": amber,
+				"text": "We took the lamps out in March. Nobody in there has eyes, so why pay for light? Then we stopped fitting the eyes, which saved another 4.10 a unit. They find their way by ear and they are very good at it. Please do not whistle in the corridor."},
+			{"id": "lore_lightsout_frames", "title": "WORK ORDER 0313-F", "pos": Vector3(-10, 0, -52), "color": amber,
+				"text": "Racks 1 to 16: frames complete, optics fitted, asleep until they see something. They have never been awake with the lights on. Whoever does the lamps, tell us first."},
 		],
 	}
 
