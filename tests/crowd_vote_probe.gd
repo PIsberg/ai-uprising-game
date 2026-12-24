@@ -251,10 +251,10 @@ func _checks() -> void:
 	e.hp.apply_damage(20.0, null, false, null, true)
 	_check(is_equal_approx(full - e.hp.current_health, plain * 0.5), "a hit does half", "(%.0f, was %.0f)" % [full - e.hp.current_health, plain])
 	_check(late.hp.soak == 0.5, "and one that arrives meanwhile gets its check too")
-	_check(e.get_children().any(func(c: Node) -> bool: return c is Label3D and (c as Label3D).text == "✔"), "it wears it")
+	_check(e.get_children().any(func(c: Node) -> bool: return c is Label3D and (c as Label3D).text == "✓"), "it wears it")
 	_end()
 	await _secs(0.1)
-	_check(e.hp.soak == 1.0 and late.hp.soak == 1.0 and not e.get_children().any(func(c: Node) -> bool: return c is Label3D and (c as Label3D).text == "✔"), "until it ends")
+	_check(e.hp.soak == 1.0 and late.hp.soak == 1.0 and not e.get_children().any(func(c: Node) -> bool: return c is Label3D and (c as Label3D).text == "✓"), "until it ends")
 	await _clear()
 
 func _chain() -> void:

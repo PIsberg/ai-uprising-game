@@ -5790,10 +5790,10 @@ static func _grok() -> Dictionary:
 			"sun_color": Color(1.0, 0.72, 0.6), "sun_energy": 0.8,
 			"contrast": 1.15, "saturation": 1.13, "brightness": 0.92,
 		},
-		# A blood-red god-ray drops from the central tower light.
+		# A blood-red god-ray drops from under the screen (crowd_vote), whose foot is at 5.35 m.
 		"light_shafts": [0],
 		"lights": [
-			{"pos": Vector3(0, 6, 0), "color": Color(1, 0.3, 0.25), "energy": 2.99, "range": 26},
+			{"pos": Vector3(0, 4.9, 0), "color": Color(1, 0.3, 0.25), "energy": 2.99, "range": 26, "mast": false},
 			{"pos": Vector3(-16, 5, 16), "color": Color(1, 0.4, 0.3), "energy": 2.3, "range": 20},
 			{"pos": Vector3(16, 5, -16), "color": Color(1, 0.25, 0.2), "energy": 2.3, "range": 20},
 			# Ring lighting (appended AFTER the originals — light_shafts [0] must
