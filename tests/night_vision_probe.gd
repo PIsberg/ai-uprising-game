@@ -92,6 +92,10 @@ func _run() -> void:
 
 	# 5. Not a give-away.
 	_check("night vision does not count as a flashlight", not p.call("flashlight_on"))
+	p.call("_toggle_flashlight")
+	_check("the first press turns the torch on", p.call("flashlight_on"))
+	p.call("_toggle_flashlight")
+	_check("and the next one off", not p.call("flashlight_on"))
 
 	if p.has_method("toggle_night_vision"):
 		p.call("toggle_night_vision")

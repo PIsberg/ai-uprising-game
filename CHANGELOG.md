@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - **An exit that opens round you takes you.** A portal only counted stepping into it, so whoever was already standing in it when the last objective completed was left there until they walked out and back in. The Air Gap's escape ring reaches its portal, so that happened to players who got out in time (`portal_probe`).
+- **The torch comes on at the first press.** The first [L] of every level only clicked: the light started out switched on in the dark of its own first frame, and the press turned it off (`night_vision_probe`).
 
 ### Changed
 - **An overloading MAULER shows how far to run.** It charged at you and went off the instant it arrived, with nothing to say its blast reaches 4.5 m, so standing your ground and running when it got there cost 42 health on NORMAL and HARD. It now carries a ring as wide as the blast that closes as the fuse burns, and when it reaches you it plants, crouches and gives you about a second (1.65 s on EASY, 0.94 s on HARD). In co-op the blast now hurts everyone inside the ring, not only the player it chased (#502, `mauler_fuse_probe`).

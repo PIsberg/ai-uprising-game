@@ -745,6 +745,7 @@ func _toggle_flashlight() -> void:
 		_flashlight.spot_attenuation = 1.1
 		_flashlight.spot_angle_attenuation = 1.6
 		_flashlight.shadow_enabled = true
+		_flashlight.visible = false # so the first press turns it on, not off
 		camera.add_child(_flashlight)
 		# Near the muzzle, aimed straight down the camera's -Z (forward).
 		_flashlight.position = Vector3(0.25, -0.12, -0.2)
