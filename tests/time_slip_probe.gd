@@ -14,7 +14,11 @@ extends Node3D
 ##     one is still waiting to spawn or already fighting;
 ##   - dying brings you back to the present with a full clock;
 ##   - once time is loose it flips by itself, warns first, and the key is dead;
-##   - the ADVERSARIAL PATCH gives up its key to the slip.
+##   - the ADVERSARIAL PATCH gives up its key to the slip;
+##   - the full-screen flash and the warning strobe follow Flash Intensity;
+##   - with two players: both slip or neither does, and each is told whose spot is
+##     blocked; a downed partner is moved clear instead of holding the other back;
+##     03:14 puts each back where they came in; each half of the screen has a clock.
 ##   godot --headless --path . --audio-driver Dummy res://tests/time_slip_probe.tscn
 
 const ANDROID := preload("res://scenes/enemies/android.tscn")
@@ -101,6 +105,8 @@ func _ready() -> void:
 	await _cradles()
 	await _death()
 	await _collapse()
+	await _flash_setting()
+	await _two_players()
 	await _patch_key()
 	GameState.current_state = prev_state
 	print("RESULT " + ("PASS" if _fails.is_empty() else "FAIL"))
@@ -349,3 +355,57 @@ func _patch_key() -> void:
 	await _frames(2)
 	Input.action_release(TimeSlip.ACTION)
 	_check(patch.active, "on a level with one time it is the patch's again")
+
+func _flash_setting() -> void:
+	print("-- Flash Intensity")
+	var was := GraphicsSettings.flash_intensity
+	for v in [0.0, 0.4, 1.0]:
+		GraphicsSettings.flash_intensity = v
+		await _to(TimeSlip.NOW if _slip.epoch == TimeSlip.PAST else TimeSlip.PAST)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var got = (_slip._wipe.material as ShaderMaterial).get_shader_parameter("flash")
+		_check(got is float and is_equal_approx(got, v), "at %.1f the wipe flashes %s" % [v, got])
+	GraphicsSettings.flash_intensity = was
+	await _to(TimeSlip.NOW)
+
+func _two_players() -> void:
+	print("-- two players")
+	_slip.stop_collapse()
+	var p2 := _player.duplicate() as CharacterBody3D
+	add_child(p2)
+	var a := Vector3(4, 0, 20)
+	var b := Vector3(-40, 0, 20)
+	var block := _box(Vector3(-40, 1.5, 20), Vector3(5, 3, 5))
+	_slip.claim(block, TimeSlip.PAST)
+	_player.global_position = a
+	p2.global_position = b
+	_slip.clock = _slip.budget
+	_slip.lockout = 0.0
+	await _seconds(TimeSlip.COOLDOWN)
+	_denied.clear()
+	var went := _slip.request_slip()
+	_check(not went and _slip.epoch == TimeSlip.NOW and _player.global_position.distance_to(a) < 0.1 and p2.global_position.distance_to(b) < 0.1,
+		"one of them blocked, nobody goes")
+	var hints: Array = _slip.get("_faces").map(func(f: Dictionary) -> String: return f["hint"].text) if _slip.get("_faces") is Array else []
+	_check(hints == [tr("YOUR PARTNER CANNOT SLIP THERE"), tr("SOMETHING STANDS HERE AT 03:13")], "each is told whose spot it is (%s)" % [hints])
+	p2.set_script(load("res://tests/downed_stub.gd"))
+	p2.set("downed", true)
+	went = _slip.request_slip()
+	await _frames(2)
+	_check(went and _slip.blocked(p2.global_position, TimeSlip.PAST) == "", "a downed partner is moved clear, not in the way (%s)" % p2.global_position)
+	_player.global_position = a + Vector3(6, 0, 0)
+	_slip.clock = 0.1
+	await _seconds(0.4)
+	_check(_slip.epoch == TimeSlip.NOW and _player.global_position.distance_to(a) < 0.2 and p2.global_position.distance_to(b) < 0.2,
+		"03:14 puts each back where they came in (%s, %s)" % [_player.global_position, p2.global_position])
+	var w := get_viewport().get_visible_rect().size.x
+	var mids: Array = _slip.get("_faces").map(func(f: Dictionary) -> float: return f["digits"].get_global_rect().get_center().x / w) if _slip.get("_faces") is Array else []
+	_check(mids.size() == 2 and absf(mids[0] - 0.25) < 0.02 and absf(mids[1] - 0.75) < 0.02, "a clock in the middle of each half (%s)" % [mids])
+	p2.free()
+	block.free()
+	_slip.lockout = 0.0
+	_slip.clock = _slip.budget
+	_player.global_position = Vector3.ZERO
+	await _seconds(TimeSlip.COOLDOWN)
+	_check(_slip.get("_faces") is Array and _slip.get("_faces").size() == 1, "and one again alone")

@@ -8,6 +8,9 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform vec3 tint : source_color = vec3(0.45, 0.95, 1.0);
 uniform float progress : hint_range(0.0, 1.0) = 1.0;
 uniform float warning : hint_range(0.0, 1.0) = 0.0;
+// GraphicsSettings.flash_intensity. At 0 nothing flashes: the new time comes up out
+// of the dark, and the warning is a steady glow.
+uniform float flash : hint_range(0.0, 1.0) = 1.0;
 
 float hash(float n) {
 	return fract(sin(n * 91.345) * 47453.5453);
@@ -29,7 +32,8 @@ void fragment() {
 			texture(screen_tex, at + vec2(split, 0.0)).r,
 			texture(screen_tex, at).g,
 			texture(screen_tex, at - vec2(split, 0.0)).b);
-	col = mix(col, tint, clamp(ring * 0.55 + pow(left, 4.0) * 0.8, 0.0, 0.92));
-	col += tint * edge * 0.28 * (0.6 + 0.4 * sin(TIME * 34.0));
+	col *= mix(1.0 - left, 1.0, flash);
+	col = mix(col, tint, clamp(ring * 0.55 + pow(left, 4.0) * 0.8, 0.0, 0.92) * flash);
+	col += tint * edge * 0.28 * (0.6 + 0.4 * sin(TIME * 15.0) * flash); // 2.4 a second: under the 3 that can harm
 	COLOR = vec4(col, 1.0);
 }

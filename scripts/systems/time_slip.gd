@@ -40,6 +40,7 @@ const CRADLE_COST := 5.0
 const LOCKOUT := 4.0          ## dead key after an overrun
 const NUDGE := 1.0
 const FLIP_NUDGE := 3.0       ## a flip you did not ask for may move you further
+const DOWNED_NUDGE := 6.0     ## a downed player is moved clear of anything
 const FLIP_EVERY := 4.5
 const FLIP_WARN := 1.2
 const BODY_R := 0.4           ## the player's capsule, a little fat
@@ -76,12 +77,9 @@ var _env_past: Environment
 var _shell: Dictionary = {}    ## MeshInstance3D -> what it wears at 03:13
 var _clocks: Array[Label3D] = []
 var _hud: CanvasLayer
-var _digits: Label
-var _hint: Label
-var _bar: ColorRect
+var _faces: Array = []         ## one clock per player: {box, digits, bar, hint, note}
 var _wipe: ColorRect
 var _wipe_t: float = 1.0
-var _note_t: float = 0.0
 var _tick_s: int = -1
 var _teach_t: float = 0.0
 
@@ -267,10 +265,12 @@ func request_slip() -> bool:
 			return _deny("linked", "UNLINK FIRST")
 	var spots := {}
 	for p in GameState.players():
-		var at := landing(p, to, NUDGE)
+		# A partner who is down cannot step clear, so they never hold the other back.
+		var down: bool = p.get("downed") == true
+		var at := landing(p, to, DOWNED_NUDGE if down else NUDGE)
 		if at == Vector3.INF:
 			var why := blocked((p as Node3D).global_position, to)
-			return _deny(why, "MOLTEN IN THE PRESENT" if why == "molten" else ("SOMETHING STANDS HERE AT 03:13" if to == PAST else "SOMETHING STANDS HERE NOW"))
+			return _deny(why, "MOLTEN IN THE PRESENT" if why == "molten" else ("SOMETHING STANDS HERE AT 03:13" if to == PAST else "SOMETHING STANDS HERE NOW"), -1, p)
 		spots[p] = at
 	if to == PAST:
 		_anchor.clear()
@@ -281,8 +281,14 @@ func request_slip() -> bool:
 	_go(to)
 	return true
 
-func _deny(reason: String, text: String, arg: int = -1) -> bool:
-	_say(tr(text) % arg if arg >= 0 else tr(text))
+## `who` is the player whose spot it is about; null is everyone.
+func _deny(reason: String, text: String, arg: int = -1, who: Node = null) -> bool:
+	_fit_faces()
+	var ps := GameState.players()
+	for i in _faces.size():
+		var mine: bool = who == null or i >= ps.size() or ps[i] == who
+		_faces[i]["hint"].text = (tr(text) % arg if arg >= 0 else tr(text)) if mine else tr("YOUR PARTNER CANNOT SLIP THERE")
+		_faces[i]["note"] = 1.8
 	AudioBus.play_synth_ui("ui_deny", -6.0)
 	denied.emit(reason)
 	return false
@@ -463,12 +469,14 @@ func _paint_clocks() -> void:
 
 ## The HUD's own swap of a key token for the live binding (loaded late: the HUD's
 ## scripts reach back here through the player).
-func _fill_keys(text: String) -> String:
-	return (load("res://scripts/ui/hud.gd") as Script).call("fill_keys", text)
-
-func _say(text: String) -> void:
-	_hint.text = text
-	_note_t = 1.8
+func _fill_keys(text: String, on_pad: bool = false) -> String:
+	var hud := load("res://scripts/ui/hud.gd") as Script
+	var was = hud.get("pad_active")
+	if on_pad: # player two is always on one, whatever player one last touched
+		hud.set("pad_active", true)
+	var out: String = hud.call("fill_keys", text)
+	hud.set("pad_active", was)
+	return out
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -482,22 +490,40 @@ func _build_hud() -> void:
 	_wipe.material = m
 	_wipe.visible = false
 	_hud.add_child(_wipe)
+	_fit_faces()
+
+## A clock for each player, in the middle of their half of the screen.
+func _fit_faces() -> void:
+	var n := maxi(1, GameState.players().size())
+	if _faces.size() == n:
+		return
+	for f in _faces:
+		f["box"].queue_free()
+	_faces.clear()
+	for i in n:
+		_faces.append(_build_face((float(i) + 0.5) / float(n)))
+
+func _build_face(across: float) -> Dictionary:
 	var box := Control.new()
-	box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	box.anchor_left = across
+	box.anchor_right = across
+	box.anchor_top = 1.0
+	box.anchor_bottom = 1.0
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(box)
 	# Above the meters and the subtitles, below the crosshair.
-	_digits = _label(box, Rect2(-160, -348, 320, 44), 32)
+	var digits := _label(box, Rect2(-160, -348, 320, 44), 32)
 	var back := ColorRect.new()
 	back.color = Color(0, 0, 0, 0.45)
 	back.position = Vector2(-100, -302)
 	back.size = Vector2(200, 5)
 	box.add_child(back)
-	_bar = ColorRect.new()
-	_bar.position = back.position
-	_bar.size = back.size
-	box.add_child(_bar)
-	_hint = _label(box, Rect2(-320, -294, 640, 26), 16)
+	var bar := ColorRect.new()
+	bar.position = back.position
+	bar.size = back.size
+	box.add_child(bar)
+	var hint := _label(box, Rect2(-320, -294, 640, 26), 16)
+	return {"box": box, "digits": digits, "bar": bar, "hint": hint, "note": 0.0}
 
 func _label(parent: Control, r: Rect2, px: int) -> Label:
 	var l := Label.new()
@@ -512,7 +538,7 @@ func _label(parent: Control, r: Rect2, px: int) -> Label:
 
 func _process(delta: float) -> void:
 	_hud.visible = GameState.current_state == GameState.State.PLAYING
-	_note_t = maxf(0.0, _note_t - delta)
+	_fit_faces()
 	if _wipe_t < 1.0:
 		_wipe_t = minf(1.0, _wipe_t + delta / 0.55)
 	var warn := flip_warning()
@@ -520,22 +546,22 @@ func _process(delta: float) -> void:
 	if _wipe.visible:
 		_wipe.material.set_shader_parameter("progress", _wipe_t)
 		_wipe.material.set_shader_parameter("warning", warn)
+		_wipe.material.set_shader_parameter("flash", GraphicsSettings.flash_intensity)
 	var past := epoch == PAST
 	var col := COL_PAST if past else COL_NOW
-	if collapsing:
-		_digits.text = "03:14:00"
-		_bar.size.x = 200.0 * clampf(1.0 - _flip_t / FLIP_EVERY, 0.0, 1.0)
-		if _note_t <= 0.0:
-			_hint.text = tr("TIME IS COMING LOOSE")
-	else:
-		_digits.text = stamp(clock) if past else tr("PRESENT")
-		_bar.size.x = 200.0 * clampf(clock / budget, 0.0, 1.0)
-		if _note_t <= 0.0:
-			_hint.text = _fill_keys(tr("[T] BACK TO THE PRESENT") if past else tr("[T] SLIP TO 03:13"))
 	if past and not collapsing and clock < 8.0:
 		col = COL_PAST.lerp(Color(1.0, 0.25, 0.2), 0.5 + 0.5 * sin(clock * TAU * 2.0))
-	_digits.modulate = col
-	_bar.color = col
+	var left := 1.0 - _flip_t / FLIP_EVERY if collapsing else clock / budget
+	for i in _faces.size():
+		var f: Dictionary = _faces[i]
+		f["digits"].text = "03:14:00" if collapsing else (stamp(clock) if past else tr("PRESENT"))
+		f["digits"].modulate = col
+		f["bar"].color = col
+		f["bar"].size.x = 200.0 * clampf(left, 0.0, 1.0)
+		f["note"] = maxf(0.0, float(f["note"]) - delta)
+		if f["note"] <= 0.0:
+			f["hint"].text = tr("TIME IS COMING LOOSE") if collapsing \
+					else _fill_keys(tr("[T] BACK TO THE PRESENT") if past else tr("[T] SLIP TO 03:13"), i > 0)
 	var s := int(ceil(clock))
 	if past and s != _tick_s:
 		_tick_s = s
