@@ -97,6 +97,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	seed(5)
 	GameState.set_state(GameState.State.PLAYING)
+	add_to_group("holds_events") # no surprise event picks one of these robots
 	_box(Vector3(0, -0.5, 0), Vector3(160, 1, 160))
 	_p = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 	add_child(_p)

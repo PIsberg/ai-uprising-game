@@ -124,6 +124,7 @@ func finish() -> void:
 func _move_toward(dest: Vector3, delta: float) -> void:
 	if legs() == 0:
 		_decelerate()
+		_face_dir(dest - global_position, delta) # it turns on its crate, or it never sees who is behind it
 		return
 	super._move_toward(dest, delta)
 	if legs() == 1 and is_on_floor():

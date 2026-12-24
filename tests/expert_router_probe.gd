@@ -116,6 +116,7 @@ func _run() -> void:
 	_p = Dummy.new()
 	add_child(_p)
 	GameState.set_state(GameState.State.PLAYING)
+	add_to_group("holds_events") # no surprise event picks one of these robots
 	# A fight of minutes in one: after set_state, which puts the clock back to 1.
 	Engine.max_physics_steps_per_frame = 64
 	Engine.physics_ticks_per_second = 60 * PACE
@@ -328,7 +329,10 @@ func _real() -> void:
 		if r.awake().is_empty():
 			break
 		var x := r.awake()[0]
-		# The far end of the lab from its tank: a shooter has to walk too.
+		# The far end of the lab from its tank, and no reach to speak of: a gunner shoots 36 m
+		# and would have stayed where it was.
+		x.robot.attack_range = 4.0
+		x.robot.preferred_range = 3.0
 		_p.global_position = Vector3(-24.0 if x.tank.global_position.x > 0.0 else 24.0, 0.1, 18.0)
 		x.robot.hear(_p.global_position, _p)
 		var from := x.tank.global_position

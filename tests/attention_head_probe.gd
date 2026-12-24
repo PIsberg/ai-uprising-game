@@ -124,6 +124,7 @@ func _roam_of(kind: String, watched: bool) -> Array:
 
 func _run() -> void:
 	seed(5)
+	add_to_group("holds_events") # a surprise event turns a robot rogue or sends it running
 	GameState.difficulty = GameState.Difficulty.NORMAL
 	GameState.set_state(GameState.State.PLAYING)
 	_solid(Vector3(0, -0.5, 0), Vector3(200, 1, 200))
@@ -191,6 +192,31 @@ func _run() -> void:
 			_check(held[1] >= 1, "%s cannot help itself" % kind, note)
 		else:
 			_check(free[0] > 0.7 and held[0] < free[0] * 0.3 and held[1] <= 1, "%s stands where it is" % kind, note)
+	# What it does to one it strikes: neither the stagger it gives nor the shield it heats
+	# may get that robot burned again (a brute in 1 look of 4 rushed for it, and burned on).
+	var slid := _robot("brute", Vector3(-14, 0.1, -4))
+	await _wake(slid)
+	slid.hp.max_health = 5000.0
+	slid.hp.current_health = 5000.0
+	var strikes := [0]
+	var tally := func(_who: Node3D) -> void: strikes[0] += 1
+	_w.burned.connect(tally)
+	_w._start()
+	var at := slid.global_position
+	for i in 78: # 1.3 s
+		at.x -= 4.0 * get_physics_process_delta_time()
+		slid.global_position = at
+		slid.rotation.y = atan2(-_w._to.x, -_w._to.z) # the shield towards the light
+		await get_tree().physics_frame
+	_check(strikes[0] == 1, "one that slides on is struck once, not again for the stagger", "(%d)" % strikes[0])
+	_check(slid.get("_provoked") == 0.0, "and its shield is not provoked by a light")
+	for i in 3:
+		_w._burn(slid)
+		await _ticks(20)
+	_check(slid.get("_provoked") == 0.0 and slid.get("rush") == 0, "however often it burns")
+	_w.burned.disconnect(tally)
+	await _until(func() -> bool: return not _w.looking(), 6.0)
+	await _clear()
 	var went := {}
 	for watched: bool in [false, true]:
 		var shy := _robot("brute", Vector3(-5, 0.1, 44))

@@ -282,7 +282,8 @@ func modify_incoming_damage(amount: float, source: Node, origin = null) -> float
 	if fwd.normalized().dot(to.normalized()) > front_cone_dot:
 		if shield_open():
 			return amount # the slab hangs aside: the front is as soft as the back
-		_provoke(amount)
+		if source is CharacterBody3D: # a light or a hot floor is nobody to charge at
+			_provoke(amount)
 		_shield_spark()
 		notify_shield_hit(source)
 		return amount * block_factor

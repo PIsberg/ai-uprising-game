@@ -153,6 +153,7 @@ func _run() -> void:
 	add_child(_p)
 	GameState.enemy_killed.connect(func(_a: int, _b: String) -> void: _killed[0] += 1)
 	GameState.set_state(GameState.State.PLAYING)
+	add_to_group("holds_events") # no surprise event picks one of these robots
 	# Four minutes of game in one: the same 60 ticks to a second of it, more of them. After
 	# set_state, which puts the clock back to 1, and with nothing here hit by the player,
 	# whose hit-stop does too.

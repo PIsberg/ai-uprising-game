@@ -51,6 +51,7 @@ func _ready() -> void:
 	Engine.max_physics_steps_per_frame = 64
 	await get_tree().process_frame
 	GameState.set_state(GameState.State.PLAYING)
+	add_to_group("holds_events") # no surprise event picks one of these robots
 	var was := GameState.difficulty
 	GameState.difficulty = 1
 	var b := StaticBody3D.new()

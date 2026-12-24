@@ -76,6 +76,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	seed(11)
 	GameState.set_state(GameState.State.PLAYING)
+	add_to_group("holds_events") # no surprise event picks one of these robots
 	var floor_body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()

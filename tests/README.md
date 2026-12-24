@@ -775,6 +775,10 @@ Learned the hard way (see root `CLAUDE.md` and probe post-mortems):
   after 2 ms in `reward_probe`. Loop `await process_frame` until
   `Time.get_ticks_msec()` passes the end (`reward_probe._wall`), and assert the
   game time that really passed (`GameState.game_time()`) where the check depends on it.
+- **A probe that plays for longer than a minute joins `holds_events`.** The surprise
+  events (`GameState._tick_events`) roll 75 game seconds into PLAYING in a probe too, and
+  one of them turns a robot rogue, or drops one in. `attention_head_probe` was red in 2
+  runs of 8 for that. Leave the group out where the events are what is probed.
 - **A `SCRIPT ERROR` fails the probe even after `RESULT PASS`.** A runtime
   error aborts only the coroutine it happens in, so `_ready` can still print
   `RESULT PASS` with half the checks never run (#267: a typed `_gone(n: Node)`

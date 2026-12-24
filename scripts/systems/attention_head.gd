@@ -32,7 +32,7 @@ const STILL_ROBOT := 1.3
 const FILL := 0.45        ## s of walking till it strikes ...
 const FILL_ROBOT := 0.28
 const EBB := 0.9          ## ... and of standing till it has forgotten
-const SPARE := 1.1        ## s it leaves a player alone after a strike
+const SPARE := 1.1        ## s it leaves somebody alone after a strike; a thrown robot it does not
 const BURN := 24.0
 const BURN_TIER := [0.7, 1.0, 1.35]
 const BURN_ROBOT := 340.0
@@ -63,6 +63,7 @@ var _was := {}          ## body -> where it was last tick
 var _spare := {}        ## player -> s
 var _robot_lit := {}    ## robot id -> it stands in the light
 var _robot_seen := {}   ## robot id -> 0..1
+var _robot_spare := {}  ## robot id -> s it is left alone
 var _ask := 0
 var _eye: MeshInstance3D
 var _mat: ShaderMaterial
@@ -190,6 +191,7 @@ func _start() -> void:
 	_left = look
 	measure.clear()
 	_robot_seen.clear()
+	_robot_spare.clear()
 	_was.clear()
 	_ask = 0
 	for n in get_tree().get_nodes_in_group("enemy"):
@@ -244,9 +246,12 @@ func _judge(delta: float) -> void:
 		if not _robot_lit.has(id) or (_ask + id) % 6 == 0:
 			_robot_lit[id] = sees(e.global_position)
 		var m: float = _robot_seen.get(id, 0.0)
-		m += delta / FILL_ROBOT if v > STILL_ROBOT and _robot_lit[id] else -delta / EBB
+		_robot_spare[id] = maxf(0.0, float(_robot_spare.get(id, 0.0)) - delta)
+		m += delta / FILL_ROBOT if v > STILL_ROBOT and _robot_lit[id] and _robot_spare[id] <= 0.0 else -delta / EBB
 		if m >= 1.0:
 			m = 0.0
+			if not e.was_thrown(): # or it burns for the stagger the last strike gave it
+				_robot_spare[id] = SPARE
 			_burn(e)
 		_robot_seen[id] = maxf(0.0, m)
 

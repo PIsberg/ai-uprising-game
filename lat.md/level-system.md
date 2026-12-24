@@ -597,6 +597,6 @@ An eye the size of a moon over the level's landmark that opens twice a minute, a
 
 * `sees(at)` is one ray from a body's chest towards the eye. The eye's light is a shadowed sun along the same line, and the level's own light goes down by `DIM` meanwhile, so the shade on the floor is where it cannot see.
 * A player in the light who moves faster than `STILL` fills a measure in 0.45 s of walking (a crouched step takes twice that, a sprint less) and is struck for 24 (0.7 / 1 / 1.35), then spared for 1.1 s.
-* `hold(robot)` is asked by `EnemyBase` between its state and its move: a lit robot does not walk but goes on shooting. Moves a subclass makes by itself are not held, so what leaps or charges (dog, skitter, ravager) burns, for 340.
+* `hold(robot)` is asked by `EnemyBase` between its state and its move: a lit robot does not walk but goes on shooting. Moves a subclass makes by itself are not held, so what leaps or charges (dog, skitter, ravager) burns, for 340, and is spared for 1.1 s after it, or the stagger of one strike earned it the next.
 * A thrown robot (`was_thrown`: a shove, a blast, OVERLOAD, a Bumper) burns too, and is the nearest player's kill (NOTICED). Hijacked robots are left alone.
 * A `FloodSurge` that is `coming()` and a player's death shut it: a hold is never asked to stand still in rising acid.

@@ -89,6 +89,7 @@ func _run() -> void:
 	seed(9)
 	GameState.difficulty = GameState.Difficulty.NORMAL
 	GameState.set_state(GameState.State.PLAYING)
+	add_to_group("holds_events") # no surprise event picks one of these robots
 	_solid(Vector3(0, -0.5, 0), Vector3(200, 1, 200))
 	_solid(Vector3(30, 1, 0), Vector3(12, 2, 12)) # a rock
 	_p = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
