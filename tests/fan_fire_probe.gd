@@ -9,7 +9,7 @@ extends Node3D
 ##   - every fanned round flies in a FAN_SPREAD_DEG cone, hip or aimed, and
 ##     does FAN_DAMAGE of the gun's damage;
 ##   - at 25 m a 1.2 m wide plate takes at least 15 of 18 aimed trigger shots
-##     and fewer than 12 of 18 fanned ones (about 6 expected);
+##     and fewer than 20 of 30 fanned ones (about 10 expected);
 ##   - letting go stops the fan with rounds left, and the hand needs
 ##     FAN_RECOVER before the trigger fires again;
 ##   - on an empty cylinder the fan fires nothing.
@@ -109,7 +109,7 @@ func _run() -> void:
 	_check("at 25 m the plate takes at least 15 of 18 aimed trigger shots", aimed_shots == 18 and aimed_hits >= 15, "%d shots, %d hits" % [aimed_shots, aimed_hits])
 
 	# The fan.
-	seed(11)
+	seed(1)
 	_load()
 	await _wait(0.8)
 	mode = "fan"
@@ -120,15 +120,18 @@ func _run() -> void:
 		_check("a round every 1 / (fire_rate * FAN_RATE_MULT) s", absf(span / 5.0 - gap) < 0.03, "%.3f s apart against %.3f" % [span / 5.0, gap])
 		var cones: Array = shots.map(func(s: Array) -> float: return s[1])
 		_check("every fanned round flies in a FAN_SPREAD_DEG cone", cones.min() == Weapon.FAN_SPREAD_DEG and cones.max() == Weapon.FAN_SPREAD_DEG, str(cones))
+	# Five cylinders, a seed each. Three on one seed was a coin toss: how many draws
+	# a frame's effects took decided between 5 hits and 12, run by run.
 	var fan_hits := hits.size()
-	for i in 2:
+	for i in 4:
+		seed(2 + i)
 		_load()
 		await _wait(0.8)
 		mode = "fan"
 		await _wait(gap * 6.0 + 0.1)
 		mode = ""
 		fan_hits += hits.size()
-	_check("and fewer than 12 of 18 fanned ones", fan_hits < 12 and fan_hits < aimed_hits, "%d hits" % fan_hits)
+	_check("and fewer than 20 of 30 fanned ones", fan_hits < 20, "%d hits" % fan_hits)
 	# The damage, off a point-blank round (it cannot miss the plate at 3 m).
 	plate.global_position = Vector3(0, 2.0, -3.0)
 	_load()
