@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-682 probes total: **351** wired into the headless suite (`suite`), **87**
+684 probes total: **352** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **244** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **245** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -400,6 +400,8 @@ or GPU-timing probes; `--headless` renders these black).
 | groove_shot | The arcade on the beat; `-- --out=<dir> [--only=floor,beat,run,break,drop,cost]` (`cost` prints GPU ms) | windowed |
 | deep_learner_probe | `DeepLearner` (the desert): how far running, walking, crouched and rock-borne feet and a blast carry; it comes under the last step, marks the ground over a second before it bites, runs into who runs straight on and misses who turns; gone quiet it listens and leaves; it takes six robots at once and pays who led it there; a round finds it, the mouth is double, a blast counts once and triple when swallowed, and under the sand nothing reaches it. Then the real level: open sand and rock both, not through a breaker, it bites the mast, and a lap of the breakers costs nothing to a bot that stops short of the rings. `--fixed-fps 60 ... -- laps=6` drives three bots and prints their bites (running with eyes shut: 2 in 6 laps) | suite |
 | deep_learner_shot | The machine in the desert; `-- --out=<dir> [--only=mound,tell,up,over,down,mouth,die,cost]` (`cost` prints GPU ms) | windowed |
+| attention_head_probe | `AttentionHead` (the Hollow): the clock is up 6 s before it looks; who stands in the light is left alone, who walks is struck 2 to 4 times a look, a step is forgiven, and in the shade anyone may walk; 10 robot types that cover 1 to 21 m without it hardly stir while they are lit, the skitter, the dog and the ravager leap and burn, and one in the shade walks as far as without it; three thrown robots burn, are paid for and unlock ATTENTION IS ALL YOU NEED, a hijacked one is spared; a death or a coming surge shuts it. Then the real level: it hangs beside the dish, and how far the shade is (median 8 m) | suite |
+| attention_head_shot | The eye over the Hollow; `-- --out=<dir> [--only=shut,opening,look,shade,burn,near,cost]` (`cost` prints GPU ms) | windowed |
 | cold_front_probe | `ColdFront` and `IceShell`: the lee is one ray upwind, low cover counts for who crouches, the map on the floor agrees with 400 rays; the front takes a robot when it gets there and not a metre before, and not the one behind the wall; a frozen robot neither walks nor shoots but is hit, takes double, breaks at a shove and breaks its neighbour, a flyer falls and breaks, a boss-class one is held half as long; a player in the open loses about 28 and half their speed; drivers, EMPs and dead robots are left alone. Then FROSTBREAK: from 464 places on a 4 m grid, in each of 3 winds, a lee is at most 24 m away on foot, and whoever walks at the warning makes it | suite |
 | cold_front_shot | A cold front on FROSTBREAK; `-- --out=<dir> [--only=map,eye,wall,inside,ice,break,cost]` (`cost` prints GPU ms) | windowed |
 | epoch_loop_probe | The training loop (`EpochLoop`, `LifeTape`, `Pupil`) with a real player on a bare floor: a pupil stands, ducks and fires where you did tick for tick, finds a robot 5 degrees off its line and not one 15 off, draws a robot's fire and takes a third of it; the bell, the clock and going down end an epoch and put you back on the pad whole; in the exam the same tape hurts, says so half a second before, can be broken, and dying asks the same question again | suite |

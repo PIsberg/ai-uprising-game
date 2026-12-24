@@ -965,7 +965,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "attention": "NOTICED"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1775,6 +1775,7 @@ func _render_objective() -> void:
 ## Per-killer coaching for the death screen: the lesson that would have saved
 ## you, matched to what actually got you. Falls back to rotating general tips.
 const DEATH_TIPS := {
+	"ATTENTION HEAD": "It burns what moves in its light. Stand still, or be in the shade before the clock runs out.",
 	"DEEP LEARNER": "It comes to running feet. Walk on open sand, stand on rock, or let it hear somebody else.",
 	"COLD FRONT": "The wind cannot reach behind something solid. The warm patches on the floor show where, before it comes.",
 	"DOG": "K-9s lunge in straight lines — strafe sideways and they sail past.",

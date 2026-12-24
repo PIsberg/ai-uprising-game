@@ -2960,6 +2960,7 @@ signal quick_study      ## the exam of The Training Loop passed in few epochs (A
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
 signal absolute_zero    ## five frozen robots broken in one cold front (Achievements)
 signal feed_forward     ## the DEEP LEARNER has had five robots in one level (Achievements)
+signal all_you_need     ## three thrown robots burned by the ATTENTION HEAD in one level (Achievements)
 signal unlearned        ## and it was destroyed (Achievements)
 signal in_the_pocket    ## five robots destroyed in one unbroken run on the beat (Achievements)
 signal unheard          ## the breaker of Lights Out was thrown without a shot fired (Achievements)

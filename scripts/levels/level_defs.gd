@@ -3055,6 +3055,11 @@ static func _alien() -> Dictionary:
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
 		"landmark": {"kind": "dish", "sign": "SETI@HOME"},
+		# THE ATTENTION HEAD: what the dish was pointed at. It opens over it twice a
+		# minute and burns whatever moves in its light, so the long crossings here are
+		# made between two looks, or in the monoliths' shade, which falls towards the
+		# spawn. tests/attention_head_probe.
+		"attention": {"first": 25.0, "every": 28.0},
 		# EXPANSION PASS (2× area): the 76² landing hollow is untouched at the
 		# centre — the beacon yard stays open. A new outer landing scar wraps
 		# it: bulkhead-routed way in, an elevated survey gallery along the north

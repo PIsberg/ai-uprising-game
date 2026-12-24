@@ -562,3 +562,15 @@ A tunnel borer under open sand that goes where it hears feet (def key `deep_lear
 * `_strike` leads a runner by `LEAD` of the tell, so the ring opens ahead of them, and turning or stopping is the way out. Both the bite and the landing are marked with `StrikeZone.disc`.
 * The bite takes 45 from a player (0.7 / 1 / 1.3 by difficulty), 420 from a robot and 160 from an `ObjectiveCore`. If it was following a player the kills are theirs (`GameState.apply_secondary_damage`, SWALLOWED).
 * Its body is one `Hull` on layer 4 with a shape per ring. The mouth counts double, a blast in the mouth triple, and a blast that finds several rings counts once (`modify_incoming_damage`). Under the sand it cannot be hurt.
+
+## The Attention Head
+
+An eye the size of a moon over the level's landmark that opens twice a minute, and while it looks burns whatever moves in its light (def key `attention`, level `alien`).
+
+`AttentionHead` (`scripts/systems/attention_head.gd`) goes SHUT, OPENING (2.6 s), LOOKING (4.5 s), with a clock on the screen for the last 6 s before it looks.
+
+* `sees(at)` is one ray from a body's chest towards the eye. The eye's light is a shadowed sun along the same line, and the level's own light goes down by `DIM` meanwhile, so the shade on the floor is where it cannot see.
+* A player in the light who moves faster than `STILL` fills a measure in 0.45 s of walking (a crouched step takes twice that, a sprint less) and is struck for 24 (0.7 / 1 / 1.35), then spared for 1.1 s.
+* `hold(robot)` is asked by `EnemyBase` between its state and its move: a lit robot does not walk but goes on shooting. Moves a subclass makes by itself are not held, so what leaps or charges (dog, skitter, ravager) burns, for 340.
+* A thrown robot (`was_thrown`: a shove, a blast, OVERLOAD, a Bumper) burns too, and is the nearest player's kill (NOTICED). Hijacked robots are left alone.
+* A `FloodSurge` that is `coming()` and a player's death shut it: a hold is never asked to stand still in rising acid.

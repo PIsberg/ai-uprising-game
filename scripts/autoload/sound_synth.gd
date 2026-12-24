@@ -144,6 +144,10 @@ func _register_jobs() -> void:
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
 	_job("ice_break", _ice_break.bind(0.9))
+	_job("eye_open", _eye_open.bind(2.8))
+	_job("eye_look", _eye_look.bind(2.0))
+	_job("eye_shut", _eye_shut.bind(0.9))
+	_job("eye_burn", _eye_burn.bind(0.8))
 	_job("borer_rumble", _borer_rumble.bind(3.0))
 	_job("borer_roar", _borer_roar.bind(2.2))
 	_job("drop_riser", _drop_riser.bind(1.875))
@@ -1520,6 +1524,68 @@ func _ice_creak(duration: float) -> AudioStreamWAV:
 		tick *= exp(-1.0 / (SR * 0.004))
 		var groan := sin(TAU * (90.0 * t + 70.0 * t * t)) * sin(TAU * 31.0 * t)
 		_write(bytes, i, (tick * sin(TAU * pitch * t) * 0.55 + groan * 0.22 * (1.0 - u)) * minf(1.0, (duration - t) * 14.0))
+	return _to_stream(bytes)
+
+## A stone lid the size of a moon going up: rock dragging, and under it a chord of
+## glass voices that slides into tune as it opens.
+func _eye_open(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	var ph := [0.0, 0.0, 0.0, 0.0]
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.02
+		var drag := low * (0.5 + 0.5 * sin(TAU * 7.0 * t + 3.0 * sin(TAU * 1.3 * t))) * 3.2 * (1.0 - u * 0.6)
+		var choir := 0.0
+		for k in 4:
+			var f: float = float([146.8, 220.0, 311.1, 440.0][k]) * lerpf(float([0.8, 1.13, 0.9, 1.08][k]), 1.0, smoothstep(0.0, 0.85, u))
+			ph[k] += TAU * f / SR
+			choir += sin(ph[k] + 0.4 * sin(ph[k] * 2.0)) * 0.2
+		_write(bytes, i, tanh(drag * 0.5 + choir * u * u * 1.3) * 0.75 * minf(1.0, t * 6.0) * minf(1.0, (duration - t) * 9.0))
+	return _to_stream(bytes)
+
+## It looks: the same chord held, beating. A loop, so every voice has whole periods in it.
+func _eye_look(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for f: float in [147.0, 147.5, 220.0, 311.0, 440.0, 441.0]:
+			s += sin(TAU * f * t) * 0.15
+		_write(bytes, i, s * (0.72 + 0.28 * sin(TAU * 4.0 * t)) * 0.7)
+	return _to_stream(bytes, true)
+
+## The lid comes down.
+func _eye_shut(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.05
+		var thud := sin(TAU * (58.0 * t - 14.0 * t * t)) * exp(-maxf(0.0, t - 0.22) * 7.0) * smoothstep(0.16, 0.24, t)
+		_write(bytes, i, tanh(low * 2.2 * exp(-t * 5.0) + thud * 1.2) * 0.75 * minf(1.0, (duration - t) * 10.0))
+	return _to_stream(bytes)
+
+## A beam comes down on somebody: a crack, and what it hit frying.
+func _eye_burn(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var hiss := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf() * 2.0 - 1.0
+		hiss += (white - hiss) * 0.4
+		var crack := white * exp(-t * 60.0)
+		var fall := sin(TAU * (1900.0 * t * exp(-t * 3.0))) * exp(-t * 7.0)
+		var fry := (white - hiss) * exp(-t * 4.5) * (0.5 + 0.5 * signf(sin(TAU * 47.0 * t)))
+		_write(bytes, i, tanh(crack * 1.4 + fall * 0.8 + fry * 0.5) * 0.7 * minf(1.0, (duration - t) * 12.0))
 	return _to_stream(bytes)
 
 ## Something the size of a train under sand: a 34 Hz grind, teeth going round at 6 Hz,

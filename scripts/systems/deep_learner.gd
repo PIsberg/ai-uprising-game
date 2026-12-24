@@ -130,6 +130,9 @@ func _ready() -> void:
 	clock = SplitClock.new()
 	add_child(clock)
 	AudioBus.sounded.connect(_on_sound)
+	GameState.player_died.connect(func() -> void: # play goes on where they fell
+		if state in [Is.HUNT, Is.LISTEN, Is.TELL]:
+			_go(Is.REST))
 	_left = first
 	global_position = Vector3(extent.x * 0.35, 0, -extent.y * 0.1)
 	_show_body(false)

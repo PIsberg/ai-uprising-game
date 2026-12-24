@@ -406,6 +406,8 @@ func _physics_process(delta: float) -> void:
 	recoil = move_toward(recoil, 0.0, delta * 9.0)
 	_perceive()
 	_run_state(delta)
+	if AttentionHead.now != null:
+		AttentionHead.now.hold(self) # it does not walk while it is looked at
 	_apply_gravity(delta)
 	move_and_slide()
 	_update_hit_react(delta)
