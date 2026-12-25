@@ -637,7 +637,7 @@ The GPT Foundry reads a player's moves as words and predicts the next one (def k
 * **The model** is an n-gram of up to three words that backs off to shorter ones. A count fades to 0.88 each time its context comes up, so a new habit beats one of thirty repeats after six. A random walk leaves it sure in about a fifth of its first 160 words, and next to never later.
 * **Sure** means 60% (50% in the purge). Then `EnemyBase.scatter_aim` leads the target by 0.7, 0.88 or 1.0 of the way (EASY, NORMAL, HARD) and keeps 0.7, 0.5 or 0.3 of its spread. A gunner at 16 m hits a player who runs across with 0% of its rounds alone, and with about 10, 50 and 100% then.
 * **Perplexed.** 0.12 s of anything else while it is sure and a robot within 45 m fights the player: for 2.6 s they aim at who would have run on, with `pace` 0.5 and `soak` 2. It rests 3 s more before it can be surprised again.
-* **Not touched:** OPTIC's beam and SERVER's cleaver do not aim through `scatter_aim`.
+* **Not through `scatter_aim`:** OPTIC's beam and SERVER's cleaver ask `EnemyBase.aim_mark`. The cleaver is thrown ahead of a player the level is sure of, and both go for the ghost of one it is not.
 
 ## Still at Work
 
@@ -658,7 +658,7 @@ A black hole hangs 3.1 m over the middle of the Singularity Core (def key `event
 `EventHorizon` (`scripts/systems/event_horizon.gd`) is the hole, `LightBend` (`scripts/systems/light_bend.gd`) its law for everything that flies.
 
 * **One law.** `LightBend.turn` bends a heading as a black hole bends light, let go of toward the rim (4 times the hole). `singularity.gdshader` marches every pixel's ray by the same line and shows what is where it lands, so a shot at what is seen hits it (97% of 302 pixels, `tests/event_horizon_shot` with `only=agree`). Without a hole `LightBend.on` is false and nothing pays for it.
-* **Guns.** `Weapon._do_hitscan` walks the legs of `LightBend.path`, unless something stands on the near side of the hole. A kill after a turn of 4 degrees is a GRAVITY ASSIST. A `Projectile` is steered and slowed (`clock`) and swallowed at the edge. A robot does not see through the black (`hides`). The Tesla's beam goes straight.
+* **Guns.** `Weapon._do_hitscan` walks the legs of `LightBend.path`, unless something stands on the near side of the hole. A kill after a turn of 4 degrees is a GRAVITY ASSIST. A `Projectile` is steered and slowed (`clock`) and swallowed at the edge. A robot does not see through the black (`hides`). The Tesla's beam walks the same legs, and `ElectricBeam` draws it along them.
 * **What it eats.** What is loose in its reach (thrown, stunned, staggered) at any time; every 20 s, after 2.4 s of glowing floor, it feeds for 4.5 s on what stands too. A crouch holds. With no player within reach plus 24 m it waits.
 * **Robots** in reach are slow (`EnemyBase.pace`, down to 0.4). One that falls in is the player's kill if a player loosened or hurt it; its loot is thrown back out. A player loses 35 and is thrown out.
 * **It grows** by 5% a meal up to half, and by half over the task `swells`. When the task `dies` is done it collapses and throws back what stands round it.

@@ -203,8 +203,54 @@ func _shot() -> void:
 	near.hp.current_health = 1.0
 	_fire(gun, cam, eye.direction_to(near.global_position + Vector3.UP * 1.0))
 	_check(not near.hp.is_alive() and said.count("assist") == 1, "what stands on this side of it is shot straight", "(the bent way goes %.2f m past it) %s" % [off, said])
+	# The Tesla's beam goes the same way, and is drawn along it.
+	gun.queue_free()
+	gun = load("res://scenes/weapons/tesla.tscn").instantiate() as Weapon
+	_yard.add_child(gun)
+	cam.global_position = Vector3(-6.0, 1.6, 0.4)
+	eye = cam.global_position
+	gun.global_position = eye + Vector3(0.0, -0.2, 0.2)
+	foe = _robot("android", Vector3(4.5, 0.05, 0.5))
+	await _ticks(4)
+	foe.global_position = Vector3(4.5, foe.global_position.y, 0.5)
+	await _ticks(1)
+	chest = foe.global_position + Vector3.UP * 1.0
+	_zap(gun, cam, eye.direction_to(chest))
+	_check(foe.hp.current_health == foe.hp.max_health, "a beam straight at a robot behind it ends in the hole")
+	dir = _seen_at(eye, chest)
+	foe.hp.current_health = foe.hp.max_health
+	_zap(gun, cam, dir)
+	_check(dir != Vector3.ZERO and foe.hp.current_health < foe.hp.max_health, "at where the lens shows the robot it burns it")
+	var way := LightBend.path(eye, dir, 60.0)
+	var worst := 0.0
+	var drawn := 0
+	for m: MeshInstance3D in gun._beam.find_children("*", "MeshInstance3D", true, false):
+		if m.visible and m.mesh is CylinderMesh:
+			drawn += 1
+			var least := INF
+			for i in way.size() - 1:
+				least = minf(least, Geometry3D.get_closest_point_to_segment(m.global_position, way[i], way[i + 1]).distance_to(m.global_position))
+			if m.global_position.x > -3.0: # nearer the eye it comes from the muzzle
+				worst = maxf(worst, least)
+	_check(drawn > 3 and worst < 0.35, "and is drawn along that way", "(%d pieces, %.2f m off it at most)" % [drawn, worst])
+	foe.hp.current_health = 1.0
+	_zap(gun, cam, dir)
+	_check(not foe.hp.is_alive() and said.count("assist") == 2, "a kill with it round the corner is one too", str(said))
+	gun._beam_wanted = false
+	gun._update_beam(1.0 / 60.0)
+	_check(gun._beam.find_children("*", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return not m.visible), "and nothing of it is left when the trigger is let go")
 	GameState.environmental_kill.disconnect(hear)
 	await _strike()
+
+func _zap(gun: Weapon, cam: Camera3D, dir: Vector3) -> void:
+	cam.look_at(cam.global_position + dir, Vector3.UP)
+	gun.mag = 50
+	gun._cooldown = 0.0
+	gun._beam_tick = 0.0
+	gun._beam_wanted = true
+	gun._active_camera = cam
+	gun._active_shooter = player
+	gun._update_beam(1.0 / 60.0)
 
 func _fire(gun: Weapon, cam: Camera3D, dir: Vector3) -> void:
 	cam.look_at(cam.global_position + dir, Vector3.UP)

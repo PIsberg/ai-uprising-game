@@ -32,7 +32,7 @@ func _run() -> void:
 	GameState.current_state = GameState.State.PLAYING
 	seed(7)
 	_box(Vector3(0, -0.5, 0), Vector3(300, 1, 300))
-	for part: String in ["model", "words", "aim", "wrong", "floor", "deep"]:
+	for part: String in ["model", "words", "aim", "others", "wrong", "floor", "deep"]:
 		if _only.is_empty() or _only.has(part):
 			await call("_" + part)
 	if _only.is_empty() or _only.has("level"):
@@ -185,6 +185,57 @@ func _aim() -> void:
 	GameState.difficulty = was
 	_check(share[2] > 0.35 and share[3] > share[1] and share[1] < 0.5, "with the Foundry it hits them, and more the harder the game",
 		"(%d, %d and %d%%)" % share.slice(1).map(func(x: float) -> int: return roundi(x * 100.0)))
+
+## The OPTIC's beam and the SERVER's cleaver do not go through scatter_aim.
+func _others() -> void:
+	await _start()
+	var r := nt.readers[0]
+	player.global_position = Vector3(0, 0.05, 0)
+	var s := (load("res://scenes/enemies/server.tscn") as PackedScene).instantiate() as EnemyServer
+	s.position = Vector3(0, 0.05, -14)
+	add_child(s)
+	s.set_physics_process(false)
+	s.target = player
+	await _ticks(3)
+	player.velocity = Vector3(6, 0, 0)
+	_check(absf(_thrown_at(s).x) < 0.5, "a SERVER throws at who stands there")
+	r.sure = true
+	var lead := _thrown_at(s).x
+	_check(lead > 2.0 and lead < 7.0, "while the Foundry is sure it throws where they will be", "(%.1f m ahead)" % lead)
+	r.ghost = Vector3(8, 0.05, 0)
+	r.miss = NextToken.LOST
+	_check(absf(_thrown_at(s).x - 8.0) < 0.5, "and perplexed at who they would have been", "(%.1f m)" % _thrown_at(s).x)
+	s.free()
+	var o := (load("res://scenes/enemies/optic.tscn") as PackedScene).instantiate() as EnemyOptic
+	o.position = Vector3(0, 0.05, -10)
+	add_child(o)
+	o.set_physics_process(false)
+	o.target = player
+	await _ticks(3)
+	var hp := player.get("hp") as Damageable
+	for perplexed in [true, false]:
+		hp.current_health = hp.max_health
+		r.ghost = Vector3(8, 0.05, 0)
+		o._begin_beam()
+		while o._beaming():
+			player.velocity = Vector3.ZERO
+			r.miss = 1.0 if perplexed else 0.0
+			o._process_beam(1.0 / 60.0)
+		var hurt := hp.max_health - hp.current_health
+		if perplexed:
+			_check(hurt == 0.0 and rad_to_deg(o._beam_dir.angle_to(Vector3(8, 0, 10))) < 6.0, "a perplexed OPTIC cuts at who they would have been", "(%.1f)" % hurt)
+		else:
+			_check(hurt > 1.0, "one that is not cuts who stands there", "(%.1f)" % hurt)
+	o.free()
+	await _stop()
+
+## Where on the player's line (z = 0) the cleaver `s` throws now comes down, but for its fall.
+func _thrown_at(s: EnemyServer) -> Vector3:
+	s._release_cleaver()
+	var c := get_children().filter(func(n: Node) -> bool: return n is ThrownCleaver)[0] as ThrownCleaver
+	var at := c.global_position + c.velocity * (-c.global_position.z / c.velocity.z)
+	c.free()
+	return at
 
 func _wrong() -> void:
 	await _start()

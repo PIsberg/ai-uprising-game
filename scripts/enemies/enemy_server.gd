@@ -145,7 +145,7 @@ func _release_cleaver() -> void:
 	recoil = 0.8
 	var from := _throw_origin()
 	ThrownCleaver.throw_at(get_tree().current_scene, from,
-		target.global_position + Vector3.UP * 0.8, cleaver_speed, cleaver_damage)
+		aim_mark(0.8, from, cleaver_speed), cleaver_speed, cleaver_damage)
 	AudioBus.play_synth_at("impact_metal", from, -9.0, 2.4)
 
 ## Find the parts once RobotModel has placed the model (it hides the mesh until

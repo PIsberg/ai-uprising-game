@@ -110,7 +110,7 @@ func _begin_beam() -> void:
 	_beam_time = 0.0
 	_beam_tick_t = 0.0
 	if target:
-		_beam_dir = (target.global_position + Vector3.UP * 0.7 - _beam_origin()).normalized()
+		_beam_dir = (aim_mark(0.7, _beam_origin()) - _beam_origin()).normalized()
 	if _beam == null:
 		_beam = _make_beam()
 	if _beam2 == null and _rigged():
@@ -144,7 +144,7 @@ func _process_beam(delta: float) -> void:
 		_face_target(delta)
 
 	var origin := _beam_origin()
-	var aim_pt := (target.global_position + Vector3.UP * 0.7) if target else origin + _beam_dir
+	var aim_pt := aim_mark(0.7, origin) if target else origin + _beam_dir
 	var desired := (aim_pt - origin).normalized()
 
 	# Charge phase: locked onto the player, not yet lethal.
