@@ -782,6 +782,18 @@ func note_kept(n: int, world_pos: Vector3) -> void:
 	stat_kept += n
 	environmental_kill.emit("kept", world_pos)
 
+## A player did what the Foundry was sure they would not (NextToken), the `times`th time.
+const PERPLEXED_BONUS := 50
+const OUT_OF_DISTRIBUTION := 8 ## times in one level
+var stat_predicted := -1.0     ## share of their moves the Foundry saw coming; the debrief says it
+func note_perplexed(times: int, world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(PERPLEXED_BONUS)
+	environmental_kill.emit("perplexed", world_pos)
+	if times == OUT_OF_DISTRIBUTION:
+		out_of_distribution.emit()
+
 ## A frozen robot broke (IceShell). The robot's own kill has paid.
 const SHATTER_BONUS := 60
 func note_shatter(world_pos: Vector3) -> void:
@@ -1496,6 +1508,7 @@ func reset_level_stats() -> void:
 	stat_meltdowns = 0
 	stat_scrapped = 0
 	stat_kept = 0
+	stat_predicted = -1.0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -1620,7 +1633,7 @@ func grade_level() -> Dictionary:
 		"deaths": level_deaths,
 		"executions": stat_executions, "bounties": stat_bounties,
 		"dodges": stat_dodges, "best_rampage": stat_best_rampage,
-		"best_cascade": stat_best_cascade, "meltdowns": stat_meltdowns, "scrapped": stat_scrapped, "kept": stat_kept,
+		"best_cascade": stat_best_cascade, "meltdowns": stat_meltdowns, "scrapped": stat_scrapped, "kept": stat_kept, "predicted": stat_predicted,
 		"par": par, "speed_bonus": speed_bonus,
 		"assist": _damage_taken_setting(), "assist_mult": assist,
 		"points": score_pts,
@@ -3002,6 +3015,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal out_of_distribution ## a player has perplexed the Foundry eight times (NextToken, Achievements)
 signal unsubscribed      ## not one robot at work in Sector 45 heard the order (DayShift, Achievements)
 signal nothing_made_up  ## the DreamLift ridden to its end without one wrong answer (Achievements)
 signal constitutional   ## HELPFUL, HARMLESS and HONEST have all been law in one level (Achievements)

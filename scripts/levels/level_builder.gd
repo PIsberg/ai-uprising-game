@@ -327,6 +327,7 @@ func _ready() -> void:
 	_build_memories(def)
 	_build_event_horizon(def)
 	_build_day_shift(def)
+	_build_next_token(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1714,6 +1715,18 @@ func _build_day_shift(def: Dictionary) -> void:
 	d.bye_after = str(bye.get("after", ""))
 	d.bye_at = bye.get("at", Vector3.ZERO)
 	add_child(d)
+
+## The Foundry completes your sentence (NextToken).
+func _build_next_token(def: Dictionary) -> void:
+	var c: Dictionary = def.get("next_token", {})
+	if c.is_empty():
+		return
+	var n := NextToken.new()
+	n.name = "NextToken"
+	n.halo_at = c.get("halo", Vector3.INF)
+	n.deep_after = str(c.get("deep_after", ""))
+	n.deep_until = str(c.get("deep_until", ""))
+	add_child(n)
 
 ## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.
 func _build_memories(def: Dictionary) -> void:

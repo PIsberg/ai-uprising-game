@@ -2543,6 +2543,9 @@ func aim_spread_deg() -> float:
 ## An ATTENTION HEAD's gaze on the player tightens the whole cone (Attention).
 func scatter_aim(dir: Vector3, extra_deg: float = 0.0) -> Vector3:
 	var spread := (aim_spread_deg() + extra_deg) * Attention.spread_mult()
+	if NextToken.now: # the Foundry knows where they will be, or thinks so
+		dir = NextToken.now.aim(self, dir)
+		spread *= NextToken.now.spread(self)
 	if spread <= 0.0:
 		return dir
 	var axis := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5)

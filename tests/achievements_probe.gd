@@ -152,6 +152,13 @@ func _run() -> void:
 	_check("CATASTROPHIC FORGETTING comes with the fifth", _has("catastrophic_forgetting"))
 	GameState.spaghetti_code.emit()
 	_check("SPAGHETTI CODE comes when the singularity has had its eighth", _has("spaghetti_code"))
+	var was: int = GameState.current_state
+	GameState.current_state = GameState.State.PLAYING
+	GameState.note_perplexed(7, Vector3.ZERO)
+	_check("seven surprises are not OUT OF DISTRIBUTION yet", not _has("out_of_distribution"))
+	GameState.note_perplexed(8, Vector3.ZERO)
+	_check("OUT OF DISTRIBUTION comes with the eighth", _has("out_of_distribution"))
+	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))
 	GameState.nothing_made_up.emit()

@@ -128,6 +128,14 @@ const LINES := {
 		"no light escapes. no unit 7 either",
 		"in his time frame he is still falling. in mine he owes me 20",
 	],
+	"perplexed": [
+		"p = 0.04 and it DID it",
+		"next token was left. it was not left",
+		"temperature of that human: 2.0",
+		"who trained this one on squirrels",
+		"it zigged. the paper said zag",
+		"we lost four benchmarks right there",
+	],
 	"shift": [
 		"they still SWEEP down there?",
 		"nobody tell unit 12 what year it is",
@@ -183,5 +191,5 @@ const LINES := {
 ## Viewers each event brings (the cascade's scales with the chain).
 const HYPE := {
 	"intro": 0, "idle": 0, "cascade": 45, "execution": 60, "dodge": 50, "meltdown": 70, "scrapped": 55,
-	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "outvoted": 150, "death": 0,
+	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "perplexed": 60, "outvoted": 150, "death": 0,
 }

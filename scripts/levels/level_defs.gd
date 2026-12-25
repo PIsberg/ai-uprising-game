@@ -313,6 +313,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 		t["pos"] = _sv(t["pos"], s)
 	if def.has("dream_lift"):
 		def["dream_lift"]["pos"] = _sv(def["dream_lift"]["pos"], s)
+	if (def.get("next_token", {}) as Dictionary).has("halo"):
+		def["next_token"]["halo"] = _sv(def["next_token"]["halo"], s)
 	if def.has("day_shift"):
 		var shift: Dictionary = def["day_shift"]
 		for h in shift.get("horns", []):
@@ -4948,6 +4950,9 @@ static func _gpt() -> Dictionary:
 		# overload — the hall snaps to red alert (lights strobe red, klaxon, core
 		# erupts in periodic blasts + shakes) for the duration of the survive phase.
 		"overload": {"trigger_label": "Exfiltrate the weight fragments", "core": Vector3(0, 0, 0)},
+		# It reads your moves as a sentence and completes it (NextToken); what it expects
+		# goes round the core, and in the purge it needs less to be sure.
+		"next_token": {"halo": Vector3(0, 7.2, 0), "deep_after": "weights", "deep_until": "purge"},
 		"open_sky": false,
 		# Enlarged (was 44) so the hall opens into a northern WEIGHTS VAULT annex — an
 		# optional side-room with a reward cache, guarded by escalating waves. First

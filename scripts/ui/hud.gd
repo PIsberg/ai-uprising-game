@@ -965,7 +965,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1380,6 +1380,9 @@ func _update_highlights_block() -> void:
 	var kept := int(_last_stats.get("kept", 0))
 	if kept > 0:
 		bits.append("%d %s" % [kept, tr("STILL AT WORK")])
+	var guessed := float(_last_stats.get("predicted", -1.0))
+	if guessed >= 0.0:
+		bits.append(tr("%d%% PREDICTABLE") % roundi(guessed * 100.0))
 	if scrapped > 0:
 		bits.append("%d %s" % [scrapped, tr("SCRAPPED")])
 	if bounties > 0:

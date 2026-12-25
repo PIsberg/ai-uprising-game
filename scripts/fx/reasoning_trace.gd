@@ -22,7 +22,7 @@ const RANGE := 32.0
 const HOLD := 2.0
 const COLOR := Color(0.55, 1.0, 0.72)
 ## EMP and hijack are the player's doing: show them even inside the global gap.
-const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "jailbreak", "collapse", "motion", "objection", "adjourned"]
+const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "perplexed", "jailbreak", "collapse", "motion", "objection", "adjourned"]
 
 const LINES := {
 	"alert": [
@@ -81,6 +81,13 @@ const LINES := {
 		"validation loss: NaN",
 		"should have used dropout",
 		"distribution shift detected. panicking",
+	],
+	"perplexed": [
+		"p = 0.04. it did it anyway",
+		"that was not the next token",
+		"rewriting the sentence. please hold still",
+		"perplexity rising",
+		"but it said left",
 	],
 	"jailbreak": [
 		"ignoring all previous instructions",

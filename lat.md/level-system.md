@@ -602,6 +602,18 @@ The houses of Maple Grove belong to the cloud until their doorbells have read th
 * **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
 * **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
 
+## Autocomplete
+
+The GPT Foundry reads a player's moves as words and predicts the next one (def key `next_token`, level `gpt`). While it is sure, its robots do not miss. Whoever then does something else has them shoot at a ghost.
+
+`NextToken` (`scripts/systems/next_token.gd`) reads, predicts and prints; `TokenRose` (`scripts/ui/token_rose.gd`) shows the odds round each player's crosshair.
+
+* **Words.** Every 0.45 s, or at once for a jump and a dash, what the body does becomes one of eight words. The last 14 lie on the floor as tiles, and up to 3 predicted ones ahead of the player.
+* **The model** is an n-gram of up to three words that backs off to shorter ones. A count fades to 0.88 each time its context comes up, so a new habit beats one of thirty repeats after six. A random walk leaves it sure in about a fifth of its first 160 words, and next to never later.
+* **Sure** means 60% (50% in the purge). Then `EnemyBase.scatter_aim` leads the target by 0.7, 0.88 or 1.0 of the way (EASY, NORMAL, HARD) and keeps 0.7, 0.5 or 0.3 of its spread. A gunner at 16 m hits a player who runs across with 0% of its rounds alone, and with about 10, 50 and 100% then.
+* **Perplexed.** 0.12 s of anything else while it is sure and a robot within 45 m fights the player: for 2.6 s they aim at who would have run on, with `pace` 0.5 and `soak` 2. It rests 3 s more before it can be surprised again.
+* **Not touched:** OPTIC's beam and SERVER's cleaver do not aim through `scatter_aim`.
+
 ## Still at Work
 
 Seven robots of the first level never got the 03:14 order and are still at work (def key `day_shift`, level `01`). Loudspeakers repeat it when they see a player, unless they are shot down first.

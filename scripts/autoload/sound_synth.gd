@@ -174,6 +174,8 @@ func _register_jobs() -> void:
 	_job("hole_draw", _hole_draw.bind(2.4))
 	_job("hole_feed", _hole_feed.bind(4.6))
 	_job("hole_eat", _hole_eat.bind(1.1))
+	_job("token_sure", _token_sure.bind(0.16))
+	_job("token_wrong", _token_wrong.bind(0.7))
 	_job("horn_tone", _horn_tone.bind(0.2))
 	_job("horn_order", _horn_order.bind(1.9))
 	_job("horn_dies", _horn_dies.bind(0.8))
@@ -2065,6 +2067,41 @@ func _hole_eat(duration: float) -> AudioStreamWAV:
 		var s := sin(ph + 1.4 * sin(ph * 1.5) * (1.0 - u)) * 0.6 * smoothstep(0.0, 0.03, u)
 		s += sin(TAU * 44.0 * t) * 0.8 * smoothstep(0.55, 0.7, u)
 		_write(bytes, i, tanh(s * 1.4) * 0.66 * (1.0 - smoothstep(0.8, 1.0, u)))
+	return _to_stream(bytes)
+
+## The Foundry is sure: a key goes down and stays down.
+func _token_sure(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 420.0) * 0.7
+		s += sin(TAU * 1480.0 * t) * exp(-t * 46.0) * 0.4 + sin(TAU * 2220.0 * t) * exp(-t * 60.0) * 0.2
+		_write(bytes, i, s * 0.6)
+	return _to_stream(bytes)
+
+## ... and wrong: the carriage of a typewriter tears back, and the line is struck out.
+func _token_wrong(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	var band := 0.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		ph += TAU * lerpf(1900.0, 160.0, pow(minf(u * 2.2, 1.0), 0.6)) / SR
+		var r := rng.randf_range(-1.0, 1.0)
+		var f := lerpf(3800.0, 500.0, minf(u * 2.0, 1.0)) * 6.28 / SR
+		low += band * f
+		band += (r - low - band * 0.5) * f
+		var s := band * 0.5 * (1.0 - smoothstep(0.4, 0.55, u)) + signf(sin(ph)) * 0.22 * (1.0 - smoothstep(0.42, 0.5, u))
+		var b := t - 0.45 * duration # the bell at the end of the line
+		if b > 0.0:
+			s += (sin(TAU * 2637.0 * b) * 0.45 + sin(TAU * 5274.0 * b + 0.4) * 0.16) * exp(-b * 11.0)
+		_write(bytes, i, tanh(s * 1.5) * 0.7)
 	return _to_stream(bytes)
 
 ## A loudspeaker clears its throat: two notes a fourth apart, through a cone the size of a hat.
