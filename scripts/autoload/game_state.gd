@@ -833,6 +833,19 @@ func note_garbage(world_pos: Vector3) -> void:
 	if stat_garbage == GARBAGE_OUT:
 		garbage_out.emit()
 
+## A car of Route 7 went up (RoboCar), the `n`th in its lane within three seconds: each pays more than the last.
+const PILEUP_BONUS := 60
+const PHANTOM_BRAKING := 4 ## cars in one
+var stat_pileup := 0       ## the longest of this level
+func note_pileup(n: int, world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(PILEUP_BONUS * mini(n, 5))
+	stat_pileup = maxi(stat_pileup, n)
+	environmental_kill.emit("pileup", world_pos)
+	if n == PHANTOM_BRAKING:
+		phantom_braking.emit()
+
 ## A frozen robot broke (IceShell). The robot's own kill has paid.
 const SHATTER_BONUS := 60
 func note_shatter(world_pos: Vector3) -> void:
@@ -1560,6 +1573,7 @@ func reset_level_stats() -> void:
 	stat_hallucinated = 0
 	stat_unpictured = 0
 	stat_garbage = 0
+	stat_pileup = 0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -3144,6 +3158,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal phantom_braking ## four self-driving cars in one pile-up (RoboCar, Achievements)
 signal garbage_out ## a player has blown weights up under five robots of one level (ModelMerge, Achievements)
 signal ground_truth ## five robots of one level fell while they were in no picture, only in the water (Watermark, Achievements)
 signal model_collapse ## five robots of one level fell to robots that made things up (Temperature, Achievements)

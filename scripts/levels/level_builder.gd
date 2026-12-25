@@ -1279,6 +1279,14 @@ func _build_geometry(def: Dictionary) -> void:
 		# so the road markings/parking/signs below sit on real-looking asphalt.
 		floor_mat = _asphalt_material()
 		floor_surf = "surf_dirt"
+	elif def.has("tarmac"):
+		# The same as grey as it says: a motorway is worn lighter than a new street, and
+		# under night lamps the street's own near-black takes no light at all.
+		var worn := _asphalt_material().duplicate() as StandardMaterial3D
+		var grey: float = def["tarmac"]
+		worn.albedo_color = Color(grey, grey, grey * 1.05)
+		floor_mat = worn
+		floor_surf = "surf_dirt"
 	elif def.has("floor_color"):
 		floor_mat = _color_material(def["floor_color"], 0.95)
 		floor_surf = "surf_dirt" if def.get("open_sky", false) else "surf_concrete"
@@ -5624,6 +5632,7 @@ func _task_id(t: Dictionary) -> String:
 		"lesson": return t.get("id", "lesson")
 		"debate": return t.get("id", "debate")
 		"dream_lift": return t.get("id", "lift")
+		"ride": return t["id"]
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5690,6 +5699,9 @@ func _register_task_entry(t: Dictionary) -> void:
 		"dream_lift":
 			# No goal meter: the floors live in the label (DreamLift).
 			GameState.register_task(id, t.get("label", "Take the lift out"), 0.0, staged)
+		"ride":
+			# Nothing to activate: ConvoyRide counts and completes it.
+			GameState.register_task(id, t["label"], t.get("goal", 0.0), staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
 			GameState.register_task(id, t.get("label", "Reach extraction before the purge"), 0.0, staged)

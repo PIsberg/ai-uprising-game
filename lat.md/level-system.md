@@ -614,6 +614,21 @@ The Vulcan Forge runs at the temperature a language model is sampled at (def key
 * **Cold** (under 0.5): `cue` opens every robot's cooldown so that its shot falls on the volley, every 1.6 s, and `spread` is 0 (0.4 on EASY). Measured on a strafing player with 12 robots awake: 91 damage a second at 1.0, 61 in the cold, 38 in the heat (NORMAL, one run of 30 s each; three runs at 1.0 gave 81 to 91).
 * **Hot** (over 1.35): twice the spread, a random pause, every 3 s one robot in the fight hijacked for 3.6 s without a charge, and gouts of lava at the players, 16 damage where the floor has been lit for 1.4 s.
 
+## Route 7
+
+The hauler of level `convoy` rolls 580 m down a motorway among cars that drive themselves and believe the road signs, which a player can shoot into other signs.
+
+`ConvoyRide` (`scripts/levels/convoy_ride.gd`) owns the hauler, the pursuit, the signs, the toll and the traffic (`TRAFFIC`: at which of the hauler's metres which car turns up 45 m behind it).
+
+* **A sign** (`RoadSign`) is a 60. Every 45 of damage makes it the next to a machine: 130, STOP, ROUNDABOUT, 60. What they read hangs over it with how sure they are; after 12 s without a hit it is a 60 again. It can be read and shot from both sides.
+* **A taxi** (`RoboCar`) draws up beside the hauler, and 2.4 s later its fare is on the deck, unless two robots are there already: then it waits. A gun-truck keeps beside it for 18 s with a crew that shoots.
+* **At 130** it goes by with its fare. **At STOP** it brakes, whoever is aboard goes on without it (75 damage), and it drives on after 3 s. **At ROUNDABOUT** up to four go round a circle of 3.7 m for good.
+* **A column** drives 3.2 m apart. A car brakes for a standing one only if it saw it from 9 m away, so a column that is told to stop piles up, and four in one pile are PHANTOM BRAKING.
+* **People go first.** No car hits a player on foot. Its lidar shot (22 health) it pulls over blind; its hull holds 240, a truck's 420.
+* **The toll** (`TollGate`) stops the hauler halfway until two questions are answered with shots: 3 or 4 of nine squares with a thing from `RoadArt.THINGS`, then the one HUMAN among eight robots in disguise. Of pellets or a burst the square that got the most counts, once; a second shot takes it back. A wrong answer brings a gunslinger by taxi, a right one supplies. The pole of a traffic light may be ticked or not.
+* **The pursuit** pauses at the toll and in the rush hour at the end, where six taxis come at once.
+* **How hard.** A bot that never shoots a sign got through 9 rides of 10 with 9 deaths in all, one that does through 6 of 6 with 8 (`tests/convoy_playtest`, three respawns allowed). The road before this one cost the same bot 1 death in 2 rides.
+
 ## The Merge
 
 In the Crucible a fallen robot leaves its weights on the floor for whoever takes them up first (def key `model_merge`, level `crucible`), and the foundry pours what the robots took.

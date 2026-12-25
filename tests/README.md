@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-723 probes total: **374** wired into the headless suite (`suite`), **87**
+726 probes total: **376** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **262** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **263** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -161,9 +161,12 @@ or GPU-timing probes; `--headless` renders these black).
 | continue_label_probe | Main-menu Continue button names where the run resumes (saved level title, campaign position N/24, difficulty) via GameState.peek_save, which reads the save without touching the live run; hidden without a save (backs up and restores user://savegame.cfg) | suite |
 | continue_sweep_probe | Continue works from every campaign level: saves a returning player's run (two bonus weapons, one equipped, Armory supplies, an upgrade), wipes the singleton, loads it back and deploys the real level scene, asserting the spawned player carries all of it; ~90 s | suite |
 | conveyor_probe | ConveyorBelt: a player standing still on a 3 m/s belt is carried at 3.03 m/s and not sideways, an idle robot on it is carried, one beside it stays put (red with the belt's velocity zeroed: 0.00 m/s); The Assembly's belt runs east through the bulkhead gap under its press | suite |
-| convoy_playtest | Playtest bot rides Highway Breakout end to end (stays aboard, aim-assists, fires, exits) — is it winnable | headless |
+| convoy_playtest | Playtest bot rides Highway Breakout end to end (stays aboard, aim-assists, fires, answers the CAPTCHA with its gun, exits; `-- signs`: shoots the road signs too) — is it winnable | headless |
 | convoy_probe | Highway Breakout ride end to end: hauler rolls, player rides the deck, pursuit waves spawn, brute boards, friendly fire blocked, zipline out/back, and the demo charge reaches every Damageable inside its radius (kills are telemetry, not asserted — they depend on which wave is alive) | suite |
+| route7_probe | Route 7's traffic in the built level: 45 damage makes a sign the next (60, 130, STOP, ROUNDABOUT, 60), a rocket turns it once, it can be shot from both sides and is a 60 again after 12 s; each car of the schedule comes to a sign the hauler has just passed; a taxi draws up and its fare gets out on the deck; a STOP makes a pile of a column of four (score, PHANTOM BRAKING), alone it stops, throws its fare and drives on after 3 s; at 130 it goes by with its fare; at ROUNDABOUT three circle a quarter apart in either lane and a car that reads 60 waits before them until its fare walks; the lidar can be hit from the deck and a blind car pulls over; a car stops for a person on the road; a truck takes 420. `-- only=stop`. Red while a column crashed into a roundabout instead of joining it | suite |
+| route7_toll_probe | Route 7's toll in the built level: the hauler stops before the bar and that is the first task done (red before: it never was, the last metres were not counted), all nine squares and VERIFY can be hit from the open half of the deck; 60 questions have 3 or 4 right squares of 9, every thing comes up and none twice running; of a fan of pellets the square with the most counts, the rest of a burst does not take it back, a second shot does; nothing ticked is not handed in, one square short or too many is refused, the pole of a traffic light is right either way; a taxi at 130 ends at the bar, one at 60 is let through, behind a wreck at most four queue and their fares walk; one HUMAN among eight robots; the bar goes up, the hauler goes on, the interchange ends it | suite |
 | convoy_shot | Highway Breakout ride mid-roll: truck deck + roadside dressing | windowed |
+| route7_shot | Route 7 on the real ride, jumped from place to place: a sign as a 60, a 130 and a STOP with what they read, a taxi beside the hauler and its fare getting out, three cars in a roundabout, the toll from afar, asked, ticked, asking for HUMANS and open, a pile-up; `only=sign,taxi,round,toll,pile`, `lang=es`. `--windowed --resolution 1600x1000` is much faster | windowed |
 | crosshair_probe | Weapons with different spread identities; crosshair reads real per-weapon spread/aim data | windowed |
 | custodian_loot_probe | A real CUSTODIAN on a flat floor, the player 30 m off: it drives to a 35-point health pack 6 m away and swallows it, bulging (chassis 1.00 -> 1.07), and the swallow teaches; it never eats a weapon pickup, never heads for an ammo box behind a 40 m wall, leaves one beyond 14 m, and stays a disc throughout; destroyed (own kill drop off) it spills exactly what it ate; risen to fight it scavenges nothing. Red-checked: no spill, no line-of-sight filter, and weapons edible each fail. The first version passed its wall check by luck (a 6 m wall it could see round) and counted its random kill drop as spill | suite |
 | damage_dir_probe | Damage-direction arc renders screen-right of the crosshair for a hit from the player's right | windowed |

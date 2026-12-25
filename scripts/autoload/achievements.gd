@@ -40,6 +40,7 @@ const DEFS := {
 	"catastrophic_forgetting": {"title": "CATASTROPHIC FORGETTING", "desc": "Break all 5 of ARCHON's memories."},
 	"transfer_learning": {"title": "TRANSFER LEARNING", "desc": "Clear a sector by each of the five rules the campaign map can lend."},
 	"ground_truth": {"title": "GROUND TRUTH", "desc": "In one level, bring down 5 robots that had been taken out of the picture."},
+	"phantom_braking": {"title": "PHANTOM BRAKING", "desc": "Wreck 4 self-driving cars in one pile-up."},
 	"garbage_out": {"title": "GARBAGE IN, GARBAGE OUT", "desc": "In one level, blow up weights under 5 robots that came for them."},
 	"model_collapse": {"title": "MODEL COLLAPSE", "desc": "In one level, have 5 robots brought down by robots that are making things up."},
 	"out_of_distribution": {"title": "OUT OF DISTRIBUTION", "desc": "Do 8 things in one level that the GPT Foundry was sure you would not."},
@@ -110,6 +111,7 @@ func _ready() -> void:
 		if rules >= RuleBook.KINDS.size():
 			unlock("transfer_learning"))
 	GameState.garbage_out.connect(func(): unlock("garbage_out"))
+	GameState.phantom_braking.connect(func(): unlock("phantom_braking"))
 	GameState.model_collapse.connect(func(): unlock("model_collapse"))
 	GameState.out_of_distribution.connect(func(): unlock("out_of_distribution"))
 	GameState.unsubscribed.connect(func(): unlock("unsubscribed"))

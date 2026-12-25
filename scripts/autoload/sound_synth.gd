@@ -147,6 +147,13 @@ func _register_jobs() -> void:
 	_job("sonar_ping", _sonar_ping.bind(1.5))
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
+	_job("sign_flip", _sign_flip.bind(0.4))
+	_job("captcha_tick", _captcha_tick.bind(0.09))
+	_job("captcha_right", _captcha_right.bind(0.55))
+	_job("captcha_wrong", _captcha_wrong.bind(0.5))
+	_job("car_horn", _car_horn.bind(0.55))
+	_job("tyre_screech", _tyre_screech.bind(0.85))
+	_job("car_crash", _car_crash.bind(1.3))
 	_job("weights_land", _weights_land.bind(1.1))
 	_job("weights_merge", _weights_merge.bind(1.0))
 	_job("weights_up", _weights_up.bind(0.5))
@@ -2467,6 +2474,106 @@ func _gene_show(duration: float) -> AudioStreamWAV:
 			s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.003 * at) + 0.15 * sin(TAU * f * 5.01 * at) * exp(-at * 4.0)) * grow * 0.24
 		s *= 0.85 + 0.15 * sin(TAU * 7.0 * t)
 		_write(bytes, i, s * (1.0 - smoothstep(0.7, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## The road: a sheet of metal takes a round, and somebody changes their mind about it.
+func _sign_flip(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := (sin(TAU * 1340.0 * t) + 0.6 * sin(TAU * 2110.0 * t)) * exp(-t * 26.0) * 0.4 + rng.randf_range(-1.0, 1.0) * exp(-t * 160.0) * 0.6
+		var u := t - 0.12
+		if u >= 0.0:
+			s += signf(sin(TAU * (620.0 if u < 0.08 else 930.0) * u)) * 0.16 * minf(1.0, (duration - t) * 9.0)
+		_write(bytes, i, s * 0.7)
+	return _to_stream(bytes)
+
+## A box is ticked.
+func _captcha_tick(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		_write(bytes, i, (sin(TAU * 1180.0 * t) + 0.4 * sin(TAU * 2360.0 * t)) * exp(-t * 60.0) * minf(1.0, t * 1500.0) * 0.6)
+	return _to_stream(bytes)
+
+## Human: two notes up, as a till has it.
+func _captcha_right(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: Vector2 in [Vector2(0.0, 784.0), Vector2(0.13, 1174.7)]:
+			var u := t - k.x
+			if u >= 0.0:
+				s += (sin(TAU * k.y * u) + 0.3 * sin(TAU * k.y * 2.0 * u)) * exp(-u * 8.0) * minf(1.0, u * 400.0)
+		_write(bytes, i, s * 0.4 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## Not human: the same till, shut in your face.
+func _captcha_wrong(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var on := 1.0 if t < 0.16 or (t > 0.22 and t < 0.46) else 0.0
+		_write(bytes, i, (signf(sin(TAU * 196.0 * t)) + signf(sin(TAU * 185.0 * t))) * 0.24 * on * minf(1.0, (duration - t) * 20.0))
+	return _to_stream(bytes)
+
+## A polite car: two notes a third apart, short.
+func _car_horn(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for f: float in [392.0, 494.0]:
+			s += sin(TAU * f * t) + 0.55 * sin(TAU * f * 2.0 * t) + 0.4 * sin(TAU * f * 3.0 * t) + 0.2 * sin(TAU * f * 5.0 * t)
+		var gate := 1.0 if t < 0.16 or t > 0.24 else 0.0
+		_write(bytes, i, tanh(s * 0.5) * 0.55 * gate * minf(1.0, t * 90.0) * minf(1.0, (duration - t) * 24.0))
+	return _to_stream(bytes)
+
+## Four tyres that were not asked.
+func _tyre_screech(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var a := 0.0
+	var b := 0.0
+	var wob := 0.0
+	for i in n:
+		var t := float(i) / SR
+		wob = lerpf(wob, rng.randf_range(-1.0, 1.0), 0.01)
+		var f := lerpf(1180.0, 760.0, t / duration) * (1.0 + wob * 0.35)
+		a += TAU * f / SR
+		b += TAU * f * 1.34 / SR
+		var s := (tanh(sin(a) * 3.0) * 0.5 + tanh(sin(b) * 2.0) * 0.32) * (0.75 + 0.5 * wob) + rng.randf_range(-1.0, 1.0) * 0.16
+		_write(bytes, i, s * 0.5 * minf(1.0, t * 30.0) * minf(1.0, (duration - t) * 5.0))
+	return _to_stream(bytes)
+
+## Sheet metal, then glass, then what is still rolling.
+func _car_crash(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	var glass := PackedVector2Array()
+	for k in 7:
+		glass.append(Vector2(rng.randf_range(0.08, 0.7), rng.randf_range(2600.0, 5200.0)))
+	for i in n:
+		var t := float(i) / SR
+		var r := rng.randf_range(-1.0, 1.0)
+		low = lerpf(low, r, 0.09)
+		var s := low * 3.2 * exp(-t * 9.0) + r * 0.55 * exp(-t * 26.0) + sin(TAU * (74.0 - 26.0 * t) * t) * exp(-t * 7.0) * 0.9
+		s += (sin(TAU * 310.0 * t) + sin(TAU * 437.0 * t) + sin(TAU * 688.0 * t)) * exp(-t * 12.0) * 0.2
+		for g in glass:
+			var u := t - g.x
+			if u >= 0.0 and u < 0.2:
+				s += sin(TAU * g.y * u) * exp(-u * 34.0) * 0.16
+		_write(bytes, i, tanh(s * 1.2) * 0.8 * minf(1.0, (duration - t) * 8.0))
 	return _to_stream(bytes)
 
 ## A casting on a stone floor: a struck bar that rings out of tune with itself, bounces

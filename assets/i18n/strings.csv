@@ -237,7 +237,6 @@ Seize the command deck,Seize the command deck,Toma el puente de mando,Prenez le 
 Survive the Hollow's answer,Survive the Hollow's answer,Sobrevive a la respuesta de la Hondonada,Survivez à la réponse du Creux,Überlebe die Antwort der Senke,Sobreviva à resposta da Depressão
 Survive the forge's fury,Survive the forge's fury,Sobrevive a la furia de la forja,Survivez à la fureur de la forge,Überlebe den Zorn der Schmiede,Sobreviva à fúria da forja
 Survive the purge protocol,Survive the purge protocol,Sobrevive al protocolo de purga,Survivez au protocole de purge,Überlebe das Säuberungsprotokoll,Sobreviva ao protocolo de expurgo
-Survive the ride,Survive the ride,Sobrevive al trayecto,Survivez au trajet,Überlebe die Fahrt,Sobreviva à viagem
 THE BASIN EMPTIES ITS CAGES,THE BASIN EMPTIES ITS CAGES,LA CUENCA VACÍA SUS JAULAS,LE BASSIN VIDE SES CAGES,DAS BECKEN LEERT SEINE KÄFIGE,A BACIA ESVAZIA SUAS JAULAS
 THE HOLLOW ANSWERS — SPAWNLINGS,THE HOLLOW ANSWERS — SPAWNLINGS,LA HONDONADA RESPONDE — CRÍAS,LE CREUX RÉPOND — REJETONS,DIE SENKE ANTWORTET — BRUTLINGE,A DEPRESSÃO RESPONDE — CRIAS
 THE HOLLOW'S CHAMPION,THE HOLLOW'S CHAMPION,EL CAMPEÓN DE LA HONDONADA,LE CHAMPION DU CREUX,DER CHAMPION DER SENKE,O CAMPEÃO DA DEPRESSÃO
@@ -2241,3 +2240,101 @@ this is why we scan the safetensors,this is why we scan the safetensors,por esto
 he bent down for a mauler and got a mauler,he bent down for a mauler and got a mauler,se agachó por un mauler y le cayó un mauler,"il s'est penché pour un mauler, il s'est pris un mauler",er bückte sich nach einem Mauler und bekam einen Mauler,ele se abaixou por um mauler e levou um mauler
 garbage in. garbage everywhere,garbage in. garbage everywhere,entra basura. basura por todas partes,déchets en entrée. déchets partout,Müll rein. Müll überall,entra lixo. lixo por toda parte
 "loading checkpoint, still warm","loading checkpoint, still warm","cargando checkpoint, aún caliente","chargement du checkpoint, encore chaud","lade Checkpoint, noch warm","carregando checkpoint, ainda quente"
+"Ride the hauler down the highway, prove at the toll that you are human, and make the interchange","Ride the hauler down the highway, prove at the toll that you are human, and make the interchange","Viaja en el camión por la autopista, demuestra en el peaje que eres humano y llega al intercambiador","Prends le camion sur l'autoroute, prouve au péage que tu es humain et atteins l'échangeur","Fahr mit dem Laster über die Autobahn, beweise an der Mautstelle, dass du ein Mensch bist, und erreiche das Kreuz","Siga no caminhão pela rodovia, prove no pedágio que é humano e chegue ao trevo"
+Ride the hauler to the toll plaza,Ride the hauler to the toll plaza,Viaja en el camión hasta el peaje,Prends le camion jusqu'au péage,Fahr mit dem Laster zur Mautstelle,Siga no caminhão até o pedágio
+"Prove that you are human: shoot the squares, then VERIFY","Prove that you are human: shoot the squares, then VERIFY",Demuestra que eres humano: dispara a los cuadros y luego a VERIFICAR,"Prouve que tu es humain : tire sur les cases, puis sur VALIDER","Beweise, dass du ein Mensch bist: Schieß auf die Felder, dann auf BESTÄTIGEN",Prove que é humano: atire nos quadrados e depois em VERIFICAR
+Hold the deck to the interchange,Hold the deck to the interchange,Defiende la plataforma hasta el intercambiador,Tiens le plateau jusqu'à l'échangeur,Halte die Ladefläche bis zum Kreuz,Defenda a carroceria até o trevo
+SPEED LIMIT 60,SPEED LIMIT 60,LÍMITE 60,LIMITE 60,TEMPO 60,LIMITE 60
+SPEED LIMIT 130,SPEED LIMIT 130,LÍMITE 130,LIMITE 130,TEMPO 130,LIMITE 130
+STOP,STOP,STOP,STOP,STOP,PARE
+ROUNDABOUT,ROUNDABOUT,ROTONDA,ROND-POINT,KREISVERKEHR,ROTATÓRIA
+TAXI,TAXI,TAXI,TAXI,TAXI,TÁXI
+YOU HAVE ARRIVED,YOU HAVE ARRIVED,HA LLEGADO A SU DESTINO,VOUS ÊTES ARRIVÉ,SIE HABEN IHR ZIEL ERREICHT,VOCÊ CHEGOU AO DESTINO
+THANK YOU FOR DRIVING SAFELY,THANK YOU FOR DRIVING SAFELY,GRACIAS POR CONDUCIR CON PRUDENCIA,MERCI DE CONDUIRE PRUDEMMENT,DANKE FÜR IHRE VORSICHTIGE FAHRWEISE,OBRIGADO POR DIRIGIR COM SEGURANÇA
+PEDESTRIAN. AFTER YOU.,PEDESTRIAN. AFTER YOU.,PEATÓN. USTED PRIMERO.,PIÉTON. APRÈS VOUS.,FUSSGÄNGER. NACH IHNEN.,PEDESTRE. VOCÊ PRIMEIRO.
+RIDE CANCELLED. FEE 4.99,RIDE CANCELLED. FEE 4.99,"VIAJE CANCELADO. CARGO: 4,99","COURSE ANNULÉE. FRAIS : 4,99","FAHRT STORNIERT. GEBÜHR 4,99","CORRIDA CANCELADA. TAXA: 4,99"
+130. FINALLY,130. FINALLY,130. POR FIN,130. ENFIN,130. ENDLICH,130. ATÉ QUE ENFIM
+STOP SIGN. STOPPING,STOP SIGN. STOPPING,SEÑAL DE STOP. PARO,PANNEAU STOP. JE M'ARRÊTE,STOPPSCHILD. ICH HALTE,PLACA PARE. PARANDO
+ROUNDABOUT. FOURTH EXIT,ROUNDABOUT. FOURTH EXIT,ROTONDA. CUARTA SALIDA,ROND-POINT. QUATRIÈME SORTIE,KREISVERKEHR. VIERTE AUSFAHRT,ROTATÓRIA. QUARTA SAÍDA
+FOURTH EXIT,FOURTH EXIT,CUARTA SALIDA,QUATRIÈME SORTIE,VIERTE AUSFAHRT,QUARTA SAÍDA
+RECALCULATING,RECALCULATING,RECALCULANDO,RECALCUL EN COURS,ROUTE WIRD NEU BERECHNET,RECALCULANDO
+ENJOY THE RIDE,ENJOY THE RIDE,DISFRUTE DEL VIAJE,PROFITEZ DE LA BALADE,GENIESSEN SIE DIE FAHRT,APROVEITE O PASSEIO
+SENSOR LOST. PULLING OVER,SENSOR LOST. PULLING OVER,SENSOR PERDIDO. ME APARTO,CAPTEUR PERDU. JE ME RANGE,SENSOR WEG. ICH FAHRE RECHTS RAN,SENSOR PERDIDO. ENCOSTANDO
+PLEASE RATE YOUR RIDE,PLEASE RATE YOUR RIDE,VALORE SU VIAJE,NOTEZ VOTRE COURSE,BITTE BEWERTEN SIE DIE FAHRT,AVALIE SUA CORRIDA
+CHECKING...,CHECKING...,COMPROBANDO...,VÉRIFICATION...,WIRD GEPRÜFT...,VERIFICANDO...
+PLEASE TRY AGAIN. A HUMAN WOULD KNOW THIS.,PLEASE TRY AGAIN. A HUMAN WOULD KNOW THIS.,INTÉNTELO DE NUEVO. UN HUMANO LO SABRÍA.,RÉESSAYEZ. UN HUMAIN LE SAURAIT.,NOCH EINMAL BITTE. EIN MENSCH WÜSSTE DAS.,TENTE DE NOVO. UM HUMANO SABERIA.
+THANK YOU. HUMAN CONFIRMED.,THANK YOU. HUMAN CONFIRMED.,GRACIAS. HUMANO CONFIRMADO.,MERCI. HUMAIN CONFIRMÉ.,DANKE. MENSCH BESTÄTIGT.,OBRIGADO. HUMANO CONFIRMADO.
+LOCATION SHARED,LOCATION SHARED,UBICACIÓN COMPARTIDA,POSITION PARTAGÉE,STANDORT GETEILT,LOCALIZAÇÃO COMPARTILHADA
+Select all squares with,Select all squares with,Seleccione todos los cuadros con,Sélectionnez toutes les cases avec,Wählen Sie alle Felder mit,Selecione todos os quadrados com
+TRAFFIC LIGHTS,TRAFFIC LIGHTS,SEMÁFOROS,FEUX TRICOLORES,AMPELN,SEMÁFOROS
+BUSES,BUSES,AUTOBUSES,BUS,BUSSEN,ÔNIBUS
+BICYCLES,BICYCLES,BICICLETAS,VÉLOS,FAHRRÄDERN,BICICLETAS
+FIRE HYDRANTS,FIRE HYDRANTS,BOCAS DE INCENDIO,BOUCHES D'INCENDIE,HYDRANTEN,HIDRANTES
+CROSSWALKS,CROSSWALKS,PASOS DE PEATONES,PASSAGES PIÉTONS,ZEBRASTREIFEN,FAIXAS DE PEDESTRES
+HUMANS,HUMANS,HUMANOS,HUMAINS,MENSCHEN,HUMANOS
+VERIFY,VERIFY,VERIFICAR,VALIDER,BESTÄTIGEN,VERIFICAR
+GO,GO,SIGA,PASSEZ,FAHRT,SIGA
+Does the pole count? We are still arguing.,Does the pole count? We are still arguing.,¿El poste cuenta? Seguimos discutiendo.,Le poteau compte ? On en débat encore.,Zählt der Mast? Wir streiten noch.,O poste conta? Ainda estamos discutindo.
+SHOOT A SQUARE TO TICK IT,SHOOT A SQUARE TO TICK IT,DISPARE A UN CUADRO PARA MARCARLO,TIREZ SUR UNE CASE POUR LA COCHER,"AUF EIN FELD SCHIESSEN, UM ES ANZUKREUZEN",ATIRE EM UM QUADRADO PARA MARCÁ-LO
+ROUTE 7 TOLL,ROUTE 7 TOLL,PEAJE RUTA 7,PÉAGE ROUTE 7,MAUT ROUTE 7,PEDÁGIO ROTA 7
+MACHINES DRIVE ON,MACHINES DRIVE ON,MÁQUINAS: SIGAN,MACHINES : PASSEZ,MASCHINEN: DURCHFAHREN,MÁQUINAS: SIGAM
+HUMANS: HAVE YOUR PROOF READY,HUMANS: HAVE YOUR PROOF READY,HUMANOS: PREPAREN SU PRUEBA,HUMAINS : PRÉPAREZ VOTRE PREUVE,MENSCHEN: NACHWEIS BEREITHALTEN,HUMANOS: TENHAM A PROVA EM MÃOS
+THANK YOU FOR IDENTIFYING YOURSELF. HUMANS FOUND: 1.,THANK YOU FOR IDENTIFYING YOURSELF. HUMANS FOUND: 1.,GRACIAS POR IDENTIFICARTE. HUMANOS ENCONTRADOS: 1.,MERCI DE VOUS ÊTRE IDENTIFIÉ. HUMAINS TROUVÉS : 1.,DANKE FÜR DIE IDENTIFIZIERUNG. GEFUNDENE MENSCHEN: 1.,OBRIGADO POR SE IDENTIFICAR. HUMANOS ENCONTRADOS: 1.
+"THE CARS DRIVE THEMSELVES AND BELIEVE THE SIGNS. Shoot a sign over their lane and they read something else: 130, STOP, ROUNDABOUT.","THE CARS DRIVE THEMSELVES AND BELIEVE THE SIGNS. Shoot a sign over their lane and they read something else: 130, STOP, ROUNDABOUT.","LOS COCHES SE CONDUCEN SOLOS Y CREEN LAS SEÑALES. Dispara a una señal sobre su carril y leerán otra cosa: 130, STOP, ROTONDA.","LES VOITURES ROULENT SEULES ET CROIENT LES PANNEAUX. Tire sur un panneau au-dessus de leur voie et elles liront autre chose : 130, STOP, ROND-POINT.","DIE AUTOS FAHREN VON SELBST UND GLAUBEN DEN SCHILDERN. Schieß auf ein Schild über ihrer Spur und sie lesen etwas anderes: 130, STOP, KREISVERKEHR.","OS CARROS DIRIGEM SOZINHOS E ACREDITAM NAS PLACAS. Atire em uma placa sobre a faixa deles e eles leem outra coisa: 130, PARE, ROTATÓRIA."
+"THE TOLL WANTS PROOF THAT YOU ARE HUMAN. Shoot the right squares, then VERIFY. A second shot takes one back.","THE TOLL WANTS PROOF THAT YOU ARE HUMAN. Shoot the right squares, then VERIFY. A second shot takes one back.",EL PEAJE QUIERE PRUEBAS DE QUE ERES HUMANO. Dispara a los cuadros correctos y luego a VERIFICAR. Un segundo disparo desmarca uno.,"LE PÉAGE VEUT LA PREUVE QUE TU ES HUMAIN. Tire sur les bonnes cases, puis sur VALIDER. Un second tir en décoche une.","DIE MAUT WILL EINEN BEWEIS, DASS DU EIN MENSCH BIST. Schieß auf die richtigen Felder, dann auf BESTÄTIGEN. Ein zweiter Schuss nimmt eins zurück.",O PEDÁGIO QUER PROVA DE QUE VOCÊ É HUMANO. Atire nos quadrados certos e depois em VERIFICAR. Um segundo tiro desmarca.
+A robotaxi brings a robot to your deck. Shoot the spinning lidar on its mast and it pulls over blind.,A robotaxi brings a robot to your deck. Shoot the spinning lidar on its mast and it pulls over blind.,Un robotaxi trae un robot a tu plataforma. Dispara al lidar que gira en su mástil y se apartará a ciegas.,"Un robotaxi amène un robot sur ton plateau. Tire sur le lidar qui tourne sur son mât et il se range, aveugle.","Ein Robotaxi bringt einen Roboter auf deine Ladefläche. Schieß auf das kreisende Lidar am Mast, und es fährt blind rechts ran.",Um robotáxi traz um robô para a sua carroceria. Atire no lidar que gira no mastro e ele encosta às cegas.
+"INTERCHANGE  0.5 km
+HUMANS  0","INTERCHANGE  0.5 km
+HUMANS  0","INTERCAMBIADOR  0,5 km
+HUMANOS  0","ÉCHANGEUR  0,5 km
+HUMAINS  0","KREUZ  0,5 km
+MENSCHEN  0","TREVO  0,5 km
+HUMANOS  0"
+"KEEP YOUR HANDS
+OFF THE WHEEL","KEEP YOUR HANDS
+OFF THE WHEEL","NO TOQUE
+EL VOLANTE","NE TOUCHEZ PAS
+AU VOLANT","HÄNDE WEG
+VOM LENKRAD","TIRE AS MÃOS
+DO VOLANTE"
+"TOLL PLAZA  50 m
+PROOF REQUIRED","TOLL PLAZA  50 m
+PROOF REQUIRED","PEAJE  50 m
+SE EXIGE PRUEBA","PÉAGE  50 m
+PREUVE EXIGÉE","MAUTSTELLE  50 m
+NACHWEIS ERFORDERLICH","PEDÁGIO  50 m
+PROVA OBRIGATÓRIA"
+"NO SERVICES
+NO SURVIVORS","NO SERVICES
+NO SURVIVORS","SIN SERVICIOS
+SIN SUPERVIVIENTES","PAS DE SERVICES
+PAS DE SURVIVANTS","KEINE RASTSTÄTTE
+KEINE ÜBERLEBENDEN","SEM SERVIÇOS
+SEM SOBREVIVENTES"
+"THIS ROAD LEARNS
+FROM YOUR MISTAKES","THIS ROAD LEARNS
+FROM YOUR MISTAKES","ESTA VÍA APRENDE
+DE SUS ERRORES","CETTE ROUTE APPREND
+DE VOS ERREURS","DIESE STRASSE LERNT
+AUS IHREN FEHLERN","ESTA VIA APRENDE
+COM SEUS ERROS"
+"RUSH HOUR
+EXPECT NOTHING","RUSH HOUR
+EXPECT NOTHING","HORA PUNTA
+NO ESPERE NADA","HEURE DE POINTE
+N'ESPÉREZ RIEN","STOSSZEIT
+ERWARTEN SIE NICHTS","HORA DO RUSH
+NÃO ESPERE NADA"
+NOT INSURED,NOT INSURED,SIN SEGURO,NON ASSURÉ,NICHT VERSICHERT,SEM SEGURO
+the sign said stop so he stopped. respect,the sign said stop so he stopped. respect,la señal decía stop y paró. respeto,le panneau disait stop alors il a stoppé. respect,"auf dem Schild stand Stopp, also hielt er. Respekt",a placa dizia pare e ele parou. respeito
+level 5 autonomy. level 1 brakes,level 5 autonomy. level 1 brakes,autonomía nivel 5. frenos nivel 1,autonomie niveau 5. freins niveau 1,Autonomie Stufe 5. Bremsen Stufe 1,autonomia nível 5. freios nível 1
+two pieces of tape. TWO,two pieces of tape. TWO,dos trozos de cinta. DOS,deux bouts de scotch. DEUX,zwei Stück Klebeband. ZWEI,dois pedaços de fita. DOIS
+my insurer is also a robot. we are not speaking,my insurer is also a robot. we are not speaking,mi aseguradora también es un robot. no nos hablamos,mon assureur est aussi un robot. on ne se parle plus,mein Versicherer ist auch ein Roboter. wir reden nicht mehr,meu seguro também é um robô. não estamos nos falando
+he did not see it in training so it is not there,he did not see it in training so it is not there,"no lo vio en el entrenamiento, así que no está ahí",il ne l'a pas vu à l'entraînement donc ça n'existe pas,"er hat es im Training nicht gesehen, also ist es nicht da","ele não viu no treinamento, então não está lá"
+TRAFFIC JAM. FEE 11.50,TRAFFIC JAM. FEE 11.50,"ATASCO. TARIFA 11,50","EMBOUTEILLAGE. FRAIS 11,50","STAU. GEBÜHR 11,50","ENGARRAFAMENTO. TAXA 11,50"
+TOLL PAID — SUPPLIES ON THE DECK,TOLL PAID — SUPPLIES ON THE DECK,PEAJE PAGADO — SUMINISTROS EN LA PLATAFORMA,PÉAGE PAYÉ — RAVITAILLEMENT SUR LE PLATEAU,MAUT BEZAHLT — VORRÄTE AUF DER LADEFLÄCHE,PEDÁGIO PAGO — SUPRIMENTOS NA CARROCERIA
+NO ROOM. THE METER IS RUNNING,NO ROOM. THE METER IS RUNNING,NO HAY SITIO. EL TAXÍMETRO CORRE,PLUS DE PLACE. LE COMPTEUR TOURNE,KEIN PLATZ. DIE UHR LÄUFT,SEM ESPAÇO. O TAXÍMETRO CORRE
+"RUSH HOUR AHEAD — SIX TAXIS, TWO SIGNS","RUSH HOUR AHEAD — SIX TAXIS, TWO SIGNS","HORA PUNTA A LA VISTA — SEIS TAXIS, DOS SEÑALES","HEURE DE POINTE DEVANT — SIX TAXIS, DEUX PANNEAUX","STOSSZEIT VORAUS — SECHS TAXIS, ZWEI SCHILDER","HORA DE PONTA À FRENTE — SEIS TÁXIS, DUAS PLACAS"
+PLEASE SELECT ALL MATCHING IMAGES,PLEASE SELECT ALL MATCHING IMAGES,SELECCIONA TODAS LAS IMÁGENES QUE COINCIDAN,SÉLECTIONNEZ TOUTES LES IMAGES CORRESPONDANTES,BITTE ALLE PASSENDEN BILDER AUSWÄHLEN,SELECIONE TODAS AS IMAGENS CORRESPONDENTES
+PHANTOM BRAKING,PHANTOM BRAKING,FRENADO FANTASMA,FREINAGE FANTÔME,PHANTOMBREMSUNG,FRENAGEM FANTASMA
+Wreck 4 self-driving cars in one pile-up.,Wreck 4 self-driving cars in one pile-up.,Destroza 4 coches autónomos en un choque en cadena.,Détruisez 4 voitures autonomes dans un même carambolage.,Schrotte 4 selbstfahrende Autos in einer einzigen Massenkarambolage.,Destrua 4 carros autônomos em um só engavetamento.

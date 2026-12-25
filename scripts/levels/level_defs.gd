@@ -626,11 +626,12 @@ static func _defs() -> Dictionary:
 static func _convoy() -> Dictionary:
 	return {
 		"name": "Highway Breakout",
-		"objective": "Ride the hauler down the highway and survive to the interchange",
+		"objective": "Ride the hauler down the highway, prove at the toll that you are human, and make the interchange",
 		"sign": "ROUTE 7 · AUTHORISED FREIGHT ONLY",
 		"slogans": ["STAY IN YOUR LANE", "FREIGHT MOVES. YOU DO NOT.", "ROUTE 7 IS PACIFIED"],
-		"spawn": Vector3(0, 0.5, 178),
-		"floor_size": Vector2(44, 380),
+		"spawn": Vector3(0, 0.5, 298),
+		"floor_size": Vector2(44, 620),
+		"tarmac": 0.34, # the lanes are ConvoyRide's (_paint_road)
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
 		"landmark": {"kind": "stacks", "sign": "MAINFRAME"},
@@ -640,7 +641,8 @@ static func _convoy() -> Dictionary:
 		# the campaign).
 		"env": {
 			"stars": true, "star_brightness": 1.6, "milkyway": 0.3,
-			"moon_dir": Vector3(-0.35, 0.45, -0.8), "moon_glow": 1.8,
+			# High over the left verge: ahead and low it stood right behind the first sign.
+			"moon_dir": Vector3(-0.62, 0.6, -0.5), "moon_glow": 1.8,
 			"sky_top": Color(0.02, 0.03, 0.08), "sky_horizon": Color(0.28, 0.16, 0.1),
 			"ground": Color(0.05, 0.04, 0.04), "fog": Color(0.34, 0.28, 0.26),
 			"fog_density": 0.007, "ambient": Color(0.6, 0.62, 0.78), "ambient_energy": 0.6,
@@ -649,29 +651,38 @@ static func _convoy() -> Dictionary:
 			"contrast": 1.14, "saturation": 1.12, "brightness": 0.9,
 		},
 		# Everything on this level is positioned against ConvoyRide's
-		# hand-authored world (truck path ±170, platform/scenery z's) — the
+		# hand-authored world (truck path ±290, platform/scenery z's) — the
 		# def half must not scale away from it. See get_def.
 		"world_scale": 1.0,
 		"tasks": [
-			{"type": "survive", "seconds": 70, "label": "Survive the ride"},
+			# Metres, squares and metres: ConvoyRide drives all three (ride).
+			{"type": "ride", "id": "road", "goal": 260.0, "label": "Ride the hauler to the toll plaza"},
+			{"type": "ride", "id": "toll", "goal": 2.0, "after": "road", "label": "Prove that you are human: shoot the squares, then VERIFY"},
+			{"type": "ride", "id": "home", "goal": 320.0, "after": "toll", "label": "Hold the deck to the interchange"},
 		],
 		"enemies": [], # the ConvoyRide node spawns the pursuit waves
-		# Beside the road, not dead ahead of the parked truck: the old (0,-176)
+		# Beside the road, not dead ahead of the parked truck: the old (0,-296)
 		# sat at ground level directly behind the CAB, so from the deck the
 		# portal was hidden inside the truck's own silhouette and the "walk
 		# straight at it" instinct ran you into the cab wall (playtest bot
 		# never completed the level; a player gets the same dead end). Off to
 		# the roadside it's visible from the deck and the route — hop the side
 		# rail, walk over — explains itself.
-		"exit": Vector3(7.5, 1.5, -174),
+		"exit": Vector3(7.5, 1.5, -294),
 		# Roadside blocks so the ride has parallax and cover from side fire.
 		"buildings": [
-			{"pos": Vector3(-17, 4.0, 120), "size": Vector3(8, 8, 14)},
-			{"pos": Vector3(17, 5.0, 70), "size": Vector3(8, 10, 12)},
-			{"pos": Vector3(-17, 3.5, 10), "size": Vector3(8, 7, 16)},
-			{"pos": Vector3(17, 4.5, -50), "size": Vector3(8, 9, 12)},
-			{"pos": Vector3(-17, 5.5, -110), "size": Vector3(8, 11, 14)},
-			{"pos": Vector3(17, 4.0, -150), "size": Vector3(8, 8, 10)},
+			{"pos": Vector3(17, 5.0, 262), "size": Vector3(8, 10, 12)},
+			{"pos": Vector3(-17, 4.0, 226), "size": Vector3(8, 8, 14)},
+			{"pos": Vector3(-17, 6.0, 164), "size": Vector3(8, 12, 18)},
+			{"pos": Vector3(17, 5.0, 112), "size": Vector3(8, 10, 12)},
+			{"pos": Vector3(-17, 3.5, 84), "size": Vector3(8, 7, 16)},
+			{"pos": Vector3(-17, 4.5, -38), "size": Vector3(8, 9, 14)},
+			{"pos": Vector3(17, 4.5, -62), "size": Vector3(8, 9, 12)},
+			{"pos": Vector3(-17, 5.5, -112), "size": Vector3(8, 11, 14)},
+			{"pos": Vector3(17, 6.5, -166), "size": Vector3(8, 13, 12)},
+			{"pos": Vector3(-17, 4.0, -206), "size": Vector3(8, 8, 12)},
+			{"pos": Vector3(17, 4.0, -246), "size": Vector3(8, 8, 10)},
+			{"pos": Vector3(-17, 6.0, -276), "size": Vector3(8, 12, 14)},
 		],
 	}
 
