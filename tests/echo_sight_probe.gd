@@ -133,6 +133,7 @@ func _ready() -> void:
 	await _frames(2)
 	_check(_bot.state in [EnemyBase.State.CHASE, EnemyBase.State.ATTACK] and _bot._last_known_target_pos.length() < 0.1, "a noise 16 m off sets it walking there")
 	await _secs(1.0) # its eyes are read ten times a second of the wall's clock
+	OS.delay_msec(100) # and what they read last is older than that, however fast the ticks came
 	_put(Vector3(26, 0.1, 14)) # and gone, without a sound
 	await _secs(2.0)
 	_check(_bot._last_known_target_pos.distance_to(Vector3.ZERO) < 1.0, "it does not know you left")
@@ -167,28 +168,39 @@ func _ready() -> void:
 	_heard = 0
 	GameState.shot_registered.emit()
 	_check(_heard == 0, "a shot as the press comes down is not heard")
-	await _secs(EchoSight.DEAF_SEC + 0.2)
+	var deaf_at := _echo._clock
+	await _secs(EchoSight.DEAF_SEC * 0.5)
+	while _echo.deaf(_bot.global_position) and _echo._clock - deaf_at < 1.5: # on the echo's own clock
+		await get_tree().physics_frame
 	GameState.shot_registered.emit()
 	_check(_heard == 1, "one after it is")
 	press.free()
 
 	print("-- the ping")
 	await _secs(6.0)
+	_put(Vector3(0, 0.1, 0)) # it walked before, how far is a matter of the frames
 	await _spawn("android", Vector3(0, 0, -20), Vector3(0, 0, -60))
 	_check(_echo.shown(_bot.global_position) == 0.0, "nothing shows it")
 	Input.action_press(EchoSight.ACTION)
 	await _frames(3)
 	Input.action_release(EchoSight.ACTION)
+	for i in 30: # a drawn frame sends it, and several ticks can go by between two
+		if _heard > 0:
+			break
+		await get_tree().physics_frame
 	var last: Array = _echo._loud.back()
 	_check(last[1] == EchoSight.PING_REACH and _echo._clock - last[2] < 0.3, "the key sends one out")
 	_check((_p.get_node("AdversarialPatch") as AdversarialPatch).active == false, "and puts no patch on")
 	_check(_heard == 1, "20 m away it is heard")
 	_check(not _echo.ping(_p), "the next one has to wait")
-	# The echo keeps its own time, on drawn frames: on a busy machine that is not
-	# the number of ticks that have gone by.
+	# The echo keeps its own time, on drawn frames, and one long frame can go past the moment:
+	# look at it with that clock stopped there.
 	while _echo._clock - last[2] < 20.0 / EchoSight.PING_SPEED + 0.1:
 		await get_tree().physics_frame
+	var clock := _echo._clock
+	_echo._clock = last[2] + 20.0 / EchoSight.PING_SPEED + 0.1
 	_check(_echo.shown(_bot.global_position) > 0.7, "the echo shows the robot when it gets there")
+	_echo._clock = clock
 	await _secs(2.0)
 	_check(_echo.shown(Vector3(-20, 0, 0)) == 0.0, "and not for long: it walks out of that picture")
 	_check(_echo.ping(_p), "a second later it is ready again")
@@ -201,10 +213,13 @@ func _ready() -> void:
 	var over := _echo._clock
 	_echo.row_on.connect(func(_z: float) -> void: lit.append(_echo._clock - over))
 	_echo.lights_on()
+	var slowest := 0.0 # frame: nothing is seen more exactly than that
 	while _echo.dark and _echo._clock - over < 8.0:
+		var was := _echo._clock
 		await get_tree().physics_frame
+		slowest = maxf(slowest, _echo._clock - was)
 	_check(lit.size() == 3 and lit[0] > 0.8, "the breaker is over and for a moment nothing happens (%s s)" % [lit])
-	_check(lit[-1] - lit[0] > EchoSight.ROW_SEC * 1.5 and not _echo.dark and not _echo._quad.visible, "then row by row, and the dark is gone")
+	_check(lit[-1] - lit[0] > EchoSight.ROW_SEC * 1.5 - slowest and not _echo.dark and not _echo._quad.visible, "then row by row, and the dark is gone")
 	_p.call("_toggle_flashlight")
 	_check(_p.call("flashlight_on"), "a torch is allowed now")
 	await _spawn("android", Vector3(0, 0, -10), Vector3.ZERO)

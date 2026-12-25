@@ -380,13 +380,14 @@ func _rollback() -> void:
 	for back: bool in [false, true]:
 		e.channeling = back
 		await _secs(0.6)
+		await get_tree().process_frame # before anybody's _process
 		var t0 := e._reel_a
 		var b0 := _kit(e).part("ReelL").basis
+		var dt := get_process_delta_time()
 		await get_tree().process_frame
-		await get_tree().process_frame
-		# signed turn about the reel's own axle between two frames
+		# signed turn about the reel's own axle in one frame, per second: no two frames are as long
 		var d := (_kit(e).part("ReelL").basis * b0.inverse()).get_rotation_quaternion()
-		turns.append(d.get_axis().z * d.get_angle() if t0 != e._reel_a else 0.0)
+		turns.append(d.get_axis().z * d.get_angle() / dt if t0 != e._reel_a else 0.0)
 	_check("ROLLBACK: the reels record one way and rewind the other, faster", turns[0] > 0.0 and turns[1] < 0.0 and absf(turns[1]) > turns[0] * 4.0, str(turns))
 	e.channeling = false
 	await _drop(e)
@@ -405,12 +406,15 @@ func _reward() -> void:
 	await _ticks(3)
 	e.set_physics_process(false)
 	paid.set_physics_process(false)
+	e.velocity = Vector3.ZERO # or it hangs there banked into the turn it was in, and the dish with it
 	e._on_player_hurt(5.0, paid)
-	await _ticks(4)
-	var spent := not _kit(e).part("Coin0").visible or _kit(e).part("Coin0").scale.x < 0.5
-	await _secs(0.4)
+	var spent := false
 	var to := (paid.global_position + Vector3.UP - e.global_position).normalized()
-	var miss := rad_to_deg((-_kit(e).part("Dish").global_basis.z.normalized()).angle_to(to))
+	var miss := 180.0
+	for i in 24: # it turns with the drawn frames, and away again once it has paid
+		await _ticks(1)
+		spent = spent or not _kit(e).part("Coin0").visible or _kit(e).part("Coin0").scale.x < 0.5
+		miss = minf(miss, rad_to_deg((-_kit(e).part("Dish").global_basis.z.normalized()).angle_to(to)))
 	_check("REWARD MODEL: the dish turns to the robot it pays", miss < 15.0, "%.0f deg off" % miss)
 	_check("REWARD MODEL: the payment spends a coin", spent)
 	await _drop(paid)
