@@ -207,6 +207,8 @@ func _ready() -> void:
 	GameState.overclock_changed.connect(_on_overclock_changed)
 	_build_overdrive_label()
 	GameState.overdrive_changed.connect(_on_overdrive_changed)
+	_build_merged_label()
+	GameState.merged_changed.connect(_on_merged_changed)
 	var player := get_tree().get_first_node_in_group("player") as Player
 	_player_ref = player
 	if _dmg_indicator and _dmg_indicator.has_method("setup"):
@@ -965,7 +967,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1758,6 +1760,31 @@ func _on_overdrive_changed(left: float) -> void:
 		return
 	_overdrive_lbl.text = tr("🗲 OVERDRIVE — %d") % ceili(left)
 	_overdrive_lbl.modulate.a = 1.0 if left > 3.0 else (0.45 + 0.55 * absf(sin(left * TAU)))
+
+## What the player has taken up of fallen robots (ModelMerge), and for how long.
+var _merged_lbl: Label
+
+func _build_merged_label() -> void:
+	_merged_lbl = Label.new()
+	_merged_lbl.set_anchors_preset(Control.PRESET_CENTER)
+	_merged_lbl.position += Vector2(-460, 126) # under the overdrive line, clear of the gun
+	_merged_lbl.custom_minimum_size = Vector2(520, 0)
+	_merged_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_merged_lbl.add_theme_font_size_override("font_size", 22)
+	_merged_lbl.add_theme_color_override("font_color", Color(1.0, 0.75, 0.35))
+	_merged_lbl.visible = false
+	add_child(_merged_lbl)
+
+func _on_merged_changed(merged: Dictionary) -> void:
+	_merged_lbl.visible = not merged.is_empty()
+	var parts := PackedStringArray()
+	var least := 99.0
+	for g: String in ModelMerge.GIFTS:
+		if merged.has(g):
+			parts.append("%s %d" % [tr(ModelMerge.GIFTS[g]["word"]), ceili(merged[g])])
+			least = minf(least, merged[g])
+	_merged_lbl.text = tr("MERGED WITH YOU: %s") % "  ·  ".join(parts)
+	_merged_lbl.modulate.a = 1.0 if least > 3.0 else (0.45 + 0.55 * absf(sin(least * TAU)))
 
 func set_objective(text: String) -> void:
 	_objective_base = text

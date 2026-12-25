@@ -820,6 +820,19 @@ func note_unpictured(world_pos: Vector3) -> void:
 	if stat_unpictured == GROUND_TRUTH:
 		ground_truth.emit()
 
+## A player sent weights up under the robot that had come for them (ModelMerge).
+const GARBAGE_BONUS := 75
+const GARBAGE_OUT := 5 ## times in one level
+var stat_garbage := 0
+func note_garbage(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(GARBAGE_BONUS)
+	stat_garbage += 1
+	environmental_kill.emit("garbage", world_pos)
+	if stat_garbage == GARBAGE_OUT:
+		garbage_out.emit()
+
 ## A frozen robot broke (IceShell). The robot's own kill has paid.
 const SHATTER_BONUS := 60
 func note_shatter(world_pos: Vector3) -> void:
@@ -1453,7 +1466,16 @@ func activate_overclock() -> void:
 	overclock_changed.emit(overclock_left)
 
 func damage_mult() -> float:
-	return OVERCLOCK_MULT if overclock_left > 0.0 else 1.0
+	return (OVERCLOCK_MULT if overclock_left > 0.0 else 1.0) * (MERGED_DAMAGE if merged.has("gun") else 1.0)
+
+# ---------- weights taken up (ModelMerge) ----------
+## What the players have of robots that fell: "hull", "gun", "legs" -> seconds left. The
+## level's ModelMerge fills it, winds it down and empties it when it goes; it sees to the
+## hull itself (Damageable.soak).
+signal merged_changed(merged: Dictionary)
+const MERGED_DAMAGE := 1.5
+const MERGED_SPEED := 1.25
+var merged := {}
 
 # ---------- OVERDRIVE powerup (rapid-fire + speed burst) ----------
 ## While active, weapons fire OVERDRIVE_FIRE_MULT faster (Weapon.eff_fire_rate)
@@ -1475,7 +1497,7 @@ func fire_rate_mult() -> float:
 	return OVERDRIVE_FIRE_MULT if overdrive_left > 0.0 else 1.0
 
 func move_speed_mult() -> float:
-	return OVERDRIVE_SPEED_MULT if overdrive_left > 0.0 else 1.0
+	return (OVERDRIVE_SPEED_MULT if overdrive_left > 0.0 else 1.0) * (MERGED_SPEED if merged.has("legs") else 1.0)
 
 func overdrive_active() -> bool:
 	return overdrive_left > 0.0
@@ -1537,6 +1559,7 @@ func reset_level_stats() -> void:
 	stat_predicted = -1.0
 	stat_hallucinated = 0
 	stat_unpictured = 0
+	stat_garbage = 0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -3121,6 +3144,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal garbage_out ## a player has blown weights up under five robots of one level (ModelMerge, Achievements)
 signal ground_truth ## five robots of one level fell while they were in no picture, only in the water (Watermark, Achievements)
 signal model_collapse ## five robots of one level fell to robots that made things up (Temperature, Achievements)
 signal out_of_distribution ## a player has perplexed the Foundry eight times (NextToken, Achievements)

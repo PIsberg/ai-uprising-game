@@ -147,6 +147,9 @@ func _register_jobs() -> void:
 	_job("sonar_ping", _sonar_ping.bind(1.5))
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
+	_job("weights_land", _weights_land.bind(1.1))
+	_job("weights_merge", _weights_merge.bind(1.0))
+	_job("weights_up", _weights_up.bind(0.5))
 	_job("ice_break", _ice_break.bind(0.9))
 	_job("vote_open", _vote_open.bind(1.1))
 	_job("vote_cast", _vote_cast.bind(0.11))
@@ -2464,6 +2467,62 @@ func _gene_show(duration: float) -> AudioStreamWAV:
 			s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.003 * at) + 0.15 * sin(TAU * f * 5.01 * at) * exp(-at * 4.0)) * grow * 0.24
 		s *= 0.85 + 0.15 * sin(TAU * 7.0 * t)
 		_write(bytes, i, s * (1.0 - smoothstep(0.7, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## A casting on a stone floor: a struck bar that rings out of tune with itself, bounces
+## twice and hisses where it lies.
+func _weights_land(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: Vector2 in [Vector2(0.0, 1.0), Vector2(0.17, 0.45), Vector2(0.27, 0.22)]:
+			var u := t - k.x
+			if u >= 0.0:
+				s += k.y * (sin(TAU * 412.0 * u) * exp(-u * 7.0) + 0.6 * sin(TAU * 1097.0 * u) * exp(-u * 11.0)
+						+ 0.4 * sin(TAU * 2263.0 * u) * exp(-u * 18.0) + rng.randf_range(-1.0, 1.0) * exp(-u * 130.0))
+		s = s * 0.36 + rng.randf_range(-1.0, 1.0) * 0.07 * smoothstep(0.2, 0.4, t) * exp(-t * 2.0)
+		_write(bytes, i, s * minf(1.0, (duration - t) * 14.0))
+	return _to_stream(bytes)
+
+## Two machines that become one: two notes a fifth apart slide onto a third between them,
+## through a growl, and lock with a clank.
+func _weights_merge(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lo := 0.0
+	var hi := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := smoothstep(0.0, 0.62, t)
+		lo += TAU * lerpf(98.0, 123.5, u) / SR
+		hi += TAU * lerpf(147.0, 123.5, u) / SR
+		var s := (signf(sin(lo)) + signf(sin(hi))) * 0.16 * minf(1.0, t * 20.0)
+		s *= 0.75 + 0.25 * sin(TAU * lerpf(24.0, 0.0, u) * t)
+		var c := t - 0.62
+		if c >= 0.0:
+			s = s * exp(-c * 5.0) + sin(TAU * 247.0 * c) * exp(-c * 9.0) * 0.4 \
+					+ sin(TAU * 740.0 * c) * exp(-c * 16.0) * 0.24 + rng.randf_range(-1.0, 1.0) * exp(-c * 90.0) * 0.4
+		_write(bytes, i, tanh(s * 1.3) * 0.7 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## The same for a player: up, bright, and shut like a buckle.
+func _weights_up(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph += TAU * lerpf(330.0, 990.0, smoothstep(0.0, 0.2, t)) / SR
+		var s := (sin(ph) + 0.4 * sin(ph * 2.0)) * 0.34 * minf(1.0, t * 60.0) * exp(-maxf(0.0, t - 0.2) * 12.0)
+		var c := t - 0.2
+		if c >= 0.0:
+			s += rng.randf_range(-1.0, 1.0) * exp(-c * 160.0) * 0.4 + sin(TAU * 1480.0 * c) * exp(-c * 26.0) * 0.22
+		_write(bytes, i, s * minf(1.0, (duration - t) * 20.0))
 	return _to_stream(bytes)
 
 ## One is out: the same light let go of, down and torn up on the way.

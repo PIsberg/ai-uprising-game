@@ -614,6 +614,19 @@ The Vulcan Forge runs at the temperature a language model is sampled at (def key
 * **Cold** (under 0.5): `cue` opens every robot's cooldown so that its shot falls on the volley, every 1.6 s, and `spread` is 0 (0.4 on EASY). Measured on a strafing player with 12 robots awake: 91 damage a second at 1.0, 61 in the cold, 38 in the heat (NORMAL, one run of 30 s each; three runs at 1.0 gave 81 to 91).
 * **Hot** (over 1.35): twice the spread, a random pause, every 3 s one robot in the fight hijacked for 3.6 s without a charge, and gouts of lava at the players, 16 damage where the floor has been lit for 1.4 s.
 
+## The Merge
+
+In the Crucible a fallen robot leaves its weights on the floor for whoever takes them up first (def key `model_merge`, level `crucible`), and the foundry pours what the robots took.
+
+`ModelMerge` (`scripts/systems/model_merge.gd`) lays them down, sends the robots, winds the player's share down and keeps the mould.
+
+* **Weights.** A HULL, a GUN or LEGS by the kind of who fell (`GIFTS`), from 40 health up and not over lava. They lie for 16 s, eight at most, and take 30 damage.
+* **A robot.** The nearest in the fight within 20 m goes there with `EnemyBase.driver` set, so it does not shoot, two at a time. It bends down for 1.1 s and then has up to 80 more health, is a tenth larger, and has a fifth off every hit, its next shot 1.4 times as soon or a quarter more pace, three layers at most. After 8 s on the way it gives up.
+* **A player** who walks over them has 1.5 times the damage, 1.25 times the speed or 0.6 of every hit for 15 s (`GameState.merged`).
+* **Shot**, they go up: 110 damage in the middle of 4 m, half at the edge, a throw, and whatever weights lie beside them. Under a robot that came for them it is GARBAGE IN (+75).
+* **The mould** over the monolith fills with every layer a robot takes. When the `pour` task is done it comes out as the kind they took most from, with 1.5 times its health plus a quarter for each hull, 0.85 of its cooldown for each gun and 1.08 of its speed for each pair of legs, four of each at most. An empty mould pours one skitter and pays 500.
+* **How often.** With a player who brings a robot down every 3 s and picks nothing up, robots took 12 of 22 weights in 120 s (`tests/model_merge_probe -- soak=120`, one run).
+
 ## Watermark
 
 The Tidecore Basin is run by an image model that edits what the player sees (def key `watermark`, level `water_world`): it takes robots out of the picture and puts false ones in. The water shows what is there.

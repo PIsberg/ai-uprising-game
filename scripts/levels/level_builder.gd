@@ -330,6 +330,7 @@ func _ready() -> void:
 	_build_next_token(def)
 	_build_temperature(def)
 	_build_watermark(def)
+	_build_model_merge(def)
 	_build_transfer(def)
 	_build_lifts(def)
 	_build_conveyors(def)
@@ -1703,6 +1704,18 @@ func _build_event_horizon(def: Dictionary) -> void:
 	h.swells = String(c.get("swells", h.swells))
 	h.dies = String(c.get("dies", h.dies))
 	add_child(h)
+
+## Weights that fallen robots leave, and the mould the ones the robots took go into (ModelMerge).
+func _build_model_merge(def: Dictionary) -> void:
+	var c: Dictionary = def.get("model_merge", {})
+	if c.is_empty():
+		return
+	var m := ModelMerge.new()
+	m.name = "ModelMerge"
+	m.mould = c.get("mould", Vector3.ZERO)
+	m.out = c.get("out", Vector3.ZERO)
+	m.pour = str(c.get("pour", ""))
+	add_child(m)
 
 ## Robots that never got the order, at work, and the loudspeakers that would tell them
 ## (DayShift). The loudspeakers' reach is in metres; only places are scaled.

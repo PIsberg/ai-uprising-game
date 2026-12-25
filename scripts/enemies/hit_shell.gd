@@ -63,8 +63,8 @@ static func fit(robot: CollisionObject3D) -> void:
 		shell.add_child(cs)
 	robot.add_child(shell)
 
-## Its picture has been made `k` times as big (GenePool): so is what a shot can hit.
-## A robot with no shell of its own gets one, as big as its body has grown to.
+## Its picture has been made `k` times as big (GenePool; ModelMerge, more than once): so is
+## what a shot can hit. A robot with no shell of its own gets one, as big as its body has grown to.
 static func grow(robot: CollisionObject3D, k: float) -> void:
 	var shell := robot.get_node_or_null("HitShell") as HitShell
 	if shell == null:
@@ -76,29 +76,38 @@ static func grow(robot: CollisionObject3D, k: float) -> void:
 		shell.collision_mask = 0
 		robot.add_child(shell)
 	for cs: CollisionShape3D in shell.find_children("*", "CollisionShape3D", false, false):
-		var box := cs.shape as BoxShape3D
-		box.size *= k # one box to one robot (fit)
+		_scale(cs.shape, k) # one shape to one robot (fit, and below)
 		cs.position *= k
-	if k <= 1.0:
+	if k <= 1.0 or shell.has_meta("body"):
 		return
+	shell.set_meta("body", true) # from here on its body grows with the boxes
 	for own: CollisionShape3D in robot.find_children("*", "CollisionShape3D", false, false):
 		if own.shape == null:
 			continue
 		var big := own.shape.duplicate() as Shape3D
-		if big is BoxShape3D:
-			(big as BoxShape3D).size *= k
-		elif big is SphereShape3D:
-			(big as SphereShape3D).radius *= k
-		elif big is CapsuleShape3D:
-			(big as CapsuleShape3D).height *= k # before the radius, which may not pass half of it
-			(big as CapsuleShape3D).radius *= k
-		else:
+		if not _scale(big, k):
 			continue
 		var cs := CollisionShape3D.new()
 		cs.shape = big
 		cs.transform = own.transform
 		cs.position *= k
 		shell.add_child(cs)
+
+static func _scale(s: Shape3D, k: float) -> bool:
+	if s is BoxShape3D:
+		(s as BoxShape3D).size *= k
+	elif s is SphereShape3D:
+		(s as SphereShape3D).radius *= k
+	elif s is CapsuleShape3D:
+		var c := s as CapsuleShape3D
+		if k > 1.0: # the height before the radius, which may not pass half of it
+			c.height *= k
+		c.radius *= k
+		if k < 1.0:
+			c.height *= k
+	else:
+		return false
+	return true
 
 ## A direct shot: the first thing `q` meets, a robot's shell counting as the robot
 ## (that is the `collider` and `rid` in the answer). A shell takes a shot only

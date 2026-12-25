@@ -94,6 +94,8 @@ res://tests/day_shift_probe.tscn
 res://tests/temperature_probe.tscn
 # Robots taken out of the picture and put into it, and the water that shows which is which.
 res://tests/watermark_probe.tscn
+# MODEL MERGING (ModelMerge): weights on the floor for whoever gets there first, and the mould
+res://tests/model_merge_probe.tscn
 # The Foundry reads the player's moves, predicts them, and shoots at a ghost when it is wrong.
 res://tests/next_token_probe.tscn
 # The Singularity Core's black hole: bent shots, what it eats, PROMETHEUS over its edge.
