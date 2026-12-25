@@ -807,6 +807,32 @@ func note_hallucinated(world_pos: Vector3) -> void:
 	if stat_hallucinated == MODEL_COLLAPSE:
 		model_collapse.emit()
 
+## A robot that was cut out of the picture fell to a player who found it in the water (Watermark).
+const UNPICTURED_BONUS := 60
+const GROUND_TRUTH := 5 ## of them in one level
+var stat_unpictured := 0
+func note_unpictured(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(UNPICTURED_BONUS)
+	stat_unpictured += 1
+	environmental_kill.emit("unpictured", world_pos)
+	if stat_unpictured == GROUND_TRUTH:
+		ground_truth.emit()
+
+## A player sent weights up under the robot that had come for them (ModelMerge).
+const GARBAGE_BONUS := 75
+const GARBAGE_OUT := 5 ## times in one level
+var stat_garbage := 0
+func note_garbage(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(GARBAGE_BONUS)
+	stat_garbage += 1
+	environmental_kill.emit("garbage", world_pos)
+	if stat_garbage == GARBAGE_OUT:
+		garbage_out.emit()
+
 ## A frozen robot broke (IceShell). The robot's own kill has paid.
 const SHATTER_BONUS := 60
 func note_shatter(world_pos: Vector3) -> void:
@@ -1440,7 +1466,16 @@ func activate_overclock() -> void:
 	overclock_changed.emit(overclock_left)
 
 func damage_mult() -> float:
-	return OVERCLOCK_MULT if overclock_left > 0.0 else 1.0
+	return (OVERCLOCK_MULT if overclock_left > 0.0 else 1.0) * (MERGED_DAMAGE if merged.has("gun") else 1.0)
+
+# ---------- weights taken up (ModelMerge) ----------
+## What the players have of robots that fell: "hull", "gun", "legs" -> seconds left. The
+## level's ModelMerge fills it, winds it down and empties it when it goes; it sees to the
+## hull itself (Damageable.soak).
+signal merged_changed(merged: Dictionary)
+const MERGED_DAMAGE := 1.5
+const MERGED_SPEED := 1.25
+var merged := {}
 
 # ---------- OVERDRIVE powerup (rapid-fire + speed burst) ----------
 ## While active, weapons fire OVERDRIVE_FIRE_MULT faster (Weapon.eff_fire_rate)
@@ -1462,7 +1497,7 @@ func fire_rate_mult() -> float:
 	return OVERDRIVE_FIRE_MULT if overdrive_left > 0.0 else 1.0
 
 func move_speed_mult() -> float:
-	return OVERDRIVE_SPEED_MULT if overdrive_left > 0.0 else 1.0
+	return (OVERDRIVE_SPEED_MULT if overdrive_left > 0.0 else 1.0) * (MERGED_SPEED if merged.has("legs") else 1.0)
 
 func overdrive_active() -> bool:
 	return overdrive_left > 0.0
@@ -1523,6 +1558,8 @@ func reset_level_stats() -> void:
 	stat_kept = 0
 	stat_predicted = -1.0
 	stat_hallucinated = 0
+	stat_unpictured = 0
+	stat_garbage = 0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -1595,6 +1632,51 @@ func start_attack_grace(seconds: float) -> void:
 func attack_grace_active() -> bool:
 	return game_ms() < _attack_grace_until_ms
 
+# ---------- TRANSFER LEARNING: a cleared level by another level's rule ----------
+# @lat: [[meta-systems#Transfer Learning]]
+## Picked on the campaign map. Such a replay is outside the campaign, as a Daily Op is: it moves
+## neither the front nor Continue and is on no board. Clearing it keeps the score, and pays
+## TRANSFER_BONUS the first time that level is cleared by that rule.
+const TRANSFER_BONUS := 1000
+var transfer: Dictionary = {}        ## {level, rule, score on entry} of the one that is on ({} outside one)
+var level_transfers: Dictionary = {} ## level id -> the rules (RuleBook.KINDS) it was cleared by
+signal transferred(rules: int) ## one more level by another's rule; so many rules by now (Achievements)
+
+func is_transfer() -> bool:
+	return not transfer.is_empty()
+
+## The rule `lid` is played by, beside its own ("" for none).
+func transfer_rule(lid: String) -> String:
+	return String(transfer["rule"]) if is_transfer() and transfer["level"] == lid else ""
+
+## `lid` is cleared by `rule`. Returns whether that is new.
+func note_transfer(lid: String, rule: String) -> bool:
+	var done: Array = level_transfers.get(lid, [])
+	if rule in done:
+		return false
+	done = done + [rule]
+	level_transfers[lid] = done
+	var cf := ConfigFile.new()
+	cf.load(board_path)
+	cf.set_value("transfer", lid, done)
+	cf.save(board_path)
+	add_score(TRANSFER_BONUS)
+	var rules := {}
+	for l in level_transfers:
+		for r: String in level_transfers[l]:
+			rules[r] = true
+	transferred.emit(rules.size())
+	return true
+
+func _load_level_transfers() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(board_path) != OK or not cf.has_section("transfer"):
+		return
+	for k in cf.get_section_keys("transfer"):
+		var rules: Variant = cf.get_value("transfer", k, [])
+		if rules is Array:
+			level_transfers[k] = (rules as Array).filter(func(r: Variant) -> bool: return r is String and RuleBook.KINDS.has(r))
+
 ## Letter grade from accuracy, best combo, and damage soaked. Returns the grade
 ## plus a stats dict for the end screen.
 func grade_level() -> Dictionary:
@@ -1635,8 +1717,10 @@ func grade_level() -> Dictionary:
 	var new_best := record_level_grade(lid, grade)
 	# The personal board ranks campaign clears only: an UPRISING sector's
 	# patches and a Daily Op's directive play a different game on the same map.
-	var on_board := lid != "" and not is_uprising() and not is_daily_op()
+	var on_board := lid != "" and not is_uprising() and not is_daily_op() and not is_transfer()
 	var place := 0
+	var rule := transfer_rule(lid)
+	var rule_new := rule != "" and note_transfer(lid, rule)
 	if on_board:
 		place = record_run(lid, {"points": snappedf(score_pts, 0.1), "grade": grade, "time": roundf(elapsed)})
 	var stats := {
@@ -1652,11 +1736,22 @@ func grade_level() -> Dictionary:
 		"assist": _damage_taken_setting(), "assist_mult": assist,
 		"points": score_pts,
 	}
+	if rule != "":
+		stats["transfer"] = rule
+		stats["transfer_new"] = rule_new
+		_keep_transfer()
 	if on_board: # the debrief shows the board line only when these are here
 		stats["board_place"] = place
 		stats["board_top"] = float(level_board(lid)[0]["points"])
 	level_graded.emit(grade, stats)
 	return {"grade": grade, "stats": stats}
+
+## What a replay by another rule earned goes into the campaign's save, which stays where it was.
+func _keep_transfer() -> void:
+	var on := transfer
+	transfer = {}
+	save_progress()
+	transfer = on
 
 ## Damage Taken slider value (0.5..1.5) as the settings autoload reports it;
 ## 1.0 when the autoload is absent (probes run without it).
@@ -2029,11 +2124,13 @@ const CUTSCENE_FOR_LEVEL := {"sublevel": UPRISING_REVEAL}
 ## Enter a campaign level THROUGH its cutscene: level 1 gets the story intro,
 ## every other level gets a data-driven briefing (new enemies + objective + mood).
 ## The cutscene calls load_level() when it finishes/skips to enter the level.
-func go_to_level(path: String, reset: bool = false) -> void:
+## `rule` is another level's to play it by (RuleBook), from the campaign map.
+func go_to_level(path: String, reset: bool = false, rule: String = "") -> void:
 	current_level_path = path
+	transfer = {"level": level_id_from_path(path), "rule": rule} if rule != "" else {}
 	var found := campaign().find(path)
-	if is_uprising():
-		found = -1 # an UPRISING sector borrows a campaign level; it is not campaign progress
+	if is_uprising() or is_transfer():
+		found = -1 # an UPRISING sector or a TRANSFER borrows a campaign level; it is not campaign progress
 	if found != -1:
 		level_index = found
 		max_level_reached = maxi(max_level_reached, found)
@@ -2041,7 +2138,10 @@ func go_to_level(path: String, reset: bool = false) -> void:
 		reset_run()
 	# The campaign enters a level here, then the briefing calls load_level(path, false),
 	# which never rolls: before this, directives only rolled on a TRY AGAIN reload.
-	roll_level_directive(path)
+	if is_transfer():
+		_set_directive("") # one thing to learn at a time
+	else:
+		roll_level_directive(path)
 	set_state(State.PLAYING)
 	if found != -1:
 		save_progress()
@@ -2141,14 +2241,23 @@ func load_level(scene_path: String, reset: bool = true) -> void:
 		_deaths_level_id = scene_path
 	current_level_path = scene_path
 	var found := campaign().find(scene_path)
-	if is_daily_op() or is_uprising():
-		found = -1 # a Daily Op or UPRISING sector borrows a campaign level; it is not campaign progress (no save, no frontier)
+	if is_transfer() and transfer_rule(level_id_from_path(scene_path)) == "":
+		transfer = {} # another level: it is over
+	if is_daily_op() or is_uprising() or is_transfer():
+		found = -1 # a Daily Op, UPRISING sector or TRANSFER borrows a campaign level; it is not campaign progress (no save, no frontier)
 	if is_uprising() and reset:
 		# A retry inside a run (TRY AGAIN / Restart) replays the sector: the score
 		# rewinds to what it was on entry, and the drafted patches stay the only mutators.
 		reset = false
 		score = int(uprising.get("sector_score", 0))
 		score_changed.emit(score)
+	if is_transfer():
+		if not transfer.has("score"):
+			transfer["score"] = score # what the armory took on the way in is spent
+		if reset:
+			reset = false # TRY AGAIN costs what the replay had earned, not the campaign's run
+			score = int(transfer["score"])
+			score_changed.emit(score)
 	if found != -1:
 		level_index = found
 		max_level_reached = maxi(max_level_reached, found)
@@ -2199,7 +2308,7 @@ func has_save() -> bool:
 
 ## Write a checkpoint of the current run so the player can Continue later.
 func save_progress() -> void:
-	if is_daily_op() or is_uprising():
+	if is_daily_op() or is_uprising() or is_transfer():
 		return # a Daily Op is a one-off run: the campaign checkpoint stays as it was (#172)
 	var cf := ConfigFile.new()
 	cf.set_value("run", "level_index", level_index)
@@ -2233,6 +2342,7 @@ func load_progress() -> bool:
 	var cf := ConfigFile.new()
 	if cf.load(SAVE_PATH) != OK:
 		return false
+	transfer = {} # the saved run is the campaign's own
 	level_index = int(cf.get_value("run", "level_index", 0))
 	max_level_reached = int(cf.get_value("run", "max_level_reached", level_index))
 	difficulty = int(cf.get_value("run", "difficulty", Difficulty.NORMAL))
@@ -2389,6 +2499,11 @@ func advance_level() -> void:
 		return
 	if is_uprising():
 		_uprising_advance()
+		return
+	if is_transfer(): # back to where it was picked
+		transfer = {}
+		set_state(State.MENU)
+		get_tree().change_scene_to_file("res://scenes/ui/campaign_map.tscn")
 		return
 	if has_next_level():
 		go_to_level(campaign()[level_index + 1], false)
@@ -3029,6 +3144,8 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal garbage_out ## a player has blown weights up under five robots of one level (ModelMerge, Achievements)
+signal ground_truth ## five robots of one level fell while they were in no picture, only in the water (Watermark, Achievements)
 signal model_collapse ## five robots of one level fell to robots that made things up (Temperature, Achievements)
 signal out_of_distribution ## a player has perplexed the Foundry eight times (NextToken, Achievements)
 signal unsubscribed      ## not one robot at work in Sector 45 heard the order (DayShift, Achievements)
@@ -3419,6 +3536,7 @@ func _ready() -> void:
 	_setup_gamepad_bindings()
 	_load_bestiary()
 	_load_level_bests()
+	_load_level_transfers()
 	_load_level_boards()
 	_load_campaign_override()
 	_handle_cli_boot()

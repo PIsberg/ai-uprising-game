@@ -28,7 +28,7 @@ func support_color() -> Color:
 
 ## Stale when gone, dead, or warded by another AEGIS. Never stale for being
 ## at full health (a ward is not a heal).
-func _support_stale(t: EnemyBase) -> bool:
+func _support_stale(t) -> bool:
 	return t == null or not is_instance_valid(t) or t.state == State.DEAD or t.hp == null \
 		or not t.hp.is_alive() or (t.hp.warded_by != null and t.hp.warded_by != self)
 

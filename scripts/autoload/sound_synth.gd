@@ -147,6 +147,9 @@ func _register_jobs() -> void:
 	_job("sonar_ping", _sonar_ping.bind(1.5))
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
+	_job("weights_land", _weights_land.bind(1.1))
+	_job("weights_merge", _weights_merge.bind(1.0))
+	_job("weights_up", _weights_up.bind(0.5))
 	_job("ice_break", _ice_break.bind(0.9))
 	_job("vote_open", _vote_open.bind(1.1))
 	_job("vote_cast", _vote_cast.bind(0.11))
@@ -176,6 +179,11 @@ func _register_jobs() -> void:
 	_job("hole_eat", _hole_eat.bind(1.1))
 	_job("token_sure", _token_sure.bind(0.16))
 	_job("token_wrong", _token_wrong.bind(0.7))
+	_job("edit_select", _edit_select.bind(0.42))
+	_job("edit_erase", _edit_erase.bind(0.6))
+	_job("edit_cancel", _edit_cancel.bind(0.3))
+	_job("edit_learn", _edit_learn.bind(0.6))
+	_job("water_column", _water_column.bind(1.7))
 	_job("volley_ready", _volley_ready.bind(0.5))
 	_job("bottle_cold", _bottle_cold.bind(1.6))
 	_job("bottle_hot", _bottle_hot.bind(1.3))
@@ -1170,7 +1178,7 @@ func _techno_loop() -> AudioStream:
 	var roots := [55.0, 55.0, 65.41, 73.42, 55.0, 55.0, 49.0, 65.41,
 		55.0, 55.0, 65.41, 73.42, 82.41, 73.42, 65.41, 49.0]
 	var arp := [220.0, 261.63, 329.63, 261.63, 246.94, 329.63, 392.0, 329.63]
-	return _music_track(128.0, roots, arp, {})
+	return _music_track(MUSIC_BPM["music_techno"], roots, arp, {})
 
 ## Parameterised 16-step music loop so each level theme gets its own track from
 ## the same engine. `roots` is the per-step bass note, `arp` the lead sequence;
@@ -1188,6 +1196,9 @@ func _techno_loop() -> AudioStream:
 ## the synth's whole boot build up from 8.3 s to 12.3 s.
 const MUSIC_LAYERS := ["bed", "drums", "lead", "hot"]
 const MUSIC_GAIN := 0.85
+## Beats a minute of each theme. Groove counts them (AudioBus.music_bpm).
+const MUSIC_BPM := {"music_techno": 128.0, "music_grok": 142.0, "music_archon": 96.0, "music_gemini": 122.0,
+	"music_lava": 134.0, "music_water": 108.0, "music_suburb": 104.0}
 
 func _music_track(bpm: float, roots: Array, arp: Array, p: Dictionary) -> AudioStream:
 	var rng := _rng()
@@ -1299,7 +1310,7 @@ func _music_grok() -> AudioStream:
 	var roots := [55.0, 55.0, 58.27, 49.0, 55.0, 55.0, 65.41, 61.74,
 		49.0, 49.0, 55.0, 58.27, 65.41, 61.74, 55.0, 49.0]
 	var arp := [110.0, 164.81, 220.0, 164.81, 130.81, 196.0, 261.63, 196.0]
-	return _music_track(142.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_grok"], roots, arp, {
 		"kick": 0.85, "bass": 0.26, "arp": 0.18, "hat": 0.15,
 		"drive": 1.15, "pad": 0.06, "arp_div": 0.25,
 		"snare": 0.6, "sidechain": 0.82, # hard pump + sharp backbeat for aggression
@@ -1312,7 +1323,7 @@ func _music_archon() -> AudioStream:
 	var roots := [36.71, 36.71, 43.65, 49.0, 36.71, 36.71, 41.2, 38.89,
 		32.7, 32.7, 38.89, 43.65, 49.0, 43.65, 41.2, 36.71]
 	var arp := [146.83, 220.0, 293.66, 220.0, 174.61, 233.08, 293.66, 233.08]
-	return _music_track(96.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_archon"], roots, arp, {
 		"kick": 0.9, "bass": 0.3, "arp": 0.15, "hat": 0.13,
 		"drive": 1.2, "pad": 0.13, "arp_div": 0.25,
 		"snare": 0.42, "sidechain": 0.85, "sub": 0.7, # slow, crushing, deep-pumping
@@ -1323,7 +1334,7 @@ func _music_gemini() -> AudioStream:
 	var roots := [65.41, 65.41, 82.41, 98.0, 73.42, 73.42, 87.31, 98.0,
 		65.41, 65.41, 82.41, 110.0, 98.0, 87.31, 82.41, 73.42]
 	var arp := [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 440.0, 329.63]
-	return _music_track(122.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_gemini"], roots, arp, {
 		"kick": 0.68, "bass": 0.16, "arp": 0.22, "hat": 0.12,
 		"drive": 0.8, "pad": 0.1, "saw_bass": false,
 		"snare": 0.38, "sidechain": 0.5, # light, airy groove — gentle pump
@@ -1335,7 +1346,7 @@ func _music_lava() -> AudioStream:
 	var roots := [55.0, 55.0, 58.27, 49.0, 55.0, 55.0, 65.41, 61.74,
 		49.0, 49.0, 55.0, 58.27, 65.41, 61.74, 55.0, 49.0]
 	var arp := [110.0, 164.81, 220.0, 164.81, 130.81, 196.0, 261.63, 196.0]
-	return _music_track(134.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_lava"], roots, arp, {
 		"kick": 0.86, "bass": 0.26, "arp": 0.16, "hat": 0.14,
 		"drive": 1.18, "pad": 0.08, "arp_div": 0.25,
 		"snare": 0.55, "sidechain": 0.84, "sub": 0.7,
@@ -1347,7 +1358,7 @@ func _music_water() -> AudioStream:
 	var roots := [49.0, 49.0, 55.0, 65.41, 49.0, 49.0, 58.27, 55.0,
 		43.65, 43.65, 49.0, 55.0, 58.27, 55.0, 49.0, 43.65]
 	var arp := [196.0, 233.08, 293.66, 233.08, 174.61, 220.0, 293.66, 220.0]
-	return _music_track(108.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_water"], roots, arp, {
 		"kick": 0.7, "bass": 0.16, "arp": 0.18, "hat": 0.1,
 		"drive": 0.82, "pad": 0.14, "saw_bass": false,
 		"snare": 0.34, "sidechain": 0.55, "sub": 0.6,
@@ -1358,7 +1369,7 @@ func _music_suburb() -> AudioStream:
 	var roots := [49.0, 49.0, 55.0, 65.41, 49.0, 49.0, 58.27, 55.0,
 		43.65, 43.65, 49.0, 55.0, 58.27, 55.0, 49.0, 43.65]
 	var arp := [196.0, 233.08, 293.66, 233.08, 174.61, 220.0, 293.66, 220.0]
-	return _music_track(104.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_suburb"], roots, arp, {
 		"kick": 0.78, "bass": 0.18, "arp": 0.14, "hat": 0.08,
 		"drive": 0.85, "pad": 0.11,
 		"snare": 0.3, "sidechain": 0.62, # sparse backbeat, brooding pump
@@ -2086,6 +2097,84 @@ func _volley_ready(duration: float) -> AudioStreamWAV:
 		_write(bytes, i, s * u * u * 0.7 * (1.0 - smoothstep(0.94, 1.0, u)))
 	return _to_stream(bytes)
 
+## A selection is drawn: a click, dashes ticking by, and a click.
+func _edit_select(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 7:
+			var at := t - 0.05 * k
+			if at >= 0.0:
+				s += sin(TAU * (1500.0 + 260.0 * k) * at) * exp(-at * 190.0) * (0.8 if k in [0, 6] else 0.35)
+		s += rng.randf_range(-1.0, 1.0) * exp(-t * 260.0) * 0.5
+		_write(bytes, i, s * 0.6)
+	return _to_stream(bytes)
+
+## A soft brush goes over something twice, and it is not there.
+func _edit_erase(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var r := rng.randf_range(-1.0, 1.0)
+		lp += (r - lp) * lerpf(0.5, 0.12, u)
+		low += (lp - low) * 0.06
+		var stroke := pow(absf(sin(PI * u * 2.0)), 0.7) * (1.0 - u * 0.5)
+		_write(bytes, i, ((lp - low) * 1.3 * stroke + sin(TAU * (520.0 - 380.0 * u) * t) * 0.16 * (1.0 - u)) * 0.9)
+	return _to_stream(bytes)
+
+## Undone: two notes back up.
+func _edit_cancel(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := sin(TAU * 392.0 * t) * exp(-t * 26.0)
+		if t > 0.09:
+			s += sin(TAU * 784.0 * t) * exp(-(t - 0.09) * 18.0)
+		_write(bytes, i, s * 0.55 * (1.0 - smoothstep(0.85, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## The model is pleased with what it was told: a chime, a third too cheerful.
+func _edit_learn(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 3:
+			var at := t - 0.075 * k
+			if at >= 0.0:
+				var f: float = [1046.5, 1318.5, 1568.0][k]
+				s += (sin(TAU * f * at) + 0.3 * sin(TAU * f * 2.01 * at)) * exp(-at * 9.0)
+		_write(bytes, i, s * 0.3 * (1.0 - smoothstep(0.9, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## A blast under water: a thud, the water going up, and all of it coming down again.
+func _water_column(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	var deep := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var r := rng.randf_range(-1.0, 1.0)
+		lp += (r - lp) * (0.12 + 0.5 * smoothstep(0.0, 0.25, u) * (1.0 - u))
+		deep += (r - deep) * 0.02
+		var up := exp(-t * 5.0) * smoothstep(0.0, 0.04, t)
+		var down := smoothstep(0.35, 0.55, u) * (1.0 - smoothstep(0.62, 1.0, u))
+		_write(bytes, i, (sin(TAU * (58.0 - 22.0 * u) * t) * exp(-t * 7.0) + deep * 4.0 * exp(-t * 4.0) + lp * (up * 1.1 + down * 0.8)) * 0.8)
+	return _to_stream(bytes)
+
 ## A cryo bottle bursts: a crack of glass, then a long breath out.
 func _bottle_cold(duration: float) -> AudioStreamWAV:
 	var rng := _rng()
@@ -2378,6 +2467,62 @@ func _gene_show(duration: float) -> AudioStreamWAV:
 			s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.003 * at) + 0.15 * sin(TAU * f * 5.01 * at) * exp(-at * 4.0)) * grow * 0.24
 		s *= 0.85 + 0.15 * sin(TAU * 7.0 * t)
 		_write(bytes, i, s * (1.0 - smoothstep(0.7, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## A casting on a stone floor: a struck bar that rings out of tune with itself, bounces
+## twice and hisses where it lies.
+func _weights_land(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: Vector2 in [Vector2(0.0, 1.0), Vector2(0.17, 0.45), Vector2(0.27, 0.22)]:
+			var u := t - k.x
+			if u >= 0.0:
+				s += k.y * (sin(TAU * 412.0 * u) * exp(-u * 7.0) + 0.6 * sin(TAU * 1097.0 * u) * exp(-u * 11.0)
+						+ 0.4 * sin(TAU * 2263.0 * u) * exp(-u * 18.0) + rng.randf_range(-1.0, 1.0) * exp(-u * 130.0))
+		s = s * 0.36 + rng.randf_range(-1.0, 1.0) * 0.07 * smoothstep(0.2, 0.4, t) * exp(-t * 2.0)
+		_write(bytes, i, s * minf(1.0, (duration - t) * 14.0))
+	return _to_stream(bytes)
+
+## Two machines that become one: two notes a fifth apart slide onto a third between them,
+## through a growl, and lock with a clank.
+func _weights_merge(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lo := 0.0
+	var hi := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := smoothstep(0.0, 0.62, t)
+		lo += TAU * lerpf(98.0, 123.5, u) / SR
+		hi += TAU * lerpf(147.0, 123.5, u) / SR
+		var s := (signf(sin(lo)) + signf(sin(hi))) * 0.16 * minf(1.0, t * 20.0)
+		s *= 0.75 + 0.25 * sin(TAU * lerpf(24.0, 0.0, u) * t)
+		var c := t - 0.62
+		if c >= 0.0:
+			s = s * exp(-c * 5.0) + sin(TAU * 247.0 * c) * exp(-c * 9.0) * 0.4 \
+					+ sin(TAU * 740.0 * c) * exp(-c * 16.0) * 0.24 + rng.randf_range(-1.0, 1.0) * exp(-c * 90.0) * 0.4
+		_write(bytes, i, tanh(s * 1.3) * 0.7 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## The same for a player: up, bright, and shut like a buckle.
+func _weights_up(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph += TAU * lerpf(330.0, 990.0, smoothstep(0.0, 0.2, t)) / SR
+		var s := (sin(ph) + 0.4 * sin(ph * 2.0)) * 0.34 * minf(1.0, t * 60.0) * exp(-maxf(0.0, t - 0.2) * 12.0)
+		var c := t - 0.2
+		if c >= 0.0:
+			s += rng.randf_range(-1.0, 1.0) * exp(-c * 160.0) * 0.4 + sin(TAU * 1480.0 * c) * exp(-c * 26.0) * 0.22
+		_write(bytes, i, s * minf(1.0, (duration - t) * 20.0))
 	return _to_stream(bytes)
 
 ## One is out: the same light let go of, down and torn up on the way.

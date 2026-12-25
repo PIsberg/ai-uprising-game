@@ -2542,6 +2542,12 @@ func aim_spread_deg() -> float:
 		return gs.difficulty_config().get("aim_spread_deg", 0.0)
 	return 0.0
 
+## The point `up` m over whom it goes for that it aims at, for what does not go through
+## scatter_aim (a beam, a thrown blade): the Foundry moves it (NextToken).
+func aim_mark(up: float, from: Vector3, speed := 0.0) -> Vector3:
+	var at := target.global_position + Vector3.UP * up
+	return at + NextToken.now.shift(self, from, speed) if NextToken.now else at
+
 ## Rotate an aim direction by a random angle within the difficulty spread cone,
 ## plus any per-enemy base scatter (degrees). Ranged enemies call this on fire.
 ## An ATTENTION HEAD's gaze on the player tightens the whole cone (Attention).

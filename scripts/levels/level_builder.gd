@@ -329,6 +329,9 @@ func _ready() -> void:
 	_build_day_shift(def)
 	_build_next_token(def)
 	_build_temperature(def)
+	_build_watermark(def)
+	_build_model_merge(def)
+	_build_transfer(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1702,6 +1705,18 @@ func _build_event_horizon(def: Dictionary) -> void:
 	h.dies = String(c.get("dies", h.dies))
 	add_child(h)
 
+## Weights that fallen robots leave, and the mould the ones the robots took go into (ModelMerge).
+func _build_model_merge(def: Dictionary) -> void:
+	var c: Dictionary = def.get("model_merge", {})
+	if c.is_empty():
+		return
+	var m := ModelMerge.new()
+	m.name = "ModelMerge"
+	m.mould = c.get("mould", Vector3.ZERO)
+	m.out = c.get("out", Vector3.ZERO)
+	m.pour = str(c.get("pour", ""))
+	add_child(m)
+
 ## Robots that never got the order, at work, and the loudspeakers that would tell them
 ## (DayShift). The loudspeakers' reach is in metres; only places are scaled.
 func _build_day_shift(def: Dictionary) -> void:
@@ -1746,6 +1761,30 @@ func _build_temperature(def: Dictionary) -> void:
 	for w in get_children():
 		if w is WorldEnvironment:
 			t.sky = w
+	add_child(t)
+
+## The model that edits what a player sees of this level's robots, over the level's own water
+## (Watermark).
+func _build_watermark(def: Dictionary) -> void:
+	if not def.get("watermark", false):
+		return
+	var w := Watermark.new()
+	w.name = "Watermark"
+	for b in _nav_region.get_children():
+		if b is LavaHazard and (b as LavaHazard).water:
+			w.base = maxf(w.base, (b as LavaHazard).position.y + Watermark.SKIN)
+	add_child(w)
+
+## Another level's rule beside this one's own (Transfer), if the campaign map asked for one.
+func _build_transfer(def: Dictionary) -> void:
+	var rule := GameState.transfer_rule(level_id)
+	if rule == "":
+		return
+	var bpm := AudioBus.music_bpm(def.get("music", LEVEL_MUSIC.get(level_id, "music_techno")))
+	var t := Transfer.new()
+	t.name = "Transfer"
+	t.kind = rule
+	t.rule = Transfer.make(rule, def.get("floor_size", Vector2(60, 60)), bpm, Landmark.heading_for(def))
 	add_child(t)
 
 ## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.

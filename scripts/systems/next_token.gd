@@ -352,23 +352,26 @@ func _eyes(e: EnemyBase, tint: Color) -> void:
 
 ## The way a round of `e`'s goes that would have gone `dir`.
 func aim(e: EnemyBase, dir: Vector3) -> Vector3:
-	var r := reader(e.target)
-	if r == null or e.muzzle == null:
+	if e.muzzle == null:
 		return dir
 	var from := e.muzzle.global_position
-	var to := r.who.global_position
-	var shift := Vector3.ZERO
+	var speed: Variant = e.get("projectile_speed") if "projectile_speed" in e else e.get("proj_speed")
+	var off := shift(e, from, float(speed) if speed != null else 0.0)
+	return dir if off == Vector3.ZERO else (dir * from.distance_to(e.target.global_position) + off).normalized()
+
+## How far beside a player `e` puts its mark: at who they would have been, or where they will be
+## when what it sends from `from` at `speed` gets there. What is there at once (0) needs no lead.
+func shift(e: EnemyBase, from: Vector3, speed := 0.0) -> Vector3:
+	var r := reader(e.target)
+	var off := Vector3.ZERO
+	if r == null:
+		return off
 	if r.miss > 0.0:
-		shift = r.ghost - to
-	elif r.sure:
-		var speed: Variant = e.get("projectile_speed") if "projectile_speed" in e else e.get("proj_speed")
-		if speed == null or float(speed) <= 1.0:
-			return dir # a round that is there at once needs no lead
-		shift = r.who.velocity * (from.distance_to(to) / float(speed) * float(LEAD[clampi(GameState.difficulty, 0, 2)]))
-	else:
-		return dir
-	shift.y = 0.0
-	return (dir * from.distance_to(to) + shift).normalized()
+		off = r.ghost - r.who.global_position
+	elif r.sure and speed > 1.0:
+		off = r.who.velocity * (from.distance_to(r.who.global_position) / speed * float(LEAD[clampi(GameState.difficulty, 0, 2)]))
+	off.y = 0.0
+	return off
 
 ## Of their spread, how much is left to them.
 func spread(e: EnemyBase) -> float:

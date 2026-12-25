@@ -104,8 +104,9 @@ func _run() -> void:
 		if id.begins_with("music_") or not SoundSynth._jobs.has(id): # the menu's own, or a recording
 			continue
 		var ms := _cost(id, 1)
-		if ms > theme * EFFECT_SHARE:
-			ms = _cost(id, 2) # the machine may have been busy
+		if ms > theme * EFFECT_SHARE: # the machine may have been busy: both again, side by side
+			ms = _cost(id, 3)
+			theme = maxf(theme, _cost("music_techno", 2))
 		if ms > theme * EFFECT_SHARE:
 			_bad("%s takes %.0f ms to make, the menu theme %.0f" % [id, ms, theme])
 		if ms > most:

@@ -163,6 +163,20 @@ func _run() -> void:
 	_check("four robots are not MODEL COLLAPSE yet", not _has("model_collapse"))
 	GameState.note_hallucinated(Vector3.ZERO)
 	_check("MODEL COLLAPSE comes with the fifth", _has("model_collapse"))
+	for i in 4:
+		GameState.note_unpictured(Vector3.ZERO)
+	_check("four robots found in the water are not GROUND TRUTH yet", not _has("ground_truth"))
+	GameState.note_unpictured(Vector3.ZERO)
+	_check("GROUND TRUTH comes with the fifth", _has("ground_truth"))
+	for i in 4:
+		GameState.note_garbage(Vector3.ZERO)
+	_check("four robots over weights that went up are not GARBAGE OUT yet", not _has("garbage_out"))
+	GameState.note_garbage(Vector3.ZERO)
+	_check("GARBAGE IN, GARBAGE OUT comes with the fifth", _has("garbage_out"))
+	GameState.transferred.emit(4)
+	_check("four rules are not TRANSFER LEARNING yet", not _has("transfer_learning"))
+	GameState.transferred.emit(5)
+	_check("TRANSFER LEARNING comes with the fifth", _has("transfer_learning"))
 	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))

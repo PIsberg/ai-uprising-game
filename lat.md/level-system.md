@@ -614,6 +614,42 @@ The Vulcan Forge runs at the temperature a language model is sampled at (def key
 * **Cold** (under 0.5): `cue` opens every robot's cooldown so that its shot falls on the volley, every 1.6 s, and `spread` is 0 (0.4 on EASY). Measured on a strafing player with 12 robots awake: 91 damage a second at 1.0, 61 in the cold, 38 in the heat (NORMAL, one run of 30 s each; three runs at 1.0 gave 81 to 91).
 * **Hot** (over 1.35): twice the spread, a random pause, every 3 s one robot in the fight hijacked for 3.6 s without a charge, and gouts of lava at the players, 16 damage where the floor has been lit for 1.4 s.
 
+## The Merge
+
+In the Crucible a fallen robot leaves its weights on the floor for whoever takes them up first (def key `model_merge`, level `crucible`), and the foundry pours what the robots took.
+
+`ModelMerge` (`scripts/systems/model_merge.gd`) lays them down, sends the robots, winds the player's share down and keeps the mould.
+
+* **Weights.** A HULL, a GUN or LEGS by the kind of who fell (`GIFTS`), from 40 health up and not over lava. They lie for 16 s, eight at most, and take 30 damage.
+* **A robot.** The nearest in the fight within 20 m goes there with `EnemyBase.driver` set, so it does not shoot, two at a time. It bends down for 1.1 s and then has up to 80 more health, is a tenth larger, and has a fifth off every hit, its next shot 1.4 times as soon or a quarter more pace, three layers at most. After 8 s on the way it gives up.
+* **A player** who walks over them has 1.5 times the damage, 1.25 times the speed or 0.6 of every hit for 15 s (`GameState.merged`).
+* **Shot**, they go up: 110 damage in the middle of 4 m, half at the edge, a throw, and whatever weights lie beside them. Under a robot that came for them it is GARBAGE IN (+75).
+* **The mould** over the monolith fills with every layer a robot takes. When the `pour` task is done it comes out as the kind they took most from, with 1.5 times its health plus a quarter for each hull, 0.85 of its cooldown for each gun and 1.08 of its speed for each pair of legs, four of each at most. An empty mould pours one skitter and pays 500.
+* **How often.** With a player who brings a robot down every 3 s and picks nothing up, robots took 12 of 22 weights in 120 s (`tests/model_merge_probe -- soak=120`, one run).
+
+## Watermark
+
+The Tidecore Basin is run by an image model that edits what the player sees (def key `watermark`, level `water_world`): it takes robots out of the picture and puts false ones in. The water shows what is there.
+
+`Watermark` (`scripts/systems/watermark.gd`) edits, `WaterMirror` (`scripts/fx/water_mirror.gd`) draws the reflections, `Forgery` is a false robot, `LayersPanel` lists who is out.
+
+* **Cut out.** A selection stands round an awake robot over open water for 1.4 s; a hit in that time calls it off. Then everything it draws is on no render layer for 20 s and the radar leaves it out, and it fights on. A hit shows it for 0.7 s. An edit comes every 7.5, 6 or 4.5 s by difficulty, a cut and a generation by turns, 1, 2 or 3 of each at a time.
+* **Generated.** A fake is made after an ANGLER, RAPTOR, WHIRLWIND or BREAKER in the fight, over open water, and stays 18 s. Its rounds hit nobody and one hit bursts it, on which the model cuts out a real robot at once.
+* **The mirror.** Each mesh of a robot gets a second instance on the RenderingServer whose vertex shader turns it over at the water's height, and which draws only where `water.gdshader` has written 5 into the stencil. No second camera, so split screen has it for nothing. Measured against a true mirror it is 1.2 to 1.3% of the picture's height off.
+* **Can it be found?** From 81% of 4,741 places on the decks a robot over the basin shows in the water within a 4 m step, from 37% without one (`tests/watermark_probe`).
+* **The wash.** A blast of a grenade or more in the water clears every edit within 7 m and up to 9 m over it, and the model leaves those robots alone for 16 s. A shark that falls back in clears 4.5 m.
+* **The tide** (`FloodSurge`) lifts the mirror with it. While it is up the model takes 0.65 of its time and one more of each.
+
+## Transfer Learning
+
+Five levels' own rules can be lent to another: by the campaign map for a replay ([[meta-systems#Transfer Learning]]) and by ARCHON, which remembers them.
+
+`Transfer` (`scripts/systems/transfer.gd`) starts one beside the level's own and announces it after 2.5 s. `RuleBook` (`scripts/systems/rule_book.gd`) holds names, colours, texts and `TAKES`, and loads nothing.
+
+* **What is lent.** The eye (`AttentionHead`), the cold (`ColdFront`), the beat (`Groove`, at `AudioBus.music_bpm` of the level's song), the dark (`EchoSight`) and `Lightness`, a quarter of the gravity for players and robots. `Transfer.make(kind, extent, bpm, heading)` makes any of them, each with a `dismiss()` that puts back what it changed.
+* **What fits.** 19 levels take 44 rules between them. Eye and cold need the sky; a front also needs a lee that whoever walks at the warning reaches from every place on a 6 m grid, which left it out of Maple Grove Plaza, the GROK Black-Site, the Hollow and the Sunblind Expanse. The dark goes where no lava is, the low gravity where a roof is. No level is lent the rule it has.
+* **Together.** `Transfer.coming` keeps an eye shut while a front is on its way, whichever of the two is the level's own.
+
 ## Autocomplete
 
 The GPT Foundry reads a player's moves as words and predicts the next one (def key `next_token`, level `gpt`). While it is sure, its robots do not miss. Whoever then does something else has them shoot at a ghost.
@@ -624,7 +660,7 @@ The GPT Foundry reads a player's moves as words and predicts the next one (def k
 * **The model** is an n-gram of up to three words that backs off to shorter ones. A count fades to 0.88 each time its context comes up, so a new habit beats one of thirty repeats after six. A random walk leaves it sure in about a fifth of its first 160 words, and next to never later.
 * **Sure** means 60% (50% in the purge). Then `EnemyBase.scatter_aim` leads the target by 0.7, 0.88 or 1.0 of the way (EASY, NORMAL, HARD) and keeps 0.7, 0.5 or 0.3 of its spread. A gunner at 16 m hits a player who runs across with 0% of its rounds alone, and with about 10, 50 and 100% then.
 * **Perplexed.** 0.12 s of anything else while it is sure and a robot within 45 m fights the player: for 2.6 s they aim at who would have run on, with `pace` 0.5 and `soak` 2. It rests 3 s more before it can be surprised again.
-* **Not touched:** OPTIC's beam and SERVER's cleaver do not aim through `scatter_aim`.
+* **Not through `scatter_aim`:** OPTIC's beam and SERVER's cleaver ask `EnemyBase.aim_mark`. The cleaver is thrown ahead of a player the level is sure of, and both go for the ghost of one it is not.
 
 ## Still at Work
 
@@ -645,7 +681,7 @@ A black hole hangs 3.1 m over the middle of the Singularity Core (def key `event
 `EventHorizon` (`scripts/systems/event_horizon.gd`) is the hole, `LightBend` (`scripts/systems/light_bend.gd`) its law for everything that flies.
 
 * **One law.** `LightBend.turn` bends a heading as a black hole bends light, let go of toward the rim (4 times the hole). `singularity.gdshader` marches every pixel's ray by the same line and shows what is where it lands, so a shot at what is seen hits it (97% of 302 pixels, `tests/event_horizon_shot` with `only=agree`). Without a hole `LightBend.on` is false and nothing pays for it.
-* **Guns.** `Weapon._do_hitscan` walks the legs of `LightBend.path`, unless something stands on the near side of the hole. A kill after a turn of 4 degrees is a GRAVITY ASSIST. A `Projectile` is steered and slowed (`clock`) and swallowed at the edge. A robot does not see through the black (`hides`). The Tesla's beam goes straight.
+* **Guns.** `Weapon._do_hitscan` walks the legs of `LightBend.path`, unless something stands on the near side of the hole. A kill after a turn of 4 degrees is a GRAVITY ASSIST. A `Projectile` is steered and slowed (`clock`) and swallowed at the edge. A robot does not see through the black (`hides`). The Tesla's beam walks the same legs, and `ElectricBeam` draws it along them.
 * **What it eats.** What is loose in its reach (thrown, stunned, staggered) at any time; every 20 s, after 2.4 s of glowing floor, it feeds for 4.5 s on what stands too. A crouch holds. With no player within reach plus 24 m it waits.
 * **Robots** in reach are slow (`EnemyBase.pace`, down to 0.4). One that falls in is the player's kill if a player loosened or hurt it; its loot is thrown back out. A player loses 35 and is thrown out.
 * **It grows** by 5% a meal up to half, and by half over the task `swells`. When the task `dies` is done it collapses and throws back what stands round it.

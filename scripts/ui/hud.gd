@@ -207,6 +207,8 @@ func _ready() -> void:
 	GameState.overclock_changed.connect(_on_overclock_changed)
 	_build_overdrive_label()
 	GameState.overdrive_changed.connect(_on_overdrive_changed)
+	_build_merged_label()
+	GameState.merged_changed.connect(_on_merged_changed)
 	var player := get_tree().get_first_node_in_group("player") as Player
 	_player_ref = player
 	if _dmg_indicator and _dmg_indicator.has_method("setup"):
@@ -965,7 +967,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1245,6 +1247,9 @@ func _on_level_completed() -> void:
 	elif GameState.is_uprising():
 		win_title.text = tr("SECTOR %d/%d CLEARED") % [int(GameState.uprising["sector"]) + 1, (GameState.uprising["levels"] as Array).size()]
 		win_continue.text = tr("Draft  ▸") if GameState.has_next_level() else tr("Finish")
+	elif GameState.is_transfer():
+		win_title.text = tr("SECTOR CLEARED")
+		win_continue.text = tr("Campaign map  ▸")
 	elif GameState.has_next_level():
 		win_title.text = tr("SECTOR CLEARED")
 		win_continue.text = "Continue  ▸"
@@ -1291,8 +1296,9 @@ func _on_level_completed() -> void:
 		win_title.text += "\n\n" + assess
 	_update_debrief_block()
 	_update_lead_block()
-	# A Daily Op waits on the button: it goes back to the menu, not on to a next level.
-	if GameState.has_next_level() and not GameState.is_daily_op() and not _auto_advance_armed:
+	# A Daily Op waits on the button: it goes back to the menu, not on to a next level. So does a
+	# TRANSFER, to the map.
+	if GameState.has_next_level() and not GameState.is_daily_op() and not GameState.is_transfer() and not _auto_advance_armed:
 		_auto_advance_armed = true
 		var tmr := get_tree().create_timer(3.5, true)
 		tmr.timeout.connect(_auto_advance)
@@ -1385,6 +1391,9 @@ func _update_highlights_block() -> void:
 		bits.append(tr("%d%% PREDICTABLE") % roundi(guessed * 100.0))
 	if scrapped > 0:
 		bits.append("%d %s" % [scrapped, tr("SCRAPPED")])
+	if _last_stats.has("transfer"):
+		bits.push_front(tr("TRANSFER LEARNING: %s") % tr(RuleBook.KINDS[_last_stats["transfer"]]["level"])
+			+ (" +%d" % GameState.TRANSFER_BONUS if bool(_last_stats.get("transfer_new", false)) else ""))
 	if bounties > 0:
 		bits.append("%d %s" % [bounties, tr("BOUNTY") if bounties == 1 else tr("BOUNTIES")])
 	if dodges > 0:
@@ -1420,7 +1429,7 @@ func _update_lead_block() -> void:
 		var vbox := win_title.get_parent()
 		vbox.add_child(_lead_label)
 		vbox.move_child(_lead_label, win_title.get_index() + 1)
-	var lead := "" if GameState.is_daily_op() 		else StoryArc.lead(GameState.level_id_from_path(GameState.current_level_path))
+	var lead := "" if GameState.is_daily_op() or GameState.is_transfer() 		else StoryArc.lead(GameState.level_id_from_path(GameState.current_level_path))
 	_lead_label.visible = lead != ""
 	_lead_label.text = tr("◆ LEAD: %s") % tr(lead)
 
@@ -1751,6 +1760,31 @@ func _on_overdrive_changed(left: float) -> void:
 		return
 	_overdrive_lbl.text = tr("🗲 OVERDRIVE — %d") % ceili(left)
 	_overdrive_lbl.modulate.a = 1.0 if left > 3.0 else (0.45 + 0.55 * absf(sin(left * TAU)))
+
+## What the player has taken up of fallen robots (ModelMerge), and for how long.
+var _merged_lbl: Label
+
+func _build_merged_label() -> void:
+	_merged_lbl = Label.new()
+	_merged_lbl.set_anchors_preset(Control.PRESET_CENTER)
+	_merged_lbl.position += Vector2(-460, 126) # under the overdrive line, clear of the gun
+	_merged_lbl.custom_minimum_size = Vector2(520, 0)
+	_merged_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_merged_lbl.add_theme_font_size_override("font_size", 22)
+	_merged_lbl.add_theme_color_override("font_color", Color(1.0, 0.75, 0.35))
+	_merged_lbl.visible = false
+	add_child(_merged_lbl)
+
+func _on_merged_changed(merged: Dictionary) -> void:
+	_merged_lbl.visible = not merged.is_empty()
+	var parts := PackedStringArray()
+	var least := 99.0
+	for g: String in ModelMerge.GIFTS:
+		if merged.has(g):
+			parts.append("%s %d" % [tr(ModelMerge.GIFTS[g]["word"]), ceili(merged[g])])
+			least = minf(least, merged[g])
+	_merged_lbl.text = tr("MERGED WITH YOU: %s") % "  ·  ".join(parts)
+	_merged_lbl.modulate.a = 1.0 if least > 3.0 else (0.45 + 0.55 * absf(sin(least * TAU)))
 
 func set_objective(text: String) -> void:
 	_objective_base = text

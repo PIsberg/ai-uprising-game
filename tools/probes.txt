@@ -92,6 +92,10 @@ res://tests/nav_solids_probe.tscn
 res://tests/day_shift_probe.tscn
 # The forge at the temperature the player sets: plates on the sea, volleys, robots that dream.
 res://tests/temperature_probe.tscn
+# Robots taken out of the picture and put into it, and the water that shows which is which.
+res://tests/watermark_probe.tscn
+# MODEL MERGING (ModelMerge): weights on the floor for whoever gets there first, and the mould
+res://tests/model_merge_probe.tscn
 # The Foundry reads the player's moves, predicts them, and shoots at a ghost when it is wrong.
 res://tests/next_token_probe.tscn
 # The Singularity Core's black hole: bent shots, what it eats, PROMETHEUS over its edge.
@@ -221,6 +225,8 @@ res://tests/muzzle_ring_probe.tscn
 res://tests/viewmodel_hands_probe.tscn
 res://tests/muzzle_flash_probe.tscn
 res://tests/tracer_streak_probe.tscn
+# TRANSFER LEARNING: a cleared level by another level's rule, from the map and back; all 44 pairs built.
+res://tests/transfer_probe.tscn
 res://tests/gun_finish_probe.tscn
 res://tests/idle_breath_probe.tscn
 res://tests/trigger_pull_probe.tscn

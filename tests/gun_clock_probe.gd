@@ -30,6 +30,7 @@ const RESTS := [
 
 var ok := true
 var clock := 0.0
+var slowest := 0.0 ## frame since it was last put to 0: nothing here is seen more exactly than that
 var hud: Node
 var wm: WeaponManager
 var ring: Control
@@ -42,6 +43,7 @@ func _check(label: String, cond: bool, detail: String = "") -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
+	slowest = maxf(slowest, delta)
 
 func _ready() -> void:
 	_run.call_deferred()
@@ -118,6 +120,7 @@ func _run() -> void:
 	# A reload.
 	w = await _draw_gun("pistol", 0)
 	w.reserve = 60
+	slowest = 0.0
 	w.start_reload()
 	var off := 0.0
 	var red := 0.0
@@ -137,7 +140,7 @@ func _run() -> void:
 			var c: Color = hud.crosshair.modulate
 			red = maxf(red, c.r - c.g)
 	var done := clock
-	_check("a reload fills it from empty to full", climbs and top > 0.95 and off < 0.06, "up to %.2f, %.3f off at most" % [top, off])
+	_check("a reload fills it from empty to full", climbs and top > 0.95 - slowest / w._reload_total and off < 0.06, "up to %.2f, %.3f off at most" % [top, off])
 	_check("and the crosshair is not red while it does", red < 0.5, "%.2f redder than green" % red)
 	while ring.visible and clock - done < 2.0:
 		await get_tree().process_frame
@@ -147,6 +150,7 @@ func _run() -> void:
 	for g in RESTS:
 		w = await _draw_gun(g[0], g[2])
 		w.reserve = 200
+		slowest = 0.0
 		await _press("alt_fire")
 		t0 = clock
 		while w.clock_kind() != Weapon.Clock.REST and clock - t0 < 2.0:
@@ -178,8 +182,8 @@ func _run() -> void:
 					Input.action_press("fire")
 		Input.action_release("fire")
 		w.fired.disconnect(_on_fired)
-		_check("%s: the ring is up for the rest" % g[1], up and full_at - t0 >= g[3], "%.2f s" % (full_at - t0))
-		_check("%s: the gun fires as it fills up" % g[1], fired_at > 0.0 and absf(fired_at - full_at) < 0.1, "%.2f s after" % (fired_at - full_at))
+		_check("%s: the ring is up for the rest" % g[1], up and full_at - t0 >= g[3] - 2.0 * slowest, "%.2f s" % (full_at - t0))
+		_check("%s: the gun fires as it fills up" % g[1], fired_at > 0.0 and absf(fired_at - full_at) < 0.1 + 2.0 * slowest, "%.2f s after" % (fired_at - full_at))
 		_check("%s: a refused press knocks it" % g[1], knocks > 0)
 		await _wait(0.4)
 

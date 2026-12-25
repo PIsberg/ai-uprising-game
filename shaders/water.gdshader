@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled;
+stencil_mode write, compare_always, 5; // here is water: water_mirror.gdshader draws nowhere else
 
 // Deep pool surface that MEETS the world instead of floating on it.
 //

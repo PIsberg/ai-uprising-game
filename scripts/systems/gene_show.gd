@@ -71,20 +71,8 @@ func _place(i: int) -> void:
 	p.mat.set_shader_parameter("gone", 1.0)
 	p.mat.set_shader_parameter("foot", global_position.y + FOOT)
 	p.mat.set_shader_parameter("tall", TALL + 0.2)
-	p.stage = Node3D.new()
+	p.stage = hologram(load(g.path) as PackedScene, p.mat)
 	p.add_child(p.stage)
-	var robot := (load(g.path) as PackedScene).instantiate()
-	var model := robot.get_node_or_null("Model") as Node3D
-	if model:
-		robot.remove_child(model) # its looks and nothing else: no brain, no health, no group
-		model.owner = null
-		p.stage.add_child(model)
-		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-			m.material_override = p.mat
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for l: Light3D in model.find_children("*", "Light3D", true, false):
-			l.visible = false
-	robot.free()
 	p.ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 1.22
@@ -137,7 +125,7 @@ func _process(delta: float) -> void:
 	if _set > 0:
 		_set -= 1
 		for p in row:
-			_fit(p) # RobotModel finds a chassis' size over its first frames
+			fit(p.stage, TALL, WIDE) # RobotModel finds a chassis' size over its first frames
 	var before := _t
 	_t += delta
 	if _t < RISE + 0.1:
@@ -147,13 +135,31 @@ func _process(delta: float) -> void:
 		for p in row:
 			p.collision_layer = 4 # what a player's shot looks for; nobody bumps into it
 
-func _fit(p: Parent) -> void:
-	p.stage.transform = Transform3D.IDENTITY
-	var box := p.global_transform.affine_inverse() * RobotModel.world_box(p.stage)
-	var k := minf(TALL / maxf(box.size.y, 0.1), WIDE / maxf(maxf(box.size.x, box.size.z), 0.1))
-	p.stage.scale = Vector3.ONE * k
+## The looks of a robot and nothing else, in `mat`: no brain, no health, no group.
+static func hologram(scene: PackedScene, mat: Material) -> Node3D:
+	var stage := Node3D.new()
+	var robot := scene.instantiate()
+	var model := robot.get_node_or_null("Model") as Node3D
+	if model:
+		robot.remove_child(model)
+		model.owner = null
+		stage.add_child(model)
+		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			m.material_override = mat
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for l: Light3D in model.find_children("*", "Light3D", true, false):
+			l.visible = false
+	robot.free()
+	return stage
+
+## Makes it `tall` and no wider than `wide`, its feet on its parent's origin.
+static func fit(stage: Node3D, tall: float, wide: float) -> void:
+	stage.transform = Transform3D.IDENTITY
+	var box := (stage.get_parent() as Node3D).global_transform.affine_inverse() * RobotModel.world_box(stage)
+	var k := minf(tall / maxf(box.size.y, 0.1), wide / maxf(maxf(box.size.x, box.size.z), 0.1))
+	stage.scale = Vector3.ONE * k
 	var mid := box.get_center()
-	p.stage.position = Vector3(-mid.x, -box.position.y, -mid.z) * k
+	stage.position = Vector3(-mid.x, -box.position.y, -mid.z) * k
 
 func _shot(i: int) -> void:
 	if done:

@@ -1534,16 +1534,25 @@ func _update_beam(delta: float) -> void:
 	var origin := _active_camera.global_position
 	var dir := -_active_camera.global_transform.basis.z
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * data.range_m)
-	q.collision_mask = 0b0000101 # world + enemy
+	var exclude: Array = []
 	if _active_shooter and _active_shooter is CollisionObject3D:
-		q.exclude = [(_active_shooter as CollisionObject3D).get_rid()]
-	var hit := HitShell.ray(space, q)
-	var end_point := origin + dir * data.range_m
-	if not hit.is_empty():
-		end_point = hit.position
+		exclude = [(_active_shooter as CollisionObject3D).get_rid()]
+	# Past a singularity it goes the way the light does, leg by leg, as a hitscan.
+	var straight := dir
+	var way := _bent_way(space, origin, dir, exclude)
+	if way.is_empty():
+		way = PackedVector3Array([origin, origin + dir * data.range_m])
+	var hit := {}
+	var end_point := origin
+	var leg := 0
+	while leg + 1 < way.size() and hit.is_empty():
+		var q := PhysicsRayQueryParameters3D.create(way[leg], way[leg + 1], 0b0000101, exclude) # world + enemy
+		hit = HitShell.ray(space, q)
+		dir = way[leg].direction_to(way[leg + 1])
+		leg += 1
+		end_point = way[leg] if hit.is_empty() else hit.position
 	var from := muzzle.global_position if muzzle else global_position
-	_beam.update_beam(from, end_point, not hit.is_empty())
+	_beam.update_beam(from, end_point, not hit.is_empty(), way.slice(1, leg))
 	# Damage / ammo / feedback ticks.
 	_beam_tick -= delta
 	if _beam_tick > 0.0:
@@ -1569,6 +1578,8 @@ func _update_beam(delta: float) -> void:
 			KillFx.tag(dmg_node, data.kill_fx, data)
 			dmg_node.apply_damage(beam_dmg, _active_shooter, weak_mult > 1.0)
 			KillFx.untag(dmg_node)
+			if straight.angle_to(dir) > ROUND_A_CORNER and not dmg_node.is_alive() and col.is_in_group("enemy"):
+				GameState.note_gravity_assist(hit.position)
 			if mod_id != "":
 				WeaponMods.on_enemy_hit(self, dmg_node.get_parent(), hit.position, beam_dmg * dmg_node.matchup)
 			# Hit pop on every 4th tick — constant feedback without the FX spam.

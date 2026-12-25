@@ -79,6 +79,8 @@ func _draw() -> void:
 			continue
 		if EchoSight.now and e is Node3D and EchoSight.now.shown((e as Node3D).global_position) <= 0.0:
 			continue # in the dark the dish shows what the last sound reached
+		if Watermark.now and Watermark.now.hides(e):
+			continue # the dish shows the picture, and this one is cut out of it
 		if e is Node3D:
 			# Elites read as a bigger gold blip so a priority threat is spottable
 			# on the radar, not just by its in-world glow.
@@ -89,6 +91,8 @@ func _draw() -> void:
 				draw_arc(at, 6.75, 0.0, TAU, 20, elite_color, 1.5, true)
 			else:
 				draw_circle(at, 3.5, enemy_color)
+	for f in get_tree().get_nodes_in_group("generated"): # and what is only in the picture
+		draw_circle(_blip_pos(f as Node3D, pp, right, fwd, scale, c, r, 3.5), 3.5, enemy_color)
 
 	# Player marker (triangle pointing up = forward).
 	draw_colored_polygon(PackedVector2Array([

@@ -43,6 +43,17 @@ func _frames(n: int) -> void:
 func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
+## The map is put together on a worker thread. Until it is there every point of it is (0, 0, 0),
+## no robot stands on it and none can leak: on a busy machine that outlasts any count of ticks.
+func _nav_ready() -> void:
+	var map := get_world_3d().navigation_map
+	var far := Vector3(60.0, 0.0, 60.0)
+	for i in 1200:
+		if NavigationServer3D.map_get_closest_point(map, far).distance_to(far) < 1.5:
+			return
+		await get_tree().physics_frame
+	_check(false, "the navigation map is there after 1200 ticks")
+
 func _floor() -> NavigationRegion3D:
 	var nav := NavigationRegion3D.new()
 	add_child(nav)
@@ -85,7 +96,7 @@ func _leak_node() -> InterceptCourier:
 
 func _run() -> void:
 	var nav := _floor()
-	await _frames(10)
+	await _nav_ready()
 	var player := CharacterBody3D.new()
 	player.add_to_group("player")
 	player.collision_layer = 2

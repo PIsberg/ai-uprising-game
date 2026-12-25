@@ -184,7 +184,10 @@ func _holds() -> void:
 	await _wait(1.5) # 12 s of its clock, it holds for 5.2
 	_check("briefing: does not start the level behind another window", not brief.get("_done"))
 	_focus(true)
-	await _wait(0.9)
+	for i in 80: # 0.7 s of ours at that speed, more when the machine is busy
+		if brief.get("_done"):
+			break
+		await _wait(0.1)
 	Engine.time_scale = 1.0
 	_check("briefing: starts it once the player has had their 5.2 s", brief.get("_done"))
 	brief.free()

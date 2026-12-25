@@ -619,6 +619,11 @@ func play_music(id: String) -> void:
 	_music.stream = stream
 	_music.play()
 
+## Beats a minute of the theme `id` (SoundSynth.MUSIC_BPM), 0 for one that is no theme of its.
+func music_bpm(id: String) -> float:
+	var s := get_tree().root.get_node_or_null("SoundSynth")
+	return float((s.get("MUSIC_BPM") as Dictionary).get(id, 0.0)) if s else 0.0
+
 func set_music_volume(db: float) -> void:
 	if _music:
 		_music.volume_db = db

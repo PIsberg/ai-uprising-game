@@ -18,6 +18,7 @@ func _ready() -> void:
 	GameState.end_daily_op() # back in the menu means no op is running, however it was left
 	GameState.abandon_uprising() # ...and no run: one left through Quit to Menu banks as lost
 	GameState.set_state(GameState.State.MENU)
+	GameState.transfer = {} # given up
 	_refresh_daily_button()
 	_refresh_uprising_button()
 	_build_coop_button()

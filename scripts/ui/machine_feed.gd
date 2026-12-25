@@ -26,7 +26,7 @@ const IDLE_GAP := 22.0    ## a quiet stretch this long gets an idle line
 const BASE_VIEWERS := 140 ## + VIEWERS_PER_LEVEL per campaign level
 const VIEWERS_PER_LEVEL := 85
 ## Kinds of environmental_kill that have lines of their own in MachineChat; the rest are melted or scrapped.
-const POOL_OF := {"singularity": "hole", "kept": "shift", "perplexed": "perplexed", "hallucinated": "dream"}
+const POOL_OF := {"singularity": "hole", "kept": "shift", "perplexed": "perplexed", "hallucinated": "dream", "unpictured": "mirror", "garbage": "soup"}
 const CHATTER := ["intro", "idle"] ## kinds that yield to any event inside MIN_GAP
 const DEATH_KEEP := 0.7   ## share of the audience that stays when you die
 const DECAY := 0.04       ## share of the hype above base that leaves per DECAY_TICK

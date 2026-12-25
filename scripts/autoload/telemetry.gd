@@ -117,6 +117,8 @@ func _mode() -> String:
 		return "uprising"
 	if GameState.is_daily_op():
 		return "daily"
+	if GameState.is_transfer():
+		return "transfer"
 	return "campaign" if GameState.campaign().has(GameState.current_level_path) else "other"
 
 func _process(delta: float) -> void:

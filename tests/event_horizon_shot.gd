@@ -85,6 +85,21 @@ func _run() -> void:
 		await _shot("behind")
 		for e in row:
 			e.queue_free()
+	if _want("beam"): # the Tesla, held on somebody behind it
+		var foe := LevelBuilder.enemy_scene("android").instantiate() as EnemyBase
+		foe.position = Vector3(4.0, 0.1, -3.4)
+		lvl.add_child(foe)
+		foe.set_physics_process(false)
+		var from := Vector3(-6.0, 1.2, 1.4)
+		var bolt := ElectricBeam.new()
+		lvl.add_child(bolt)
+		var way := LightBend.path(from, from.direction_to(Vector3(0, 2.9, 2.15)), 13.0)
+		for i in 12:
+			bolt.update_beam(from, way[-1], true, way.slice(1, way.size() - 1))
+			await _frames(1)
+		await _shot("beam")
+		foe.queue_free()
+		bolt.queue_free()
 	if _want("trace"):
 		var corners := LightBend.path(Vector3(-10, 1.6, 2), (Vector3(0, 2.8, 2.1) - Vector3(-10, 1.6, 2)).normalized(), 40.0)
 		BentTrace.spawn(self, corners, Color(0.5, 0.9, 1.0), 0.2)

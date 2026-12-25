@@ -466,6 +466,9 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	for k in ["mould", "out"]:
+		if (def.get("model_merge", {}) as Dictionary).has(k):
+			def["model_merge"][k] = _sv(def["model_merge"][k], s)
 	if def.has("event_horizon") and (def["event_horizon"] as Dictionary).has("pos"):
 		def["event_horizon"]["pos"] = _sv(def["event_horizon"]["pos"], s)
 	# Honeypots sit on the ground plane like the pickups they imitate.
@@ -2357,11 +2360,14 @@ static func _crucible() -> Dictionary:
 				"reinforce": [{"type": "mauler", "count": 2, "pos": Vector3(12, 0, -6)}]},
 			{"type": "sabotage", "id": "heart", "after": "ring2", "pos": Vector3(0, 0, 12), "seconds": 5.0,
 				"color": Color(1.0, 0.25, 0.1), "label": "Overload the crucible heart",
-				"reinforce": [{"type": "mauler", "pos": Vector3(12, 0, 6)},
-					{"type": "gunner", "count": 2, "pos": Vector3(-12, 0, 6)}]},
+				"reinforce": [{"type": "gunner", "count": 2, "pos": Vector3(-12, 0, 6)}]},
 			{"type": "escape", "id": "meltdown", "after": "heart", "pos": Vector3(26, 0, 22), "seconds": 25.0,
 				"label": "Reach the pour-gate before the crucible blows", "color": Color(1.0, 0.6, 0.2)},
 		],
+		# What falls leaves its hull, its gun or its legs on the floor, for whoever gets there
+		# first (ModelMerge). What the robots took hangs in the mould over the monolith; the
+		# heart's overload pours it, where a plain mauler used to come. tests/model_merge_probe.
+		"model_merge": {"mould": Vector3(0, 0, 0), "pour": "heart", "out": Vector3(12, 0, 6)},
 		"open_sky": false,
 		# EXPANSION PASS (2× area): the 46² smelter cage is untouched at the
 		# centre — all three forge rings stay inside it and stay reachable; a new
@@ -2389,7 +2395,7 @@ static func _crucible() -> Dictionary:
 		"lights": [
 			{"pos": Vector3(-10, 5, -8), "color": Color(1, 0.5, 0.2), "energy": 2.6, "range": 18},
 			{"pos": Vector3(10, 5, 8), "color": Color(1, 0.45, 0.18), "energy": 2.4, "range": 18},
-			{"pos": Vector3(0, 5.5, 0), "color": Color(1, 0.6, 0.3), "energy": 2.2, "range": 16},
+			{"pos": Vector3(-3.2, 5.5, -3.2), "color": Color(1, 0.6, 0.3), "energy": 2.2, "range": 16}, # not in the mould over the monolith
 			# Cool contrast fills over the three forge rings so hostiles read as
 			# silhouettes-with-cold-rims against the molten glow, not red-on-red.
 			{"pos": Vector3(-12, 5, -12), "color": Color(0.5, 0.78, 1.0), "energy": 2.2, "range": 16},
@@ -7231,6 +7237,9 @@ static func _water_world() -> Dictionary:
 			{"pos": Vector3(0, 0, 0), "size": Vector2(72, 72), "water": true, "dmg": 10.0,
 				"color": Color(0.2, 0.78, 0.74)}, # true teal (was sky-blue 0.28/0.72/1.0): separates the flood from the navy sky
 		],
+		# An image model runs the basin: it cuts robots out of what the player sees
+		# and makes others up. The water shows what is there (Watermark).
+		"watermark": true,
 		# Reactor dressing: drowned coolant columns standing out of the water to
 		# break sightlines + canisters/servers/crates for cover on the gantries.
 		"props": [
