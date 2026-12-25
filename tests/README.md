@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-701 probes total: **361** wired into the headless suite (`suite`), **87**
+703 probes total: **362** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **253** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **254** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -591,6 +591,8 @@ or GPU-timing probes; `--headless` renders these black).
 | overseer_clip_shot | Look-check of the OVERSEER: hovering, reared in the barrage tell, mid-BackFlip, crashing, the impact; `-- --out=<dir>` | windowed |
 | pacing_sweep | Auto-player difficulty sweep across campaign levels: kills/HP%/deaths/progress per level | headless |
 | pack_probe | Player walked spawn→exit, timestamping every enemy spawn to detect "pack" bursts within a time window | headless |
+| world_model_probe | The OVERSEER's table (`WorldModel`, `GiantPointer`): the level's solids stand on it to scale and each robot's piece follows it, goes red when it hunts and falls with it; a hit on a piece is 1.5 times that to its robot, from the shooter and with the gun's matchup; 500 of damage loses the model for 12 s; all four kinds of grenade thrown on the board fall 22 times as large and do what they do 9 m off, beside the board or on a lost one they do not, and in the middle of it one lands on whoever threw it; a player at the table is 40 m tall over the horizon and a step on the board hits the robots there; the pointer clicks on who stands still, not on who walks on or has a roof, can be shot while it is down and goes with an EMP or the boss; in Skyhold Command the robots walk round the table and the real player hits a robot 56 m off behind walls with a real gun and a real grenade (red: 11 of 11 deliberate breaks) | suite |
+| world_model_shot | The table, the board, the player as a giant over the skyline, a grenade the size of a house and its blast, the pointer as arrow, as hand and pressed down, and a lost model; `gpu=1` measures each with and without | windowed |
 | paper_round_probe | Maple Grove's smart homes (`PaperRound`, `SmartHome`, `Newspaper`): a box puts five papers in the rack as one kind, the last one thrown gives the hand back what it held, and a checkpoint with a paper in the hand loads into a player who has no such kind (red before: kind 4 of 4); the cloud's eye tells the robots within 30 m after a second in its sight and not through a wall, from the side or at once; its lawn warns, then costs a player who stays 48 health and a robot nothing, and one that is yours the other way round, 112 to a BRUTE and 336 to GOLIATH, with every robot's pace given back; the cloud's robot takes a house back in 5 s unless a player hits it; two thirds bring the vote, the lawns and three vacuums that fight for you; in both levels all 25 houses are hit by the real player's real throw from the street, every box is in the open and gives, and a robot walks to a door by itself (red: 8 of 8 deliberate breaks) | suite |
 | paper_round_shot | A paper box, a house before and after its paper, the page on the porch, both kinds of lawn at work, a robot resetting a house and the vote; `level=suburb_boss`, `gpu=1` measures the houses | windowed |
 | particles_check | `GraphicsSettings.create_particles` sanity on both GPU and CPU particle paths | headless |

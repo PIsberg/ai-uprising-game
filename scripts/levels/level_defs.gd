@@ -313,6 +313,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 		t["pos"] = _sv(t["pos"], s)
 	if def.has("dream_lift"):
 		def["dream_lift"]["pos"] = _sv(def["dream_lift"]["pos"], s)
+	if def.has("world_model"):
+		def["world_model"]["pos"] = _sv(def["world_model"]["pos"], s)
 	if def.has("paper_round"):
 		def["paper_round"]["stands"] = def["paper_round"]["stands"].map(func(at: Vector3) -> Vector3: return _sv(at, s))
 	if def.has("context_window"):
@@ -2840,8 +2842,10 @@ static func _overseer() -> Dictionary:
 			{"pos": Vector3(12, 1.5, -10), "size": Vector3(4, 3, 4)},
 			{"pos": Vector3(12, 1.5, 12), "size": Vector3(4, 3, 4)},
 			{"pos": Vector3(-12, 1.5, -12), "size": Vector3(4, 3, 4)},
-			{"pos": Vector3(0, 1, 0), "size": Vector3(5, 2, 5)},
 		],
+		# The OVERSEER's table, in the light of the beacon: a model of this deck, and what
+		# happens in the model happens on the deck. tests/world_model_probe.
+		"world_model": {"pos": Vector3(0, 0, 0), "size": 5.6},
 		"accents": [
 			{"pos": Vector3(0, 0.05, 0), "size": Vector3(0.4, 0.1, 44), "color": Color(0.4, 0.7, 1.0)},
 			{"pos": Vector3(0, 0.05, 0), "size": Vector3(44, 0.1, 0.4), "color": Color(1.0, 0.3, 0.25)},

@@ -600,6 +600,18 @@ The houses of Maple Grove belong to the cloud until their doorbells have read th
 * **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
 * **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
 
+## The World Model
+
+The OVERSEER's table shows the level it stands in, and what is done to the model is done to the level (def key `world_model`, level `overseer`).
+
+`WorldModel` (`scripts/systems/world_model.gd`) surveys the static colliders four ticks after the level is built and puts a `Piece` on the board for every robot. `GiantPointer` (`scripts/systems/giant_pointer.gd`) is the OVERSEER's mouse.
+
+* **A piece** takes no damage: its `Damageable` hands the hit to `struck`, which gives the robot 1.5 times as much with the same gun, shooter and kill style, from above, so that no shield is in the way.
+* **Confidence** pays for it: 500 of damage, 55% for a grenade, 12% for a step. Left alone for 3 s it comes back at 4.5% a second. At none the model is lost for 12 s: the pieces stop, and a grenade on the board is a grenade.
+* **A grenade** on the board is frozen there, and a copy of its scene falls for 1.35 s at the mapped place with its reach set for its size (frag 13 m, EMP 22 m, HIJACK 14 m, VORTEX 18 m). It crushes what it lands on: 180 to a robot within 3.4 m, 45 to a player within 4.5 m.
+* **A player** within 2.6 m of the board is over the horizon as a figure 1 / scale as tall. On the board every step is 40 to the robots within 4.5 m of the mapped place.
+* **The pointer** follows for 1.5 s, is a hand for 0.75 s, and then presses on where the player was: 38 within 3.2 m, 160 to robots, nothing to anybody under a roof. It clicks as many times as the boss's phase. It stays down for 1.7 s, and a shot at it is a shot at the OVERSEER.
+
 ## The Context Window
 
 The robots of the Uplink have one memory of six lines between them, and who is not in it has been forgotten (def key `context_window`, level `uplink`).

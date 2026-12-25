@@ -104,6 +104,14 @@ const LINES := {
 		"it threw a newspaper. at a HOUSE. and won",
 		"cancel that house's firmware subscription",
 	],
+	"model": [
+		"why is there a giant human on the horizon",
+		"i got shot by someone who was shooting a chess piece",
+		"who left the simulation unlocked",
+		"that grenade was the size of my apartment",
+		"the map said i was fine",
+		"boss PLEASE put a password on the table",
+	],
 	"culled": [
 		"that was my cousin's whole family",
 		"natural selection, they said. natural",
@@ -151,5 +159,5 @@ const LINES := {
 ## Viewers each event brings (the cascade's scales with the chain).
 const HYPE := {
 	"intro": 0, "idle": 0, "cascade": 45, "execution": 60, "dodge": 50, "meltdown": 70, "scrapped": 55,
-	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "outvoted": 150, "death": 0,
+	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "outvoted": 150, "death": 0,
 }

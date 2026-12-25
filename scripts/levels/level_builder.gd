@@ -323,6 +323,7 @@ func _ready() -> void:
 	_build_dream_lift(def)
 	_build_context_window(def)
 	_build_paper_round(def)
+	_build_world_model(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1668,6 +1669,20 @@ func _build_paper_round(def: Dictionary) -> void:
 		r.houses.append({"at": Vector3(pos.x, pos.y - size.y * 0.5, pos.z) + to * deep * 0.5, "to": to,
 			"wide": size.z if absf(to.x) > 0.5 else size.x})
 	add_child(r)
+
+## The OVERSEER's model of the level on a table in it (WorldModel). Inside the nav region, so
+## that robots walk round the table.
+func _build_world_model(def: Dictionary) -> void:
+	var c: Dictionary = def.get("world_model", {})
+	if c.is_empty():
+		return
+	var m := WorldModel.new()
+	m.name = "WorldModel"
+	m.world = def.get("floor_size", Vector2(40, 40))
+	m.size = c.get("size", 5.6)
+	m.position = c["pos"]
+	m.level = self
+	_nav_region.add_child(m)
 
 ## An ENTERABLE two-storey building shell: four walls with a doorway facing the
 ## level centre, an upper floor slab with a stairwell opening, an interior ramp

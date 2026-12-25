@@ -1812,6 +1812,7 @@ const DEATH_TIPS := {
 	"CLONE": "The clone replays your last moves — change your line and it shoots at nothing.",
 	"HONEYPOT": "A cache that looks too good is bait — shoot it from range first.",
 	"SPRINKLER": "A lawn is on the side of its house. Throw a paper on the porch and it waters robots instead.",
+	"POINTER": "The pointer turns into a hand before it clicks. Leave its ring, or stand under a roof.",
 	"EXPLOSION": "Barrels and canisters go up in a ring — shoot them when robots, not you, stand close.",
 	"YOUR OWN": "Your own blast hurts you — throw past the robot, not at your feet.",
 }
