@@ -245,7 +245,7 @@ func _move_toward(dest: Vector3, delta: float) -> void:
 	var flat := Vector3(to.x, 0.0, to.z)
 	var spd := chase_speed()
 	if flat.length() > 0.05:
-		var d := flat.normalized()
+		var d := _fly_dir(dest, delta)
 		velocity.x = move_toward(velocity.x, d.x * spd, 16.0 * delta)
 		velocity.z = move_toward(velocity.z, d.z * spd, 16.0 * delta)
 		_face_dir(d, delta)

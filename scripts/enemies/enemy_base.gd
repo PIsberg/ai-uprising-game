@@ -2224,10 +2224,15 @@ func _move_toward(dest: Vector3, delta: float) -> void:
 			return
 		dir = flat.normalized()
 	else:
-		var next := nav_agent.get_next_path_position()
-		dir = next - global_position
+		dir = nav_agent.get_next_path_position() - global_position
+		var up := dir.y
 		dir.y = 0.0
-		dir = dir.normalized()
+		if dir.length() < 0.3 and absf(up) > 0.3 and absf(up) < 5.0:
+			# It stands on the corner, but the agent measures from its origin and in three
+			# dimensions: one built, scaled or hovering well off the navmesh never came near
+			# enough, and PROMETHEUS-0 spent its fight on the first corner of its way.
+			nav_agent.path_height_offset += up
+		dir = (dir.normalized() + _off_walls()).normalized()
 
 	velocity.x = move_toward(velocity.x, dir.x * spd, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * spd, 20.0 * delta)
@@ -2250,6 +2255,56 @@ func _move_toward(dest: Vector3, delta: float) -> void:
 		var escape_dir := (side + dir * 0.25).normalized()
 		_recovery_timer = 0.4 # Run the recovery state for 0.4 seconds
 		_recovery_dir = escape_dir
+
+var _round := PackedVector3Array() ## a flier's way round a wall; empty while it goes straight
+var _round_i := 0
+var _round_t := 0.0
+
+## Which way one that flies goes to `dest`: straight, and once it is up against a wall the way
+## that one on foot would take, until there is nothing in between any more.
+func _fly_dir(dest: Vector3, delta: float) -> Vector3:
+	var to := Vector3(dest.x - global_position.x, 0.0, dest.z - global_position.z)
+	var straight := to.normalized() if to.length() > 0.01 else Vector3.ZERO
+	if _round.is_empty():
+		if not _up_against(straight):
+			return straight
+		_plan_round(dest)
+	_round_t -= delta
+	if _round_t <= 0.0:
+		_round_t = 0.4
+		var q := PhysicsRayQueryParameters3D.create(global_position, global_position + to, 1, [get_rid()])
+		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			_round.clear()
+			return straight
+		_plan_round(dest)
+	while _round_i < _round.size():
+		var leg := Vector3(_round[_round_i].x - global_position.x, 0.0, _round[_round_i].z - global_position.z)
+		if leg.length() > 0.8:
+			return (leg.normalized() + _off_walls()).normalized()
+		_round_i += 1
+	_round.clear() # as near as the floor goes
+	return straight
+
+## Away from the walls it touches. The navmesh is baked for a robot half a metre wide, and its
+## corners are too tight for the wide ones: COLOSSUS scraped round one for 4 s.
+func _off_walls() -> Vector3:
+	var off := Vector3.ZERO
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		if absf(n.y) < 0.4:
+			off += Vector3(n.x, 0.0, n.z)
+	return off.limit_length(1.0)
+
+## Not is_on_wall(): to the drones a wall is a floor (floor_max_angle in their scenes).
+func _up_against(dir: Vector3) -> bool:
+	for i in get_slide_collision_count():
+		if get_slide_collision(i).get_normal().dot(dir) < -0.4:
+			return true
+	return false
+
+func _plan_round(dest: Vector3) -> void:
+	_round = NavigationServer3D.map_get_path(nav_agent.get_navigation_map(), global_position, dest, true)
+	_round_i = 0
 
 ## Effective pursuit speed — wounded enemies frenzy and rush faster (up to +45%).
 ## A near-death robot fighting harder: faster, hungrier, glowing with overload.

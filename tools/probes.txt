@@ -84,6 +84,8 @@ res://tests/survive_waves_probe.tscn
 res://tests/hazard_layout_probe.tscn
 res://tests/hive_uplink_probe.tscn
 res://tests/horde_probe.tscn
+# Every robot type gets round a wall: the corners of its path are within reach, and fliers take the way round.
+res://tests/corner_walk_probe.tscn
 # No solid of a system's own on floor the navmesh calls free, in any level; robots walk round three kinds.
 res://tests/nav_solids_probe.tscn
 # What ARCHON remembers: five levels' rules, one a wave, and how to make it forget them.

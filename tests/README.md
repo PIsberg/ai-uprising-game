@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-706 probes total: **364** wired into the headless suite (`suite`), **87**
+707 probes total: **365** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -591,6 +591,7 @@ or GPU-timing probes; `--headless` renders these black).
 | overseer_clip_shot | Look-check of the OVERSEER: hovering, reared in the barrage tell, mid-BackFlip, crashing, the impact; `-- --out=<dir>` | windowed |
 | pacing_sweep | Auto-player difficulty sweep across campaign levels: kills/HP%/deaths/progress per level | headless |
 | pack_probe | Player walked spawn→exit, timestamping every enemy spawn to detect "pack" bursts within a time window | headless |
+| corner_walk_probe | Every robot gets round a corner: all 51 types that move, from their own scenes and with their own speed, gravity and hover, go round a 14 m high wall (33 m) in 1.6 times what the way takes, plus 5 s. Red before for PROMETHEUS-0 (0 m in 19.8 s) and the FORK BOMB, whose origins are further than 0.6 m from the navmesh, and for the drone family, the shark, the SEEKER and the OVERSEER, which flew straight at the wall. `-- only=<type>` prints its way | suite |
 | nav_solids_probe | What stands in a robot's way is in its map: in every level but `restore` (its past is not in NOW's navmesh on purpose) no solid of 0.55 m or more stands on floor that the navmesh calls free, apart from a short list with reasons (red before in 9 levels, 36 solids); an ANDROID walks past a tank of the router's, a core and a phone in under 2.1 s of game time (2.6 to 2.7 s without the fix, which is a second of standing against it) | suite |
 | archon_memory_probe | What ARCHON remembers (`ArchonMemory`, `SnowGlobe`): each of the five rules holds while it runs and leaves nothing behind (the level's light, a player's frost, a dancing robot's legs, a blind one's eyes, the gravity, the reflections); all five come up before one comes again, the dark never first and never beside the eye or the beat; shots go through a globe while the shield is up, and with it down one breaks, ends its rule and never comes back; 100000 of damage ends an exposure at the next phase, so it takes three; a front that finds ARCHON bare freezes it, clock and all, and one behind its shield does not; with ARCHON goes all of it; in the real level the ring meets no wall and lee and shade are within 25 m of anywhere in the nave | suite |
 | archon_memory_shot | The five globes round ARCHON and each from close by, the cathedral under each memory and under two, the shield down, ARCHON frozen, a globe cracked and broken; `gpu=1` measures | windowed |
