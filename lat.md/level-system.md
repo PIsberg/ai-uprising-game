@@ -602,6 +602,19 @@ The houses of Maple Grove belong to the cloud until their doorbells have read th
 * **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
 * **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
 
+## The Hole in the Yard
+
+A black hole hangs 3.1 m over the middle of the Singularity Core (def key `event_horizon`, level `titan`). It bends what passes it, for the eye and for a bullet alike, and eats what comes too near.
+
+`EventHorizon` (`scripts/systems/event_horizon.gd`) is the hole, `LightBend` (`scripts/systems/light_bend.gd`) its law for everything that flies.
+
+* **One law.** `LightBend.turn` bends a heading as a black hole bends light, let go of toward the rim (4 times the hole). `singularity.gdshader` marches every pixel's ray by the same line and shows what is where it lands, so a shot at what is seen hits it (97% of 302 pixels, `tests/event_horizon_shot` with `only=agree`). Without a hole `LightBend.on` is false and nothing pays for it.
+* **Guns.** `Weapon._do_hitscan` walks the legs of `LightBend.path`, unless something stands on the near side of the hole. A kill after a turn of 4 degrees is a GRAVITY ASSIST. A `Projectile` is steered and slowed (`clock`) and swallowed at the edge. A robot does not see through the black (`hides`). The Tesla's beam goes straight.
+* **What it eats.** What is loose in its reach (thrown, stunned, staggered) at any time; every 20 s, after 2.4 s of glowing floor, it feeds for 4.5 s on what stands too. A crouch holds. With no player within reach plus 24 m it waits.
+* **Robots** in reach are slow (`EnemyBase.pace`, down to 0.4). One that falls in is the player's kill if a player loosened or hurt it; its loot is thrown back out. A player loses 35 and is thrown out.
+* **It grows** by 5% a meal up to half, and by half over the task `swells`. When the task `dies` is done it collapses and throws back what stands round it.
+* **PROMETHEUS** in its reach cannot fold space (`EnemyTitan._try_blink`) and has a `soak` of 1.5. Over the edge it loses an eighth of its health and folds out on the far side of the player.
+
 ## What ARCHON Remembers
 
 ARCHON takes the rule of another level into the Mind Cathedral with every wave (def key `memories`, level `archon`), and a player can shoot a rule out of it.

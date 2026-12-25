@@ -763,6 +763,15 @@ func note_collapse(world_pos: Vector3, points: int) -> void:
 	AudioBus.play_synth_ui("headshot", -2.0, 0.7)
 	environmental_kill.emit("collapse", world_pos)
 
+## A shot that killed went round a singularity to get there (Weapon, LightBend).
+const ASSIST_BONUS := 75
+func note_gravity_assist(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(ASSIST_BONUS)
+	combat_hitstop(0.4, 0.08)
+	environmental_kill.emit("assist", world_pos)
+
 ## A frozen robot broke (IceShell). The robot's own kill has paid.
 const SHATTER_BONUS := 60
 func note_shatter(world_pos: Vector3) -> void:
@@ -2977,6 +2986,8 @@ signal lift_answered(right: bool) ## the player said what is made up on a floor 
 signal context_lost(times: int) ## the robots of the Uplink no longer have a line about a player (ContextWindow)
 signal lost_in_the_middle ## five times in one level (Achievements)
 signal model_kill(times: int) ## a robot was destroyed through its piece in the WorldModel; how many in this level (Achievements, MachineFeed)
+const SPAGHETTI := 8      ## robots of one level a singularity has to have had
+signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
 signal nothing_made_up  ## the DreamLift ridden to its end without one wrong answer (Achievements)

@@ -171,6 +171,9 @@ func _register_jobs() -> void:
 	_job("pointer_move", _pointer_move.bind(0.9))
 	_job("pointer_hand", _pointer_hand.bind(0.22))
 	_job("mouse_click", _mouse_click.bind(0.5))
+	_job("hole_draw", _hole_draw.bind(2.4))
+	_job("hole_feed", _hole_feed.bind(4.6))
+	_job("hole_eat", _hole_eat.bind(1.1))
 	_job("gene_show", _gene_show.bind(1.6))
 	_job("gene_cull", _gene_cull.bind(0.9))
 	_job("ctx_line", _ctx_line.bind(0.22))
@@ -2008,6 +2011,54 @@ func _giant_step(duration: float) -> AudioStreamWAV:
 		s += low * 2.4 * exp(-t * 4.5) * smoothstep(0.0, 0.01, t)
 		_write(bytes, i, tanh(s * 1.4) * 0.7 * (1.0 - smoothstep(0.8, 1.0, t / duration)))
 	return _to_stream(bytes, false, SR_LOW)
+
+## A singularity draws breath: everything in the room is on its way there, and rising.
+func _hole_draw(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var bytes := _silence(n)
+	var low := 0.0
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR_LOW
+		var u := t / duration
+		low += (rng.randf_range(-1.0, 1.0) - low) * lerpf(0.02, 0.32, u * u)
+		ph += TAU * lerpf(34.0, 96.0, u * u) / SR_LOW
+		var s := low * 1.3 * u * u + sin(ph + 0.8 * sin(ph * 0.5)) * 0.6 * smoothstep(0.0, 0.4, u)
+		_write(bytes, i, tanh(s * 1.5) * 0.72 * (1.0 - smoothstep(0.97, 1.0, u)))
+	return _to_stream(bytes, false, SR_LOW)
+
+## It feeds: a floor of sub with a slow beat in it, and wind going one way.
+func _hole_feed(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var bytes := _silence(n)
+	var low := 0.0
+	var wind := 0.0
+	for i in n:
+		var t := float(i) / SR_LOW
+		var u := t / duration
+		var r := rng.randf_range(-1.0, 1.0)
+		low += (r - low) * 0.03
+		wind += (r - wind) * (0.16 + 0.08 * sin(TAU * 0.7 * t))
+		var s := sin(TAU * 41.0 * t + 1.6 * sin(TAU * 5.5 * t)) * 0.7 + sin(TAU * 61.5 * t) * 0.25
+		s += low * 1.6 + wind * 0.4 * (0.6 + 0.4 * sin(TAU * 2.75 * t))
+		_write(bytes, i, tanh(s * 1.3) * 0.7 * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.8, 1.0, u)))
+	return _to_stream(bytes, false, SR_LOW)
+
+## Something goes over the edge: long, thin, and down.
+func _hole_eat(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		ph += TAU * lerpf(920.0, 38.0, 1.0 - pow(1.0 - u, 2.4)) / SR
+		var s := sin(ph + 1.4 * sin(ph * 1.5) * (1.0 - u)) * 0.6 * smoothstep(0.0, 0.03, u)
+		s += sin(TAU * 44.0 * t) * 0.8 * smoothstep(0.55, 0.7, u)
+		_write(bytes, i, tanh(s * 1.4) * 0.66 * (1.0 - smoothstep(0.8, 1.0, u)))
+	return _to_stream(bytes)
 
 ## A pointer the size of a house slides in over the roofs.
 func _pointer_move(duration: float) -> AudioStreamWAV:

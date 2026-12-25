@@ -174,6 +174,13 @@ func _physics_process(delta: float) -> void:
 	if _armed:
 		_tick_mine(delta)
 		return
+	if LightBend.on: # past a singularity: time is slow, and there is no straight on
+		delta *= LightBend.clock(global_position)
+		_velocity = LightBend.steer(global_position, _velocity, delta)
+		if LightBend.eats(global_position):
+			_dead = true
+			queue_free()
+			return
 	if gravity_scale != 0.0:
 		_velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * gravity_scale * delta
 	if homing_turn_rate > 0.0:

@@ -150,6 +150,8 @@ func _run() -> void:
 	_check("four of ARCHON's memories are not CATASTROPHIC FORGETTING yet", not _has("catastrophic_forgetting"))
 	GameState.memory_broken.emit(5)
 	_check("CATASTROPHIC FORGETTING comes with the fifth", _has("catastrophic_forgetting"))
+	GameState.spaghetti_code.emit()
+	_check("SPAGHETTI CODE comes when the singularity has had its eighth", _has("spaghetti_code"))
 	GameState.nothing_made_up.emit()
 	_check("HALLUCINATION RATE: 0 % comes with a ride without a mistake", _has("nothing_made_up"))
 	GameState.constitutional.emit()

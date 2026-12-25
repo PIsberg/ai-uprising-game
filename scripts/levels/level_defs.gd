@@ -449,6 +449,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	if def.has("event_horizon") and (def["event_horizon"] as Dictionary).has("pos"):
+		def["event_horizon"]["pos"] = _sv(def["event_horizon"]["pos"], s)
 	# Honeypots sit on the ground plane like the pickups they imitate.
 	for e in def.get("honeypots", []):
 		if e.has("pos"):
@@ -3632,8 +3634,9 @@ static func _titan() -> Dictionary:
 			"sun_color": Color(0.82, 0.85, 1.0), "sun_energy": 0.72,
 			"contrast": 1.16, "saturation": 1.06, "brightness": 0.90,
 		},
-		# The Singularity Core itself — a tall central monolith under the sky-beam.
-		"hero": {"pos": Vector3(0, 0, 0), "color": Color(0.55, 0.72, 1.0), "height": 6.5},
+		# The Singularity Core itself (EventHorizon): it bends shots, slows robots and feeds. It
+		# swells over the 45 s of the intelligence explosion and goes with its anchor.
+		"event_horizon": {"pos": Vector3(0, 0, 0), "swells": "survive", "dies": "anchor"},
 		"light_shafts": [0, 2],
 		"lights": [
 			{"pos": Vector3(0, 9, 0), "color": Color(0.5, 0.7, 1.0), "energy": 3.0, "range": 40},

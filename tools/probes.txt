@@ -88,6 +88,8 @@ res://tests/horde_probe.tscn
 res://tests/corner_walk_probe.tscn
 # No solid of a system's own on floor the navmesh calls free, in any level; robots walk round three kinds.
 res://tests/nav_solids_probe.tscn
+# The Singularity Core's black hole: bent shots, what it eats, PROMETHEUS over its edge.
+res://tests/event_horizon_probe.tscn
 # What ARCHON remembers: five levels' rules, one a wave, and how to make it forget them.
 res://tests/archon_memory_probe.tscn
 # The OVERSEER's table: what is done to the model is done to the level, and its giant mouse pointer.

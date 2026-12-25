@@ -1535,6 +1535,8 @@ func _compute_can_see(t: Node3D) -> bool:
 		var angle := rad_to_deg(forward.angle_to(to.normalized()))
 		if angle > sight_angle_deg * 0.5:
 			return false
+	if LightBend.hides(eye.global_position, t.global_position + Vector3.UP * 0.8):
+		return false # there is a black hole in the way
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(eye.global_position, t.global_position + Vector3.UP * 0.8)
 	q.collision_mask = 0b0000011 # world + player

@@ -325,6 +325,7 @@ func _ready() -> void:
 	_build_paper_round(def)
 	_build_world_model(def)
 	_build_memories(def)
+	_build_event_horizon(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1684,6 +1685,19 @@ func _build_world_model(def: Dictionary) -> void:
 	m.position = c["pos"]
 	m.level = self
 	_nav_region.add_child(m)
+
+## A singularity over the floor (EventHorizon): in before the navmesh is baked, which has to
+## go round it.
+func _build_event_horizon(def: Dictionary) -> void:
+	var c: Dictionary = def.get("event_horizon", {})
+	if c.is_empty():
+		return
+	var h := EventHorizon.new()
+	h.name = "EventHorizon"
+	h.position = c.get("pos", Vector3.ZERO)
+	h.swells = String(c.get("swells", h.swells))
+	h.dies = String(c.get("dies", h.dies))
+	add_child(h)
 
 ## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.
 func _build_memories(def: Dictionary) -> void:

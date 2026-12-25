@@ -1191,6 +1191,13 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 		pierces_left = 1 << 20
 		walls_left = PUNCH_WALLS
 	var end_point := origin + dir * data.range_m
+	# Past a singularity a shot goes the way the light does, leg by leg.
+	var straight := dir
+	var way := _bent_way(space, origin, dir, exclude)
+	var leg := 0
+	if not way.is_empty():
+		dir = way[0].direction_to(way[1])
+		remaining = way[0].distance_to(way[1])
 	# Walk the beam forward: punch through enemies up to `pierce`, but stop dead
 	# on world geometry. A single tracer is drawn from origin to the final point.
 	while true:
@@ -1200,6 +1207,12 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 		var hit := HitShell.ray(space, q)
 		if hit.is_empty():
 			end_point = cur + dir * remaining
+			leg += 1
+			if leg + 1 < way.size():
+				cur = way[leg]
+				dir = cur.direction_to(way[leg + 1])
+				remaining = cur.distance_to(way[leg + 1])
+				continue
 			break
 		var hpos: Vector3 = hit.position
 		var col := hit.collider as Node
@@ -1238,6 +1251,8 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 						data.cascade_radius, _active_shooter)
 			dmg_node.apply_damage(final_damage, _active_shooter, is_crit)
 			KillFx.untag(dmg_node)
+			if straight.angle_to(dir) > ROUND_A_CORNER and not dmg_node.is_alive() and col.is_in_group("enemy"):
+				GameState.note_gravity_assist(hpos)
 			_enemy_hit_pop(hpos, is_crit, final_damage)
 			_sig.on_enemy_hit(hpos, hit.normal, dir, final_damage, is_crit)
 			if mod_id != "":
@@ -1275,6 +1290,12 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 	# Draw the visible round from the muzzle (not the eye) to where it landed, so
 	# it reads as leaving the rifle and striking the target.
 	var beam_from := muzzle.global_position if muzzle else origin
+	if not way.is_empty():
+		var corners := PackedVector3Array([beam_from])
+		corners.append_array(way.slice(1, leg + 1))
+		corners.append(end_point)
+		BentTrace.spawn(get_tree().current_scene, corners, shot_color(), 0.34 if data.energy_beam_fx or data.arc_fx or data.rail_trail else 0.16)
+		return
 	_spawn_tracer(beam_from, end_point)
 	# Energy weapons (railguns/lasers/arc guns) get a fat glowing bolt + end blooms
 	# on top of the tracer — and arc guns get a jagged lightning overlay.
@@ -1283,6 +1304,19 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 	# Railguns ionize the air they cross: a coil of light hangs on the shot's path.
 	if data.rail_trail and get_tree().current_scene:
 		RailTrail.spawn(get_tree().current_scene, beam_from, end_point, shot_color())
+
+const ROUND_A_CORNER := 0.07 ## rad a shot has to have turned for a kill to be a GRAVITY ASSIST
+
+## The way of a shot that passes a singularity (LightBend), empty for every other. What
+## stands on this side of it is where it seems to be, and is shot straight.
+func _bent_way(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, exclude: Array) -> PackedVector3Array:
+	var way := LightBend.path(origin, dir, data.range_m)
+	var near := (LightBend.at - origin).dot(dir)
+	if not way.is_empty() and near > 0.1:
+		var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * minf(near, data.range_m), 0b0000101, exclude)
+		if not HitShell.ray(space, q).is_empty():
+			way.clear()
+	return way
 
 ## How much of `body` a slug that entered it at `at` flying along `dir` has to
 ## cross, or -1 when that is more than PUNCH_THICK. Read with a ray fired back
