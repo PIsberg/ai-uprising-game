@@ -66,6 +66,8 @@ res://tests/continue_label_probe.tscn
 res://tests/level_def_coverage_probe.tscn
 res://tests/pointblank_los_probe.tscn
 res://tests/separation_push_probe.tscn
+# The player walks up a lip of up to 30 cm without being stopped by it.
+res://tests/step_lip_probe.tscn
 res://tests/sound_id_probe.tscn
 res://tests/threaded_load_probe.tscn
 res://tests/warm_cache_probe.tscn

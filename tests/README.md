@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-726 probes total: **376** wired into the headless suite (`suite`), **87**
+727 probes total: **377** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -682,6 +682,7 @@ or GPU-timing probes; `--headless` renders these black).
 | screens_probe | Rebuilt computer props (terminal/server rack/lore console): CRT screens + bevels | windowed |
 | sens_probe | Pause-menu mouse-sensitivity slider exists, persists to GraphicsSettings, updates the live player | windowed |
 | separation_push_probe | The player's soft enemy-separation push is a velocity FLOOR capped at separation_max_speed, not a per-frame impulse: an enemy-layer body parked inside the probe moves the player at most a walk (was 10.2 m/s peak and 4.4 m in one second, enough to fling a player off a walkway) | suite |
+| step_lip_probe | The real player walks, sprints and starts from a stand against lips of 5, 15, 26 and 29 cm and is held up by none for more than 0.12 s (0.25 s from a stand); 35, 40 and 60 cm take a jump. Until 2026-12-25 the bump ate the speed at the edge and a 26 cm lip was never climbed at all | suite |
 | shark_breach_probe | RAZORFIN shark acquires a target, breaches above the surface, bites | suite |
 | signature_attack_probe | K-9 pounce, MAITRE-D' cleaver throw, sentinel bomb lob, mauler overload detonation all fire | headless |
 | skel_pose_probe | Candidate ArmRelaxModifier rotations on the George rig, to pick a natural arm-carry angle | windowed |

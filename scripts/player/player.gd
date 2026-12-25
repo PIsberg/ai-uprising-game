@@ -213,6 +213,7 @@ const STEP_FORWARD_PROBE := 0.4 ## How far ahead (along intended motion) the ste
 const STEP_SKIN := 0.05 ## Extra downward reach past step_height so the landing probe doesn't fall just short of the surface.
 var _pre_step_pos: Vector3 = Vector3.ZERO ## global_position snapshotted just before move_and_slide(), for the probes to start from.
 var _pre_step_grounded: bool = false ## Was is_on_floor() true just before move_and_slide() ran this tick.
+var _pre_step_velocity: Vector3 = Vector3.ZERO ## and how fast it went: the bump against the lip takes that away.
 
 # Wall-running: sprint at a vertical wall while airborne to latch on and run
 # along it (gravity eased, not cancelled), then jump off it for extra height/
@@ -858,6 +859,7 @@ func _physics_process(delta: float) -> void:
 		_fall_speed = -velocity.y   # peak downward speed this fall (read on landing)
 	_pre_step_pos = global_position
 	_pre_step_grounded = is_on_floor()
+	_pre_step_velocity = velocity
 	move_and_slide()
 	_try_step_up()
 	if wind_velocity != Vector3.ZERO:
@@ -2041,11 +2043,19 @@ func _step_climb(move_dir: Vector3) -> void:
 		return  # no floor within reach below — would strand the player in midair
 	if col.get_angle() > floor_max_angle:
 		return  # too steep to stand on — not a legitimate step
+	# The rounded foot rests on an edge above step_height as if it were a slope;
+	# a slope lets the lifted body on from where it was stopped, an edge does not.
+	var past := Vector2(xf.origin.x - global_position.x, xf.origin.z - global_position.z).length()
+	if col.get_position().y - _pre_step_pos.y > step_height + 0.02 and past < STEP_FORWARD_PROBE * 0.5:
+		return
 	xf.origin += col.get_travel()
 	var lift := xf.origin.y - _pre_step_pos.y
 	if lift <= 0.005:
 		return  # no net gain — the "step" was actually level ground
 	global_position.y += lift
+	# It went on over the lip, or it slides down from the edge again (tests/step_lip_probe).
+	velocity.x = _pre_step_velocity.x
+	velocity.z = _pre_step_velocity.z
 	# Absorb the instant vertical snap into the same landing-camera smoothing
 	# _check_landing already drives (_land_offset lerps back to 0 in
 	# _handle_camera_feel) so a step reads as a smooth rise, not a teleport jolt.
