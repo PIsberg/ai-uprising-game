@@ -25,6 +25,7 @@ enum State { IDLE, PATROL, ALERT, CHASE, ATTACK, STAGGER, DEAD }
 @export var score_value: int = 100
 var elite: String = "" ## Elite affix id ("shielded"/"volatile"/"swift"), set by Elite.apply.
 var nemesis_name: String = "" ## Non-empty = this is the player's NEMESIS (see Elite.apply_nemesis).
+var hide_class: int = -1 ## WeaponData.DamageClass it was bred to take less from (GenePool); -1 = none.
 var call_sign: String = "" ## A name of its own in the kill feed and on the death screen (TwinDebate).
 var is_bounty: bool = false ## Marked as a high-value BOUNTY target (bonus score + guaranteed prize). See GameState bounty director.
 var _bounty_marker: Node3D = null
@@ -272,6 +273,12 @@ func tier_tell(t: float) -> float:
 func tier_rest(t: float) -> float:
 	return t * clampf(_cooldown_mult, 0.75, 1.6)
 
+## Seconds from the tick its cooldown ends to the shot: a level that runs on its music
+## (Groove) opens the cooldown that much ahead of the beat. A subclass that shoots on that
+## very tick, or charges in its own way, says so (tests/groove_probe times them).
+func wind_up() -> float:
+	return telegraph_time
+
 ## True while this base class runs a state ahead of any AI: thrown, EMP'd or
 ## jailbroken, hijacked, rogue, rewritten or couriering. A subclass whose
 ## _physics_process starts its own moves before calling super (a wind-up, a
@@ -286,6 +293,26 @@ func base_owns_tick() -> bool:
 ## instead of its own mind (TwinDebate swings a beam between two). A throw, an EMP and a
 ## hijack still come first.
 var driver: Node = null
+
+## The ice this robot stands in (IceShell), or null. It dies in splinters while it does.
+var ice: Node = null
+## No ice takes hold of it: ARCHON behind its shield.
+var cold_proof := false
+
+## What lies over the robot's own materials, under the hit flash (IceShell's ice); null
+## takes it off.
+var _worn: Material = null
+
+func wear(m: Material) -> void:
+	_worn = m
+	if _flash_tween == null or not _flash_tween.is_valid():
+		_clear_hit_flash()
+
+## A stopped robot's tweens stop with it, and the flash with them: end it first.
+func end_hit_flash() -> void:
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_clear_hit_flash()
 
 ## Forget the attack in flight: called on every tick the base class takes over
 ## (base_owns_tick). A subclass that counts a burst, a wind-up, a throw or a beam
@@ -376,12 +403,26 @@ func _physics_process(delta: float) -> void:
 		_courier_process(delta)
 		return
 	_attack_timer = maxf(0.0, _attack_timer - delta)
+	if Groove.now != null:
+		_attack_timer = Groove.now.cue(self, _attack_timer) # in time with the music
+	if Temperature.now != null:
+		_attack_timer = Temperature.now.cue(self, _attack_timer) # all at once in the cold
 	_state_timer += delta
 	recoil = move_toward(recoil, 0.0, delta * 9.0)
 	_perceive()
 	_run_state(delta)
+	if AttentionHead.now != null:
+		AttentionHead.now.hold(self) # it does not walk while it is looked at
 	_apply_gravity(delta)
-	move_and_slide()
+	if pace == 1.0 or is_launched():
+		move_and_slide()
+	else: # the way it goes, not what it means to do
+		_attack_timer += delta * maxf(0.0, 1.0 - pace)
+		velocity.x *= pace
+		velocity.z *= pace
+		move_and_slide()
+		velocity.x /= pace
+		velocity.z /= pace
 	_update_hit_react(delta)
 	_update_overload(delta)
 	_oil_cd = maxf(0.0, _oil_cd - delta)
@@ -557,8 +598,10 @@ func _courier_process(delta: float) -> void:
 ## (its loyalty firmware violently reasserts itself and the chassis dies).
 ## `liberator` (the player) receives damage/kill credit for everything it does.
 ## Returns false if the chassis resists (bosses get a short EMP instead).
+## `charge` false: a rule of the level turned it and not the player's HIJACK charge, so it counts
+## as none (the achievement, and the patch the machines write against charges).
 # @lat: [[enemies#Collisions and Hijacking]]
-func hijack(duration: float, liberator: Node = null) -> bool:
+func hijack(duration: float, liberator: Node = null, charge := true) -> bool:
 	if state == State.DEAD or hp == null or not hp.is_alive():
 		return false
 	if boss_class():
@@ -586,9 +629,12 @@ func hijack(duration: float, liberator: Node = null) -> bool:
 	_hijack_base_layer = collision_layer
 	collision_layer = 2
 	# Death mid-hijack must still restore group/layer bookkeeping.
-	hp.died.connect(_cleanup_hijack.unbind(1), CONNECT_ONE_SHOT)
+	var undo := _cleanup_hijack.unbind(1)
+	if not hp.died.is_connected(undo): # one that was given back alive still has it (DayShift)
+		hp.died.connect(undo, CONNECT_ONE_SHOT)
 	_spawn_hijack_fx()
-	GameState.note_hijack() # a logged security incident — the OS patches for it
+	if charge:
+		GameState.note_hijack() # a logged security incident — the OS patches for it
 	AudioBus.play_synth_at("overlord_glitch", global_position, -2.0, 1.4)
 	return true
 
@@ -628,7 +674,7 @@ func _hijack_process(delta: float) -> void:
 		target = _hijack_find_foe(ESCORT_ENGAGE if escorting else HIJACK_SEEK_RANGE)
 		foe = target as EnemyBase
 	var dist := global_position.distance_to(foe.global_position) if foe else INF
-	if foe and dist <= maxf(attack_range, 10.0) and _hijack_can_see(foe):
+	if foe and dist <= turned_reach() and _hijack_can_see(foe):
 		_decelerate()
 		_face_target(delta)
 		if _hijack_zap_cd <= 0.0:
@@ -648,6 +694,10 @@ func _hijack_process(delta: float) -> void:
 	move_and_slide()
 	_update_hit_react(delta)
 	_update_locomotion_audio(delta)
+
+## How close a robot that has changed sides goes before it fires.
+func turned_reach() -> float:
+	return maxf(attack_range, 10.0)
 
 ## Nearest living robot on another side within seek range — the next mark
 ## (a rogue is a foe to a converted unit, and the other way round).
@@ -689,6 +739,8 @@ func _hijack_zap(foe: Node3D) -> void:
 	if d:
 		var src: Node = _hijack_shooter if (_hijack_shooter != null and is_instance_valid(_hijack_shooter)) else self
 		d.apply_damage(HIJACK_ZAP_DAMAGE, src)
+		if Temperature.now:
+			Temperature.now.note_zap(self, foe)
 	var t: Node = HIJACK_TRACER.instantiate()
 	get_tree().current_scene.add_child(t)
 	if t.has_method("setup"):
@@ -1105,7 +1157,8 @@ static func side_of(n: Node) -> int:
 # ---------- rogue fork (a third side) ----------
 ## Turn this chassis rogue (see `rogue`). Returns false for the dead or one
 ## already rogue. A converted unit that goes rogue leaves the player's side.
-func go_rogue() -> bool:
+## `tag` is what stands over it (AssemblyLine: UNALIGNED).
+func go_rogue(tag: String = "ROGUE FORK") -> bool:
 	if state == State.DEAD or hp == null or not hp.is_alive() or rogue:
 		return false
 	if hijacked:
@@ -1121,7 +1174,7 @@ func go_rogue() -> bool:
 	hp.died.connect(_cleanup_rogue.unbind(1), CONNECT_ONE_SHOT)
 	_spawn_hijack_fx(ROGUE_COLOR)
 	_rogue_tag = Label3D.new()
-	_rogue_tag.text = tr("ROGUE FORK")
+	_rogue_tag.text = tr(tag)
 	_rogue_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_rogue_tag.no_depth_test = true
 	_rogue_tag.fixed_size = true
@@ -1157,7 +1210,7 @@ func _rogue_process(delta: float) -> void:
 		target = _rogue_find_mark()
 	var t := target as Node3D
 	var dist := global_position.distance_to(t.global_position) if t else INF
-	if t and dist <= maxf(attack_range, 10.0) and _rogue_can_see(t):
+	if t and dist <= turned_reach() and _rogue_can_see(t):
 		_decelerate()
 		_face_target(delta)
 		if _hijack_zap_cd <= 0.0:
@@ -1291,6 +1344,9 @@ func rig_frame() -> Transform3D:
 ## Multiplier on gravity inside a LowGravField (set and restored by the field);
 ## a Bumper throw ignores it so the solved arc still lands on its ring.
 var gravity_scale: float = 1.0
+## How much of its own pace it goes at; under 1 it shoots that much less often too. Whoever
+## sets it puts it back (CrowdVote). A move a subclass makes by itself keeps its speed.
+var pace: float = 1.0
 
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
@@ -1485,6 +1541,8 @@ func _compute_can_see(t: Node3D) -> bool:
 		var angle := rad_to_deg(forward.angle_to(to.normalized()))
 		if angle > sight_angle_deg * 0.5:
 			return false
+	if LightBend.hides(eye.global_position, t.global_position + Vector3.UP * 0.8):
+		return false # there is a black hole in the way
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(eye.global_position, t.global_position + Vector3.UP * 0.8)
 	q.collision_mask = 0b0000011 # world + player
@@ -1781,7 +1839,7 @@ func _consider_cover_seek(_amount: float, source: Node) -> void:
 ## past that. A kill any of these finishes is an environmental kill ("impact"
 ## or "fall": GameState.note_environmental_kill), like a melt in lava.
 func launch(v: Vector3, seconds: float) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or ice != null: # frozen to the floor
 		return
 	velocity = v
 	_launch_t = seconds + 0.3
@@ -2012,13 +2070,15 @@ func _state_alert(delta: float) -> void:
 func _heard(t: Node3D) -> bool:
 	if EchoSight.now:
 		return EchoSight.now.senses(self, t)
+	if ContextWindow.now:
+		return ContextWindow.now.feels(self, t)
 	return global_position.distance_to(t.global_position) <= hearing_range
 
 ## Rally nearby allies onto a threat so a group engages together instead of one
 ## at a time. Only wakes idle/unaware robots; already-engaged ones are left be,
 ## which also keeps the alert from echoing forever.
 func _alert_allies(radius: float, threat: Node3D) -> void:
-	if threat == null:
+	if threat == null or ContextWindow.now: # there it has to be written down first
 		return
 	if EchoSight.now:
 		radius = minf(radius, EchoSight.SHOUT) # what it heard, only its neighbours are told
@@ -2172,10 +2232,15 @@ func _move_toward(dest: Vector3, delta: float) -> void:
 			return
 		dir = flat.normalized()
 	else:
-		var next := nav_agent.get_next_path_position()
-		dir = next - global_position
+		dir = nav_agent.get_next_path_position() - global_position
+		var up := dir.y
 		dir.y = 0.0
-		dir = dir.normalized()
+		if dir.length() < 0.3 and absf(up) > 0.3 and absf(up) < 5.0:
+			# It stands on the corner, but the agent measures from its origin and in three
+			# dimensions: one built, scaled or hovering well off the navmesh never came near
+			# enough, and PROMETHEUS-0 spent its fight on the first corner of its way.
+			nav_agent.path_height_offset += up
+		dir = (dir.normalized() + _off_walls()).normalized()
 
 	velocity.x = move_toward(velocity.x, dir.x * spd, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * spd, 20.0 * delta)
@@ -2198,6 +2263,56 @@ func _move_toward(dest: Vector3, delta: float) -> void:
 		var escape_dir := (side + dir * 0.25).normalized()
 		_recovery_timer = 0.4 # Run the recovery state for 0.4 seconds
 		_recovery_dir = escape_dir
+
+var _round := PackedVector3Array() ## a flier's way round a wall; empty while it goes straight
+var _round_i := 0
+var _round_t := 0.0
+
+## Which way one that flies goes to `dest`: straight, and once it is up against a wall the way
+## that one on foot would take, until there is nothing in between any more.
+func _fly_dir(dest: Vector3, delta: float) -> Vector3:
+	var to := Vector3(dest.x - global_position.x, 0.0, dest.z - global_position.z)
+	var straight := to.normalized() if to.length() > 0.01 else Vector3.ZERO
+	if _round.is_empty():
+		if not _up_against(straight):
+			return straight
+		_plan_round(dest)
+	_round_t -= delta
+	if _round_t <= 0.0:
+		_round_t = 0.4
+		var q := PhysicsRayQueryParameters3D.create(global_position, global_position + to, 1, [get_rid()])
+		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			_round.clear()
+			return straight
+		_plan_round(dest)
+	while _round_i < _round.size():
+		var leg := Vector3(_round[_round_i].x - global_position.x, 0.0, _round[_round_i].z - global_position.z)
+		if leg.length() > 0.8:
+			return (leg.normalized() + _off_walls()).normalized()
+		_round_i += 1
+	_round.clear() # as near as the floor goes
+	return straight
+
+## Away from the walls it touches. The navmesh is baked for a robot half a metre wide, and its
+## corners are too tight for the wide ones: COLOSSUS scraped round one for 4 s.
+func _off_walls() -> Vector3:
+	var off := Vector3.ZERO
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		if absf(n.y) < 0.4:
+			off += Vector3(n.x, 0.0, n.z)
+	return off.limit_length(1.0)
+
+## Not is_on_wall(): to the drones a wall is a floor (floor_max_angle in their scenes).
+func _up_against(dir: Vector3) -> bool:
+	for i in get_slide_collision_count():
+		if get_slide_collision(i).get_normal().dot(dir) < -0.4:
+			return true
+	return false
+
+func _plan_round(dest: Vector3) -> void:
+	_round = NavigationServer3D.map_get_path(nav_agent.get_navigation_map(), global_position, dest, true)
+	_round_i = 0
 
 ## Effective pursuit speed — wounded enemies frenzy and rush faster (up to +45%).
 ## A near-death robot fighting harder: faster, hungrier, glowing with overload.
@@ -2432,6 +2547,11 @@ func aim_spread_deg() -> float:
 ## An ATTENTION HEAD's gaze on the player tightens the whole cone (Attention).
 func scatter_aim(dir: Vector3, extra_deg: float = 0.0) -> Vector3:
 	var spread := (aim_spread_deg() + extra_deg) * Attention.spread_mult()
+	if NextToken.now: # the Foundry knows where they will be, or thinks so
+		dir = NextToken.now.aim(self, dir)
+		spread *= NextToken.now.spread(self)
+	if Temperature.now:
+		spread *= Temperature.now.spread()
 	if spread <= 0.0:
 		return dir
 	var axis := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5)
@@ -2445,7 +2565,7 @@ func _muzzle_flash() -> void:
 		muzzle.add_child(MUZZLE_FLASH.instantiate())
 
 func _play_hit_flash() -> void:
-	if _mesh_instances.is_empty() or _flash_mat == null:
+	if _mesh_instances.is_empty() or _flash_mat == null or ice != null:
 		return
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()
@@ -2470,7 +2590,7 @@ func _play_hit_flash() -> void:
 func _clear_hit_flash() -> void:
 	for m in _mesh_instances:
 		if is_instance_valid(m):
-			m.material_overlay = null
+			m.material_overlay = _worn
 
 var _shed_stage: int = 0 ## How many armour panels have torn off (one per health threshold).
 var _weak_core: MeshInstance3D = null ## Glowing precision target exposed once the first panel sheds.
@@ -2600,48 +2720,7 @@ func _begin_telegraph(dur: float) -> void:
 ## `called_off` is false: a shell already in the air lands whatever became of the
 ## robot that threw it.
 func spawn_ground_warning(center: Vector3, radius: float, dur: float, col: Color = Color(1.0, 0.22, 0.15), called_off: bool = true) -> void:
-	var parent := get_tree().current_scene
-	if parent == null:
-		return
-	var root := StrikeZone.new()
-	root.robot = self if called_off else null
-	parent.add_child(root)
-	ReachRing.lay(root, center, radius, 0.06) # on a deck or a ramp, not at the world's zero
-	# Filling disc.
-	var disc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius; cm.bottom_radius = radius; cm.height = 0.02; cm.radial_segments = 40
-	disc.mesh = cm
-	var dm := StandardMaterial3D.new()
-	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	dm.albedo_color = Color(col.r, col.g, col.b, 0.0)
-	disc.material_override = dm
-	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(disc)
-	# Rim that expands out to the full radius as the strike charges.
-	var rim := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = radius * 0.9; tm.outer_radius = radius; tm.rings = 40; tm.ring_segments = 6
-	rim.mesh = tm
-	var rmat := StandardMaterial3D.new()
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.emission_enabled = true
-	rmat.albedo_color = col; rmat.emission = col; rmat.emission_energy_multiplier = 3.5
-	rim.material_override = rmat
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rim.position = Vector3(0, 0.02, 0)
-	rim.scale = Vector3(0.06, 1.0, 0.06)
-	root.add_child(rim)
-	var tw := root.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(dm, "albedo_color:a", 0.34, dur)
-	tw.tween_property(rim, "scale", Vector3.ONE, dur * 0.92).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.set_parallel(false)
-	tw.tween_property(dm, "albedo_color:a", 0.7, 0.06) # impact flash
-	tw.tween_property(dm, "albedo_color:a", 0.0, 0.12)
-	tw.tween_callback(root.queue_free)
+	StrikeZone.disc(get_tree().current_scene, center, radius, dur, col, self if called_off else null)
 
 const SLAM_COVER_DAMAGE := 120.0 ## base hit a shockwave ring deals to breakable cover
 
@@ -2928,6 +3007,8 @@ func _on_died(_source: Node) -> void:
 		_prep_kill_fx()
 	if style == KillFx.DISINTEGRATE:
 		KillFx.disintegrate(self)
+	elif style == KillFx.SHATTER:
+		KillFx.shatter(self)
 	elif style == KillFx.ELECTROCUTE:
 		KillFx.electrocute(self, _classic_death_fx)
 	elif style == KillFx.SHRED:
@@ -2943,6 +3024,8 @@ func _on_died(_source: Node) -> void:
 ## classic blast: their kill-cam is framed around it. Read it inside _on_died,
 ## while `died` is still being emitted (the weapon untags right after).
 func _kill_style() -> int:
+	if ice != null and score_value < 1000:
+		return KillFx.SHATTER
 	var style: int = hp.kill_fx if hp and score_value < 1000 else KillFx.NONE
 	if style == KillFx.DECAPITATE and _head_bone().is_empty():
 		return KillFx.NONE # no neck to lose: the ordinary death

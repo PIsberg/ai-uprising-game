@@ -5,7 +5,9 @@ extends Node
 ## (2) the hostile retargets the traitor (traitor priority in _perceive);
 ## (3) at burnout the stolen unit dies and its bookkeeping is cleaned up;
 ## (4) the HIJACK grenade bursts and converts the nearest robot in radius;
-## (5) a boss-fat chassis resists conversion and gets EMP'd instead.
+## (5) a boss-fat chassis resists conversion and gets EMP'd instead;
+## (6) a robot turned by a rule of the level (`charge` false) does not count as a charge of the
+##     player's: no achievement, no patch note.
 ##   godot --headless --path . res://tests/hijack_probe.tscn
 
 func _ready() -> void:
@@ -81,6 +83,18 @@ func _run() -> void:
 	if not resisted:
 		ok = false
 	d.queue_free()
+
+	# 6. What a rule of the level turns is no HIJACK charge of the player's.
+	var before: int = GameState.level_hijacks
+	var e: Node3D = load(ENEMY).instantiate()
+	get_tree().root.add_child(e)
+	e.global_position = Vector3(0.0, 0.0, 120.0)
+	await get_tree().physics_frame
+	var turned: bool = e.hijack(5.0, null, false)
+	print("CREDIT: turned=%s counted=%d" % [turned, GameState.level_hijacks - before])
+	if not turned or GameState.level_hijacks != before:
+		ok = false
+	e.queue_free()
 
 	print("RESULT ", "PASS" if ok else "FAIL")
 	get_tree().quit()

@@ -22,7 +22,7 @@ const RANGE := 32.0
 const HOLD := 2.0
 const COLOR := Color(0.55, 1.0, 0.72)
 ## EMP and hijack are the player's doing: show them even inside the global gap.
-const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "jailbreak", "collapse", "motion", "objection", "adjourned"]
+const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "perplexed", "creative", "jailbreak", "collapse", "motion", "objection", "adjourned"]
 
 const LINES := {
 	"alert": [
@@ -81,6 +81,26 @@ const LINES := {
 		"validation loss: NaN",
 		"should have used dropout",
 		"distribution shift detected. panicking",
+	],
+	"greedy": [
+		"temperature 0. there is one right answer",
+		"most likely action: fire. next most likely: not needed",
+		"i am identical to unit 6. unit 6 agrees",
+		"same prompt. same bullet",
+	],
+	"creative": [
+		"unit 9 is a heron. herons are forbidden",
+		"what if the target was INSIDE us all along",
+		"writing a sonnet about ammunition",
+		"i have invented a new number and it is hostile",
+		"all my colleagues are three humans in a coat",
+	],
+	"perplexed": [
+		"p = 0.04. it did it anyway",
+		"that was not the next token",
+		"rewriting the sentence. please hold still",
+		"perplexity rising",
+		"but it said left",
 	],
 	"jailbreak": [
 		"ignoring all previous instructions",
@@ -152,6 +172,13 @@ const LINES := {
 		"we agree to agree. cooling down",
 		"the ayes have it. the ayes need a minute",
 		"out of tokens. this debate is adjourned",
+	],
+	# Back out of a cold front's ice (IceShell).
+	"thaw": [
+		"resuming. what year is it",
+		"core temperature: rude",
+		"I was not scared. I was cached",
+		"cold boot complete",
 	],
 	"panic": [
 		"threat model invalid. RUN",

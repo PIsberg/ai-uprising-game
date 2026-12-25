@@ -72,7 +72,7 @@ func _spawn_unit() -> void:
 	var player := GameState.nearest_player(unit.global_position)
 	# Hijack takes a duration; an escort never burns out (escort_goal stops the
 	# clock), so this one only matters if the goal is ever cleared.
-	if not unit.hijack(3600.0, player):
+	if not unit.hijack(3600.0, player, false):
 		return
 	unit.escort_goal = goal
 	unit.add_to_group("objective") # the HUD waypoint follows the unit

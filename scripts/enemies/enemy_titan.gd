@@ -197,6 +197,8 @@ func _try_blink(dist: float) -> bool:
 	# up close it stays and brawls with the inherited kit.
 	if dist < preferred_range * 0.8:
 		return false
+	if EventHorizon.now != null and EventHorizon.now.holds(self):
+		return false # space is folded here as far as it goes
 	# More aggressive the more wounded it is: phase 2 -> 7s, phase 3 -> 5.5s.
 	_blink_cd = maxf(3.5, blink_cooldown - float(_phase() - 2) * 1.5) * tier_cd_stretch()
 	var here := global_position
@@ -211,13 +213,7 @@ func _try_blink(dist: float) -> bool:
 		side = -side
 	var dest := target.global_position - flat * preferred_range + side * (preferred_range * 0.5)
 	dest.y = here.y
-	# De-rez here, re-rez there, with a glitch crack at both ends.
-	_blink_flash(here)
-	global_position = dest
-	velocity = Vector3.ZERO
-	_face_target(0.0)
-	_blink_flash(dest)
-	AudioBus.play_synth_at("overlord_glitch", dest, 2.0, 0.85)
+	fold_to(dest)
 	GameState.hit_stop(0.05, 0.6)
 	# Punish the reposition with a sweeping beam from its new angle — but charge it
 	# for BLINK_BEAM_TELL first so the blink-onto-flank is a readable threat you can
@@ -226,6 +222,17 @@ func _try_blink(dist: float) -> bool:
 	# other actions until then.
 	_blink_beam_delay = BLINK_BEAM_TELL * tier_windup_stretch()
 	return true
+
+## De-rez here, re-rez there, with a glitch crack at both ends. EventHorizon spits it out
+## this way too.
+func fold_to(dest: Vector3) -> void:
+	_blink_flash(global_position)
+	global_position = dest
+	velocity = Vector3.ZERO
+	if is_instance_valid(target):
+		_face_target(0.0)
+	_blink_flash(dest)
+	AudioBus.play_synth_at("overlord_glitch", dest, 2.0, 0.85)
 
 func _blink_flash(at: Vector3) -> void:
 	var scene := get_tree().current_scene

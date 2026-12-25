@@ -71,6 +71,7 @@ func _ready() -> void:
 	await _frames(5)
 	var prev_state = GameState.current_state
 	GameState.current_state = GameState.State.PLAYING
+	add_to_group("holds_events") # no surprise event picks one of these robots
 	_box(Vector3(0, -0.5, 0), Vector3(160, 1, 160))
 	_player = CharacterBody3D.new()
 	_player.add_to_group("player")

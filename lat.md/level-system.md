@@ -403,7 +403,7 @@ A level with a `school` def (level `school`) is played with who you were an epoc
 * **The tape** (`LifeTape`) holds feet, aim and height per physics tick, every `Weapon.fired` and every `threw` of the player. A room keeps its last 3 to 6 epochs, one tape per player.
 * **A lesson:** pupils are in group `player_phantom`, so robots shoot at them, for 0.35 of the damage. Their rounds hit robots within 8 degrees of the line and targets, never a player. The players' health has a floor of 1: down only ends the epoch, and ADRENALINE stays off.
 * **The exam** (`Room.live`): pupils stand on the robots' layer, can be broken, and fire at whoever is on the line, 9 damage, drawn 30 ticks ahead. Going down is a normal death; the same epoch starts again.
-* **The rooms** (`scripts/levels/school_hall.gd`): a door open only while a body stands on a plate; two hands that stay up 2.0 s after a hit with a pane of glass between them; the `Invigilator`, which takes the first body it sees and keeps it until it is down or 1 s out of sight, or whoever shoots it; five questions that count the player's own rounds only, 420 damage each.
+* **The rooms** (`scripts/levels/school_hall.gd`): a door open only while a body stands on a plate (the one in the yard, whose plate you are shot off, waits 1.5 s more, less than the 2.0 s it takes to run there); two hands that stay up 2.0 s after a hit with a pane of glass between them; the `Invigilator`, which takes the first body it sees and keeps it until it is down or 1 s out of sight, or whoever shoots it; five questions that count the player's own rounds only, 420 damage each.
 * **The file:** the blackboards print `AIDirector.dossier`. The task `burn` ends in `AIDirector.burn_dossier`: the dossier and this level's read are gone, countermeasures with them, and the next greetings say so. `GameState.quick_study` fires for 14 epochs or fewer.
 * `BoxSet` is the box stage it shares with `DarkHall`, `SplitClock` the clock and wipe it shares with `TimeSlip`. Skirmish events are off.
 * `tests/epoch_loop_probe` covers the rules on a bare floor, `tests/school_level_probe` plays the school on foot, `tests/school_shot` (windowed) films it.
@@ -512,6 +512,8 @@ An `intercept` task is a chase: a hostile robot takes the data at `pos` and runs
 
 The builder rescues an objective or weapon pickup authored inside solid geometry by moving it to the nearest clear spot near the navmesh, and logs `Task position ... buried in geometry`.
 
+What a system builds beside the navigation region (Claude's tablets, the router's tanks, relays, cores) is in group `nav_solid`: `_carve_solids` cuts the footprint of its boxes and cylinders out of the floor before the bake, and `tests/nav_solids_probe` finds any that is not.
+
 * The test ignores the task object's own bodies (an `ObjectiveCore` is a world-layer StaticBody), and a hold or escape zone counts as clear while any point on the ring at half its radius is clear.
 * Every outdoor light builds a solid mast from the floor to the lamp, so a light authored over an objective buries it. A god-ray over a target opts out with `"mast": false`. The masts are placed last (`_place_light_pylons`), and one whose column would pass through a bridge deck, tower, platform or wall is skipped.
 * `tests/task_reach_probe` builds every campaign level and fails if any objective or weapon pickup moved, so the log line only ever fires for a real authoring mistake.
@@ -525,3 +527,224 @@ Defines environmental challenges and mission completion criteria across generate
 * **A thrown robot is a projectile (scrap physics, `EnemyBase._tick_launch`):** while launched, a slide collision with something solid whose normal is mostly horizontal at `IMPACT_MIN_SPEED` (4.5 m/s) or more ends the flight and `_slam`s the robot for `IMPACT_DMG_PER_MS` (7) per m/s (`_launch_wall`); a robot found by a sphere query `IMPACT_REACH` (0.9 m) ahead is bowled (`_launch_bowl`): both take 0.6 of that, the one hit is `launch`ed on with `IMPACT_BOWL_KEEP` (0.7) of the velocity unless it is a boss, and each robot is hit once per throw (`_bowled`); landing from more than `FALL_FREE_M` (3 m) above the throw's peak-to-floor drop costs `FALL_DMG_PER_M` (16) per metre past it (`_land_from`). A throw whose clock runs out in the air keeps flying until it lands (capped at `LAUNCH_MAX_AGE` 4 s). Kills these finish are environmental kills of kind "impact" or "fall": `SCRAP_BONUS` (100), `stat_scrapped`, HUD SCRAPPED!, the feed's "scrapped" pool and the "scrapped" hint. `tests/scrap_physics_probe`.
 * **Blasts throw robots (`BlastPush`):** a grenade or splash round the player set off calls `BlastPush.throw(body, centre, falloff, shooter)` on every robot in its radius: `launch()` outward at `PUSH` (7.5 m/s) and up at `LIFT` (6 m/s) at the centre, `EDGE` (0.35) of both at the rim, so a robot by a bed can be put in it. Bosses, flyers, swimmers and dead robots are not thrown, and a robot's own projectiles throw nobody. The player's melee shove (`melee_knockback`) and OVERLOAD also `launch()` a robot now (0.5 s and 0.6 s throws; anything else is still pushed by velocity), so every shove counts as a throw. The ladle pour (`LadleCrane`) and a `FloodSurge` bed set `melts_robots = false`: traps for the player, not a tide that deletes a wave. `tests/meltdown_probe`.
 * **Mission Objectives:** Extermination waves, defense node holdouts, power core sabotage, and extraction beacon activations.
+
+## Cold Fronts
+
+A wall of ice wind that crosses the level over and over (def key `cold_front`, level `frostbreak`): it freezes robots and hurts players that stand in the open, and spares what has something solid upwind.
+
+`ColdFront` (`scripts/systems/cold_front.gd`) has three phases: CALM, WARN (7 s) and BLOW (16 m/s, 20 m deep, so 1.25 s at any one spot).
+
+* `lee(p, up)` is the whole rule: one ray on the world layer, 9 m against the wind, at 1.0 m, or 0.5 m for a player who crouches.
+* The map on the floor (`shaders/wind_lee.gdshader`) is that ray once per square metre, about 9,000 of them over 1.5 s, cast again for every front: cover that was shot away shelters nobody.
+* Robots it touches get an `IceShell` ([[enemies#Frozen Robots]]). Players are bitten every quarter second through `Damageable`, and `Player._current_speed` asks `ColdFront.drag_on`. `Player.set_frost` grows ice in from the edges of the picture (`shaders/post_process.gdshader`).
+* The clock over the meters is `SplitClock`'s, one per player: seconds until it is on you, and whether you stand in the lee.
+* `rush` brings them faster between two tasks. On Frostbreak that is the whiteout hold ([[level-system#Weather Shifts]]).
+* A level that takes the key needs shelter everywhere. `tests/cold_front_probe` measures it on Frostbreak: from a 4 m grid of places, in each wind, on foot. Before the crossed windbreaks in the outer ring some places had none at all.
+
+## On the Beat
+
+A level that runs on its own music (def key `groove`, level `neon`): robots attack on the beat, shots on it hit harder, and every 32 beats everybody stops to dance before they all fire at once.
+
+`Groove` (`scripts/systems/groove.gd`) keeps `beats`, the song's position. It counts game time and leans on `AudioBus.music_time()`, which is the playback position plus the time since the last mix less the output latency.
+
+* After the pause menu the song is somewhere else: the clock jumps forward to the same place in the bar, never back. In bullet-time `AudioBus.record_speed` slows the music with the game, so the two stay one.
+* `cue(e, left)` is asked by `EnemyBase` every tick and holds a finished cooldown until `wind_up()` seconds before a beat the robot plays: every fourth from 1.7 s of cooldown, the two and the four, or all of them up to 1.0 s.
+* `judge(shooter)` is asked by `Weapon` for every round through `GameState.beat_worth`: x1.5 within 0.095 s of a beat (NORMAL), a quarter more for each beat in a row up to x2.5, and back to x1 after a shot off it. Spraying hits a beat now and then and never keeps a run.
+* In the break (`resting`) it is every free robot's `EnemyBase.driver`. Those that are stunned, hijacked, frozen or couriers carry on. The drop opens every cooldown for 0.1 s whatever a robot plays.
+* `BeatRing` draws the beat, the run, the break's countdown and the drop round the crosshair, so nothing needs to be heard. `RobotModel` leans and lifts every model with `sway`, and a [[level-system#Shock Floors]] turn is a bar.
+
+## The Deep Learner
+
+A tunnel borer under open sand that goes where it hears feet (def key `deep_learner`, level `desert`): it bites what stands there, player or robot, and is in the open for three seconds each time.
+
+`DeepLearner` (`scripts/systems/deep_learner.gd`) runs ROAM, HUNT, LISTEN, TELL, BREACH, REST. It is not an `EnemyBase`: it is in no enemy count, no radar and no wave.
+
+* `hear(at, carries, who)` takes every sound. Players' steps and blasts arrive through `AudioBus.sounded`; walking robots are asked twice a second (`_ask_robots`). It follows the sound with the most metres to spare, and what it follows pales by `FORGET` a second.
+* `open_at(p)` says whether it can come up: sand at the height of the floor for 2.4 m round, no lava, no breaker or mast within 3 m. `way_up` finds the nearest such place within 4.5 m, and there is none for who stands on a rock.
+* `_strike` leads a runner by `LEAD` of the tell, so the ring opens ahead of them, and turning or stopping is the way out. Both the bite and the landing are marked with `StrikeZone.disc`.
+* The bite takes 45 from a player (0.7 / 1 / 1.3 by difficulty), 420 from a robot and 160 from an `ObjectiveCore`. If it was following a player the kills are theirs (`GameState.apply_secondary_damage`, SWALLOWED).
+* Its body is one `Hull` on layer 4 with a shape per ring. The mouth counts double, a blast in the mouth triple, and a blast that finds several rings counts once (`modify_incoming_damage`). Under the sand it cannot be hurt.
+
+## The Assembly Line
+
+LINE 04 builds war-bots over the player's head, and what is shot off one on the hook is missing when it drops (def key `assembly_line`, level `assembly`).
+
+`AssemblyLine` (`scripts/systems/assembly_line.gd`) sends real `EnemyWarbot`s, spawned `bare` and held by `driver`, along an overhead rail past three machines.
+
+* The machines fit legs, guns and face (`FITS`). Each fitted part is a `Part` (45 health, layer 4) the size of its meshes; on the hook the robot's capsule shrinks to its chassis so it does not stand in front of them. A machine has 650 health, and once it is down no robot after it gets that part.
+* What a robot lacks is in `EnemyWarbot.lacks`: on one leg it hops at half speed, on none it sits on its crate and shoots, with one gun it fires that one, with none it runs up and butts, and without a face it goes rogue under the tag UNALIGNED.
+* A throw, an EMP, a hijack or ice takes a robot off the hook where it is, with what it has by then. One shot down off the hook is a kill.
+* It runs while a player is within 42 m of the rail: 8 robots in all, 3 at once. When `batch_after` is done it makes `batch` more, one every 4.5 s, wherever the player is.
+* The landing is marked for 1.3 s and hurts who stands there; a robot on a crate slides clear of the next one.
+
+## The Expert Router
+
+Eight robots stand frozen in tanks and a router keeps two awake, chosen by the gun in the player's hand (def key `experts`, level `mistral`).
+
+`ExpertRouter` (`scripts/systems/expert_router.gd`) stands over a `destroy_core` task and starts when the tasks in `after` are done.
+
+* `reach_of(gun)` is SHORT for a gun that loses damage from nearer than 30 m, LONG for the rest. A robot `against` SHORT keeps its distance, one against LONG rushes, so the pair that is awake is the one the gun is worst at.
+* Another reach held for `TELL` (1.2 s) reroutes it: awake robots that do not fit get an `IceShell` ([[enemies#Frozen Robots]]) where they stand, and others thaw, those still in their tanks first. It then keeps to that for `COOL` (4 s).
+* Two are awake at most. One falls and another wakes 2.2 s later; when nobody is left for a reach it wakes the others.
+* In its tank a robot is out of the `enemy` group (`enemy_phased`, which the exit counts), invulnerable, and passes through its own glass, or physics would push it out.
+* `ObjectiveCore.warden` puts the same shield on the core as `jam_shielded` does, up for as long as `core_closed()`.
+* A hijacked robot is not frozen; if it was meant to be, it is as soon as it is let go.
+* A robot that falls while it is held counts towards ROUTING ERROR (four).
+
+## The Paper Round
+
+The houses of Maple Grove belong to the cloud until their doorbells have read the paper (def key `paper_round`, levels `suburb` and `suburb_boss`).
+
+`PaperRound` (`scripts/systems/paper_round.gd`) puts a `SmartHome` (`scripts/systems/smart_home.gd`) at the front of every solid house and the paper boxes in the street. `Newspaper` (`scripts/weapons/newspaper.gd`) is thrown from the grenade rack, where `PaperRound` appends its kind.
+
+* **The cloud's house** tells: a player in front of its eye for 1.1 s, in its line of sight and within 15 m, brings up to five robots from 30 m, 14 s apart. Its lawn is live for 3 s after somebody has stood on it for 0.7 s and been warned for 0.9.
+* **Your house** has a parcel by the door, tells nobody, and its lawn does the same to robots with 0.35 s of warning: 14 every 0.4 s, 42 to a boss, and `pace` 0.55 while they are wet. The damage comes from nobody, so a robot does not stop to look for who did it.
+* **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
+* **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
+
+## Temperature
+
+The Vulcan Forge runs at the temperature a language model is sampled at (def key `temperature`, level `lava_world`). A player cools or heats it by shooting bottles; its sea and its robots follow.
+
+`Temperature` (`scripts/systems/temperature.gd`) holds the value, `TemperatureBar` (`scripts/ui/temperature_bar.gd`) shows it, `basalt.gdshader` draws the plates.
+
+* **The value** starts at 1. A blue bottle takes 0.9, a red one gives 0.7, and it drifts back at 0.035/s to where it rests: 1, or 1.5 from the warden's fall to the end of the hold. A bottle hangs there again after 18 s.
+* **Plates.** Every bed is covered with six-sided columns, gathered into plates of about 34 m2, 228 in all. Each has a melting point between 0.43 and 0.71, lower toward the middle of its bed. It rises when the value is 0.08 under that, as fast as the cold spreads from the bottle (24 m/s), glows over the last 0.1, and lets go 0.9 s after. Who stands in the sea when it sets is lifted out.
+* **Falling in.** A robot on a plate that sinks counts as thrown, so the bed melts it. A bed under plates does not burn who stands 0.35 m over it (`LavaHazard.over`); a flood has no plates and stops burning (`crusted`).
+* **Cold** (under 0.5): `cue` opens every robot's cooldown so that its shot falls on the volley, every 1.6 s, and `spread` is 0 (0.4 on EASY). Measured on a strafing player with 12 robots awake: 91 damage a second at 1.0, 61 in the cold, 38 in the heat (NORMAL, one run of 30 s each; three runs at 1.0 gave 81 to 91).
+* **Hot** (over 1.35): twice the spread, a random pause, every 3 s one robot in the fight hijacked for 3.6 s without a charge, and gouts of lava at the players, 16 damage where the floor has been lit for 1.4 s.
+
+## Autocomplete
+
+The GPT Foundry reads a player's moves as words and predicts the next one (def key `next_token`, level `gpt`). While it is sure, its robots do not miss. Whoever then does something else has them shoot at a ghost.
+
+`NextToken` (`scripts/systems/next_token.gd`) reads, predicts and prints; `TokenRose` (`scripts/ui/token_rose.gd`) shows the odds round each player's crosshair.
+
+* **Words.** Every 0.45 s, or at once for a jump and a dash, what the body does becomes one of eight words. The last 14 lie on the floor as tiles, and up to 3 predicted ones ahead of the player.
+* **The model** is an n-gram of up to three words that backs off to shorter ones. A count fades to 0.88 each time its context comes up, so a new habit beats one of thirty repeats after six. A random walk leaves it sure in about a fifth of its first 160 words, and next to never later.
+* **Sure** means 60% (50% in the purge). Then `EnemyBase.scatter_aim` leads the target by 0.7, 0.88 or 1.0 of the way (EASY, NORMAL, HARD) and keeps 0.7, 0.5 or 0.3 of its spread. A gunner at 16 m hits a player who runs across with 0% of its rounds alone, and with about 10, 50 and 100% then.
+* **Perplexed.** 0.12 s of anything else while it is sure and a robot within 45 m fights the player: for 2.6 s they aim at who would have run on, with `pace` 0.5 and `soak` 2. It rests 3 s more before it can be surprised again.
+* **Not touched:** OPTIC's beam and SERVER's cleaver do not aim through `scatter_aim`.
+
+## Still at Work
+
+Seven robots of the first level never got the 03:14 order and are still at work (def key `day_shift`, level `01`). Loudspeakers repeat it when they see a player, unless they are shot down first.
+
+`DayShift` (`scripts/systems/day_shift.gd`) raises the loudspeakers (`Horn`) and drives the robots (`Worker`) through `EnemyBase.driver`.
+
+* **At work** a robot is out of group `enemy` and in `enemy_phased`: no aim help, radar, blast or head count finds it. A lamp on its head says which side of the order it is on: blue, red once it has heard, green once it never will.
+* **A loudspeaker** begins when a ray from a player's eyes to it is clear within its `sees`, or a player is within 9 m, so a shot at it is always possible. After 6 s (longer on EASY, `tier_tell`) the order goes out at 15 m/s as a ring on the floor (`shaders/order_wave.gdshader`), and each robot takes 0.9 s to understand it. A loudspeaker that falls stops the ring where it is.
+* **Spared** robots pay 100 each (`GameState.note_kept`), take 0.4 of what hits them, and lend a hand when a robot within 20 m goes for the player: an uncharged HIJACK renewed for 3.9 s at a time, under `OVERLOAD_MIN_LIFE` so that it never ends in a blast, and given back after 2.5 s of quiet.
+* **A player's shots** are forgiven up to 0.3 of a robot's health. Then it is a robot like the others.
+* **The farewell:** when the task in `bye.after` is done they line up at the exit.
+
+## The Hole in the Yard
+
+A black hole hangs 3.1 m over the middle of the Singularity Core (def key `event_horizon`, level `titan`). It bends what passes it, for the eye and for a bullet alike, and eats what comes too near.
+
+`EventHorizon` (`scripts/systems/event_horizon.gd`) is the hole, `LightBend` (`scripts/systems/light_bend.gd`) its law for everything that flies.
+
+* **One law.** `LightBend.turn` bends a heading as a black hole bends light, let go of toward the rim (4 times the hole). `singularity.gdshader` marches every pixel's ray by the same line and shows what is where it lands, so a shot at what is seen hits it (97% of 302 pixels, `tests/event_horizon_shot` with `only=agree`). Without a hole `LightBend.on` is false and nothing pays for it.
+* **Guns.** `Weapon._do_hitscan` walks the legs of `LightBend.path`, unless something stands on the near side of the hole. A kill after a turn of 4 degrees is a GRAVITY ASSIST. A `Projectile` is steered and slowed (`clock`) and swallowed at the edge. A robot does not see through the black (`hides`). The Tesla's beam goes straight.
+* **What it eats.** What is loose in its reach (thrown, stunned, staggered) at any time; every 20 s, after 2.4 s of glowing floor, it feeds for 4.5 s on what stands too. A crouch holds. With no player within reach plus 24 m it waits.
+* **Robots** in reach are slow (`EnemyBase.pace`, down to 0.4). One that falls in is the player's kill if a player loosened or hurt it; its loot is thrown back out. A player loses 35 and is thrown out.
+* **It grows** by 5% a meal up to half, and by half over the task `swells`. When the task `dies` is done it collapses and throws back what stands round it.
+* **PROMETHEUS** in its reach cannot fold space (`EnemyTitan._try_blink`) and has a `soak` of 1.5. Over the edge it loses an eighth of its health and folds out on the far side of the player.
+
+## What ARCHON Remembers
+
+ARCHON takes the rule of another level into the Mind Cathedral with every wave (def key `memories`, level `archon`), and a player can shoot a rule out of it.
+
+`ArchonMemory` (`scripts/systems/archon_memory.gd`) moves five `SnowGlobe`s (`scripts/systems/snow_globe.gd`) round the boss and runs what is in them.
+
+* **The rules** are the levels' own systems, built when the shield goes up (`EnemyArchon.shield_up`) and ended with `dismiss()` at the next: [[level-system#The Attention Head]], [[level-system#Cold Fronts]], [[level-system#On the Beat]], [[level-system#Lights Out]], and a quarter of the gravity as in [[level-system#The Crowd Vote]].
+* **The deck** is shuffled once, the dark never first, and goes round. One rule a wave, two in the last phase; `ALONE` keeps the dark away from the eye and the beat. The eye stays shut while a front is on its way.
+* **A globe** lets shots through while the shield is up. With it down (`laid_bare`) it has 260 health times the tier's; broken, its rule ends at once and is out of the deck. All five are the achievement CATASTROPHIC FORGETTING.
+* **Ice** does not take hold of ARCHON behind its shield (`EnemyBase.cold_proof`). A front that finds it bare freezes it for 2.5 s: its clock stands still and what hits it counts twice.
+* **Phases.** An exposure ends at `_phase_floor()`, just inside the next phase, so all three are fought.
+* `EchoSight.fall` is above 0 here. It leaves the reflection probes alone then: a new mask makes a probe take a new picture, with ARCHON's brain in it.
+
+## The World Model
+
+The OVERSEER's table shows the level it stands in, and what is done to the model is done to the level (def key `world_model`, level `overseer`).
+
+`WorldModel` (`scripts/systems/world_model.gd`) surveys the static colliders four ticks after the level is built and puts a `Piece` on the board for every robot. `GiantPointer` (`scripts/systems/giant_pointer.gd`) is the OVERSEER's mouse.
+
+* **A piece** takes no damage: its `Damageable` hands the hit to `struck`, which gives the robot 1.5 times as much with the same gun, shooter and kill style, from above, so that no shield is in the way.
+* **Confidence** pays for it: 500 of damage, 55% for a grenade, 12% for a step. Left alone for 3 s it comes back at 4.5% a second. At none the model is lost for 12 s: the pieces stop, and a grenade on the board is a grenade.
+* **A grenade** on the board is frozen there, and a copy of its scene falls for 1.35 s at the mapped place with its reach set for its size (frag 13 m, EMP 22 m, HIJACK 14 m, VORTEX 18 m). It crushes what it lands on: 180 to a robot within 3.4 m, 45 to a player within 4.5 m.
+* **A player** within 2.6 m of the board is over the horizon as a figure 1 / scale as tall. On the board every step is 40 to the robots within 4.5 m of the mapped place.
+* **The pointer** follows for 1.5 s, is a hand for 0.75 s, and then presses on where the player was: 38 within 3.2 m, 160 to robots, nothing to anybody under a roof. It clicks as many times as the boss's phase. It stays down for 1.7 s, and a shot at it is a shot at the OVERSEER.
+
+## The Context Window
+
+The robots of the Uplink have one memory of six lines between them, and who is not in it has been forgotten (def key `context_window`, level `uplink`).
+
+`ContextWindow` (`scripts/systems/context_window.gd`) keeps `lines`, the oldest first; `write()` adds one and pushes out the first of seven. `ContextStrip` (`scripts/ui/context_strip.gd`) shows them on each player's part of the screen.
+
+* The robot nearest a player it sees is the `typist`: 2.4 s, with the line over its head. Shot, stunned or reeling it writes nothing. The next one starts 3 s after a line.
+* A line about a player brings the four nearest robots within 30 m. Three at once bring an android and a seeker, 25 s apart and 8 robots in all at most.
+* What pushes lines out: a robot shot (one), a phone, printer or fridge hit (three, then 10 s rest; idle robots within 24 m go and look), and a remark about nothing every 5 s.
+* With no line about a player, a robot that has not seen one for 1 s loses track and walks back to its post. While it knows nothing it shows a question mark, feels somebody only from 5 m, and takes 2.5 times the damage of the first shot.
+* [[level-system#Prompt Injection Terminals]] write a line as well. All robots but set pieces are jailbroken while it is in the window, and nobody types.
+
+## The Gene Pool
+
+Last Stand breeds each wave from the one before it: who hurt the players most has the most children (level `horde`).
+
+`HordeDirector` (`scripts/systems/horde_director.gd`) runs the waves, `GenePool` (`scripts/systems/gene_pool.gd`) keeps score and breeds, and `GeneShow` (`scripts/systems/gene_show.gd`) shows the parents in the lull. A wave has `5 + 2 * wave` points to spend.
+
+* A robot is worth what it took off the players' health, plus 0.2 for each second it lived (60 at most). The best of each kind may breed, the best three kinds do, and 65% of the next wave's points go to their children, 3 to 2 to 1. The rest is new.
+* Genes run from -2 to 4: hull is 18% health a step and 6% size, legs 8% speed, trigger 8% off the time between attacks. A child has one a step up and, half the time, another a step down. From 2 up the name says it (QUICK BRUTE), and legs leave a trail, trigger a glow.
+* The damage class that did at least 35% of the last wave's work, and more than any other, does 0.6 to the children (`EnemyBase.hide_class`, `DamageMatrix.HIDE`). Grenades, melee and hazards have no class.
+* Three parents stand over the supplies for 12 s. One shot takes one of them out of the pool, and its kind out of the whole next wave. The first 0.8 s take no shot, because the last round of the wave is still in the air.
+* Every robot has 6% more health per wave and the difficulty's share, through the `_mult`s. It was written to `max_health` before, which every kind sets itself.
+
+## The Lift That Dreams
+
+The lift out of B-7 opens on one break room over and over, and one thing in it is made up (def key and task type `dream_lift`, level `sublevel`).
+
+`DreamLift` (`scripts/systems/dream_lift.gd`) goes SHUT, WAITING (its task is on), RIDING, ROOM and DONE. The task is done when the doors open in the level again. `DreamRoom` (`scripts/systems/dream_room.gd`) holds 25 things of 20 kinds, each with a `_draw_<key>(thing, on, wrong)`.
+
+* Two cabs: 1.5 s into a ride, with the doors shut, everybody in one is put at the same place in the other. Cameras see 42 m meanwhile and the level's nodes leave group `objective`.
+* `_draw_up()` plans seven floors: the room as it is; five with one thing wrong, from what is seen at a glance to what has to be looked for, one of which (4th to 6th) has nothing wrong; and one where all but one thing is made up.
+* A shot is an answer once no robot is left on the floor, and all that one blast hits is one answer. A wrong one marks the thing and brings a robot (two from the 4th floor on). Getting back in says that nothing is wrong: if something was, the floor comes again with another.
+* After 45 s on a clean floor the made-up thing crackles, after 72 s it flickers.
+* The room has its own navigation region, enabled only while somebody is there. The lift holds surprise events (group `holds_events`) for the length of the ride.
+
+## The Constitution
+
+The robots of the vault obey a law of two words on four tablets, and a shot at a word turns it to the next (def key `constitution`, level `claude`).
+
+`Constitution` (`scripts/systems/constitution.gd`) is OPEN, IN_FORCE (18 s) or in COMMITTEE (9 s). A law passes 1.8 s after the last word was turned; the first word only offers kinds that are still about, and says how many.
+
+* HELPFUL hijacks the three nearest of the kind within 60 m for the length of the law. HARMLESS makes the law their `EnemyBase.driver`: they stand, turn to the player and are polite. HONEST gives them a `Damageable.soak` of 2 and a line over their head that is seen through walls (`admits`), and they give at least 0.5 s of notice before an attack.
+* A hit by the player on a HARMLESS robot breaks the law: all of that kind are HOSTILE for up to 12 s.
+* `answer_to(kind)`: with every law the vault makes the most numerous other kind HOSTILE (`EnemyBase.pace` 1.3, and that much sooner to fire). The tablet shows it before the law passes.
+* While `GameState.carrying` ([[level-system#Haul Payload]]) the law does not run out and there is no answer; what is written on the tablets when the core is shouldered becomes law. Put down, it has 4 s left. A broken law is not kept by carrying it.
+* The tablets' words are in group `shot_panel`: a hit gives no marker and no OVERLOAD.
+
+## The Crowd Vote
+
+A stadium screen over the yard on which the robots' chat votes on the next rule of the level, and every hit on a half is a vote for it (def key `crowd_vote`, level `grok`).
+
+`CrowdVote` (`scripts/systems/crowd_vote.gd`) rests 7 s, asks for 12 and rules for 15 to 20. A poll is one rule good for the player against one bad, drawn from two bags of four, so none comes again before the others have been.
+
+* The chat votes 8 to 20 at a time, 0.75 of it for the bad rule: left alone it wins 200 polls of 200. A hit adds 0.5 votes per damage; about 550 damage wins nine polls in ten.
+* Good: LOW GRAVITY (players and robots at a quarter), SLOW NEWS DAY (`pace` 0.5, cooldowns too), CIVIL DISCOURSE (the four nearest are hijacked), CHAIN REACTION.
+* Bad: THE FLOOR IS LAVA (feet under 0.5 m burn after 3 s; robots' do not), DOXXED (six idle robots hear where you are), VERIFIED ROBOTS (`Damageable.soak` 0.5), GOING VIRAL (`pace` 1.5).
+* `_lift` undoes a rule; anything a rule sets has to be put back there.
+* The screen's roof is out of reach but for LOW GRAVITY and a run off the watchtower.
+* It is in `holds_events` until the task in `until` is done, so it never overlaps a CHAT POLL.
+
+## The Attention Head
+
+An eye the size of a moon over the level's landmark that opens twice a minute, and while it looks burns whatever moves in its light (def key `attention`, level `alien`).
+
+`AttentionHead` (`scripts/systems/attention_head.gd`) goes SHUT, OPENING (2.6 s), LOOKING (4.5 s), with a clock on the screen for the last 6 s before it looks.
+
+* `sees(at)` is one ray from a body's chest towards the eye. The eye's light is a shadowed sun along the same line, and the level's own light goes down by `DIM` meanwhile, so the shade on the floor is where it cannot see.
+* A player in the light who moves faster than `STILL` fills a measure in 0.45 s of walking (a crouched step takes twice that, a sprint less) and is struck for 24 (0.7 / 1 / 1.35), then spared for 1.1 s.
+* `hold(robot)` is asked by `EnemyBase` between its state and its move: a lit robot does not walk but goes on shooting. Moves a subclass makes by itself are not held, so what leaps or charges (dog, skitter, ravager) burns, for 340, and is spared for 1.1 s after it, or the stagger of one strike earned it the next.
+* A thrown robot (`was_thrown`: a shove, a blast, OVERLOAD, a Bumper) burns too, and is the nearest player's kill (NOTICED). Hijacked robots are left alone.
+* A `FloodSurge` that is `coming()` and a player's death shut it: a hold is never asked to stand still in rising acid.

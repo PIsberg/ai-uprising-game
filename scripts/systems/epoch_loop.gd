@@ -172,7 +172,7 @@ func ring(reason: String) -> void:
 	if room < 0:
 		return
 	var kept: Array[LifeTape] = []
-	for p in _rec:
+	for p in _rec.keys():
 		if (_rec[p] as LifeTape).ticks() > 0:
 			kept.append(_rec[p])
 	_tapes.append(kept)

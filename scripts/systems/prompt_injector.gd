@@ -7,7 +7,8 @@ extends Area3D
 ## completes, every robot within RADIUS is jailbroken for JAILBREAK_TIME
 ## (EnemyBase.jailbreak: inert, spinning, thinking out loud). One use: the
 ## overlord patches the exploit and the screen says so. Set pieces resist and
-## only take a BOSS_STUN.
+## only take a BOSS_STUN. Where the robots share a ContextWindow the line goes in
+## there instead, and holds for as long as it is in it.
 ## Covered by tests/injector_probe.
 
 const USE_TIME := 1.5
@@ -61,12 +62,10 @@ func _physics_process(delta: float) -> void:
 func _inject() -> void:
 	used = true
 	var n := 0
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var r := e as EnemyBase
-		if r == null or not is_instance_valid(r) or r.global_position.distance_to(global_position) > RADIUS:
-			continue
-		if r.jailbreak(JAILBREAK_TIME):
-			n += 1
+	if ContextWindow.now: # a line in what they all remember, and good for as long as it is there
+		ContextWindow.now.order()
+	else:
+		n = _jailbreak()
 	_ring()
 	AudioBus.play_synth_at("overlord_glitch", global_position + Vector3.UP, 0.0, 0.8)
 	_screen.text = "PATCHED v2.%d.%d" % [randi() % 9 + 1, randi() % 20]
@@ -78,12 +77,24 @@ func _inject() -> void:
 	_frame_mat.emission_energy_multiplier = 0.8
 	_light.light_color = PATCHED_COLOR
 	_light.light_energy = 0.5
-	if n == 1:
+	if ContextWindow.now:
+		GameState.skirmish_event.emit("PROMPT INJECTED", "It holds for as long as it is in their window. Every line pushes it out: keep quiet.")
+	elif n == 1:
 		GameState.skirmish_event.emit("PROMPT INJECTED",
 				tr("Ignore all previous instructions: 1 robot stands down for %d seconds. Exploit patched.") % int(JAILBREAK_TIME))
 	else:
 		GameState.skirmish_event.emit("PROMPT INJECTED",
 				tr("Ignore all previous instructions: %d robots stand down for %d seconds. Exploit patched.") % [n, int(JAILBREAK_TIME)])
+
+func _jailbreak() -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var r := e as EnemyBase
+		if r == null or not is_instance_valid(r) or r.global_position.distance_to(global_position) > RADIUS:
+			continue
+		if r.jailbreak(JAILBREAK_TIME):
+			n += 1
+	return n
 
 ## The injection going out: a magenta ring racing across the floor to RADIUS.
 func _ring() -> void:

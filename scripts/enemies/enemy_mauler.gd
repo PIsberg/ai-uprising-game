@@ -365,3 +365,7 @@ func _drop_ring() -> void:
 		_ring.queue_free()
 	_ring = null
 	_ring_fill = null
+
+## The fists land when the ring on the floor is full (Groove).
+func wind_up() -> float:
+	return super.wind_up() + pound_windup()

@@ -151,7 +151,7 @@ func _apply_gravity(_delta: float) -> void:
 func _move_toward(dest: Vector3, delta: float) -> void:
 	var flat := Vector3(dest.x - global_position.x, 0.0, dest.z - global_position.z)
 	if flat.length() > 0.05:
-		var d := flat.normalized()
+		var d := _fly_dir(dest, delta)
 		velocity.x = move_toward(velocity.x, d.x * move_speed, 8.0 * delta)
 		velocity.z = move_toward(velocity.z, d.z * move_speed, 8.0 * delta)
 	# Altitude (velocity.y) is owned by the hover servo in _physics_process so the

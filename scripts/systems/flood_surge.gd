@@ -41,7 +41,14 @@ var _marks: Array[MeshInstance3D] = []
 var _mark_mat: StandardMaterial3D
 var _live: Array[LavaHazard] = []
 
+var _up_at := 0.0 ## game time at which the beds stand full
+
+## The warning runs, or the beds are still coming up: the time to be on the move.
+func coming() -> bool:
+	return phase == Phase.WARN or (phase == Phase.LIVE and GameState.game_time() < _up_at)
+
 func _ready() -> void:
+	add_to_group("flood_surge")
 	GameState.player_died.connect(_on_player_died)
 	_warn()
 
@@ -99,6 +106,7 @@ func _process(delta: float) -> void:
 
 func _rise() -> void:
 	phase = Phase.LIVE
+	_up_at = GameState.game_time() + rise_seconds
 	_clear_marks()
 	for b in beds:
 		var lava := LavaHazard.new()

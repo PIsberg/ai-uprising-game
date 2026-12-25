@@ -90,6 +90,7 @@ func _shell() -> void:
 	_wall(-98.6, -98.0, 9.0, 4.0, false)
 	for i in 4:
 		var door := Door.new()
+		door.name = "SchoolDoor%d" % i
 		door.position = Vector3(0, 0, NORTH[i] - 2.0)
 		add_child(door)
 		doors.append(door)
@@ -289,6 +290,7 @@ func _hands() -> void:
 		_solid(Vector3(s * 11.4, 0.55, 22.0), Vector3(2.4, 1.1, 0.7), mat(WOOD.lightened(0.15), 0.6))
 		_bench(Vector3(s * 13.0, 0, 30.0), PI * 0.5)
 		var h := Hand.new()
+		h.add_to_group("nav_solid") # robots walk round it (LevelBuilder)
 		h.position = Vector3(s * 12.6, 0, 9.0)
 		h.rotation.y = s * PI * 0.5
 		add_child(h)
@@ -320,6 +322,9 @@ func _yard() -> void:
 	_draw_box(Vector3(0, 6.0, -35.8), Vector3(1.0, 1.0, 1.6), mat(STEEL, 0.4, 0.6))
 	_blackboard(Vector3(8.4, 2.6, -35.92), 0.0, Vector2(7.6, 2.4), _lines(["ROOM 3. SILENCE", "THE INVIGILATOR WATCHES ONE OF YOU.", "WHICH ONE?"]), 44)
 	plates.append(_plate(Vector3(8.5, 0, -22.5), -38.0))
+	# Whoever stands on this one is shot off it: a moment longer for the one by the lockers. It is
+	# 17 m to the door, more than anybody runs in that time.
+	plates[1].linger = 1.5
 
 func _exam() -> void:
 	var h := HIGH + 2.0
@@ -410,7 +415,7 @@ func _make_loop() -> void:
 	loop.title = func() -> String:
 		return tr("QUESTION %d OF %d") % [question + 1, questions.size()] if loop.room == 3 else tr("EPOCH %d") % loop.epoch
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if loop == null or GameState.current_state != GameState.State.PLAYING:
 		return
 	var next := loop.room + 1
@@ -424,7 +429,7 @@ func _physics_process(_delta: float) -> void:
 				return
 	match loop.room:
 		0:
-			doors[0].open = plates[0].press(loop.bodies())
+			doors[0].open = plates[0].press(loop.bodies(), delta)
 		1:
 			if hands[0].up > 0.0 and hands[1].up > 0.0 and not doors[1].open:
 				doors[1].open = true
@@ -432,7 +437,7 @@ func _physics_process(_delta: float) -> void:
 					h.keep()
 				AudioBus.play_synth_ui("combo_up", -6.0)
 		2:
-			doors[2].open = plates[1].press(loop.bodies())
+			doors[2].open = plates[1].press(loop.bodies(), delta)
 
 func _on_began(room: int, epoch: int) -> void:
 	if epoch == 1:
@@ -513,6 +518,8 @@ class Door extends StaticBody3D:
 class Plate extends Node3D:
 	const R := 1.15
 	var down := false
+	var linger := 0.0 ## s it stays down after the last body has left it
+	var _left := 0.0
 	var _glow: StandardMaterial3D
 	var _disc: MeshInstance3D
 
@@ -551,12 +558,15 @@ class Plate extends Node3D:
 		add_child(mi)
 
 	func reset() -> void:
+		_left = 0.0
 		_go(false, false)
 
-	func press(by: Array[Node3D]) -> bool:
-		_go(by.any(func(b: Node3D) -> bool:
+	func press(by: Array[Node3D], delta: float) -> bool:
+		var on := by.any(func(b: Node3D) -> bool:
 			var d := b.global_position - global_position
-			return Vector2(d.x, d.z).length() < R + 0.15 and absf(d.y) < 0.6))
+			return Vector2(d.x, d.z).length() < R + 0.15 and absf(d.y) < 0.6)
+		_left = linger if on else _left - delta
+		_go(on or _left > 0.0)
 		return down
 
 	func _go(v: bool, heard: bool = true) -> void:

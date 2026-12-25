@@ -34,6 +34,21 @@ var _angry_mat: StandardMaterial3D
 var _furious: bool = false ## Below the rage threshold it snaps to a heavier, faster barrage.
 var _arms: Array[Node3D] = [] ## The two welded arm-cannons — cross-fire origins.
 
+## What this one was never given, or had shot off before it was finished (AssemblyLine):
+## part -> true. A robot that comes off the line is what it is: on one leg it hops, on
+## none it sits on its crate and shoots, with one gun it fires half as much, with none it
+## runs up and butts, and without a face nobody has told it whose side it is on.
+const PARTS := ["leg_l", "leg_r", "gun_l", "gun_r", "face"]
+const HOP := 3.4            ## m/s up, per step on one leg
+const HOP_SPEED_KEEP := 0.5 ## of its walking speed
+const BUTT := 18.0
+const BUTT_REACH := 2.3     ## m it wants to be at to butt somebody
+var lacks := {}
+## Enters the tree as a bare chassis: AssemblyLine puts the parts on.
+var bare := false
+var _blank: Node3D          ## the dark screen of one with no face
+var _crate: MeshInstance3D
+
 func _ready() -> void:
 	super._ready()
 	# A thick-armored bruiser grunt — bulkier and tankier than the android, and a
@@ -49,6 +64,106 @@ func _ready() -> void:
 	hp.armor = 2.0
 	_build_weapons()
 	_build_face()
+	if bare:
+		for p: String in PARTS:
+			set_part(p, false)
+
+func legs() -> int:
+	return 2 - int(lacks.has("leg_l")) - int(lacks.has("leg_r"))
+
+func guns() -> int:
+	return 2 - int(lacks.has("gun_l")) - int(lacks.has("gun_r"))
+
+## The nodes `part` is made of.
+func part_nodes(part: String) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	match part:
+		"leg_l", "leg_r":
+			var leg := find_child("LegL" if part == "leg_l" else "LegR", true, false) as Node3D
+			if leg:
+				out.append(leg)
+		"gun_l", "gun_r":
+			out.append(_arms[0 if part == "gun_l" else 1])
+		"face":
+			out.append(_happy)
+	return out
+
+func set_part(part: String, on: bool) -> void:
+	if on:
+		lacks.erase(part)
+	else:
+		lacks[part] = true
+	for n in part_nodes(part):
+		n.visible = on
+	if part == "face":
+		_angry.visible = false
+		_angry_now = false
+		_blank.visible = not on
+
+## Off the hook, with what it has: the last thing before it thinks for itself.
+func finish() -> void:
+	for i in [1, 2]: # awake (doze)
+		(_happy.get_child(i) as Node3D).scale.y = 1.0
+	if guns() == 0:
+		kick_damage = BUTT
+		attack_range = BUTT_REACH
+		preferred_range = 1.4
+		flank_chance = 0.0
+	if legs() == 0 and _crate == null:
+		_crate = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.0, 0.6, 0.9)
+		_crate.mesh = bm
+		var wood := StandardMaterial3D.new()
+		wood.albedo_color = Color(0.5, 0.34, 0.17)
+		wood.roughness = 0.9
+		_crate.material_override = wood
+		_crate.position = Vector3.UP * 0.3
+		add_child(_crate)
+
+func _move_toward(dest: Vector3, delta: float) -> void:
+	if legs() == 0:
+		_decelerate()
+		_face_dir(dest - global_position, delta) # it turns on its crate, or it never sees who is behind it
+		return
+	super._move_toward(dest, delta)
+	if legs() == 1 and is_on_floor():
+		velocity.y = HOP
+
+func chase_speed() -> float:
+	return super.chase_speed() * (HOP_SPEED_KEEP if legs() < 2 else 1.0)
+
+func _tick_dodge(delta: float) -> bool:
+	return super._tick_dodge(delta) if legs() == 2 else false
+
+func _attack_lunge() -> void:
+	if legs() > 0:
+		super._attack_lunge()
+
+func _start_burst() -> void:
+	if guns() > 0:
+		super._start_burst()
+
+func turned_reach() -> float:
+	return super.turned_reach() if guns() > 0 else BUTT_REACH
+
+func _hijack_zap(foe: Node3D) -> void:
+	if guns() > 0:
+		super._hijack_zap(foe)
+		return
+	_kick_t = KICK_WINDUP # the nod; what it does is done here
+	var d := foe.get_node_or_null("Damageable") as Damageable
+	if d:
+		d.apply_damage(BUTT * 1.5, _hijack_shooter if is_instance_valid(_hijack_shooter) else self)
+	AudioBus.play_synth_at("impact_metal", global_position + Vector3.UP * 1.4, 0.0, 0.8)
+
+## A robot with no guns puts its whole body into it: `_kick_t` runs from KICK_WINDUP down.
+func _nod(delta: float) -> void:
+	if guns() > 0:
+		return
+	if rogue or hijacked: # nobody runs the kick there
+		_kick_t = maxf(0.0, _kick_t - delta)
+	rotation.x = -0.5 * sin(PI * clampf(1.0 - _kick_t / KICK_WINDUP, 0.0, 1.0)) if _kick_t > 0.0 else 0.0
 
 func _emissive(c: Color, energy: float = 3.5) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -112,6 +227,11 @@ func _build_face() -> void:
 	var panel := StandardMaterial3D.new()
 	panel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	panel.albedo_color = Color(0.015, 0.018, 0.025)
+	_blank = Node3D.new()
+	_blank.position = Vector3(0, FACE_Y, FACE_Z)
+	_blank.visible = false
+	add_child(_blank)
+	_box(_blank, Vector3(0.44, 0.54, 0.02), Vector3(0, 0, 0.01), Vector3.ZERO, panel)
 	_happy = Node3D.new()
 	_happy.position = Vector3(0, FACE_Y, FACE_Z)
 	add_child(_happy)
@@ -148,10 +268,11 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if state != State.DEAD:
 		_tick_gait(delta)
+		_nod(delta)
 	var hostile := state == State.ALERT or state == State.CHASE or state == State.ATTACK
 	if mood != "":
 		hostile = mood == "cross"
-	if hostile != _angry_now:
+	if hostile != _angry_now and not lacks.has("face"):
 		_angry_now = hostile
 		if _happy:
 			_happy.visible = not hostile
@@ -203,6 +324,8 @@ func _fire_one_shot() -> void:
 	var half_w := CROSS_HALF_WIDTH_FURIOUS_M if _furious else CROSS_HALF_WIDTH_M
 	var aim := target.global_position + Vector3.UP * 0.6
 	for i in 2:
+		if lacks.has(PARTS[2 + i]):
+			continue
 		var arm := _arms[i]
 		var origin: Vector3 = arm.global_position - arm.global_basis.z * 0.8
 		var dir := (aim - origin).normalized()

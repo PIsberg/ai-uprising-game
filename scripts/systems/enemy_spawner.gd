@@ -129,8 +129,19 @@ func _spawn(telegraph: bool = true) -> void:
 	# (pos was resolved before the telegraph so the pillar marks the exact
 	# landing spot, relocations included.)
 	e.position = pos
-	get_tree().current_scene.add_child.call_deferred(e)
-	spawned.emit.call_deferred(e) # deferred calls run in order: after the add
+	_land.call_deferred(e)
+
+## Into the world, unless the level went in the same frame: a robot is parented beside
+## its level, so it would stand there without one, and hunt in the next.
+func _land(e: Node3D) -> void:
+	var up := get_parent()
+	while up != null and not up.is_queued_for_deletion():
+		up = up.get_parent()
+	if up != null or not is_inside_tree():
+		e.free()
+		return
+	get_tree().current_scene.add_child(e)
+	spawned.emit(e)
 
 ## The arrival read: an unshaded emissive pillar snaps up over the landing
 ## point with a charge-whine, hangs for the telegraph, then collapses as the

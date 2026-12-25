@@ -83,6 +83,25 @@ res://tests/survive_waves_probe.tscn
 # The two sea levels keep separate catwalk networks, and every segment of each is walkable.
 res://tests/hazard_layout_probe.tscn
 res://tests/hive_uplink_probe.tscn
+res://tests/horde_probe.tscn
+# Every robot type gets round a wall: the corners of its path are within reach, and fliers take the way round.
+res://tests/corner_walk_probe.tscn
+# No solid of a system's own on floor the navmesh calls free, in any level; robots walk round three kinds.
+res://tests/nav_solids_probe.tscn
+# Sector 45's robots that never got the order, and the loudspeakers that would tell them.
+res://tests/day_shift_probe.tscn
+# The forge at the temperature the player sets: plates on the sea, volleys, robots that dream.
+res://tests/temperature_probe.tscn
+# The Foundry reads the player's moves, predicts them, and shoots at a ghost when it is wrong.
+res://tests/next_token_probe.tscn
+# The Singularity Core's black hole: bent shots, what it eats, PROMETHEUS over its edge.
+res://tests/event_horizon_probe.tscn
+# What ARCHON remembers: five levels' rules, one a wave, and how to make it forget them.
+res://tests/archon_memory_probe.tscn
+# The OVERSEER's table: what is done to the model is done to the level, and its giant mouse pointer.
+res://tests/world_model_probe.tscn
+# Maple Grove's smart homes: a real throw reaches every porch, lawns, the reset, the vote.
+res://tests/paper_round_probe.tscn
 res://tests/gunner_siege_probe.tscn
 res://tests/raptor_stoop_probe.tscn
 # Firewalls block only the player, drop on relay/objective, and never lock a level.
@@ -113,7 +132,7 @@ res://tests/escort_probe.tscn
 res://tests/haul_probe.tscn
 # Every campaign objective and weapon pickup stays where authored (no burial nudge).
 res://tests/task_reach_probe.tscn
-# The six pickups with no navmesh route (lift, grapple, jump, roof step) are reached by the real player (#498).
+# The nine pickups with no navmesh route (lift, grapple, jump, roof step, low gravity) are reached by the real player (#498).
 res://tests/pickup_route_probe.tscn
 # Every pickup in every built level is clear of geometry, air and lava, and on the navmesh or on a route the probe above walks (#528).
 res://tests/pickup_reach_sweep.tscn
@@ -212,6 +231,8 @@ res://tests/warbot_crossfire_probe.tscn
 res://tests/i18n_coverage_probe.tscn
 res://tests/hijack_overload_probe.tscn
 res://tests/explosion_fireball_probe.tscn
+# A blast sounds, shakes and rings where it is, not at the middle of the map.
+res://tests/blast_place_probe.tscn
 res://tests/hit_reaction_probe.tscn
 res://tests/impact_class_probe.tscn
 res://tests/ammo_readout_probe.tscn
@@ -523,6 +544,8 @@ res://tests/game_clock_probe.tscn
 res://tests/hit_stop_probe.tscn
 # The pause menu pauses gameplay timers: no delayed spawn or SALVO round in pause, and every gameplay create_timer passes process_always.
 res://tests/pause_timers_probe.tscn
+# A loop over a dictionary keyed by nodes goes over keys(), or it never ends.
+res://tests/freed_keys_probe.tscn
 # An EMP stops a wind-up already begun, on all nine robots that act ahead of super._physics_process (base_owns_tick).
 res://tests/emp_windup_probe.tscn
 res://tests/boss_emp_probe.tscn
@@ -560,6 +583,11 @@ res://tests/portal_probe.tscn
 # The epochs of The Training Loop: what a pupil copies, what its rounds hit, how an epoch ends, the exam.
 res://tests/entangled_probe.tscn
 res://tests/twin_debate_probe.tscn
+res://tests/cold_front_probe.tscn
+res://tests/groove_probe.tscn
+res://tests/deep_learner_probe.tscn
+res://tests/attention_head_probe.tscn
+res://tests/assembly_line_probe.tscn
 res://tests/epoch_loop_probe.tscn
 # The Training Loop played on foot: four rooms that take two of you, the burned file, the portal.
 res://tests/school_level_probe.tscn
@@ -569,5 +597,17 @@ res://tests/echo_sight_probe.tscn
 res://tests/war_frame_probe.tscn
 # Lights Out played on foot from the airlock to the breaker and back past the giants.
 res://tests/lightsout_level_probe.tscn
+# The six lines the Uplink's robots remember together.
+res://tests/context_window_probe.tscn
+# The lift that opens on one room over and over, with one thing in it made up.
+res://tests/dream_lift_probe.tscn
+# The law on the Claude Vault's tablets, its three virtues and the vault's answer.
+res://tests/constitution_probe.tscn
+# The chat votes on the rules and hits on the screen are votes.
+res://tests/crowd_vote_probe.tscn
+# Two of eight frozen robots awake, by the gun in the player's hand.
+res://tests/expert_router_probe.tscn
+# An interior's fittings hang on its walls.
+res://tests/wall_fittings_probe.tscn
 # Every script compiles (a base class member a subclass already has breaks that subclass alone).
 res://tests/scripts_compile_probe.tscn

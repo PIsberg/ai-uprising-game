@@ -130,9 +130,7 @@ func _make_exhaust() -> void:
 func _move_toward(dest: Vector3, delta: float) -> void:
 	_hover_phase += delta * hover_freq
 	var desired_y := _cruise_y() + sin(_hover_phase) * hover_amplitude
-	var to := dest - global_position
-	to.y = 0
-	var dir := to.normalized() if to.length() > 0.01 else Vector3.ZERO
+	var dir := _fly_dir(dest, delta)
 	velocity.x = move_toward(velocity.x, dir.x * move_speed, 10.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * move_speed, 10.0 * delta)
 	velocity.y = move_toward(velocity.y, (desired_y - global_position.y) * 4.0, 30.0 * delta)

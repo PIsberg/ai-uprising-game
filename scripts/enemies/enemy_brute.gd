@@ -282,7 +282,8 @@ func modify_incoming_damage(amount: float, source: Node, origin = null) -> float
 	if fwd.normalized().dot(to.normalized()) > front_cone_dot:
 		if shield_open():
 			return amount # the slab hangs aside: the front is as soft as the back
-		_provoke(amount)
+		if source is CharacterBody3D: # a light or a hot floor is nobody to charge at
+			_provoke(amount)
 		_shield_spark()
 		notify_shield_hit(source)
 		return amount * block_factor
@@ -619,3 +620,7 @@ func _set_shield_glow(grid: float, emission: float) -> void:
 		_shield_mat.set_shader_parameter("grid_intensity", grid)
 	elif _shield_mat:
 		_shield_mat.emission_energy_multiplier = emission
+
+## The slam lands a wind-up of its own after the eye flare (Groove).
+func wind_up() -> float:
+	return super.wind_up() + tier_tell(windup_time)

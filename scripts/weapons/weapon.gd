@@ -16,7 +16,7 @@ signal refused ## a press while the gun reloads or rests (GunClock)
 # every read goes through these. GameState owns the multipliers.
 
 func eff_damage() -> float:
-	return data.damage * GameState.upgrade_mult("damage") * GameState.damage_mult() * GameState.rampage_damage_mult() * GameState.adrenaline_damage_mult() * GameState.directive_damage_mult() * _alt_boost \
+	return data.damage * GameState.upgrade_mult("damage") * GameState.damage_mult() * GameState.rampage_damage_mult() * GameState.adrenaline_damage_mult() * GameState.directive_damage_mult() * _alt_boost * _groove \
 		* AIDirector.countermeasure_mult(data.display_name) # the overlord patched against your crutch gun
 
 ## Effective fire rate — OVERDRIVE and a high kill-streak RAMPAGE both crank it up
@@ -93,7 +93,8 @@ var _trigger_held_last: bool = false
 
 # Cached for animation
 var _viewmodel_home: Vector3
-var _elbow_tilt := Vector3.ZERO ## the gun tilt the left elbow was last steadied for
+const GUN_POSE := preload("res://scripts/weapons/gun_pose.gd")
+var _tipped := false ## the gun is off level, and the left elbow steadied for it
 var _slide_home: Vector3
 var _pump_home: Vector3
 var _slide_node: Node3D
@@ -286,7 +287,16 @@ func _apply_real_model() -> bool:
 			else:
 				mi.set_surface_override_material(i, _gunmetal_material(m, tint))
 	hands = ViewmodelHands.fit(viewmodel, grip, _fit_box, accent)
+	viewmodel.set_script(GUN_POSE)
+	viewmodel.connect("turned", _steady_elbow)
 	return true
+
+## The left elbow stays at the player's side while the gun is tipped.
+func _steady_elbow() -> void:
+	if viewmodel.rotation == Vector3.ZERO and not _tipped:
+		return
+	_tipped = viewmodel.rotation != Vector3.ZERO
+	hands.steady_elbow(Transform3D(viewmodel.basis, viewmodel.position - _viewmodel_home))
 
 ## Emissive accent for the kit's saturated detail surfaces: lit from within in
 ## the weapon's tracer colour, at an energy low enough to glow without blowing
@@ -521,9 +531,6 @@ func _build_heat_glow() -> void:
 func _process(delta: float) -> void:
 	_update_heat(delta)
 	_sig.on_process(delta)
-	if hands and viewmodel and viewmodel.rotation != _elbow_tilt:
-		_elbow_tilt = viewmodel.rotation
-		hands.steady_elbow(Transform3D(viewmodel.basis, viewmodel.position - _viewmodel_home))
 	if _ammo_label and readout_low():
 		# Low-mag pulse: the warning breathes at 3 Hz instead of sitting still.
 		_ammo_label.modulate.a = 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.0094))
@@ -650,6 +657,7 @@ const ALT_CHARGE_TIME := 0.9   # seconds to a full charge
 const CHARGE_LEAST := 0.25     # share of it under which a release looses nothing
 
 var _alt_boost := 1.0          # damage multiplier folded into eff_damage()
+var _groove := 1.0             # what the beat makes of the shot being fired (Groove), 1 between shots
 var _alt_tight := false        # zero-spread flag read by _do_shot
 var _alt_slug := false         # collapse pellets read by _do_shot
 var _alt_charge := 0.0
@@ -1095,6 +1103,7 @@ func _do_shot() -> void:
 	if _active_camera == null or data == null:
 		return
 	GameState.register_shot() # accuracy stat for the end-of-level grade
+	_groove = GameState.beat_worth(_active_shooter)
 	var spread := deg_to_rad(shot_spread_deg(_active_aiming, _active_shooter))
 	_register_spread_shot(_active_aiming)
 	var origin := _active_camera.global_position
@@ -1127,6 +1136,7 @@ func _do_shot() -> void:
 	Haptics.pulse(0.35, maxf(clampf(eff_damage() * float(data.pellets) / 140.0, 0.0, 0.85), data.fire_thump * 0.9),
 		0.09 + 0.08 * data.fire_thump)
 	fired.emit(self)
+	_groove = 1.0
 
 ## The live cone half-angle in degrees: base spread opened by bloom and
 ## movement, tightened by ADS and a cold first shot. The HUD reticle reads this
@@ -1181,6 +1191,13 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 		pierces_left = 1 << 20
 		walls_left = PUNCH_WALLS
 	var end_point := origin + dir * data.range_m
+	# Past a singularity a shot goes the way the light does, leg by leg.
+	var straight := dir
+	var way := _bent_way(space, origin, dir, exclude)
+	var leg := 0
+	if not way.is_empty():
+		dir = way[0].direction_to(way[1])
+		remaining = way[0].distance_to(way[1])
 	# Walk the beam forward: punch through enemies up to `pierce`, but stop dead
 	# on world geometry. A single tracer is drawn from origin to the final point.
 	while true:
@@ -1190,6 +1207,12 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 		var hit := HitShell.ray(space, q)
 		if hit.is_empty():
 			end_point = cur + dir * remaining
+			leg += 1
+			if leg + 1 < way.size():
+				cur = way[leg]
+				dir = cur.direction_to(way[leg + 1])
+				remaining = cur.distance_to(way[leg + 1])
+				continue
 			break
 		var hpos: Vector3 = hit.position
 		var col := hit.collider as Node
@@ -1228,6 +1251,8 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 						data.cascade_radius, _active_shooter)
 			dmg_node.apply_damage(final_damage, _active_shooter, is_crit)
 			KillFx.untag(dmg_node)
+			if straight.angle_to(dir) > ROUND_A_CORNER and not dmg_node.is_alive() and col.is_in_group("enemy"):
+				GameState.note_gravity_assist(hpos)
 			_enemy_hit_pop(hpos, is_crit, final_damage)
 			_sig.on_enemy_hit(hpos, hit.normal, dir, final_damage, is_crit)
 			if mod_id != "":
@@ -1265,6 +1290,12 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 	# Draw the visible round from the muzzle (not the eye) to where it landed, so
 	# it reads as leaving the rifle and striking the target.
 	var beam_from := muzzle.global_position if muzzle else origin
+	if not way.is_empty():
+		var corners := PackedVector3Array([beam_from])
+		corners.append_array(way.slice(1, leg + 1))
+		corners.append(end_point)
+		BentTrace.spawn(get_tree().current_scene, corners, shot_color(), 0.34 if data.energy_beam_fx or data.arc_fx or data.rail_trail else 0.16)
+		return
 	_spawn_tracer(beam_from, end_point)
 	# Energy weapons (railguns/lasers/arc guns) get a fat glowing bolt + end blooms
 	# on top of the tracer — and arc guns get a jagged lightning overlay.
@@ -1273,6 +1304,19 @@ func _do_hitscan(origin: Vector3, dir: Vector3) -> void:
 	# Railguns ionize the air they cross: a coil of light hangs on the shot's path.
 	if data.rail_trail and get_tree().current_scene:
 		RailTrail.spawn(get_tree().current_scene, beam_from, end_point, shot_color())
+
+const ROUND_A_CORNER := 0.07 ## rad a shot has to have turned for a kill to be a GRAVITY ASSIST
+
+## The way of a shot that passes a singularity (LightBend), empty for every other. What
+## stands on this side of it is where it seems to be, and is shot straight.
+func _bent_way(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, exclude: Array) -> PackedVector3Array:
+	var way := LightBend.path(origin, dir, data.range_m)
+	var near := (LightBend.at - origin).dot(dir)
+	if not way.is_empty() and near > 0.1:
+		var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * minf(near, data.range_m), 0b0000101, exclude)
+		if not HitShell.ray(space, q).is_empty():
+			way.clear()
+	return way
 
 ## How much of `body` a slug that entered it at `at` flying along `dir` has to
 ## cross, or -1 when that is more than PUNCH_THICK. Read with a ray fired back
@@ -1509,6 +1553,7 @@ func _update_beam(delta: float) -> void:
 	mag -= 1
 	ammo_changed.emit(mag, reserve)
 	GameState.register_shot()
+	_groove = GameState.beat_worth(_active_shooter)
 	_heat = minf(1.0, _heat + 0.06)
 	# The beam's own voice per tick (tesla_fire), the old shared zap if it has none.
 	AudioBus.play_synth_at(data.sound_id + "_fire" if data.sound_id != "" else "drone_shot", from, -9.0, randf_range(0.9, 1.15))
@@ -1536,6 +1581,7 @@ func _update_beam(delta: float) -> void:
 				_spawn_impact(hit.position, hit.normal, _surface_of(col, false) if col else "concrete")
 		_sig.on_beam_tick(hit.position, hit.normal, dmg_node.get_parent() if dmg_node else col, dmg_node != null)
 	fired.emit(self)
+	_groove = 1.0
 
 func _ensure_beam() -> void:
 	if is_instance_valid(_beam):

@@ -16,7 +16,7 @@ extends Node
 ## task type means adding it here, and this probe going red is the reminder.
 ##   godot --headless --path . --audio-driver Dummy res://tests/level_def_coverage_probe.tscn
 
-const TASK_TYPES := ["assassinate", "click", "collect_shards", "debate", "destroy_core", "escape", "escort", "generative_zone", "haul",
+const TASK_TYPES := ["assassinate", "click", "collect_shards", "debate", "destroy_core", "dream_lift", "escape", "escort", "generative_zone", "haul",
 	"hack_terminal", "hold_zone", "intercept", "key", "kill_all", "kill_quota", "kill_switch", "lesson", "unmake", "none", "sabotage", "survive", "trace_signal", "type_keys"]
 const MIN_ENTRIES := 300 ## fewer than this and the walk itself is broken
 

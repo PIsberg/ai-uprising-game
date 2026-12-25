@@ -227,6 +227,7 @@ const LEVEL_MUSIC := {
 }
 
 var _nav_region: NavigationRegion3D
+var _lift: DreamLift
 var _env: Environment
 var _pending_pylons: Array = [] ## [light_pos, color] per outdoor light, placed by _place_light_pylons
 var _tower_count: int = 0   ## cycles rooftop-pickup kind across a level's towers
@@ -311,6 +312,23 @@ func _ready() -> void:
 	_build_nests(def)
 	_build_honeypots(def)
 	_build_wind(def)
+	_build_cold_front(def)
+	_build_groove(def)
+	_build_deep_learner(def)
+	_build_attention(def)
+	_build_assembly_line(def)
+	_build_experts(def)
+	_build_crowd_vote(def)
+	_build_constitution(def)
+	_build_dream_lift(def)
+	_build_context_window(def)
+	_build_paper_round(def)
+	_build_world_model(def)
+	_build_memories(def)
+	_build_event_horizon(def)
+	_build_day_shift(def)
+	_build_next_token(def)
+	_build_temperature(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1625,14 +1643,122 @@ func _build_buildings(def: Dictionary) -> void:
 		var ground_y := pos.y - size.y * 0.5
 		house.position = Vector3(pos.x - ab.get_center().x * s, ground_y - ab.position.y * s, pos.z - ab.get_center().z * s)
 		# Turn the front door toward the street (Kenney fronts face +Z).
-		if absf(pos.z) >= absf(pos.x):
-			house.rotation.y = 0.0 if pos.z < 0.0 else PI
-		else:
-			house.rotation.y = PI * 0.5 if pos.x < 0.0 else -PI * 0.5
+		var to := house_front(pos)
+		house.rotation.y = atan2(to.x, to.z)
 		# Optional war-torn tint: multiply the (cheerful suburban) house albedo
 		# toward grim concrete so a ruined-city level doesn't read as suburbia.
 		if def.has("building_tint"):
 			_tint_meshes(house, def["building_tint"])
+
+## The way a solid house looks: at the street, along the axis it stands further out on.
+static func house_front(pos: Vector3) -> Vector3:
+	if absf(pos.z) >= absf(pos.x):
+		return Vector3(0, 0, 1.0 if pos.z < 0.0 else -1.0)
+	return Vector3(1.0 if pos.x < 0.0 else -1.0, 0, 0)
+
+## The street's houses belong to the cloud until they have read the paper (PaperRound).
+func _build_paper_round(def: Dictionary) -> void:
+	var c: Dictionary = def.get("paper_round", {})
+	if c.is_empty():
+		return
+	var r := PaperRound.new()
+	r.name = "PaperRound"
+	r.stands_at = c["stands"]
+	for b: Dictionary in def.get("buildings", []):
+		if b.get("open", false):
+			continue # a shell to fight in, with nobody at home
+		var pos: Vector3 = b["pos"]
+		var size: Vector3 = b["size"]
+		var to := house_front(pos)
+		var deep := size.x if absf(to.x) > 0.5 else size.z
+		r.houses.append({"at": Vector3(pos.x, pos.y - size.y * 0.5, pos.z) + to * deep * 0.5, "to": to,
+			"wide": size.z if absf(to.x) > 0.5 else size.x})
+	add_child(r)
+
+## The OVERSEER's model of the level on a table in it (WorldModel). Inside the nav region, so
+## that robots walk round the table.
+func _build_world_model(def: Dictionary) -> void:
+	var c: Dictionary = def.get("world_model", {})
+	if c.is_empty():
+		return
+	var m := WorldModel.new()
+	m.name = "WorldModel"
+	m.world = def.get("floor_size", Vector2(40, 40))
+	m.size = c.get("size", 5.6)
+	m.position = c["pos"]
+	m.level = self
+	_nav_region.add_child(m)
+
+## A singularity over the floor (EventHorizon): in before the navmesh is baked, which has to
+## go round it.
+func _build_event_horizon(def: Dictionary) -> void:
+	var c: Dictionary = def.get("event_horizon", {})
+	if c.is_empty():
+		return
+	var h := EventHorizon.new()
+	h.name = "EventHorizon"
+	h.position = c.get("pos", Vector3.ZERO)
+	h.swells = String(c.get("swells", h.swells))
+	h.dies = String(c.get("dies", h.dies))
+	add_child(h)
+
+## Robots that never got the order, at work, and the loudspeakers that would tell them
+## (DayShift). The loudspeakers' reach is in metres; only places are scaled.
+func _build_day_shift(def: Dictionary) -> void:
+	var c: Dictionary = def.get("day_shift", {})
+	if c.is_empty():
+		return
+	var d := DayShift.new()
+	d.name = "DayShift"
+	d.horns = c.get("horns", [])
+	d.crew = c.get("crew", [])
+	var bye: Dictionary = c.get("bye", {})
+	d.bye_after = str(bye.get("after", ""))
+	d.bye_at = bye.get("at", Vector3.ZERO)
+	add_child(d)
+
+## The Foundry completes your sentence (NextToken).
+func _build_next_token(def: Dictionary) -> void:
+	var c: Dictionary = def.get("next_token", {})
+	if c.is_empty():
+		return
+	var n := NextToken.new()
+	n.name = "NextToken"
+	n.halo_at = c.get("halo", Vector3.INF)
+	n.deep_after = str(c.get("deep_after", ""))
+	n.deep_until = str(c.get("deep_until", ""))
+	add_child(n)
+
+## The forge's temperature, the bottles that change it and the sea it sets (Temperature).
+func _build_temperature(def: Dictionary) -> void:
+	var c: Dictionary = def.get("temperature", {})
+	if c.is_empty():
+		return
+	var t := Temperature.new()
+	t.name = "Temperature"
+	t.stations = c.get("stations", [])
+	t.gauge = c.get("gauge", Vector3.INF)
+	t.fury_after = c.get("fury_after", [])
+	t.fury_until = str(c.get("fury_until", ""))
+	for b in _nav_region.get_children():
+		if b is LavaHazard and not (b as LavaHazard).water:
+			t.beds.append(b)
+	for w in get_children():
+		if w is WorldEnvironment:
+			t.sky = w
+	add_child(t)
+
+## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.
+func _build_memories(def: Dictionary) -> void:
+	var c: Dictionary = def.get("memories", {})
+	if c.is_empty():
+		return
+	var m := ArchonMemory.new()
+	m.name = "ArchonMemory"
+	m.extent = def.get("floor_size", m.extent)
+	m.bpm = float(c.get("bpm", m.bpm))
+	m.heading = Landmark.heading_for(def)
+	add_child(m)
 
 ## An ENTERABLE two-storey building shell: four walls with a doorway facing the
 ## level centre, an upper floor slab with a stairwell opening, an interior ramp
@@ -4021,7 +4147,7 @@ func _facility_wall_fittings(fs: Vector2, density: float) -> void:
 		var n: Vector3 = w["n"]
 		var length: float = w["len"]
 		var yaw: float = w["yaw"]
-		var along := Vector3(0, 0, 1).rotated(Vector3.UP, yaw)  # runs along the wall
+		var along := Vector3.RIGHT.rotated(Vector3.UP, yaw)  # runs along the wall
 		var x := -length * 0.5 + 3.0
 		var k := 0
 		while x <= length * 0.5 - 3.0:
@@ -5458,6 +5584,7 @@ func _task_id(t: Dictionary) -> String:
 		"click": return t.get("id", "grant")
 		"lesson": return t.get("id", "lesson")
 		"debate": return t.get("id", "debate")
+		"dream_lift": return t.get("id", "lift")
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5521,6 +5648,9 @@ func _register_task_entry(t: Dictionary) -> void:
 			GameState.register_task(id, t["label"], 0.0, staged)
 		"debate":
 			GameState.register_task(id, t.get("label", "Settle the debate: bring down both twins"), 0.0, staged)
+		"dream_lift":
+			# No goal meter: the floors live in the label (DreamLift).
+			GameState.register_task(id, t.get("label", "Take the lift out"), 0.0, staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
 			GameState.register_task(id, t.get("label", "Reach extraction before the purge"), 0.0, staged)
@@ -5726,6 +5856,9 @@ func _activate_task(t: Dictionary) -> void:
 				if not ads.is_empty():
 					_desk.mouse.misclick_squad = func() -> void: _spawn_reinforcements(ads)
 				_desk.mouse.arm(id)
+		"dream_lift":
+			if _lift:
+				_lift.arm(id, t.get("label", "Take the lift out"))
 		"debate":
 			var td := TwinDebate.new()
 			td.name = "TwinDebate"
@@ -6125,6 +6258,146 @@ func _spawn_enemies(def: Dictionary) -> void:
 				sp.spawn_delay = 0.0 if _hall else 0.4 + j * 0.12
 			add_child(sp)
 
+## A wall of ice wind across the level (ColdFront), over and over. Directions and
+## seconds only, so nothing of it is scaled; its field is the level's floor.
+func _build_cold_front(def: Dictionary) -> void:
+	var c: Dictionary = def.get("cold_front", {})
+	if c.is_empty():
+		return
+	var f := ColdFront.new()
+	f.extent = def.get("floor_size", Vector2(40, 40))
+	f.winds = c.get("winds", f.winds)
+	f.first = float(c.get("first", f.first))
+	f.every = float(c.get("every", f.every))
+	var rush: Dictionary = c.get("rush", {})
+	f.rush_after = str(rush.get("after", ""))
+	f.rush_until = str(rush.get("until", ""))
+	f.rush_every = float(rush.get("every", f.rush_every))
+	add_child(f)
+
+## The level runs on its own music (Groove): beats, so nothing of it is scaled.
+func _build_groove(def: Dictionary) -> void:
+	var c: Dictionary = def.get("groove", {})
+	if c.is_empty():
+		return
+	var g := Groove.new()
+	g.name = "Groove"
+	g.extent = def.get("floor_size", g.extent)
+	g.bpm = float(c.get("bpm", g.bpm))
+	g.phrase = int(c.get("phrase", g.phrase))
+	g.rest = int(c.get("rest", g.rest))
+	add_child(g)
+
+## The machine under the sand (DeepLearner). It finds its own way: seconds and health only.
+func _build_deep_learner(def: Dictionary) -> void:
+	var c: Dictionary = def.get("deep_learner", {})
+	if c.is_empty():
+		return
+	var d := DeepLearner.new()
+	d.name = "DeepLearner"
+	d.extent = def.get("floor_size", d.extent)
+	d.first = float(c.get("first", d.first))
+	d.health = float(c.get("health", d.health))
+	var sand := str(def.get("floor_material", ""))
+	if sand != "":
+		d.sand = load(sand) as StandardMaterial3D
+	add_child(d)
+
+## The eye over the level's landmark (AttentionHead): seconds, not places.
+func _build_attention(def: Dictionary) -> void:
+	var c: Dictionary = def.get("attention", {})
+	if c.is_empty():
+		return
+	var a := AttentionHead.new()
+	a.name = "AttentionHead"
+	for k: String in ["first", "every", "warn", "look"]:
+		if c.has(k):
+			a.set(k, float(c[k]))
+	a.heading = Landmark.heading_for(def)
+	add_child(a)
+
+## A line that builds war-bots over the player's head (AssemblyLine).
+func _build_assembly_line(def: Dictionary) -> void:
+	var c: Dictionary = def.get("assembly_line", {})
+	if c.is_empty():
+		return
+	var a := AssemblyLine.new()
+	a.name = "AssemblyLine"
+	a.from_at = c["from"]
+	a.to_at = c["to"]
+	a.ceiling = room_height(def)
+	for k: String in ["every", "before", "most", "batch_after", "batch", "batch_every"]:
+		if c.has(k):
+			a.set(k, c[k])
+	a.face(Vector3.ZERO)
+	add_child(a)
+
+## The screen the robots who watch vote on (CrowdVote).
+func _build_crowd_vote(def: Dictionary) -> void:
+	var c: Dictionary = def.get("crowd_vote", {})
+	if c.is_empty():
+		return
+	var v := CrowdVote.new()
+	v.name = "CrowdVote"
+	v.position = c.get("pos", Vector3(0, 7, 0))
+	v.until = str(c.get("until", ""))
+	v.first = float(c.get("first", v.first))
+	v.extent = def.get("floor_size", v.extent)
+	add_child(v)
+
+## The six lines all robots of the level remember together (ContextWindow).
+func _build_context_window(def: Dictionary) -> void:
+	var c: Dictionary = def.get("context_window", {})
+	if c.is_empty():
+		return
+	var w := ContextWindow.new()
+	w.name = "ContextWindow"
+	w.position = c.get("pos", Vector3(0, 13, 0))
+	w.gadgets_at = c.get("gadgets", [])
+	w.squad = func(specs: Array) -> void: _spawn_reinforcements.call_deferred(specs)
+	add_child(w)
+
+## The law the level's robots obey, on tablets that can be shot at (Constitution).
+func _build_constitution(def: Dictionary) -> void:
+	var c: Dictionary = def.get("constitution", {})
+	if c.is_empty():
+		return
+	var law := Constitution.new()
+	law.name = "Constitution"
+	law.tablets = c["tablets"]
+	law.until = str(c.get("until", ""))
+	add_child(law)
+
+## The lift that dreams up its floors (DreamLift), shut until its task starts it.
+func _build_dream_lift(def: Dictionary) -> void:
+	var c: Dictionary = def.get("dream_lift", {})
+	if c.is_empty():
+		return
+	_lift = DreamLift.new()
+	_lift.name = "DreamLift"
+	_lift.position = c["pos"]
+	_lift.rotation_degrees.y = c.get("yaw", 0.0)
+	_lift.stage = c.get("stage", 170.0)
+	for kind in DreamLift.CREW:
+		_lift.scenes[kind] = enemy_scene(kind)
+	add_child(_lift)
+
+## Eight robots in tanks and the router that wakes two of them (ExpertRouter), over the
+## core it guards.
+func _build_experts(def: Dictionary) -> void:
+	var c: Dictionary = def.get("experts", {})
+	if c.is_empty():
+		return
+	var r := ExpertRouter.new()
+	r.name = "ExpertRouter"
+	r.after = c.get("after", [])
+	r.core_id = str(c.get("core", r.core_id))
+	r.tanks = c["tanks"]
+	for t: Dictionary in def.get("tasks", []):
+		if _task_id(t) == r.core_id:
+			r.position = t.get("pos", Vector3.ZERO)
+	add_child(r)
+
 ## Entangled pairs (Entangled): two robots that rebuild each other until both are down.
 ## They call themselves in, so the difficulty's thinning of the roster (GameState.
 ## apply_level_scaling) never takes one half of a pair.
@@ -6169,7 +6442,39 @@ func _apply_objective_text(def: Dictionary) -> void:
 
 func _bake_navmesh() -> void:
 	if _nav_region and _nav_region.navigation_mesh and is_inside_tree():
+		_carve_solids()
 		_nav_region.bake_navigation_mesh(false)
+
+## The bake sees what hangs under the region. A system that builds something solid of its own
+## beside it puts the body in group "nav_solid", and its footprint is cut out of the floor here:
+## robots used to walk into Claude's tablets and stand there (tests/nav_solids_probe).
+func _carve_solids() -> void:
+	for b in get_tree().get_nodes_in_group("nav_solid"):
+		if not is_ancestor_of(b) or _nav_region.is_ancestor_of(b):
+			continue
+		for cs: CollisionShape3D in b.find_children("*", "CollisionShape3D", false, false):
+			var half := Vector3.ZERO
+			if cs.shape is BoxShape3D:
+				half = (cs.shape as BoxShape3D).size * 0.5
+			elif cs.shape is CylinderShape3D:
+				var c := cs.shape as CylinderShape3D
+				half = Vector3(c.radius, c.height * 0.5, c.radius)
+			else:
+				continue
+			var at := cs.global_transform
+			if at.origin.y - half.y > 1.75 or at.origin.y + half.y < 0.5:
+				continue # over a robot's head, or a step it takes
+			var foot := PackedVector3Array()
+			for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var p := at * Vector3(c.x * half.x, 0, c.y * half.z)
+				foot.append(Vector3(p.x, 0, p.z))
+			var o := NavigationObstacle3D.new()
+			o.vertices = foot
+			o.height = half.y * 2.0
+			o.position.y = at.origin.y - half.y
+			o.affect_navigation_mesh = true
+			o.avoidance_enabled = false
+			_nav_region.add_child(o)
 
 var _rebake_queued: bool = false
 var nav_rebakes: int = 0 ## Runtime rebakes started (BreakableCover gaps); probes read it.

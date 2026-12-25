@@ -114,9 +114,7 @@ func _move_toward(dest: Vector3, delta: float) -> void:
 	var desired_y := dest.y + hover_height + sin(_hover_phase) * hover_amplitude
 	if target:
 		desired_y = target.global_position.y + hover_height + sin(_hover_phase) * hover_amplitude
-	var to := dest - global_position
-	to.y = 0
-	var dir := to.normalized() if to.length() > 0.01 else Vector3.ZERO
+	var dir := _fly_dir(dest, delta)
 	velocity.x = move_toward(velocity.x, dir.x * move_speed, 12.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * move_speed, 12.0 * delta)
 	velocity.y = move_toward(velocity.y, (desired_y - global_position.y) * 4.0, 30.0 * delta)
@@ -365,3 +363,7 @@ func _fire_at(aim: Vector3, scatter: bool) -> void:
 	if proj.has_method("launch"):
 		proj.launch(dir * projectile_speed, self, projectile_damage, 0.0, 0.0)
 	AudioBus.play_synth_at("drone_shot", muzzle.global_position, -4.0, randf_range(0.95, 1.05))
+
+## Shoots on the tick its cooldown ends: no wind-up of the base's (Groove).
+func wind_up() -> float:
+	return 0.0

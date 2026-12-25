@@ -54,6 +54,7 @@ func _run() -> void:
 	seed(4)
 	GameState.difficulty = GameState.Difficulty.NORMAL
 	GameState.set_state(GameState.State.PLAYING)
+	add_to_group("holds_events") # no surprise event picks one of these robots
 	var floor_body := StaticBody3D.new()
 	floor_body.collision_layer = 1
 	var cs := CollisionShape3D.new()

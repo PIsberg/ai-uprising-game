@@ -492,6 +492,16 @@ func _build_eye_optics() -> void:
 	_eye_tween.tween_method(_set_eye_pulse, 1.12, 0.78, 1.3) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
+## Its optics in another colour (a robot that is not in the fight, DayShift); transparent
+## gives them their own back.
+func tint_eyes(tint: Color) -> void:
+	for m in _eye_mats:
+		if not m.has_meta("own"):
+			m.set_meta("own", m.emission)
+		var c: Color = m.get_meta("own") if tint.a == 0.0 else tint
+		m.emission = c
+		m.albedo_color = c
+
 func _set_eye_pulse(f: float) -> void:
 	for m in _eye_mats:
 		m.emission_energy_multiplier = eye_energy * eye_glow * f
@@ -667,9 +677,10 @@ func _apply_lean(delta: float) -> void:
 	if "damage_heat" in _parent:
 		list = _parent.damage_heat * 0.09
 	_lean_roll = lerpf(_lean_roll, -lat * bank_max * (FLYER_BANK if air else 1.0) + list, t)
+	var sway := Groove.now.sway(_parent) if Groove.now != null else Vector2.ZERO # lean, lift
 	_mesh.transform = Transform3D(
-		_mesh_base.basis * Basis.from_euler(Vector3(_lean_pitch, 0.0, _lean_roll)),
-		_mesh_base.origin)
+		_mesh_base.basis * Basis.from_euler(Vector3(_lean_pitch, 0.0, _lean_roll + sway.x)),
+		_mesh_base.origin + Vector3.UP * sway.y)
 
 ## Height of a robot's top above `body`'s feet, from the AABBs of `meshes`.
 ## Several skinned Quaternius GLBs (gunner, hunter, raptor, ravager, hive,
@@ -761,3 +772,41 @@ func _physics_process(delta: float) -> void:
 		if _anim.current_animation != anim_idle:
 			_anim.play(anim_idle, 0.3)
 		_anim.speed_scale = 1.0
+
+## How much room a robot takes up in the world as it stands now (the codex and GeneShow frame it by this).
+static func world_box(bot: Node3D) -> AABB:
+	# Skinned meshes render via their Skeleton3D bones, NOT the MeshInstance3D's
+	# own transform. Several re-exported (Blender-forked) models bake a huge
+	# scale into the mesh instance that the skin cancels out, so
+	# `global_transform * mesh.get_aabb()` reports a bogus 600-unit box and the
+	# framer backs the camera off until the bot is a speck. When a skeleton is
+	# present, measure the real posed extent from its bone positions instead.
+	var skels := bot.find_children("*", "Skeleton3D", true, false)
+	if not skels.is_empty():
+		var skel := skels[0] as Skeleton3D
+		if skel.get_bone_count() > 0:
+			var b := AABB()
+			var bfirst := true
+			for i in skel.get_bone_count():
+				var p: Vector3 = (skel.global_transform * skel.get_bone_global_pose(i)).origin
+				if bfirst:
+					b = AABB(p, Vector3.ZERO); bfirst = false
+				else:
+					b = b.expand(p)
+			# Bones mark joints, not the skin surface — pad so heads/limbs/blades
+			# aren't cropped, and floor the bottom at the dais.
+			b = b.grow(0.4)
+			b.position.y = maxf(b.position.y, 0.0)
+			return b
+
+	var merged := AABB()
+	var first := true
+	for mi in bot.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh:
+			var a: AABB = m.global_transform * m.mesh.get_aabb()
+			merged = a if first else merged.merge(a)
+			first = false
+	if first:
+		return AABB(Vector3(-0.6, 0, -0.6), Vector3(1.2, 2.0, 1.2))
+	return merged

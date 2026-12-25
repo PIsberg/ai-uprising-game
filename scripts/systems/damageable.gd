@@ -15,6 +15,8 @@ var warded_by: Node = null
 ## escorted ALIGNED unit (AlignedEscort) sets 1.0 and goes down for a reboot
 ## instead. 0 (the default) changes nothing.
 var floor_health: float = 0.0
+## The share of a hit that gets through: a VERIFIED robot's is half (CrowdVote).
+var soak: float = 1.0
 
 var current_health: float
 ## Kill style (KillFx enum) of the hit being applied right now. A weapon sets it
@@ -98,7 +100,7 @@ func apply_damage(amount: float, source = null, crit: bool = false, origin = nul
 	# class (DamageMatrix). Untagged damage (grenades, melee, hazards) stays 1.0.
 	var parent := get_parent()
 	matchup = DamageMatrix.mult_for(parent, hit_weapon)
-	amount *= matchup
+	amount *= matchup * soak
 	# Owners can intercept/scale incoming damage (e.g. a brute's frontal shield).
 	if parent and parent.has_method("modify_incoming_damage"):
 		amount = parent.modify_incoming_damage(amount, source, origin)
@@ -114,14 +116,16 @@ func apply_damage(amount: float, source = null, crit: bool = false, origin = nul
 	# Breakable cover is scenery: chipping it is not a hit on a robot, so it must not
 	# pop hit markers or count toward accuracy (the AI Director reads that number).
 	# Nor is a DEEPFAKE's projected copy: it shows its own FAKE tag instead.
-	# Nor is a ceiling lamp shot out (ShootableLight).
+	# Nor is a ceiling lamp shot out (ShootableLight), nor a vote (CrowdVote).
 	if source and source.is_in_group("player") and owner_node is Node3D \
 			and not owner_node.is_in_group("player") and not owner_node.is_in_group("breakable_cover") \
-			and not owner_node.is_in_group("shootable_light") and not owner_node.is_in_group("deepfake_decoy"):
+			and not owner_node.is_in_group("shootable_light") and not owner_node.is_in_group("deepfake_decoy") \
+			and not owner_node.is_in_group("shot_panel"):
 		var pos: Vector3 = (owner_node as Node3D).global_position + Vector3.UP * 1.5
 		GameState.report_player_hit(mitigated, pos, killed, crit)
 		if hit_weapon != null and owner_node.has_method("codex_key"):
-			GameState.report_matchup(owner_node.codex_key(), hit_weapon, matchup, pos)
+			GameState.report_matchup(owner_node.codex_key(), hit_weapon, matchup, pos,
+					owner_node.get("hide_class") == hit_weapon.damage_class)
 		_spawn_damage_number(mitigated, pos, killed, crit)
 	if killed:
 		died.emit(source)

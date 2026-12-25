@@ -8,6 +8,7 @@ extends Node3D
 ##   - a bare queue_free() leaves every one of them standing;
 ##   - LevelIds.unload(level) leaves none, in the same frames;
 ##   - it takes a null level without an error;
+##   - a robot its spawner has let go of in that very frame goes too;
 ##   - and every level can be left in the frame it was built, or the next.
 ##   godot --headless --path . --audio-driver Dummy res://tests/level_unload_probe.tscn
 
@@ -91,6 +92,22 @@ func _run() -> void:
 			brief.free()
 			left += 1
 	_check("every level can be left as soon as it is built", left == LevelIds.all().size() * 2, "%d times" % left)
+
+	# A robot on its way in when its level goes: the spawner adds it deferred, so in
+	# the frame of the free it is in no tree and in no group for unload to find.
+	var going := Node3D.new()
+	add_child(going)
+	var sp := EnemySpawner.new()
+	sp.enemy_scene = LevelBuilder.enemy_scene("android")
+	sp.trigger_radius = 0.0
+	sp.spawn_delay = 60.0
+	going.add_child(sp)
+	await _frames(2)
+	var was := _robots().size()
+	sp._spawn(false)
+	LevelIds.unload(going)
+	await _frames(4)
+	_check("a robot on its way in goes with its level", was == 0 and _robots().is_empty(), "%d before, %d after" % [was, _robots().size()])
 
 	LevelIds.unload(null)
 	_check("unload takes a null level", true)

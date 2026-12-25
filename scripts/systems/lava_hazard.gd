@@ -43,6 +43,22 @@ extends Area3D
 ## trap: the tide must not delete every robot on the low tier).
 @export var melts_robots: bool = true
 
+## How hot it is: 1 as built, 0 black (Temperature turns it). Its glow, its lamps and its
+## embers go with it.
+var heat: float = 1.0:
+	set(h):
+		if absf(h - heat) < 0.004:
+			return
+		heat = h
+		if _mat != null and not water:
+			_mat.set_shader_parameter("emission_energy", 3.6 * h)
+		if _embers != null:
+			_embers.amount_ratio = clampf(h, 0.0, 1.0)
+## Something to walk on has come up out of it: who stands higher than this over it is out of it.
+var over: float = INF
+## Set over: it burns nobody. For a bed without anything to walk on above it, a FloodSurge's.
+var crusted: bool = false
+
 const PLAYER_LAYER := 2
 const ENEMY_LAYER := 4
 ## A robot counts as IN the bed only this far inside its edge, so a chase that
@@ -384,7 +400,7 @@ func _build_light() -> void:
 ## of the whole bed pulsing as one slab.
 func _light_energy(clock: float, i: int) -> float:
 	var p := float(i) * 1.7
-	return 2.4 + sin(clock * 6.0 + p) * 0.3 + sin(clock * 13.0 + p * 0.5) * 0.15
+	return (2.4 + sin(clock * 6.0 + p) * 0.3 + sin(clock * 13.0 + p * 0.5) * 0.15) * heat
 
 ## Embers drifting up off the molten surface. A still, glowing plane reads as a
 ## painted floor no matter how well it's lit; rising motion is what says "this is
@@ -491,8 +507,12 @@ func _process(delta: float) -> void:
 	if _t < tick:
 		return
 	_t = 0.0
+	if crusted:
+		return
 	_burn_robots()
 	for body in get_overlapping_bodies():
+		if body.global_position.y > global_position.y + over:
+			continue
 		var d := body.get_node_or_null("Damageable") as Damageable
 		if d and d.is_alive():
 			d.apply_damage(damage_per_tick, self)

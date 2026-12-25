@@ -1,5 +1,5 @@
 extends Node
-## Probe: the REAL player reaches the six pickups the navmesh cannot route to (#498).
+## Probe: the REAL player reaches the nine pickups the navmesh cannot route to (#498).
 ## SPOTS below is also read by tests/pickup_reach_sweep (suite): a pickup with
 ## no navmesh route fails there unless it is listed here, and an entry no pickup
 ## stands on fails there as stale (#528).
@@ -14,6 +14,8 @@ extends Node
 ##            lift's foot.
 ##   grapple  level 01: the Shotgun on the GRAPPLE PAD (no ramp by design). From
 ##            the street, fire the tether at the pad's lip and land on top.
+##   low_gravity  grok: the three on the roof of the chat's screen (CrowdVote). When
+##            the vote is LOW GRAVITY, a run and a jump off the watchtower.
 ## Arrival is the player's feet within REACH_XZ of the pickup on the surface it
 ## sits on, not the pickup being consumed (a full-health player leaves a medkit).
 ## Robots are switched off as in tests/ramp_walker.gd. Physics time only.
@@ -22,7 +24,7 @@ extends Node
 const LevelIds := preload("res://tests/level_ids.gd")
 const REACH_XZ := 1.2
 
-## id -> {at: the pickup (world), route}
+## id -> {at: the pickup (world), route, near: all pickups within this many m of it}
 const SPOTS := {
 	"01": {"at": Vector3(22.4, 6.1, -22.4), "route": "grapple"},
 	"gemini": {"at": Vector3(-2.8, 1.0, 0.0), "route": "jump"},
@@ -30,6 +32,7 @@ const SPOTS := {
 	"crucible": {"at": Vector3(0.0, 7.9, -23.8), "route": "step"},
 	"lava_world": {"at": Vector3(9.8, 8.1, -23.2), "route": "lift"},
 	"water_world": {"at": Vector3(30.1, 8.1, 9.8), "route": "lift"},
+	"grok": {"at": Vector3(0.0, 11.9, 0.0), "near": 2.0, "route": "low_gravity"},
 }
 
 var ok := true
@@ -248,3 +251,39 @@ func _route_grapple(id: String, player: CharacterBody3D, at: Vector3) -> void:
 	# Ride the winch holding forward; once it lets go, keep walking at the pickup.
 	var landed: bool = await _go(player, at, surf.y, 9.0, false)
 	_check("%s: the winch lands the player on the pad at the Shotgun" % id, landed, "(at %s, pad top %.2f)" % [player.global_position, surf.y])
+
+func _route_low_gravity(id: String, player: CharacterBody3D, at: Vector3) -> void:
+	var vote := find_child("CrowdVote", true, false) as CrowdVote
+	_check("%s has a crowd vote" % id, vote != null)
+	if vote == null:
+		return
+	var tower: Vector3 = LevelDefs.get_def(id)["towers"][0]["pos"]
+	var roof := tower + Vector3.UP * float(LevelDefs.get_def(id)["towers"][0]["height"])
+	var end := _path_end(player, player.global_position, roof)
+	_check("%s: the navmesh path from the spawn reaches the watchtower's roof" % id, _xz(end, roof) < 4.0 and absf(end.y - roof.y) < 1.0, "(ends %s, roof %s)" % [end, roof])
+	var surf := _floor_under(player.get_world_3d(), at)
+	vote._rule("gravity")
+	player.velocity = Vector3.ZERO
+	player.global_position = end + Vector3.UP * 0.2
+	for i in 60: # the fall onto the roof takes longer now
+		_quiet()
+		await get_tree().physics_frame
+	_aim(player, at)
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	var way := Vector3(at.x - player.global_position.x, 0, at.z - player.global_position.z).normalized()
+	var space := player.get_world_3d().direct_space_state
+	for i in 180: # to where the roof ends
+		await get_tree().physics_frame
+		var ahead := player.global_position + way * 0.7
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(ahead + Vector3.UP, ahead + Vector3.DOWN * 0.8, 1)).is_empty():
+			break
+	Input.action_press("jump")
+	for i in 240:
+		await get_tree().physics_frame
+		if _xz(player.global_position, at) < 3.0:
+			break
+	Input.action_release("sprint")
+	Input.action_release("jump")
+	var arrived: bool = await _go(player, at, surf.y, 6.0, false)
+	_check("%s: with LOW GRAVITY a run and a jump off it reaches the pickups on the screen" % id, arrived, "(at %s, roof %.2f)" % [player.global_position, surf.y])

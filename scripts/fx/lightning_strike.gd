@@ -59,10 +59,10 @@ func _ready() -> void:
 		bt.tween_property(mat, "shader_parameter/Effect_Color", Vector3.ZERO, lifetime - 0.1) \
 			.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 
-	if has_node("/root/AudioBus"):
-		var ab := get_node("/root/AudioBus")
-		if ab.has_method("play_synth_at"):
-			ab.play_synth_at(sound_id, global_position, 1.0, sound_pitch)
-
+	_sound.call_deferred()
 	await get_tree().create_timer(lifetime + 0.15, false).timeout
 	queue_free()
+
+## Not in _ready, where it still lies at the middle of the map (see the usage above).
+func _sound() -> void:
+	AudioBus.play_synth_at(sound_id, global_position, 1.0, sound_pitch)

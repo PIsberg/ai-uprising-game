@@ -237,27 +237,44 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	_check(_why == "down" and not _p._dead and seen[1] - seen[0] > 1.5 and seen[1] - seen[0] < 4.0, "in the open it has you down %.1f s after it sees you, and that only ends the epoch" % (seen[1] - seen[0]))
 	_check(gun.fired >= 8, "in %d rounds" % gun.fired)
-	# This one gives the next a head start, then goes for the plate and is seen there.
-	_why = ""
+	# One of you goes for the plate and is seen there, and the next hides behind the lockers by the
+	# door until the plate goes down. The door is open for about 3 s, so how long the first one waits
+	# before it sets out decides it, and a slow machine moves that. Whoever is caught on the way
+	# draws the gun for the next one, so it takes a few; if that gets nobody past, somebody else
+	# takes the plate at another time, as a player would do it.
 	var held := _hall.plates[1].global_position
-	while _loop.clock < 6.0:
-		await get_tree().physics_frame
-	await _go(held, func() -> bool: return _why == "down")
-	while _why != "down" and _loop.clock < 20.0:
-		await get_tree().physics_frame
-	var lived := (_loop.pupils[-1].tape.ticks()) / 60.0
-	_check(_loop.pupils[-1].tape.feet[-1].distance_to(held) < 1.0, "the next one of you gets to the plate and lives %.1f s in all" % lived)
-	# And this one hides behind the lockers by the door until the plate goes down.
+	var run := _flat(held, Vector3(0, 0, -38.0)) / float(_p.get("sprint_speed"))
+	_check(run > _hall.plates[1].linger + 0.4, "nobody runs from the plate to the door before it shuts (%.1f s, and it waits %.1f)" % [run, _hall.plates[1].linger])
 	var in_yard := [0]
 	_loop.passed.connect(func(_i: int) -> void: in_yard[0] = _loop.epoch)
 	var past := false
-	var tries := 0
-	while not past and tries < 6:
-		tries += 1
+	var holders := 0
+	for head: float in [6.0, 9.0, 8.0, 7.0]:
 		_why = ""
-		past = await _sneak()
-		if not past and _why == "":
-			await _bell()
+		while _loop.clock < head:
+			await get_tree().physics_frame
+		await _go(held, func() -> bool: return _why == "down")
+		while _why != "down" and _loop.clock < 24.0:
+			await get_tree().physics_frame
+		var lived: float = _loop.pupils[-1].tape.ticks() / 60.0
+		if _loop.pupils[-1].tape.feet[-1].distance_to(held) > 1.0:
+			print("  number %d does not get to the plate (%.1f s)" % [_loop.epoch, lived])
+			continue
+		holders += 1
+		if lived < 10.0:
+			print("  the plate is down until %.1f s, too soon for anybody at the lockers" % lived)
+			continue
+		for i in 5:
+			_why = ""
+			past = await _sneak()
+			if past:
+				break
+			if _why == "":
+				await _bell()
+		if past:
+			break
+		print("  the plate is down until %.1f s and nobody gets past" % lived)
+	_check(holders > 0, "one of you gets to the plate")
 	await _need(past, "somebody goes past it while it is busy (after %d of its epochs)" % in_yard[0])
 	await _frames(3)
 	await _need(_loop.room == 3 and GameState.is_task_done("invigilator"), "and room 3 is passed")

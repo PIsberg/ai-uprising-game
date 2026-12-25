@@ -458,3 +458,7 @@ func _on_damaged(amount: float, source: Node) -> void:
 	super._on_damaged(amount, source)
 	if _phase == Phase.GROUND:
 		_begin_rise()
+
+## It crouches, springs, and shoots from the top of the hop (Groove).
+func wind_up() -> float:
+	return CROUCH_TIME + sqrt(2.0 * HOP_HEIGHT / float(ProjectSettings.get_setting("physics/3d/default_gravity")))

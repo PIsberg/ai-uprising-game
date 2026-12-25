@@ -965,7 +965,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1377,6 +1377,12 @@ func _update_highlights_block() -> void:
 		bits.append("%d %s" % [execs, tr("EXECUTED") if execs == 1 else tr("EXECUTIONS")])
 	if melts > 0:
 		bits.append("%d %s" % [melts, tr("MELTDOWN") if melts == 1 else tr("MELTDOWNS")])
+	var kept := int(_last_stats.get("kept", 0))
+	if kept > 0:
+		bits.append("%d %s" % [kept, tr("STILL AT WORK")])
+	var guessed := float(_last_stats.get("predicted", -1.0))
+	if guessed >= 0.0:
+		bits.append(tr("%d%% PREDICTABLE") % roundi(guessed * 100.0))
 	if scrapped > 0:
 		bits.append("%d %s" % [scrapped, tr("SCRAPPED")])
 	if bounties > 0:
@@ -1775,6 +1781,10 @@ func _render_objective() -> void:
 ## Per-killer coaching for the death screen: the lesson that would have saved
 ## you, matched to what actually got you. Falls back to rotating general tips.
 const DEATH_TIPS := {
+	"CHAT": "Crates, slabs, ramps and towers are not the floor. Or outvote it: shoot the half of the screen you want.",
+	"ATTENTION HEAD": "It burns what moves in its light. Stand still, or be in the shade before the clock runs out.",
+	"DEEP LEARNER": "It comes to running feet. Walk on open sand, stand on rock, or let it hear somebody else.",
+	"COLD FRONT": "The wind cannot reach behind something solid. The warm patches on the floor show where, before it comes.",
 	"DOG": "K-9s lunge in straight lines — strafe sideways and they sail past.",
 	"SNIPER": "Snipers paint you before firing — break line of sight, then close in.",
 	"MECH": "Heavies turn slowly — circle them and work the back armor.",
@@ -1807,6 +1817,8 @@ const DEATH_TIPS := {
 	"PURGE": "The purge closes in from behind — move to the exit first, fight on the way.",
 	"CLONE": "The clone replays your last moves — change your line and it shoots at nothing.",
 	"HONEYPOT": "A cache that looks too good is bait — shoot it from range first.",
+	"SPRINKLER": "A lawn is on the side of its house. Throw a paper on the porch and it waters robots instead.",
+	"POINTER": "The pointer turns into a hand before it clicks. Leave its ring, or stand under a roof.",
 	"EXPLOSION": "Barrels and canisters go up in a ring — shoot them when robots, not you, stand close.",
 	"YOUR OWN": "Your own blast hurts you — throw past the robot, not at your feet.",
 }
@@ -2137,7 +2149,7 @@ func _build_ammo_block() -> void:
 	_glabel.add_theme_font_size_override("font_size", 12)
 	_glabel.modulate = Color(1, 1, 1, 0.5)
 	pips.add_child(_glabel)
-	for i in 3:
+	for i in 5: # as many as show: _on_grenades_changed
 		var pip := ColorRect.new()
 		pip.custom_minimum_size = Vector2(9, 9)
 		pip.pivot_offset = Vector2(4.5, 4.5)
@@ -2618,6 +2630,7 @@ func _on_grenades_changed(count: int) -> void:
 		_glabel.modulate = Color(lit.r, lit.g, lit.b, 0.65)
 	grenade_label.text = tr("Grenades (G): %d") % count # hidden node; kept in sync anyway
 	for i in _pips.size():
+		_pips[i].visible = i < maxi(3, int(kind.get("max", 3)))
 		_pips[i].color = lit if i < count else Color(1, 1, 1, 0.14)
 
 func _on_player_damaged(_amount: float, src: Node) -> void:

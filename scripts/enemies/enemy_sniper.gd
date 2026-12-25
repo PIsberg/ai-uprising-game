@@ -317,3 +317,7 @@ func _fire_beam() -> void:
 func _hide_beam() -> void:
 	if _beam_mat:
 		_beam_mat.albedo_color.a = 0.0
+
+## Its beam's own charge (Groove).
+func wind_up() -> float:
+	return charge_time

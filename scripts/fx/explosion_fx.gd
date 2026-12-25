@@ -6,8 +6,10 @@ extends Object
 ## proximity camera kick. Everything is built and tweened in code so both
 ## explosion scenes (and any future ones) stay in sync.
 
-## `size` ~ the blast's visual radius in metres. Call from the FX root's _ready.
-static func detonate(root: Node3D, size: float = 2.2, color: Color = Color(1.0, 0.62, 0.25)) -> void:
+## `size` ~ the blast's visual radius in metres. Call from the FX root's _ready. `kicks`: it shakes
+## the players near it and bends their picture. That waits for the end of the frame: in the root's
+## _ready it has yet to be put in its place, and would be felt by who stands at the middle of the map.
+static func detonate(root: Node3D, size: float = 2.2, color: Color = Color(1.0, 0.62, 0.25), kicks := true) -> void:
 	_flash(root, size)
 	_fireball(root, size, color)
 	_fire_column(root, size, color)         # a pillar of fire punches upward
@@ -18,7 +20,8 @@ static func detonate(root: Node3D, size: float = 2.2, color: Color = Color(1.0, 
 	_debris(root, size, color)              # heavy tumbling chunks
 	_smoke(root, size)                      # boiling aftermath plume
 	_light_pop(root)
-	_kick_player(root, size)
+	if kicks:
+		_kick_player.call_deferred(root, size)
 
 ## An instantaneous oversized white blink — the eye can't track the detonation
 ## frame, so a single bright pop reads as raw energy before the fireball forms.
@@ -302,6 +305,8 @@ static func _light_pop(root: Node3D) -> void:
 
 ## Distance-scaled camera kick so nearby blasts physically land.
 static func _kick_player(root: Node3D, size: float) -> void:
+	if not root.is_inside_tree():
+		return
 	for p in GameState.players():
 		if p.has_method("shake"):
 			_kick_one(root, size, p)

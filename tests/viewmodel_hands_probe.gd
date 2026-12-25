@@ -14,7 +14,7 @@ extends Node3D
 ##   - the sleeve's cut end stays out of view up to WIDEST_FOV (127 degrees, 21:9)
 ##     in every pose the holder takes (sprint, melee jab, slide, mantle, wall-run,
 ##     braced), with the arm on the gun, reloading and fanning, and through every
-##     frame of a real reload (#379);
+##     frame of a real reload (#379), at 12 frames a second too;
 ##   - the hands cast no shadow and take no RAMPAGE rim (rim_meshes skips them);
 ##   - on a reload of each style (MAG rifle, SHELLS shotgun, CELL plasma, TUBE
 ##     swarm) the support hand leaves the gun, dropping at least RELOAD_DROP
@@ -123,6 +123,11 @@ func _run() -> void:
 	_check("several guns are long two-handers", two_handed >= 8, str(two_handed))
 	for id: String in RELOAD_GUNS:
 		await _reload_check(wm, "res://scenes/weapons/%s.tscn" % id, id)
+	# On a machine that draws 12 frames a second the gun turns further between two of
+	# them, and the elbow has to have turned with it in each.
+	Engine.max_fps = 12
+	await _reload_check(wm, "res://scenes/weapons/pistol.tscn", "pistol at 12 fps")
+	Engine.max_fps = 0
 	# A reload that finishes while the gun is put away still puts the hand back.
 	var rifle := _equip(wm, "res://scenes/weapons/rifle.tscn")
 	await get_tree().process_frame

@@ -228,3 +228,7 @@ func _fire_bolt() -> void:
 	if proj.has_method("launch"):
 		proj.launch(dir * projectile_speed, self, bolt_damage, 0.0, 0.0)
 	AudioBus.play_synth_at("plasma_fire", muzzle.global_position, -1.0, randf_range(1.05, 1.2))
+
+## Shoots on the tick its cooldown ends: no wind-up of the base's (Groove).
+func wind_up() -> float:
+	return 0.0

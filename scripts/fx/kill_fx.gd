@@ -25,6 +25,8 @@ extends RefCounted
 ##     torso lofted BLAST_LIFT metres and tumbling through two chain-reaction
 ##     pops, then the classic blast where it comes down (EnemyBase._blast_apart).
 ##     Flyers detonate in the air instead of falling.
+##   SHATTER (whatever breaks a frozen robot, no weapon asks for it) - it is gone
+##     where it stood; IceShell throws the splinters.
 ##
 ## How the style travels: the weapon tags the victim's Damageable (`kill_fx`)
 ## for the duration of its apply_damage call (tag/untag below). `died` fires
@@ -33,7 +35,7 @@ extends RefCounted
 ## tag, so they keep the classic death even on a robot an energy gun softened.
 ## Bosses (score >= 1000) keep their own deaths. Covered by tests/kill_fx_probe.
 
-enum { NONE, DISINTEGRATE, ELECTROCUTE, SHRED, DECAPITATE, BLAST }
+enum { NONE, DISINTEGRATE, ELECTROCUTE, SHRED, DECAPITATE, BLAST, SHATTER }
 
 const DISSOLVE_SHADER := preload("res://shaders/dissolve.gdshader")
 const FLASH_SHADER := preload("res://shaders/muzzle_flash.gdshader")
@@ -61,6 +63,14 @@ static func untag(d: Object) -> void:
 	if is_instance_valid(d) and d is Damageable:
 		(d as Damageable).kill_fx = NONE
 		(d as Damageable).hit_weapon = null
+
+
+# ---------- SHATTER ----------
+
+## Takes `enemy` away at once: what is left of it is IceShell's splinters.
+static func shatter(enemy: Node3D) -> void:
+	enemy.visible = false
+	enemy.create_tween().tween_callback(enemy.queue_free).set_delay(0.3)
 
 
 # ---------- DISINTEGRATE ----------

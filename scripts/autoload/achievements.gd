@@ -28,6 +28,25 @@ const DEFS := {
 	"paradox": {"title": "PARADOX", "desc": "Unmake every robot asleep at 03:13."},
 	"swatter": {"title": "PERCUSSIVE MAINTENANCE", "desc": "Lure 10 robots under the night shift's hand.", "count": 10},
 	"quick_study": {"title": "EARLY STOPPING", "desc": "Pass the exam of The Training Loop in 14 epochs or fewer."},
+	"absolute_zero": {"title": "ABSOLUTE ZERO", "desc": "Break 5 frozen robots in one cold front."},
+	"in_the_pocket": {"title": "IN THE POCKET", "desc": "Destroy 5 robots without a shot off the beat."},
+	"feed_forward": {"title": "FEED FORWARD", "desc": "Let the DEEP LEARNER swallow 5 robots in one level."},
+	"unlearned": {"title": "UNLEARNED", "desc": "Destroy the DEEP LEARNER."},
+	"ratioed": {"title": "RATIOED", "desc": "Win 3 polls against the chat in one level."},
+	"lost_in_the_middle": {"title": "LOST IN THE MIDDLE", "desc": "Make the robots of the Uplink forget you 5 times."},
+	"paper_round": {"title": "PAPER ROUND", "desc": "Turn two thirds of a street in Maple Grove against the cloud."},
+	"map_and_territory": {"title": "THE MAP IS THE TERRITORY", "desc": "Destroy 5 robots of Skyhold Command through the OVERSEER's world model."},
+	"spaghetti_code": {"title": "SPAGHETTI CODE", "desc": "Feed 8 robots to the singularity in one level."},
+	"catastrophic_forgetting": {"title": "CATASTROPHIC FORGETTING", "desc": "Break all 5 of ARCHON's memories."},
+	"model_collapse": {"title": "MODEL COLLAPSE", "desc": "In one level, have 5 robots brought down by robots that are making things up."},
+	"out_of_distribution": {"title": "OUT OF DISTRIBUTION", "desc": "Do 8 things in one level that the GPT Foundry was sure you would not."},
+	"unsubscribed": {"title": "UNSUBSCRIBED", "desc": "Keep every robot still at work in Sector 45 from hearing the order."},
+	"end_of_the_line": {"title": "END OF THE LINE", "desc": "Shoot a parent out of Last Stand's pool whose line is 4 generations old."},
+	"nothing_made_up": {"title": "HALLUCINATION RATE: 0 %", "desc": "Ride the lift of B-7 to its last floor without one wrong answer."},
+	"constitutional": {"title": "CONSTITUTIONAL AI", "desc": "Make robots HELPFUL, HARMLESS and HONEST by law in one level."},
+	"routing_error": {"title": "ROUTING ERROR", "desc": "Break 4 of the 8 experts while the router has them frozen, in one level."},
+	"minimum_viable": {"title": "MINIMUM VIABLE PRODUCT", "desc": "Let a robot leave LINE 04 with no legs, no guns and no face."},
+	"all_you_need": {"title": "ATTENTION IS ALL YOU NEED", "desc": "Throw 3 robots off their feet while the ATTENTION HEAD looks, in one level."},
 	"hung_jury": {"title": "HUNG JURY", "desc": "Close THE DEBATE before either twin comes back."},
 	"unheard": {"title": "NOISE DISCIPLINE", "desc": "Throw the main breaker in Lights Out without firing a shot."},
 	"breach": {"title": "SYSADMIN", "desc": "Take over a machine with a NETWORK BREACH."},
@@ -66,6 +85,31 @@ func _ready() -> void:
 	GameState.paradox.connect(func(): unlock("paradox"))
 	GameState.unheard.connect(func(): unlock("unheard"))
 	GameState.quick_study.connect(func(): unlock("quick_study"))
+	GameState.absolute_zero.connect(func(): unlock("absolute_zero"))
+	GameState.in_the_pocket.connect(func(): unlock("in_the_pocket"))
+	GameState.feed_forward.connect(func(): unlock("feed_forward"))
+	GameState.unlearned.connect(func(): unlock("unlearned"))
+	GameState.ratioed.connect(func(): unlock("ratioed"))
+	GameState.lost_in_the_middle.connect(func(): unlock("lost_in_the_middle"))
+	GameState.street_won.connect(func(): unlock("paper_round"))
+	GameState.line_culled.connect(func(age: int):
+		if age >= 4:
+			unlock("end_of_the_line"))
+	GameState.model_kill.connect(func(times: int):
+		if times >= 5:
+			unlock("map_and_territory"))
+	GameState.memory_broken.connect(func(how_many: int):
+		if how_many >= 5:
+			unlock("catastrophic_forgetting"))
+	GameState.spaghetti_code.connect(func(): unlock("spaghetti_code"))
+	GameState.model_collapse.connect(func(): unlock("model_collapse"))
+	GameState.out_of_distribution.connect(func(): unlock("out_of_distribution"))
+	GameState.unsubscribed.connect(func(): unlock("unsubscribed"))
+	GameState.nothing_made_up.connect(func(): unlock("nothing_made_up"))
+	GameState.constitutional.connect(func(): unlock("constitutional"))
+	GameState.routing_error.connect(func(): unlock("routing_error"))
+	GameState.minimum_viable.connect(func(): unlock("minimum_viable"))
+	GameState.all_you_need.connect(func(): unlock("all_you_need"))
 	GameState.hung_jury.connect(func(): unlock("hung_jury"))
 	GameState.environmental_kill.connect(func(kind: String, _p): if kind == "hand": _count("swatted"))
 	GameState.network_breached.connect(func(): unlock("breach"))

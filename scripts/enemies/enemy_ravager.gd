@@ -262,3 +262,7 @@ func _land_swipe() -> void:
 			d.apply_damage(slam_damage * 0.6, self)
 		recoil = 1.0
 		AudioBus.play_synth_at("impact_metal", global_position, -5.0, 1.1)
+
+## The lunge peaks a little into the swipe (Groove).
+func wind_up() -> float:
+	return super.wind_up() + SWIPE_HIT

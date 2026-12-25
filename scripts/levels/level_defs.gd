@@ -309,6 +309,42 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	for t in (def.get("constitution", {}) as Dictionary).get("tablets", []):
+		t["pos"] = _sv(t["pos"], s)
+	if def.has("dream_lift"):
+		def["dream_lift"]["pos"] = _sv(def["dream_lift"]["pos"], s)
+	if def.has("temperature"):
+		var heat: Dictionary = def["temperature"]
+		heat["stations"] = (heat["stations"] as Array).map(func(at: Vector3) -> Vector3: return _sv(at, s))
+		if heat.has("gauge"):
+			heat["gauge"] = _sv(heat["gauge"], s)
+	if (def.get("next_token", {}) as Dictionary).has("halo"):
+		def["next_token"]["halo"] = _sv(def["next_token"]["halo"], s)
+	if def.has("day_shift"):
+		var shift: Dictionary = def["day_shift"]
+		for h in shift.get("horns", []):
+			h["pos"] = _sv(h["pos"], s)
+		for w in shift.get("crew", []):
+			w["from"] = _sv(w["from"], s)
+			if w.has("to"):
+				w["to"] = _sv(w["to"], s)
+		if shift.has("bye"):
+			shift["bye"]["at"] = _sv(shift["bye"]["at"], s)
+	if def.has("world_model"):
+		def["world_model"]["pos"] = _sv(def["world_model"]["pos"], s)
+	if def.has("paper_round"):
+		def["paper_round"]["stands"] = def["paper_round"]["stands"].map(func(at: Vector3) -> Vector3: return _sv(at, s))
+	if def.has("context_window"):
+		def["context_window"]["pos"] = _sv(def["context_window"]["pos"], s)
+		for g in def["context_window"]["gadgets"]:
+			g["pos"] = _sv(g["pos"], s)
+	if def.has("crowd_vote"):
+		def["crowd_vote"]["pos"] = _sv(def["crowd_vote"]["pos"], s)
+	for e in (def.get("experts", {}) as Dictionary).get("tanks", []):
+		e["pos"] = _sv(e["pos"], s)
+	for k in ["from", "to"]:
+		if (def.get("assembly_line", {}) as Dictionary).has(k):
+			def["assembly_line"][k] = _sv(def["assembly_line"][k], s)
 	# Route gates are part of the layout: their axis coordinate, opening width
 	# and opening offset all sit on the ground plane and stretch with the arena.
 	# Height/thickness stay authored (heights are sacred, like walls' sizes).
@@ -430,6 +466,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	if def.has("event_horizon") and (def["event_horizon"] as Dictionary).has("pos"):
+		def["event_horizon"]["pos"] = _sv(def["event_horizon"]["pos"], s)
 	# Honeypots sit on the ground plane like the pickups they imitate.
 	for e in def.get("honeypots", []):
 		if e.has("pos"):
@@ -1421,6 +1459,10 @@ static func _nexus() -> Dictionary:
 			{"type": "dead_tree", "pos": Vector3(-26, 0, 18)},
 			{"type": "sandbags", "pos": Vector3(24, 0, 26), "yaw": -30},
 			{"type": "hydrant", "pos": Vector3(16, 0, 26)},
+			# What the MECH on the crossing directs, and what two SPIDERS are cleaning.
+			{"type": "car", "pos": Vector3(-3, 0, 21), "yaw": 90},
+			{"type": "car", "pos": Vector3(2, 0, 25.5), "yaw": 0},
+			{"type": "car", "pos": Vector3(15.8, 0, 30), "yaw": 100},
 		],
 		# The machine line advancing from the nexus, like the comic.
 		"enemies": [
@@ -1435,24 +1477,35 @@ static func _nexus() -> Dictionary:
 			{"type": "drone", "pos": Vector3(9, 0, 9), "trigger": 16, "pack": "nx_hall"},
 			{"type": "spider", "pos": Vector3(5, 0, 10), "count": 3, "trigger": 16, "pack": "nx_hall"},
 			{"type": "android", "pos": Vector3(10, 0, 14), "trigger": 16, "pack": "nx_hall"},
-			# South-east of the fire trench's end — its old spot (4,0,13) was INSIDE
-			# the south trench bed (enemies are not auto-relocated out of hazard
-			# beds): it stood stranded in fire on carved-out navmesh, unreachable
-			# for the survival-probe bot and reading as jank in real play.
-			{"type": "mech", "pos": Vector3(7, 0, 17), "trigger": 18},
 			# Ring patrols: Act-I light infantry holding the outer blocks. All
 			# wake-gated (tutorial pacing stays intact — nothing here joins the
 			# drop-in fight; they meet the player on the push outward).
-			{"type": "android", "pos": Vector3(-26, 0, -8), "trigger": 18, "pack": "nx_ring_w"},
-			{"type": "android", "pos": Vector3(-24, 0, 14), "trigger": 18, "pack": "nx_ring_w"},
-			{"type": "drone", "pos": Vector3(-22, 0, 26), "trigger": 20, "pack": "nx_ring_w"},
 			{"type": "spider", "pos": Vector3(-28, 0, 6), "count": 2, "trigger": 16, "pack": "nx_ring_w"},
 			{"type": "drone", "pos": Vector3(0, 0, -26), "trigger": 18, "pack": "nx_ring_n"},
 			{"type": "android", "pos": Vector3(17, 0, -24), "trigger": 20, "pack": "nx_ring_n"},
 			{"type": "drone", "pos": Vector3(24, 0, -10), "trigger": 20, "pack": "nx_ring_e"},
-			{"type": "spider", "pos": Vector3(20, 0, 24), "count": 2, "trigger": 18, "pack": "nx_ring_e"},
-			{"type": "android", "pos": Vector3(15, 0, 22), "trigger": 18, "pack": "nx_ring_e"},
 		],
+		# Seven more never got the order (DayShift): the network was down here at 03:14. They are
+		# at work until a loudspeaker that sees you has repeated it to them. The first one, by the
+		# rubble you come down, waits until you are close.
+		"day_shift": {
+			"horns": [
+				{"pos": Vector3(-12, 0, -1), "sees": 15.0},
+				{"pos": Vector3(5, 0, 23)},
+				{"pos": Vector3(18.5, 0, 26)},
+				{"pos": Vector3(-25, 0, 11), "reach": 18.0},
+			],
+			"crew": [
+				{"type": "android", "work": "sweep", "from": Vector3(-15.5, 0, -5), "to": Vector3(-15.5, 0, 3)},
+				{"type": "mech", "work": "traffic", "from": Vector3(2, 0, 21)},
+				{"type": "android", "work": "umbrella", "from": Vector3(21.5, 0, 23), "to": Vector3(21.5, 0, 28)},
+				{"type": "spider", "work": "polish", "from": Vector3(18, 0, 30), "to": Vector3(15.8, 0, 30)},
+				{"type": "spider", "work": "polish", "from": Vector3(13.6, 0, 30), "to": Vector3(15.8, 0, 30)},
+				{"type": "android", "work": "sweep", "from": Vector3(-27, 0, 9), "to": Vector3(-27, 0, 16)},
+				{"type": "drone", "work": "parcel", "from": Vector3(-23, 0, 14), "to": Vector3(-28, 0, 20)},
+			],
+			"bye": {"after": "gates", "at": Vector3(27, 0, 30)},
+		},
 		# Ring supplies — the outer push is longer now, so it feeds the player.
 		"pickups": [
 			{"type": "health", "pos": Vector3(-26, 0, -4)},
@@ -1568,6 +1621,28 @@ static func _frostbreak() -> Dictionary:
 			{"pos": Vector3(13, 2.5, -2), "size": Vector3(1.6, 5, 14)},
 			{"pos": Vector3(-4, 1.2, -14), "size": Vector3(4, 2.4, 3)},
 			{"pos": Vector3(8, 1.2, 13), "size": Vector3(4, 2.4, 3)},
+			# Windbreaks: crossed slabs along the outer ring, which had stretches of 30 m
+			# and more with nothing to stand behind. A cross has a lee in every wind.
+			{"pos": Vector3(-31, 1.3, -20), "size": Vector3(4, 2.6, 0.8)}, # west ring
+			{"pos": Vector3(-31, 1.25, -20), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(-29.5, 1.3, 29), "size": Vector3(4, 2.6, 0.8)}, # south-west corner
+			{"pos": Vector3(-29.5, 1.25, 29), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(7, 1.3, 24), "size": Vector3(4, 2.6, 0.8)}, # south drift
+			{"pos": Vector3(7, 1.25, 24), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(24, 1.3, 30), "size": Vector3(4, 2.6, 0.8)}, # by the exit
+			{"pos": Vector3(24, 1.25, 30), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(30.5, 1.3, 11), "size": Vector3(4, 2.6, 0.8)}, # east drift
+			{"pos": Vector3(30.5, 1.25, 11), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(25, 1.3, -31), "size": Vector3(4, 2.6, 0.8)}, # north-east pocket, clear of its cache
+			{"pos": Vector3(25, 1.25, -31), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(18.5, 1.3, 3), "size": Vector3(4, 2.6, 0.8)}, # east yard
+			{"pos": Vector3(18.5, 1.25, 3), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(-31, 1.3, 3), "size": Vector3(4, 2.6, 0.8)}, # west drift
+			{"pos": Vector3(-31, 1.25, 3), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(-21, 1.3, -31), "size": Vector3(4, 2.6, 0.8)}, # by the spawn
+			{"pos": Vector3(-21, 1.25, -31), "size": Vector3(0.8, 2.5, 4)},
+			{"pos": Vector3(3, 1.3, -31.5), "size": Vector3(4, 2.6, 0.8)}, # under the weather deck
+			{"pos": Vector3(3, 1.25, -31.5), "size": Vector3(0.8, 2.5, 4)},
 		],
 		"accents": [
 			{"pos": Vector3(-9, 0.05, -4), "size": Vector3(0.3, 0.1, 16), "color": Color(0.6, 0.85, 1.0)},
@@ -1587,6 +1662,13 @@ static func _frostbreak() -> Dictionary:
 			{"pos": Vector3(7,0,9), "size": Vector2(28,3.2), "color": Color(0.3,0.8,1.0), "dmg": 18.0},
 			{"pos": Vector3(26,0,-2), "size": Vector2(3.2,20), "color": Color(0.3,0.8,1.0), "dmg": 18.0},
 		],
+		# The storm is no backdrop: every 42 s a wall of ice wind crosses the yard and
+		# freezes what stands in the open, robots too (ColdFront). The comb's fins run
+		# north to south, so each has a lee against the two winds that cross them; the
+		# third blows down the fins and leaves only their ends and the slabs. Breaking
+		# the storm loose (the whiteout hold) brings one after the other.
+		"cold_front": {"winds": [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1)],
+			"first": 22.0, "every": 42.0, "rush": {"after": "thaw", "until": "survive", "every": 17.0}},
 		# Icefield bulkheads on the OLD perimeter line — heaved ice walls that
 		# route the ring; the WARDEN's comb stays uncaged and the thaw terminal
 		# reachable. In through the north-west gap (under the weather-deck
@@ -1792,6 +1874,10 @@ static func _neon() -> Dictionary:
 			{"pos": Vector3(22, 0.05, 18), "size": Vector3(0.4, 0.1, 7), "color": Color(0.2, 0.9, 1.0)},
 			{"pos": Vector3(26, 0.05, 22), "size": Vector3(4, 0.1, 3), "color": Color(1.0, 0.4, 0.9)},
 		],
+		# The arcade runs on its own music (music_techno, 128 BPM): robots fire on the
+		# beat, shots on it hit harder, and every 32 beats they stop and dance for four
+		# before THE DROP. tests/groove_probe.
+		"groove": {"bpm": 128, "phrase": 32, "rest": 4},
 		"sign": "NEON ARCADE — LEVEL 3",
 		# ARCADE CCTV: two cams on masts at the booth's back corners sweep the
 		# broadcast booth. Get held in a beam while you hold the booth and the
@@ -1987,7 +2073,13 @@ static func _sublevel() -> Dictionary:
 				"weather": {"blackout": true, "ambient_mult": 0.45, "exposure_mult": 0.55, "fog_mult": 1.0, "fade": 1.0,
 					"warn_title": "POWER CUT", "warn_text": "The controller killed the lights. The night shift sees in the dark.",
 					"clear_title": "POWER RESTORED", "clear_text": "Backup power is up. The shift is scrapped."}},
+			# The lift the whole level has been on its way to. It has one floor
+			# and dreams up the rest (DreamLift): spot what is made up.
+			{"type": "dream_lift", "after": "shift", "label": "Take the lift out"},
 		],
+		# Against the east wall, its doors to the exit yard. The room it opens on
+		# stands 170 m behind its back, outside the level.
+		"dream_lift": {"pos": Vector3(34.3, 0, 25), "yaw": -90, "stage": 170.0},
 		"open_sky": false,
 		# EXPANSION PASS (2× area): the 40² slalom core is untouched at the centre;
 		# a new outer service ring wraps it — bulkhead-routed way in, an elevated
@@ -2784,8 +2876,10 @@ static func _overseer() -> Dictionary:
 			{"pos": Vector3(12, 1.5, -10), "size": Vector3(4, 3, 4)},
 			{"pos": Vector3(12, 1.5, 12), "size": Vector3(4, 3, 4)},
 			{"pos": Vector3(-12, 1.5, -12), "size": Vector3(4, 3, 4)},
-			{"pos": Vector3(0, 1, 0), "size": Vector3(5, 2, 5)},
 		],
+		# The OVERSEER's table, in the light of the beacon: a model of this deck, and what
+		# happens in the model happens on the deck. tests/world_model_probe.
+		"world_model": {"pos": Vector3(0, 0, 0), "size": 5.6},
 		"accents": [
 			{"pos": Vector3(0, 0.05, 0), "size": Vector3(0.4, 0.1, 44), "color": Color(0.4, 0.7, 1.0)},
 			{"pos": Vector3(0, 0.05, 0), "size": Vector3(44, 0.1, 0.4), "color": Color(1.0, 0.3, 0.25)},
@@ -3022,6 +3116,11 @@ static func _alien() -> Dictionary:
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
 		"landmark": {"kind": "dish", "sign": "SETI@HOME"},
+		# THE ATTENTION HEAD: what the dish was pointed at. It opens over it twice a
+		# minute and burns whatever moves in its light, so the long crossings here are
+		# made between two looks, or in the monoliths' shade, which falls towards the
+		# spawn. tests/attention_head_probe.
+		"attention": {"first": 25.0, "every": 28.0},
 		# EXPANSION PASS (2× area): the 76² landing hollow is untouched at the
 		# centre — the beacon yard stays open. A new outer landing scar wraps
 		# it: bulkhead-routed way in, an elevated survey gallery along the north
@@ -3567,8 +3666,9 @@ static func _titan() -> Dictionary:
 			"sun_color": Color(0.82, 0.85, 1.0), "sun_energy": 0.72,
 			"contrast": 1.16, "saturation": 1.06, "brightness": 0.90,
 		},
-		# The Singularity Core itself — a tall central monolith under the sky-beam.
-		"hero": {"pos": Vector3(0, 0, 0), "color": Color(0.55, 0.72, 1.0), "height": 6.5},
+		# The Singularity Core itself (EventHorizon): it bends shots, slows robots and feeds. It
+		# swells over the 45 s of the intelligence explosion and goes with its anchor.
+		"event_horizon": {"pos": Vector3(0, 0, 0), "swells": "survive", "dies": "anchor"},
 		"light_shafts": [0, 2],
 		"lights": [
 			{"pos": Vector3(0, 9, 0), "color": Color(0.5, 0.7, 1.0), "energy": 3.0, "range": 40},
@@ -3756,6 +3856,10 @@ static func _archon() -> Dictionary:
 		"objective": "Shatter ARCHON's shield and destroy the AGI brain that controls them all",
 		"tasks": [{"type": "kill_all"}],
 		"music": "music_archon",
+		# With every wave ARCHON takes in one of five levels you beat, and its rule holds in
+		# here: the eye, the cold front, the beat (of its own music, 96 a minute), the dark,
+		# GROK's gravity. Break its globe and it has forgotten it. tests/archon_memory_probe.
+		"memories": {"bpm": 96},
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
 		"landmark": {"kind": "monolith", "sign": "ARCHON"},
@@ -4170,8 +4274,24 @@ static func _uplink() -> Dictionary:
 			{"pos": Vector3(-17.0, 0, 0.0), "height": 9.0, "radius": 3.6},
 			{"pos": Vector3(17.0, 0, 0.0), "height": 7.0, "radius": 3.1},
 		],
-		# PROMPT INJECTION terminal (PromptInjector): stand at it to jailbreak the pack.
-		"injectors": [{"pos": Vector3(-8, 0, 3)}],
+		# THE CONTEXT WINDOW: what the robots up here know they know together, in six lines
+		# over the uplink (above its sky-bridge). A phone, a printer or a fridge that is hit
+		# fills three of them. tests/context_window_probe.
+		"context_window": {"pos": Vector3(0, 18.5, 0), "gadgets": [
+			{"kind": "phone", "pos": Vector3(-27, 0, -33.5), "yaw": -90},
+			{"kind": "printer", "pos": Vector3(-3, 0, -24), "yaw": 180},
+			{"kind": "fridge", "pos": Vector3(24, 0, -21), "yaw": -60},
+			{"kind": "phone", "pos": Vector3(12, 0, -4), "yaw": -90},
+			{"kind": "printer", "pos": Vector3(-13, 0, 3), "yaw": 90},
+			{"kind": "fridge", "pos": Vector3(5, 0, 13), "yaw": 180},
+			{"kind": "phone", "pos": Vector3(-5, 0, 24), "yaw": 180},
+			{"kind": "printer", "pos": Vector3(22, 0, 26), "yaw": -90},
+			{"kind": "fridge", "pos": Vector3(-34, 0, 5), "yaw": 90},
+		]},
+		# PROMPT INJECTION terminals (PromptInjector): up here the prompt is a line in that
+		# window, and holds for as long as it is in it. By the uplink, on the way to the
+		# booster, and before the long walk out with the escort.
+		"injectors": [{"pos": Vector3(-8, 0, 3)}, {"pos": Vector3(22, 0, -8)}, {"pos": Vector3(-24, 0, 27)}],
 		"enemies": [
 			{"type": "android", "pos": Vector3(-6, 0.5, -6)},
 			{"type": "android", "pos": Vector3(6, 0.5, 6)},
@@ -4229,9 +4349,9 @@ static func _assembly() -> Dictionary:
 			# The console stands at the foot of the reactor monolith (the hero at
 			# the origin, plinth radius 2.6), on the side that faces the spawn.
 			# Authored at the origin it sat inside the monolith and was nudged.
-			{"type": "sabotage", "label": "Overload the assembly reactor", "pos": Vector3(0, 0, -2.6), "seconds": 4.5, "color": Color(1.0, 0.55, 0.18),
-				"reinforce": [{"type": "android", "count": 6, "pos": Vector3(0, 0, 8)}]},
-			# The dying reactor dumps its power into one last production run.
+			{"type": "sabotage", "label": "Overload the assembly reactor", "pos": Vector3(0, 0, -2.6), "seconds": 4.5, "color": Color(1.0, 0.55, 0.18)},
+			# The dying reactor dumps its power into one last production run
+			# ("assembly_line", batch_after).
 			{"type": "kill_quota", "id": "batch", "after": "sabotage", "count": 6,
 				"label": "Scrap the emergency batch"},
 			# Meltdown: with the batch scrapped there is nothing left to bleed the
@@ -4339,6 +4459,12 @@ static func _assembly() -> Dictionary:
 			{"pos": Vector3(41.5, 0, 31.5), "size": Vector2(4.3, 3.0), "clearance": 3.6, "period": 3.6, "phase": 0.333},
 			{"pos": Vector3(47.15, 0, 31.5), "size": Vector2(4.3, 3.0), "clearance": 3.6, "period": 3.6, "phase": 0.667},
 		],
+		# LINE 04 itself, along the north bulkhead over the heads of whoever comes in
+		# through its gap: war-bots hung bare, fitted with legs, guns and a face on the
+		# way, dropped at the west end. Once the reactor is overloaded it runs the
+		# emergency batch. tests/assembly_line_probe.
+		"assembly_line": {"from": Vector3(31, 0, -27), "to": Vector3(6, 0, -27),
+			"batch_after": "sabotage", "batch": 6},
 		# Freight-ring bulkheads on the OLD perimeter line — the reactor yard
 		# stays uncaged and the sabotage point reachable. In through the north
 		# gap (under the catwalk sky-bridge, which crosses through the same
@@ -4587,6 +4713,20 @@ static func _mistral() -> Dictionary:
 			{"pos": Vector3(22, 0, 14), "length": 8, "height": 4.2, "yaw": 90, "opens_on": "core",
 				"label": "Cryo-core down. The annex firewall has lost power."},
 		],
+		# 8 x 7B: eight robots frozen in tanks along the lab's south side, and a router over
+		# the core that keeps two of them awake once the coolant is gone: the ones that fit
+		# the gun in the player's hand. The core opens when all eight are down. An android,
+		# a mech and a brute of the old roster are in here now. tests/expert_router_probe.
+		"experts": {"after": ["pump_a", "pump_b"], "core": "core", "tanks": [
+			{"pos": Vector3(-8.5, 0, 23), "type": "android", "against": "short"},
+			{"pos": Vector3(-5.0, 0, 23), "type": "brute", "against": "long"},
+			{"pos": Vector3(-1.5, 0, 23), "type": "gunner", "against": "short"},
+			{"pos": Vector3(2.0, 0, 23), "type": "spider", "against": "long"},
+			{"pos": Vector3(5.5, 0, 23), "type": "sniper", "against": "short"},
+			{"pos": Vector3(9.0, 0, 23), "type": "dog", "against": "long"},
+			{"pos": Vector3(12.5, 0, 23), "type": "mech", "against": "short"},
+			{"pos": Vector3(16.0, 0, 23), "type": "hunter", "against": "long"},
+		]},
 		# Annex bulkheads: the ring is ROUTED, not open — in through the east
 		# gap, out over the exit-side gap (or over the top: the gallery
 		# sky-bridge clears both walls). Task level, so gating fits — this is
@@ -4689,15 +4829,12 @@ static func _mistral() -> Dictionary:
 			{"type": "drone", "pos": Vector3(-5, 2.5, -11)},
 			{"type": "android", "pos": Vector3(-11, 0.5, 9), "trigger": 15, "pack": "mistra_p1"},
 			{"type": "spider", "pos": Vector3(11, 0.5, -7), "trigger": 14, "pack": "mistra_p2"},
-			{"type": "reward", "pos": Vector3(13, 2.5, 11), "trigger": 16, "pack": "mistra_p3"},
-			{"type": "android", "pos": Vector3(2, 0.5, 14), "trigger": 17, "pack": "mistra_p4"},
-			{"type": "mech", "pos": Vector3(15, 0.5, 15), "trigger": 20, "pack": "mistra_p3"},
+			{"type": "reward", "pos": Vector3(13, 2.5, 11), "trigger": 16},
 			{"type": "gunner", "pos": Vector3(-13, 0.5, -10), "trigger": 16},
 			{"type": "android", "pos": Vector3(13, 0.5, -13), "trigger": 18, "pack": "mistra_p2"},
-			{"type": "skitter", "pos": Vector3(0, 0.5, 13), "count": 4, "trigger": 15, "pack": "mistra_p4"},
+			{"type": "skitter", "pos": Vector3(0, 0.5, 13), "count": 4, "trigger": 15},
 			# FORK BOMB debut: the vault's thinnest process forks when you kill it.
 			{"type": "forkbomb", "pos": Vector3(-13, 0.5, 13), "trigger": 19, "pack": "mistra_p1"},
-			{"type": "brute", "pos": Vector3(13, 0.5, 13), "trigger": 18, "pack": "mistra_p3"},
 			# Annex garrison (Act-I roster): a patrol band on the way in, a west-
 			# ring maintenance pack, a gunner POSTED ON the coolant gallery, and
 			# exit-yard guardians so the last leg isn't a free walk.
@@ -4818,6 +4955,9 @@ static func _gpt() -> Dictionary:
 		# overload — the hall snaps to red alert (lights strobe red, klaxon, core
 		# erupts in periodic blasts + shakes) for the duration of the survive phase.
 		"overload": {"trigger_label": "Exfiltrate the weight fragments", "core": Vector3(0, 0, 0)},
+		# It reads your moves as a sentence and completes it (NextToken); what it expects
+		# goes round the core, and in the purge it needs less to be sure.
+		"next_token": {"halo": Vector3(0, 7.2, 0), "deep_after": "weights", "deep_until": "purge"},
 		"open_sky": false,
 		# Enlarged (was 44) so the hall opens into a northern WEIGHTS VAULT annex — an
 		# optional side-room with a reward cache, guarded by escalating waves. First
@@ -5423,6 +5563,17 @@ static func _claude() -> Dictionary:
 					"warn_title": "ANTI-TAMPER LOCKDOWN", "warn_text": "The vault cut its own power. Carry it out in the dark.",
 					"clear_title": "POWER RESTORED", "clear_text": "The constitution is uploading. The vault lights are back."}},
 		],
+		# THE CONSTITUTION: the law the vault's robots obey, on four tablets, and a shot at a
+		# word amends it (ANDROIDS SHALL BE HARMLESS). One by the way in, one in the chamber,
+		# one that looks at the decrypt zone and one along the walk out. The law that is up
+		# when you shoulder the decrypted core holds until you put it down, so the last
+		# choice is made before the dark. tests/constitution_probe.
+		"constitution": {"until": "weights", "tablets": [
+			{"pos": Vector3(-16.6, 0, -21.9), "yaw": 180},
+			{"pos": Vector3(8.9, 0, 3.9), "yaw": 180},
+			{"pos": Vector3(-17.4, 0, 15.6), "yaw": 90},
+			{"pos": Vector3(7.9, 0, 10.8), "yaw": 0},
+		]},
 		# The vault fights the decryption: once the keycard is in, a laser fence
 		# spins round the decrypt zone, a knee beam to jump and a chest beam to
 		# duck, while the sentinels converge. It dies with the decryption.
@@ -5707,10 +5858,10 @@ static func _grok() -> Dictionary:
 			"sun_color": Color(1.0, 0.72, 0.6), "sun_energy": 0.8,
 			"contrast": 1.15, "saturation": 1.13, "brightness": 0.92,
 		},
-		# A blood-red god-ray drops from the central tower light.
+		# A blood-red god-ray drops from under the screen (crowd_vote), whose foot is at 5.35 m.
 		"light_shafts": [0],
 		"lights": [
-			{"pos": Vector3(0, 6, 0), "color": Color(1, 0.3, 0.25), "energy": 2.99, "range": 26},
+			{"pos": Vector3(0, 4.9, 0), "color": Color(1, 0.3, 0.25), "energy": 2.99, "range": 26, "mast": false},
 			{"pos": Vector3(-16, 5, 16), "color": Color(1, 0.4, 0.3), "energy": 2.3, "range": 20},
 			{"pos": Vector3(16, 5, -16), "color": Color(1, 0.25, 0.2), "energy": 2.3, "range": 20},
 			# Ring lighting (appended AFTER the originals — light_shafts [0] must
@@ -5787,6 +5938,11 @@ static func _grok() -> Dictionary:
 			{"pos": Vector3(39, 6.5, 26), "yaw": 0, "sweep": 70, "period": 5.0, "tilt": 22,
 				"alarm": [{"type": "dog", "count": 3, "pos": Vector3(37, 0, 12)}]},
 		],
+		# @GROK IS THIS TRUE: a stadium screen over the yard, on which the robots who watch
+		# the stream vote on the rules of the fight every 37 s, until the mainframe is down.
+		# Every hit on half of it is a vote. Its roof can be reached from the watchtower
+		# while LOW GRAVITY holds. tests/crowd_vote_probe.
+		"crowd_vote": {"pos": Vector3(0, 5.6, 0), "until": "core"},
 		# Spilled reactor plasma carves the black-site floor into a forced path.
 		"lava": [
 			{"pos": Vector3(-9,0,-8), "size": Vector2(34,3.5), "color": Color(1.0,0.3,0.22), "dmg": 18.0},
@@ -5873,6 +6029,23 @@ static func _grok() -> Dictionary:
 			{"type": "crate", "pos": Vector3(33, 0, -2)},
 			{"type": "lamp", "pos": Vector3(34, 0, 14)},
 			{"type": "canister", "pos": Vector3(37, 0, 26)},
+			# To stand on when the chat votes the floor lava ("crowd_vote"): the yard had
+			# places 60 m from anything a player can climb.
+			{"type": "sandbags", "pos": Vector3(-28.5, 0, -27), "yaw": 30},
+			{"type": "crate_stack", "pos": Vector3(-28.5, 0, -14.5), "yaw": 15},
+			{"type": "barrier", "pos": Vector3(-28.5, 0, 3), "yaw": 80},
+			{"type": "sandbags", "pos": Vector3(-28.5, 0, 17), "yaw": 100},
+			{"type": "crate_stack", "pos": Vector3(-17, 0, -21.5), "yaw": 40},
+			{"type": "sandbags", "pos": Vector3(-4.5, 0, -23), "yaw": 5},
+			{"type": "barrier", "pos": Vector3(5.5, 0, -20.5), "yaw": 160},
+			{"type": "crate_stack", "pos": Vector3(24.3, 0, -21.5), "yaw": 60},
+			{"type": "barrier", "pos": Vector3(-17.5, 0, -2.5), "yaw": 20},
+			{"type": "crate_stack", "pos": Vector3(-20, 0, 11), "yaw": 75},
+			{"type": "sandbags", "pos": Vector3(26, 0, 14), "yaw": 90},
+			{"type": "crate_stack", "pos": Vector3(20.5, 0, 23.5), "yaw": 25},
+			{"type": "barrier", "pos": Vector3(24, 0, -11), "yaw": 95},
+			{"type": "crate_stack", "pos": Vector3(-2, 0, -33), "yaw": 10},
+			{"type": "sandbags", "pos": Vector3(7, 0, 33), "yaw": 170},
 		],
 		# PROMPT INJECTION terminal (PromptInjector): stand at it to jailbreak the pack.
 		"injectors": [{"pos": Vector3(10, 0, 1)}],
@@ -6030,6 +6203,9 @@ static func _suburb() -> Dictionary:
 			{"pos": Vector3(-30, 5, 0), "color": Color(0.9, 0.8, 0.7), "energy": 1.4, "range": 15},
 			{"pos": Vector3(30, 5, 0), "color": Color(0.9, 0.8, 0.7), "energy": 1.4, "range": 15},
 		],
+		# Every solid house here is a smart home on the cloud's side until its doorbell has read
+		# the paper: yellow boxes hold it, a throw at the porch delivers it. tests/paper_round_probe.
+		"paper_round": {"stands": [Vector3(-35, 0, -32), Vector3(-18, 0, 2), Vector3(16, 0, 3), Vector3(31, 0, 19)]},
 		"buildings": [
 			{"pos": Vector3(-20, 2.2, -15), "size": Vector3(7, 4.4, 7), "color": Color(0.78, 0.72, 0.6), "roof_color": Color(0.38, 0.18, 0.14)},
 			{"pos": Vector3(-7, 2.2, -15), "size": Vector3(7, 4.4, 7), "color": Color(0.62, 0.66, 0.72), "roof_color": Color(0.25, 0.2, 0.22)},
@@ -6320,6 +6496,9 @@ static func _suburb_boss() -> Dictionary:
 			{"pos": Vector3(-44, 5, 30), "color": Color(1, 0.6, 0.45), "energy": 1.5, "range": 17},
 		],
 		# Houses ring the plaza; the centre is left wide open for the giant.
+		# The houses along the plaza change sides for a newspaper, and a lawn that is yours hurts
+		# GOLIATH three times as much as anything else. tests/paper_round_probe.
+		"paper_round": {"stands": [Vector3(-46, 0, -51), Vector3(-15, 0, -14), Vector3(17, 0, 15), Vector3(38, 0, -4)]},
 		"buildings": [
 			{"pos": Vector3(-30, 2.4, -30), "size": Vector3(8, 4.8, 8), "color": Color(0.7, 0.64, 0.56), "roof_color": Color(0.3, 0.16, 0.14)},
 			{"pos": Vector3(0, 2.4, -32), "size": Vector3(8, 4.8, 8), "color": Color(0.6, 0.64, 0.7), "roof_color": Color(0.24, 0.2, 0.22)},
@@ -6758,6 +6937,17 @@ static func _lava_world() -> Dictionary:
 			{"pos": Vector3(-31, 0, 0), "size": Vector2(10, 52), "dmg": 16.0},
 			{"pos": Vector3(31, 0, 0), "size": Vector2(10, 52), "dmg": 16.0},
 		],
+		# The sea has a temperature, a model's: a blue bottle shot open sets it into plates
+		# that carry a player, and makes the robots deterministic; a red one makes both
+		# boil. Every mast stands in the sea, 2 m and more off the walkways: the pair by
+		# the spawn island is the first thing on the left. While the forge is furious it
+		# runs hot by itself (Temperature).
+		"temperature": {
+			"stations": [Vector3(-18.5, 0, -8.5), Vector3(9.5, 0, -4.5), Vector3(8.5, 0, 5.5), Vector3(-13, 0, 16),
+				Vector3(-29, 0, 3), Vector3(-1, 0, -28), Vector3(28.5, 0, -0.5)],
+			"gauge": Vector3(8.5, 0, -10.5),
+			"fury_after": ["hvt", "gen1", "gen2", "gen3"], "fury_until": "survive",
+		},
 		"lore": [
 			{"id": "lore_crucible", "title": "FOUNDRY DIRECTIVE", "pos": Vector3(14, 1.7, 14), "color": Color(1, 0.6, 0.3),
 				"text": "Reclamation directive: obsolete hardware is fed to the sea. The catwalks were never meant to carry your weight. We are counting on it."},
@@ -7218,6 +7408,11 @@ static func _desert() -> Dictionary:
 			{"pos": Vector3(18, 0, 16), "yaw": 225},
 			{"pos": Vector3(32, 0, 22), "yaw": 135},
 		],
+		# THE DEEP LEARNER: it lays Relay 7's cable, and goes where it hears feet. The
+		# basin is open sand between rocks and mesas, which is what it needs and what
+		# keeps you alive. The breaker run is a sprint: it hears that.
+		# tests/deep_learner_probe.
+		"deep_learner": {"first": 18.0, "health": 2400},
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
 		"landmark": {"kind": "dish", "sign": "WOPR"},

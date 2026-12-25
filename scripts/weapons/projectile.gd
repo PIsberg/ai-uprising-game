@@ -174,6 +174,13 @@ func _physics_process(delta: float) -> void:
 	if _armed:
 		_tick_mine(delta)
 		return
+	if LightBend.on: # past a singularity: time is slow, and there is no straight on
+		delta *= LightBend.clock(global_position)
+		_velocity = LightBend.steer(global_position, _velocity, delta)
+		if LightBend.eats(global_position):
+			_dead = true
+			queue_free()
+			return
 	if gravity_scale != 0.0:
 		_velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * gravity_scale * delta
 	if homing_turn_rate > 0.0:
@@ -392,6 +399,8 @@ func _explode(pos: Vector3) -> void:
 	if scene:
 		var big := _splash_radius >= 3.0
 		var blast := (BIG_BLAST if big else SMALL_BLAST).instantiate()
+		if not big:
+			blast.set("of_a_round", true)
 		scene.add_child(blast)
 		(blast as Node3D).global_position = pos
 		# Scale heavy blasts up with their splash so big rounds feel weighty.

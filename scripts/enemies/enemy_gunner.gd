@@ -231,3 +231,7 @@ func _fire_one() -> void:
 	_barrel_heat = minf(1.0, _barrel_heat + 2.0 / float(burst_count))
 	_muzzle_flash()
 	AudioBus.play_synth_at("drone_shot", muzzle.global_position, -5.0, randf_range(0.88, 1.0))
+
+## Its barrels spin up after the eye flare: the first round of the burst is the shot (Groove).
+func wind_up() -> float:
+	return super.wind_up() + tier_tell(windup)

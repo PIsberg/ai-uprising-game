@@ -87,7 +87,7 @@ func _tick_dodge(delta: float) -> bool:
 		_dodge_time = 0.32
 		_dodge_dir = 1.0 if randf() > 0.5 else -1.0
 		_dodge_cd = randf_range(1.6, 3.2)
-		if hop_jukes and is_on_floor():
+		if hop_jukes and is_on_floor() and not AttentionHead.watches(self):
 			velocity.y = HOP_SPEED
 			_hop_air = true
 			if _visual_root and _visual_root.has_method("play_oneshot_over"):
@@ -221,3 +221,7 @@ func _fire_one_shot() -> void:
 
 func _perform_attack() -> void:
 	_start_burst()
+
+## Shoots on the tick its cooldown ends: no wind-up of the base's (Groove).
+func wind_up() -> float:
+	return 0.0

@@ -321,7 +321,7 @@ func _update_enemy_separation() -> void:
 	var push := Vector3.ZERO
 	for h in hits:
 		var col := h.get("collider") as Node3D
-		if col == null or col == self:
+		if col == null or col == self or col.is_in_group("shot_panel"): # a phone, a vote, a piece on the OVERSEER's table
 			continue
 		var away := global_position - col.global_position
 		away.y = 0.0
@@ -512,6 +512,17 @@ func update_post_process_settings() -> void:
 		sm.set_shader_parameter("grade_tint", params.get("tint", Color.WHITE))
 		sm.set_shader_parameter("grade_contrast", params.get("contrast", 1.0))
 		sm.set_shader_parameter("grade_saturation", params.get("saturation", 1.0))
+
+var _frost := 0.0
+
+## Ice from the edges of the picture inwards, 0..1: how far the cold is into this
+## player (ColdFront).
+func set_frost(v: float) -> void:
+	if is_equal_approx(v, _frost):
+		return
+	_frost = v
+	if _post_overlay and _post_overlay.material is ShaderMaterial:
+		(_post_overlay.material as ShaderMaterial).set_shader_parameter("frost", v)
 
 var _hurt_cd: float = 0.0
 ## Fraction of max HP a single hit must take to count as BIG (triggers the
@@ -1055,7 +1066,10 @@ func _do_melee() -> void:
 			# guaranteed kill with a heavier crunch, so melee reads as a real
 			# takedown tool, not just a get-off-me nudge.
 			var is_boss := col is EnemyBase and (col as EnemyBase).score_value >= 1000
-			if not is_boss and d.current_health > 0.0 and d.current_health <= execute_hp_threshold:
+			var ice := IceShell.on(col)
+			if ice != null and ice.brittle():
+				d.apply_damage(9999.0, self) # frozen solid: it breaks
+			elif not is_boss and d.current_health > 0.0 and d.current_health <= execute_hp_threshold:
 				d.apply_damage(9999.0, self)
 				GameState.reward_execution((col as Node3D).global_position + Vector3.UP * 1.2)
 			else:
@@ -1288,7 +1302,8 @@ func _cycle_grenade() -> void:
 	grenade_type = (grenade_type + 1) % grenade_kinds.size()
 	_sync_grenades()
 	AudioBus.play_synth_at("broadcast_blip", global_position, -8.0, 1.4)
-	pickup_message.emit(tr("%s GRENADE") % grenade_kinds[grenade_type]["name"])
+	var kind: Dictionary = grenade_kinds[grenade_type]
+	pickup_message.emit(tr(kind["title"]) if kind.has("title") else tr("%s GRENADE") % kind["name"])
 
 func _sync_grenades() -> void:
 	grenades = grenade_counts[grenade_type]
@@ -1297,7 +1312,7 @@ func _sync_grenades() -> void:
 func _throw_grenade() -> void:
 	if grenade_counts[grenade_type] <= 0:
 		if _grenade_cd <= 0.0:
-			notify_pickup(tr("OUT OF GRENADES"))
+			notify_pickup(tr(grenade_kinds[grenade_type].get("empty", "OUT OF GRENADES")))
 			_grenade_cd = 0.5 # Small cooldown so it doesn't spam the message every frame if held
 			AudioBus.play_synth_ui("empty_click", -6.0, 1.2)
 		return
@@ -1936,6 +1951,7 @@ func _current_speed() -> float:
 	# probes read the speed off a player that is not in the tree.)
 	if is_inside_tree() and get_tree().get_first_node_in_group("leech_latched") != null:
 		mult *= EnemyLeech.SLOW
+	mult *= ColdFront.drag_on(self)
 	# A braced gun in hand (the SIEGE Chaingun's alt-fire) plants the feet.
 	var rack := get_node_or_null("Head/Camera3D/WeaponHolder")
 	if rack != null and is_instance_valid(rack.get("current")) and rack.current.has_method("move_mult"):
@@ -2309,5 +2325,11 @@ func respawn_from_checkpoint(data: Dictionary) -> void:
 		if weapon_holder.current and weapon_holder.has_signal("ammo_changed"):
 			weapon_holder.ammo_changed.emit(weapon_holder.current.mag, weapon_holder.current.reserve)
 	grenade_counts = (data.get("grenade_counts", grenade_counts) as Array).duplicate()
+	# A level can add a kind (PaperRound) after the checkpoint, or before it to a player long gone.
+	while grenade_counts.size() < grenade_kinds.size():
+		grenade_counts.append(0)
+	grenade_counts.resize(grenade_kinds.size())
 	grenade_type = int(data.get("grenade_type", grenade_type))
+	if grenade_type >= grenade_kinds.size():
+		grenade_type = GrenadeType.FRAG
 	_sync_grenades()

@@ -61,10 +61,12 @@ const SOFT_SLOTS := 22
 static var now: EchoSight = null
 
 var dark := true
+var fall := 0.0             ## s it takes to get dark, and light again after dismiss
 var loud_task := ""         ## a held console that everybody can hear
 var rows: Array[float] = [] ## z of each row of floodlights, north first
 
 var _quad: MeshInstance3D
+var _fade: Tween
 var _mat: ShaderMaterial
 var _loud: Array = [] ## each [at, reach, born, speed, hold, tint]
 var _soft: Array = []
@@ -104,6 +106,8 @@ func _ready() -> void:
 	_quad.custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)
 	_quad.layers = LAYER
 	add_child(_quad)
+	if fall > 0.0:
+		_dim(0.0, 1.0)
 	AudioBus.sounded.connect(_on_sound)
 	GameState.shot_registered.connect(_on_shot)
 	_settle.call_deferred()
@@ -111,8 +115,11 @@ func _ready() -> void:
 func _settle() -> void:
 	if not is_inside_tree():
 		return # left in the frame it was built
-	for n in get_tree().root.find_children("*", "ReflectionProbe", true, false):
-		(n as ReflectionProbe).cull_mask &= ~LAYER
+	# Only in a level built dark: one that gets dark later has taken its picture, and a new
+	# mask makes it take another (ARCHON's brain hangs where the cathedral's probe does).
+	if fall <= 0.0:
+		for n in get_tree().root.find_children("*", "ReflectionProbe", true, false):
+			(n as ReflectionProbe).cull_mask &= ~LAYER
 	for n in get_tree().get_nodes_in_group("hazard"):
 		if n is StampPress and not (n as StampPress).slammed.is_connected(_on_slam):
 			(n as StampPress).slammed.connect(_on_slam.bind(n))
@@ -400,6 +407,21 @@ func lights_on() -> void:
 		tw.tween_callback(_row.bind(rows[i]))
 		tw.tween_interval(ROW_SEC)
 	tw.tween_callback(_all_on)
+
+## The lamps were never out (ArchonMemory): eyes work again at once, the picture after `fall`.
+func dismiss() -> void:
+	if now == self:
+		now = null
+	dark = false
+	_dim(1.0, 0.0).tween_callback(queue_free)
+
+func _dim(from: float, to: float) -> Tween:
+	if _fade:
+		_fade.kill()
+	_mat.set_shader_parameter("dark", from)
+	_fade = create_tween()
+	_fade.tween_method(func(v: float) -> void: _mat.set_shader_parameter("dark", v), from, to, maxf(fall, 0.01))
+	return _fade
 
 func _row(z: float) -> void:
 	_mat.set_shader_parameter("lit_z", z)

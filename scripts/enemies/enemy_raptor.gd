@@ -376,3 +376,7 @@ func _fall_dead(delta: float) -> void:
 		(fx as Node3D).global_position = global_position
 		AudioBus.play_synth_at("explosion", global_position, 0.0, 1.1)
 		queue_free()
+
+## Shoots on the tick its cooldown ends: no wind-up of the base's (Groove).
+func wind_up() -> float:
+	return 0.0

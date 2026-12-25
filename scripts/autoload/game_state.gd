@@ -763,6 +763,60 @@ func note_collapse(world_pos: Vector3, points: int) -> void:
 	AudioBus.play_synth_ui("headshot", -2.0, 0.7)
 	environmental_kill.emit("collapse", world_pos)
 
+## A shot that killed went round a singularity to get there (Weapon, LightBend).
+const ASSIST_BONUS := 75
+func note_gravity_assist(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(ASSIST_BONUS)
+	combat_hitstop(0.4, 0.08)
+	environmental_kill.emit("assist", world_pos)
+
+## A loudspeaker went down before it had repeated the order to `n` robots (DayShift).
+const KEPT_BONUS := 100 ## each
+var stat_kept: int = 0 ## this level; the debrief counts them
+func note_kept(n: int, world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(KEPT_BONUS * n)
+	stat_kept += n
+	environmental_kill.emit("kept", world_pos)
+
+## A player did what the Foundry was sure they would not (NextToken), the `times`th time.
+const PERPLEXED_BONUS := 50
+const OUT_OF_DISTRIBUTION := 8 ## times in one level
+var stat_predicted := -1.0     ## share of their moves the Foundry saw coming; the debrief says it
+func note_perplexed(times: int, world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(PERPLEXED_BONUS)
+	environmental_kill.emit("perplexed", world_pos)
+	if times == OUT_OF_DISTRIBUTION:
+		out_of_distribution.emit()
+
+## A robot that was making things up brought down one of its own (Temperature).
+const HALLUCINATED_BONUS := 60
+const MODEL_COLLAPSE := 5 ## of them in one level
+var stat_hallucinated := 0
+func note_hallucinated(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(HALLUCINATED_BONUS)
+	stat_hallucinated += 1
+	environmental_kill.emit("hallucinated", world_pos)
+	if stat_hallucinated == MODEL_COLLAPSE:
+		model_collapse.emit()
+
+## A frozen robot broke (IceShell). The robot's own kill has paid.
+const SHATTER_BONUS := 60
+func note_shatter(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(SHATTER_BONUS)
+	stat_scrapped += 1
+	combat_hitstop(0.4, 0.07)
+	environmental_kill.emit("shatter", world_pos)
+
 # ---------- CASCADE: chain-detonation kills (CX-4 Cascade) ----------
 ## A Cascade chain of `pops` robots just settled (Cascade._detonate). Long chains
 ## pay a bonus per robot past the second and get a HUD callout; the robots' own
@@ -1466,6 +1520,9 @@ func reset_level_stats() -> void:
 	stat_best_cascade = 0
 	stat_meltdowns = 0
 	stat_scrapped = 0
+	stat_kept = 0
+	stat_predicted = -1.0
+	stat_hallucinated = 0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -1483,6 +1540,14 @@ func reset_level_stats() -> void:
 ## dark away for LightLevel.EXPOSE_MS of play, which slow motion and the pause
 ## menu do not shorten (tests/shootable_light_probe).
 var _last_shot_ms: int = -100000
+## The running level's Groove, or null. Untyped, and asked through here: a gun that named
+## the class would load EnemyBase inside its own load, and its pickups with it.
+var groove: Node = null
+
+## What the beat makes of a shot fired now, as a factor on its damage.
+func beat_worth(shooter: Node) -> float:
+	return groove.call("judge", shooter) if is_instance_valid(groove) else 1.0
+
 signal shot_registered ## The player fired: an AdversarialPatch drops on it.
 
 func register_shot() -> void:
@@ -1582,7 +1647,7 @@ func grade_level() -> Dictionary:
 		"deaths": level_deaths,
 		"executions": stat_executions, "bounties": stat_bounties,
 		"dodges": stat_dodges, "best_rampage": stat_best_rampage,
-		"best_cascade": stat_best_cascade, "meltdowns": stat_meltdowns, "scrapped": stat_scrapped,
+		"best_cascade": stat_best_cascade, "meltdowns": stat_meltdowns, "scrapped": stat_scrapped, "kept": stat_kept, "predicted": stat_predicted,
 		"par": par, "speed_bonus": speed_bonus,
 		"assist": _damage_taken_setting(), "assist_mult": assist,
 		"points": score_pts,
@@ -1624,6 +1689,10 @@ func level_par_time(lid: String) -> float:
 	var n := 0
 	for e in def.get("enemies", []):
 		n += int((e as Dictionary).get("count", 1))
+	# Robots a system brings itself: twins (Entangled), frozen experts (ExpertRouter).
+	n += 2 * (def.get("entangled", []) as Array).size()
+	n += ((def.get("day_shift", {}) as Dictionary).get("crew", []) as Array).size()
+	n += ((def.get("experts", {}) as Dictionary).get("tanks", []) as Array).size()
 	return 75.0 + 7.0 * float(n)
 
 # ---------- per-level best grade (replay incentive, persisted) ----------
@@ -1823,7 +1892,8 @@ const _MATCHUP_HINT_ARMOUR := ["", "plated", "light", "networked"]
 const MATCHUP_CUE_GAP_MS := 140
 var _matchup_cue_ms: int = -100000
 
-func report_matchup(enemy_key: String, weapon: WeaponData, mult: float, world_pos: Vector3) -> void:
+## `bred`: the robot has a hide against this class (GenePool), which has nothing to do with its armour.
+func report_matchup(enemy_key: String, weapon: WeaponData, mult: float, world_pos: Vector3, bred := false) -> void:
 	var weak := mult >= DamageMatrix.WEAK_AT
 	if not weak and mult > DamageMatrix.RESIST_AT:
 		return
@@ -1833,7 +1903,9 @@ func report_matchup(enemy_key: String, weapon: WeaponData, mult: float, world_po
 		_matchup_cue_ms = now
 		AudioBus.play_synth_ui("hit_weak" if weak else "hit_resist", -7.0 if weak else -5.0, randf_range(0.95, 1.06))
 	var armour: String = _MATCHUP_HINT_ARMOUR[DamageMatrix.armour_of(enemy_key)]
-	if armour != "":
+	if bred:
+		teach_once("gene_hide", "▼ BRED AGAINST IT. The gun that did most of the last wave does 40% less to their children: change guns.")
+	elif armour != "":
 		var key := "%s_%s" % [armour, "weak" if weak else "resist"]
 		var text: String = MATCHUP_HINTS.get(key, "")
 		if not weak and text != "" and not _taught.has("matchup_" + key):
@@ -2940,6 +3012,32 @@ var run_breaches: int = 0
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
+signal home_won(yours: int) ## a smart home of Maple Grove has read the paper; how many are the player's now
+signal street_won         ## the homeowners' association voted for the player (PaperRound; Achievements)
+signal line_culled(age: int) ## a parent shot out of Last Stand's gene pool, its line `age` generations old (Achievements, MachineFeed)
+signal absolute_zero    ## five frozen robots broken in one cold front (Achievements)
+signal feed_forward     ## the DEEP LEARNER has had five robots in one level (Achievements)
+signal all_you_need     ## three thrown robots burned by the ATTENTION HEAD in one level (Achievements)
+signal crowd_ruled(id: String, upset: bool) ## the chat voted a rule in (CrowdVote); upset: the player's won
+signal ratioed          ## three polls won against the chat in one level (Achievements)
+signal law_passed(kind: String, virtue: String) ## a law of the CONSTITUTION is in force
+signal lift_answered(right: bool) ## the player said what is made up on a floor of the DreamLift, or that nothing is
+signal context_lost(times: int) ## the robots of the Uplink no longer have a line about a player (ContextWindow)
+signal lost_in_the_middle ## five times in one level (Achievements)
+signal model_kill(times: int) ## a robot was destroyed through its piece in the WorldModel; how many in this level (Achievements, MachineFeed)
+const SPAGHETTI := 8      ## robots of one level a singularity has to have had
+signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
+signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
+signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal model_collapse ## five robots of one level fell to robots that made things up (Temperature, Achievements)
+signal out_of_distribution ## a player has perplexed the Foundry eight times (NextToken, Achievements)
+signal unsubscribed      ## not one robot at work in Sector 45 heard the order (DayShift, Achievements)
+signal nothing_made_up  ## the DreamLift ridden to its end without one wrong answer (Achievements)
+signal constitutional   ## HELPFUL, HARMLESS and HONEST have all been law in one level (Achievements)
+signal routing_error    ## four experts broken while the router had them frozen (Achievements)
+signal minimum_viable   ## a robot left LINE 04 with no legs, no guns and no face (Achievements)
+signal unlearned        ## and it was destroyed (Achievements)
+signal in_the_pocket    ## five robots destroyed in one unbroken run on the beat (Achievements)
 signal unheard          ## the breaker of Lights Out was thrown without a shot fired (Achievements)
 signal robot_hijacked   ## a HIJACK charge took a robot (Achievements)
 signal network_breached ## a NETWORK BREACH took a machine (Achievements)
