@@ -10,11 +10,15 @@ extends Node
 ## finishes; the menu theme AudioBus starts at boot is playing; and a full
 ## background pass leaves the global RNG where it was. The generators drew
 ## their noise from it on the worker thread, so any seed() a caller set (the
-## changelog clip seeds at its mark, #360) was spent in the background.
+## changelog clip seeds at its mark, #360) was spent in the background. And no sound effect
+## takes more than three quarters of the time the menu theme does: a level that asks for one
+## the worker has not reached builds it on the main thread and stands still for as long, and
+## quitting waits for the one in hand (five took 14 s between them, now 2).
 ##   godot --headless --path . --audio-driver Dummy res://tests/synth_boot_probe.tscn
 
 const READY_BUDGET_MS := 1000.0
 const FINISH_TIMEOUT_S := 30.0
+const EFFECT_SHARE := 0.75 ## of the menu theme's time, in the same process
 
 var _ok := true
 
@@ -32,6 +36,9 @@ func _all_ready() -> bool:
 	return true
 
 func _run() -> void:
+	# Not with the worker in the middle of a sound: _ready waits for that one to end, and the first
+	# is a whole song. At boot there is none yet.
+	SoundSynth._stop_worker()
 	var t0 := Time.get_ticks_usec()
 	SoundSynth._ready()
 	var ready_ms := (Time.get_ticks_usec() - t0) / 1000.0
@@ -90,8 +97,33 @@ func _run() -> void:
 	if got != want:
 		_bad("synthesis drew from the global RNG (a caller's seed() is spent in the background)")
 
+	var theme := _cost("music_techno", 2)
+	var worst := ""
+	var most := 0.0
+	for id: String in ids:
+		if id.begins_with("music_") or not SoundSynth._jobs.has(id): # the menu's own, or a recording
+			continue
+		var ms := _cost(id, 1)
+		if ms > theme * EFFECT_SHARE:
+			ms = _cost(id, 2) # the machine may have been busy
+		if ms > theme * EFFECT_SHARE:
+			_bad("%s takes %.0f ms to make, the menu theme %.0f" % [id, ms, theme])
+		if ms > most:
+			most = ms
+			worst = id
+	print("dearest effect: %s, %.0f ms (menu theme %.0f)" % [worst, most, theme])
+
 	print("RESULT %s" % ("PASS" if _ok else "FAIL"))
 	get_tree().quit(0 if _ok else 1)
+
+## ms to make one from nothing, the best of `tries`.
+func _cost(id: String, tries: int) -> float:
+	var best := INF
+	for i in tries:
+		var t := Time.get_ticks_usec()
+		(SoundSynth._jobs[id] as Callable).call()
+		best = minf(best, (Time.get_ticks_usec() - t) / 1000.0)
+	return best
 
 ## Non-empty PCM: a WAV, or a music theme's synced WAV stems (AudioBus layers them).
 func _has_pcm(s) -> bool:

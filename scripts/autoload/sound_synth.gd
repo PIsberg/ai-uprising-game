@@ -13,6 +13,10 @@ extends Node
 ## comes from _rng(), never randf(), or the worker spends a caller's seed() (#360).
 
 const SR := 44100
+## For a sound of many voices with nothing in it above 8 kHz or so: half the samples to work out.
+## synth_boot_probe holds every effect to three quarters of what the menu theme takes: one asked for
+## before the worker has got to it is built on the main thread, and the game stands still for as long.
+const SR_LOW := 22050
 
 ## Finished streams by id. Filled from the worker thread: read through
 ## get_stream(), which takes the mutex, rather than directly.
@@ -353,10 +357,10 @@ static func _write(bytes: PackedByteArray, idx: int, sample: float) -> void:
 	var v := int(clampf(sample, -1.0, 1.0) * 32700.0)
 	bytes.encode_s16(idx * 2, v)
 
-static func _to_stream(bytes: PackedByteArray, loop: bool = false) -> AudioStreamWAV:
+static func _to_stream(bytes: PackedByteArray, loop: bool = false, rate: int = SR) -> AudioStreamWAV:
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS
-	s.mix_rate = SR
+	s.mix_rate = rate
 	s.stereo = false
 	s.data = bytes
 	if loop:
@@ -1556,22 +1560,22 @@ func _ice_creak(duration: float) -> AudioStreamWAV:
 ## glass voices that slides into tune as it opens.
 func _eye_open(duration: float) -> AudioStreamWAV:
 	var rng := _rng()
-	var n := int(duration * SR)
+	var n := int(duration * SR_LOW)
 	var bytes := _silence(n)
 	var low := 0.0
 	var ph := [0.0, 0.0, 0.0, 0.0]
 	for i in n:
-		var t := float(i) / SR
+		var t := float(i) / SR_LOW
 		var u := t / duration
-		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.02
+		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.04
 		var drag := low * (0.5 + 0.5 * sin(TAU * 7.0 * t + 3.0 * sin(TAU * 1.3 * t))) * 3.2 * (1.0 - u * 0.6)
 		var choir := 0.0
 		for k in 4:
 			var f: float = float([146.8, 220.0, 311.1, 440.0][k]) * lerpf(float([0.8, 1.13, 0.9, 1.08][k]), 1.0, smoothstep(0.0, 0.85, u))
-			ph[k] += TAU * f / SR
+			ph[k] += TAU * f / SR_LOW
 			choir += sin(ph[k] + 0.4 * sin(ph[k] * 2.0)) * 0.2
 		_write(bytes, i, tanh(drag * 0.5 + choir * u * u * 1.3) * 0.75 * minf(1.0, t * 6.0) * minf(1.0, (duration - t) * 9.0))
-	return _to_stream(bytes)
+	return _to_stream(bytes, false, SR_LOW)
 
 ## It looks: the same chord held, beating. A loop, so every voice has whole periods in it.
 func _eye_look(duration: float) -> AudioStreamWAV:
@@ -1643,31 +1647,40 @@ func _vote_cast(duration: float) -> AudioStreamWAV:
 ## it is their rule and all down when it is not, over the hiss of the hall.
 func _robot_crowd(duration: float, cheer: bool) -> AudioStreamWAV:
 	var rng := _rng()
-	var n := int(duration * SR)
-	var bytes := _silence(n)
-	var voices: Array = []
+	var n := int(duration * SR_LOW)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
 	for v in 26:
-		voices.append([rng.randf_range(150.0, 520.0), rng.randf_range(0.0, 0.5), rng.randf_range(3.0, 8.5), rng.randf() * TAU, 0.0])
+		var hz := rng.randf_range(150.0, 520.0) / SR_LOW
+		var from := int(rng.randf_range(0.0, 0.5) * SR_LOW)
+		var shake := rng.randf_range(3.0, 8.5) * TAU
+		var turn := rng.randf() * TAU
+		var ph := 0.0
+		var step := 0.0
+		var loud := 0.0
+		for i in range(from, n):
+			if (i - from) % 64 == 0: # a voice slides slower than that
+				var own := float(i - from) / SR_LOW
+				var bend := (1.0 + 0.55 * (1.0 - exp(-own * 3.0))) if cheer else (1.15 - 0.45 * minf(1.0, own * 0.9))
+				step = hz * bend * (1.0 + 0.035 * sin(shake * float(i) / SR_LOW + turn))
+				loud = minf(1.0, own * 9.0) / 9.0
+			ph += step
+			if ph >= 1.0:
+				ph -= 1.0
+			buf[i] += loud if ph < 0.38 else -0.61 * loud
+	var bytes := _silence(n)
 	var low := 0.0
 	var hiss := 0.0
+	# One pole at half the rate: the share that gives the same corner.
+	var follow := 0.54 if cheer else 0.3
 	for i in n:
-		var t := float(i) / SR
-		var u := t / duration
-		var sum := 0.0
-		for v: Array in voices:
-			var own := t - float(v[1])
-			if own <= 0.0:
-				continue
-			var bend := (1.0 + 0.55 * (1.0 - exp(-own * 3.0))) if cheer else (1.15 - 0.45 * minf(1.0, own * 0.9))
-			var wob := 1.0 + 0.035 * sin(TAU * float(v[2]) * t + float(v[3]))
-			v[4] = fposmod(float(v[4]) + float(v[0]) * bend * wob / SR, 1.0)
-			sum += (1.0 if float(v[4]) < 0.38 else -0.61) * minf(1.0, own * 9.0)
-		low += (sum / 9.0 - low) * (0.32 if cheer else 0.16)
+		var u := float(i) / n
+		low += (buf[i] - low) * follow
 		var white := rng.randf() * 2.0 - 1.0
-		hiss += (white - hiss) * 0.35
+		hiss += (white - hiss) * 0.58
 		var env := minf(1.0, u * 9.0) * pow(1.0 - u, 1.1)
-		_write(bytes, i, tanh(low * 0.9 + (white - hiss) * (0.3 if cheer else 0.12)) * 0.62 * env)
-	return _to_stream(bytes)
+		_write(bytes, i, tanh(low * 0.9 + (white - hiss) * (0.42 if cheer else 0.17)) * 0.62 * env)
+	return _to_stream(bytes, false, SR_LOW)
 
 ## A boot sole on something it should not be on.
 func _lava_burn(duration: float) -> AudioStreamWAV:
@@ -1947,7 +1960,7 @@ func _lift_wrong(duration: float) -> AudioStreamWAV:
 
 ## Lift music: eight bars of a bossa nova on a cheap electric piano, that loop.
 func _lift_muzak(duration: float) -> AudioStreamWAV:
-	var n := int(duration * SR)
+	var n := int(duration * SR_LOW)
 	var buf := PackedFloat32Array()
 	buf.resize(n)
 	var beat := duration / 16.0
@@ -1955,29 +1968,34 @@ func _lift_muzak(duration: float) -> AudioStreamWAV:
 	var chords := [[349.23, 440.0, 523.25, 659.26], [293.66, 349.23, 440.0, 523.25], [392.0, 493.88, 587.33, 698.46], [261.63, 329.63, 392.0, 493.88]]
 	var roots := [87.31, 73.42, 98.0, 65.41]
 	var tune := [659.26, 0.0, 783.99, 659.26, 587.33, 0.0, 523.25, 587.33, 698.46, 0.0, 659.26, 587.33, 493.88, 0.0, 523.25, 0.0]
-	var notes: Array = [] # [at, hz, gain, decay]
+	var notes: Array = [] # [where it starts (each of them), hz, gain, decay]: a chord is struck three times
+	for c in 4:
+		for f: float in chords[c]:
+			notes.append([[c * 4.0 * beat, (c * 4 + 1.5) * beat, (c * 4 + 3.5) * beat], f, 0.07, 4.5])
+		notes.append([[c * 4.0 * beat], roots[c], 0.34, 3.2])
+		notes.append([[(c * 4 + 2) * beat], roots[c] * 1.5, 0.34, 3.2])
 	for b in 16:
-		var c: Array = chords[b / 4]
-		notes.append([b * beat, roots[b / 4] * (1.5 if b % 4 == 2 else 1.0), 0.34 if b % 2 == 0 else 0.0, 3.2])
-		if b % 4 in [0, 1, 3]:
-			for f: float in c:
-				notes.append([(b + (0.5 if b % 4 != 0 else 0.0)) * beat, f, 0.07, 4.5])
 		if tune[b] > 0.0:
-			notes.append([(b + (0.5 if b % 3 == 2 else 0.0)) * beat, tune[b], 0.13, 2.6])
+			notes.append([[(b + (0.5 if b % 3 == 2 else 0.0)) * beat], tune[b], 0.13, 2.6])
 	for note: Array in notes:
-		if note[2] <= 0.0:
-			continue
-		var from := int(float(note[0]) * SR)
+		var from := PackedInt32Array()
+		for at: float in note[0]:
+			from.append(int(at * SR_LOW))
 		var f: float = note[1]
-		for j in int(1.1 * SR):
-			var t := float(j) / SR
-			var env := minf(1.0, t * 220.0) * exp(-t * float(note[3])) * (1.0 - smoothstep(0.9, 1.1, t))
-			# Over the seam: the last note rings into the first bar.
-			buf[(from + j) % n] += (sin(TAU * f * t + 0.9 * exp(-t * 8.0) * sin(TAU * f * 2.0 * t)) + 0.2 * sin(TAU * f * 3.0 * t) * exp(-t * 12.0)) * env * float(note[2])
+		var gain: float = note[2]
+		var decay: float = note[3]
+		for j in int(1.1 * SR_LOW):
+			var t := float(j) / SR_LOW
+			var env := minf(1.0, t * 220.0) * exp(-t * decay) * (1.0 - smoothstep(0.9, 1.1, t)) * gain
+			var v := sin(TAU * f * t) * env
+			if t < 0.6: # the strike; after that it is under 1%
+				v = (sin(TAU * f * t + 0.9 * exp(-t * 8.0) * sin(TAU * f * 2.0 * t)) + 0.2 * sin(TAU * f * 3.0 * t) * exp(-t * 12.0)) * env
+			for k in from:
+				buf[(k + j) % n] += v # over the seam: the last note rings into the first bar
 	var bytes := _silence(n)
 	for i in n:
 		_write(bytes, i, tanh(buf[i] * 1.2) * 0.7)
-	return _to_stream(bytes, true)
+	return _to_stream(bytes, true, SR_LOW)
 
 ## A gavel on its block, twice, in a large room.
 func _gavel(duration: float) -> AudioStreamWAV:
