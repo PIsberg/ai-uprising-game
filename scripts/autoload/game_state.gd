@@ -807,6 +807,19 @@ func note_hallucinated(world_pos: Vector3) -> void:
 	if stat_hallucinated == MODEL_COLLAPSE:
 		model_collapse.emit()
 
+## A robot that was cut out of the picture fell to a player who found it in the water (Watermark).
+const UNPICTURED_BONUS := 60
+const GROUND_TRUTH := 5 ## of them in one level
+var stat_unpictured := 0
+func note_unpictured(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(UNPICTURED_BONUS)
+	stat_unpictured += 1
+	environmental_kill.emit("unpictured", world_pos)
+	if stat_unpictured == GROUND_TRUTH:
+		ground_truth.emit()
+
 ## A frozen robot broke (IceShell). The robot's own kill has paid.
 const SHATTER_BONUS := 60
 func note_shatter(world_pos: Vector3) -> void:
@@ -1523,6 +1536,7 @@ func reset_level_stats() -> void:
 	stat_kept = 0
 	stat_predicted = -1.0
 	stat_hallucinated = 0
+	stat_unpictured = 0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -3029,6 +3043,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal ground_truth ## five robots of one level fell while they were in no picture, only in the water (Watermark, Achievements)
 signal model_collapse ## five robots of one level fell to robots that made things up (Temperature, Achievements)
 signal out_of_distribution ## a player has perplexed the Foundry eight times (NextToken, Achievements)
 signal unsubscribed      ## not one robot at work in Sector 45 heard the order (DayShift, Achievements)

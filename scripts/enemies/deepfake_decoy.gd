@@ -18,6 +18,7 @@ const GLITCH_COLOR := Color(1.0, 0.25, 0.85)
 
 var maker: Node3D = null ## the EnemyDeepfake that projected it
 var life: float = 14.0
+var word := "FAKE" ## what is written where it bursts
 var _target: Node3D = null
 var _visual: Node3D = null
 var _anim: AnimationPlayer = null
@@ -221,7 +222,7 @@ func shatter(hit: bool = true) -> void:
 		_burst(parent, at)
 		if hit:
 			var tag := Label3D.new()
-			tag.text = "FAKE"
+			tag.text = word
 			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			tag.no_depth_test = true
 			tag.font_size = 72

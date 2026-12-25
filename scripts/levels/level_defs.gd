@@ -7231,6 +7231,9 @@ static func _water_world() -> Dictionary:
 			{"pos": Vector3(0, 0, 0), "size": Vector2(72, 72), "water": true, "dmg": 10.0,
 				"color": Color(0.2, 0.78, 0.74)}, # true teal (was sky-blue 0.28/0.72/1.0): separates the flood from the navy sky
 		],
+		# An image model runs the basin: it cuts robots out of what the player sees
+		# and makes others up. The water shows what is there (Watermark).
+		"watermark": true,
 		# Reactor dressing: drowned coolant columns standing out of the water to
 		# break sightlines + canisters/servers/crates for cover on the gantries.
 		"props": [

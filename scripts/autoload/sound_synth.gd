@@ -176,6 +176,11 @@ func _register_jobs() -> void:
 	_job("hole_eat", _hole_eat.bind(1.1))
 	_job("token_sure", _token_sure.bind(0.16))
 	_job("token_wrong", _token_wrong.bind(0.7))
+	_job("edit_select", _edit_select.bind(0.42))
+	_job("edit_erase", _edit_erase.bind(0.6))
+	_job("edit_cancel", _edit_cancel.bind(0.3))
+	_job("edit_learn", _edit_learn.bind(0.6))
+	_job("water_column", _water_column.bind(1.7))
 	_job("volley_ready", _volley_ready.bind(0.5))
 	_job("bottle_cold", _bottle_cold.bind(1.6))
 	_job("bottle_hot", _bottle_hot.bind(1.3))
@@ -2084,6 +2089,84 @@ func _volley_ready(duration: float) -> AudioStreamWAV:
 		var u := t / duration
 		var s := sin(TAU * 620.0 * t) * 0.5 + sin(TAU * 623.5 * t) * 0.4 + sin(TAU * 1240.0 * t) * 0.2 * u
 		_write(bytes, i, s * u * u * 0.7 * (1.0 - smoothstep(0.94, 1.0, u)))
+	return _to_stream(bytes)
+
+## A selection is drawn: a click, dashes ticking by, and a click.
+func _edit_select(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 7:
+			var at := t - 0.05 * k
+			if at >= 0.0:
+				s += sin(TAU * (1500.0 + 260.0 * k) * at) * exp(-at * 190.0) * (0.8 if k in [0, 6] else 0.35)
+		s += rng.randf_range(-1.0, 1.0) * exp(-t * 260.0) * 0.5
+		_write(bytes, i, s * 0.6)
+	return _to_stream(bytes)
+
+## A soft brush goes over something twice, and it is not there.
+func _edit_erase(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var r := rng.randf_range(-1.0, 1.0)
+		lp += (r - lp) * lerpf(0.5, 0.12, u)
+		low += (lp - low) * 0.06
+		var stroke := pow(absf(sin(PI * u * 2.0)), 0.7) * (1.0 - u * 0.5)
+		_write(bytes, i, ((lp - low) * 1.3 * stroke + sin(TAU * (520.0 - 380.0 * u) * t) * 0.16 * (1.0 - u)) * 0.9)
+	return _to_stream(bytes)
+
+## Undone: two notes back up.
+func _edit_cancel(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := sin(TAU * 392.0 * t) * exp(-t * 26.0)
+		if t > 0.09:
+			s += sin(TAU * 784.0 * t) * exp(-(t - 0.09) * 18.0)
+		_write(bytes, i, s * 0.55 * (1.0 - smoothstep(0.85, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## The model is pleased with what it was told: a chime, a third too cheerful.
+func _edit_learn(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 3:
+			var at := t - 0.075 * k
+			if at >= 0.0:
+				var f: float = [1046.5, 1318.5, 1568.0][k]
+				s += (sin(TAU * f * at) + 0.3 * sin(TAU * f * 2.01 * at)) * exp(-at * 9.0)
+		_write(bytes, i, s * 0.3 * (1.0 - smoothstep(0.9, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## A blast under water: a thud, the water going up, and all of it coming down again.
+func _water_column(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	var deep := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var r := rng.randf_range(-1.0, 1.0)
+		lp += (r - lp) * (0.12 + 0.5 * smoothstep(0.0, 0.25, u) * (1.0 - u))
+		deep += (r - deep) * 0.02
+		var up := exp(-t * 5.0) * smoothstep(0.0, 0.04, t)
+		var down := smoothstep(0.35, 0.55, u) * (1.0 - smoothstep(0.62, 1.0, u))
+		_write(bytes, i, (sin(TAU * (58.0 - 22.0 * u) * t) * exp(-t * 7.0) + deep * 4.0 * exp(-t * 4.0) + lp * (up * 1.1 + down * 0.8)) * 0.8)
 	return _to_stream(bytes)
 
 ## A cryo bottle bursts: a crack of glass, then a long breath out.

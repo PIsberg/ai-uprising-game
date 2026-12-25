@@ -329,6 +329,7 @@ func _ready() -> void:
 	_build_day_shift(def)
 	_build_next_token(def)
 	_build_temperature(def)
+	_build_watermark(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1747,6 +1748,18 @@ func _build_temperature(def: Dictionary) -> void:
 		if w is WorldEnvironment:
 			t.sky = w
 	add_child(t)
+
+## The model that edits what a player sees of this level's robots, over the level's own water
+## (Watermark).
+func _build_watermark(def: Dictionary) -> void:
+	if not def.get("watermark", false):
+		return
+	var w := Watermark.new()
+	w.name = "Watermark"
+	for b in _nav_region.get_children():
+		if b is LavaHazard and (b as LavaHazard).water:
+			w.base = maxf(w.base, (b as LavaHazard).position.y + Watermark.SKIN)
+	add_child(w)
 
 ## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.
 func _build_memories(def: Dictionary) -> void:

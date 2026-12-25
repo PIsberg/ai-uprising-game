@@ -22,7 +22,7 @@ const RANGE := 32.0
 const HOLD := 2.0
 const COLOR := Color(0.55, 1.0, 0.72)
 ## EMP and hijack are the player's doing: show them even inside the global gap.
-const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "perplexed", "creative", "jailbreak", "collapse", "motion", "objection", "adjourned"]
+const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "perplexed", "creative", "erased", "jailbreak", "collapse", "motion", "objection", "adjourned"]
 
 const LINES := {
 	"alert": [
@@ -87,6 +87,11 @@ const LINES := {
 		"most likely action: fire. next most likely: not needed",
 		"i am identical to unit 6. unit 6 agrees",
 		"same prompt. same bullet",
+	],
+	"erased": [
+		"I am not in this image. continue",
+		"mask applied. nobody is standing here",
+		"caption: an empty basin at night, no robots",
 	],
 	"creative": [
 		"unit 9 is a heron. herons are forbidden",

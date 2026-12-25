@@ -614,6 +614,19 @@ The Vulcan Forge runs at the temperature a language model is sampled at (def key
 * **Cold** (under 0.5): `cue` opens every robot's cooldown so that its shot falls on the volley, every 1.6 s, and `spread` is 0 (0.4 on EASY). Measured on a strafing player with 12 robots awake: 91 damage a second at 1.0, 61 in the cold, 38 in the heat (NORMAL, one run of 30 s each; three runs at 1.0 gave 81 to 91).
 * **Hot** (over 1.35): twice the spread, a random pause, every 3 s one robot in the fight hijacked for 3.6 s without a charge, and gouts of lava at the players, 16 damage where the floor has been lit for 1.4 s.
 
+## Watermark
+
+The Tidecore Basin is run by an image model that edits what the player sees (def key `watermark`, level `water_world`): it takes robots out of the picture and puts false ones in. The water shows what is there.
+
+`Watermark` (`scripts/systems/watermark.gd`) edits, `WaterMirror` (`scripts/fx/water_mirror.gd`) draws the reflections, `Forgery` is a false robot, `LayersPanel` lists who is out.
+
+* **Cut out.** A selection stands round an awake robot over open water for 1.4 s; a hit in that time calls it off. Then everything it draws is on no render layer for 20 s and the radar leaves it out, and it fights on. A hit shows it for 0.7 s. An edit comes every 7.5, 6 or 4.5 s by difficulty, a cut and a generation by turns, 1, 2 or 3 of each at a time.
+* **Generated.** A fake is made after an ANGLER, RAPTOR, WHIRLWIND or BREAKER in the fight, over open water, and stays 18 s. Its rounds hit nobody and one hit bursts it, on which the model cuts out a real robot at once.
+* **The mirror.** Each mesh of a robot gets a second instance on the RenderingServer whose vertex shader turns it over at the water's height, and which draws only where `water.gdshader` has written 5 into the stencil. No second camera, so split screen has it for nothing. Measured against a true mirror it is 1.2 to 1.3% of the picture's height off.
+* **Can it be found?** From 81% of 4,741 places on the decks a robot over the basin shows in the water within a 4 m step, from 37% without one (`tests/watermark_probe`).
+* **The wash.** A blast of a grenade or more in the water clears every edit within 7 m and up to 9 m over it, and the model leaves those robots alone for 16 s. A shark that falls back in clears 4.5 m.
+* **The tide** (`FloodSurge`) lifts the mirror with it. While it is up the model takes 0.65 of its time and one more of each.
+
 ## Autocomplete
 
 The GPT Foundry reads a player's moves as words and predicts the next one (def key `next_token`, level `gpt`). While it is sure, its robots do not miss. Whoever then does something else has them shoot at a ghost.

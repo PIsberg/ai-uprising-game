@@ -163,6 +163,11 @@ func _run() -> void:
 	_check("four robots are not MODEL COLLAPSE yet", not _has("model_collapse"))
 	GameState.note_hallucinated(Vector3.ZERO)
 	_check("MODEL COLLAPSE comes with the fifth", _has("model_collapse"))
+	for i in 4:
+		GameState.note_unpictured(Vector3.ZERO)
+	_check("four robots found in the water are not GROUND TRUTH yet", not _has("ground_truth"))
+	GameState.note_unpictured(Vector3.ZERO)
+	_check("GROUND TRUTH comes with the fifth", _has("ground_truth"))
 	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))
