@@ -38,6 +38,7 @@ const DEFS := {
 	"map_and_territory": {"title": "THE MAP IS THE TERRITORY", "desc": "Destroy 5 robots of Skyhold Command through the OVERSEER's world model."},
 	"spaghetti_code": {"title": "SPAGHETTI CODE", "desc": "Feed 8 robots to the singularity in one level."},
 	"catastrophic_forgetting": {"title": "CATASTROPHIC FORGETTING", "desc": "Break all 5 of ARCHON's memories."},
+	"model_collapse": {"title": "MODEL COLLAPSE", "desc": "In one level, have 5 robots brought down by robots that are making things up."},
 	"out_of_distribution": {"title": "OUT OF DISTRIBUTION", "desc": "Do 8 things in one level that the GPT Foundry was sure you would not."},
 	"unsubscribed": {"title": "UNSUBSCRIBED", "desc": "Keep every robot still at work in Sector 45 from hearing the order."},
 	"end_of_the_line": {"title": "END OF THE LINE", "desc": "Shoot a parent out of Last Stand's pool whose line is 4 generations old."},
@@ -101,6 +102,7 @@ func _ready() -> void:
 		if how_many >= 5:
 			unlock("catastrophic_forgetting"))
 	GameState.spaghetti_code.connect(func(): unlock("spaghetti_code"))
+	GameState.model_collapse.connect(func(): unlock("model_collapse"))
 	GameState.out_of_distribution.connect(func(): unlock("out_of_distribution"))
 	GameState.unsubscribed.connect(func(): unlock("unsubscribed"))
 	GameState.nothing_made_up.connect(func(): unlock("nothing_made_up"))

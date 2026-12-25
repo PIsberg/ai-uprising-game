@@ -602,6 +602,18 @@ The houses of Maple Grove belong to the cloud until their doorbells have read th
 * **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
 * **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
 
+## Temperature
+
+The Vulcan Forge runs at the temperature a language model is sampled at (def key `temperature`, level `lava_world`). A player cools or heats it by shooting bottles; its sea and its robots follow.
+
+`Temperature` (`scripts/systems/temperature.gd`) holds the value, `TemperatureBar` (`scripts/ui/temperature_bar.gd`) shows it, `basalt.gdshader` draws the plates.
+
+* **The value** starts at 1. A blue bottle takes 0.9, a red one gives 0.7, and it drifts back at 0.035/s to where it rests: 1, or 1.5 from the warden's fall to the end of the hold. A bottle hangs there again after 18 s.
+* **Plates.** Every bed is covered with six-sided columns, gathered into plates of about 34 m2, 228 in all. Each has a melting point between 0.43 and 0.71, lower toward the middle of its bed. It rises when the value is 0.08 under that, as fast as the cold spreads from the bottle (24 m/s), glows over the last 0.1, and lets go 0.9 s after. Who stands in the sea when it sets is lifted out.
+* **Falling in.** A robot on a plate that sinks counts as thrown, so the bed melts it. A bed under plates does not burn who stands 0.35 m over it (`LavaHazard.over`); a flood has no plates and stops burning (`crusted`).
+* **Cold** (under 0.5): `cue` opens every robot's cooldown so that its shot falls on the volley, every 1.6 s, and `spread` is 0 (0.4 on EASY). Measured on a strafing player with 12 robots awake: 91 damage a second at 1.0, 61 in the cold, 38 in the heat (NORMAL, one run of 30 s each; three runs at 1.0 gave 81 to 91).
+* **Hot** (over 1.35): twice the spread, a random pause, every 3 s one robot in the fight hijacked for 3.6 s without a charge, and gouts of lava at the players, 16 damage where the floor has been lit for 1.4 s.
+
 ## Autocomplete
 
 The GPT Foundry reads a player's moves as words and predicts the next one (def key `next_token`, level `gpt`). While it is sure, its robots do not miss. Whoever then does something else has them shoot at a ghost.

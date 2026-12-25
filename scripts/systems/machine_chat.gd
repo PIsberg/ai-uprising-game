@@ -128,6 +128,13 @@ const LINES := {
 		"no light escapes. no unit 7 either",
 		"in his time frame he is still falling. in mine he owes me 20",
 	],
+	"dream": [
+		"who set this to 2",
+		"unit 9 just shot unit 9b and said moo",
+		"creative writing majors",
+		"that robot is confident and wrong. promote it",
+		"please do not sample from that one again",
+	],
 	"perplexed": [
 		"p = 0.04 and it DID it",
 		"next token was left. it was not left",
@@ -191,5 +198,5 @@ const LINES := {
 ## Viewers each event brings (the cascade's scales with the chain).
 const HYPE := {
 	"intro": 0, "idle": 0, "cascade": 45, "execution": 60, "dodge": 50, "meltdown": 70, "scrapped": 55,
-	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "perplexed": 60, "outvoted": 150, "death": 0,
+	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "perplexed": 60, "dream": 70, "outvoted": 150, "death": 0,
 }

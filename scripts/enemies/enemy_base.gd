@@ -405,6 +405,8 @@ func _physics_process(delta: float) -> void:
 	_attack_timer = maxf(0.0, _attack_timer - delta)
 	if Groove.now != null:
 		_attack_timer = Groove.now.cue(self, _attack_timer) # in time with the music
+	if Temperature.now != null:
+		_attack_timer = Temperature.now.cue(self, _attack_timer) # all at once in the cold
 	_state_timer += delta
 	recoil = move_toward(recoil, 0.0, delta * 9.0)
 	_perceive()
@@ -737,6 +739,8 @@ func _hijack_zap(foe: Node3D) -> void:
 	if d:
 		var src: Node = _hijack_shooter if (_hijack_shooter != null and is_instance_valid(_hijack_shooter)) else self
 		d.apply_damage(HIJACK_ZAP_DAMAGE, src)
+		if Temperature.now:
+			Temperature.now.note_zap(self, foe)
 	var t: Node = HIJACK_TRACER.instantiate()
 	get_tree().current_scene.add_child(t)
 	if t.has_method("setup"):
@@ -2546,6 +2550,8 @@ func scatter_aim(dir: Vector3, extra_deg: float = 0.0) -> Vector3:
 	if NextToken.now: # the Foundry knows where they will be, or thinks so
 		dir = NextToken.now.aim(self, dir)
 		spread *= NextToken.now.spread(self)
+	if Temperature.now:
+		spread *= Temperature.now.spread()
 	if spread <= 0.0:
 		return dir
 	var axis := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5)

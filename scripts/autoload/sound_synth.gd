@@ -176,6 +176,12 @@ func _register_jobs() -> void:
 	_job("hole_eat", _hole_eat.bind(1.1))
 	_job("token_sure", _token_sure.bind(0.16))
 	_job("token_wrong", _token_wrong.bind(0.7))
+	_job("volley_ready", _volley_ready.bind(0.5))
+	_job("bottle_cold", _bottle_cold.bind(1.6))
+	_job("bottle_hot", _bottle_hot.bind(1.3))
+	_job("crust_rise", _crust_rise.bind(0.9))
+	_job("crust_crack", _crust_crack.bind(0.9))
+	_job("sea_spits", _sea_spits.bind(0.5))
 	_job("horn_tone", _horn_tone.bind(0.2))
 	_job("horn_order", _horn_order.bind(1.9))
 	_job("horn_dies", _horn_dies.bind(0.8))
@@ -2067,6 +2073,107 @@ func _hole_eat(duration: float) -> AudioStreamWAV:
 		var s := sin(ph + 1.4 * sin(ph * 1.5) * (1.0 - u)) * 0.6 * smoothstep(0.0, 0.03, u)
 		s += sin(TAU * 44.0 * t) * 0.8 * smoothstep(0.55, 0.7, u)
 		_write(bytes, i, tanh(s * 1.4) * 0.66 * (1.0 - smoothstep(0.8, 1.0, u)))
+	return _to_stream(bytes)
+
+## The forge in the cold: half a second of the same note from every robot, and then they fire.
+func _volley_ready(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var s := sin(TAU * 620.0 * t) * 0.5 + sin(TAU * 623.5 * t) * 0.4 + sin(TAU * 1240.0 * t) * 0.2 * u
+		_write(bytes, i, s * u * u * 0.7 * (1.0 - smoothstep(0.94, 1.0, u)))
+	return _to_stream(bytes)
+
+## A cryo bottle bursts: a crack of glass, then a long breath out.
+func _bottle_cold(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var hp := 0.0
+	var last := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var r := rng.randf_range(-1.0, 1.0)
+		hp = 0.86 * (hp + r - last)
+		last = r
+		var s := r * exp(-t * 38.0) + hp * 0.7 * smoothstep(0.0, 0.05, t) * pow(1.0 - u, 1.6)
+		for k in 5: # splinters
+			var at := t - 0.05 - 0.07 * k
+			if at > 0.0:
+				s += sin(TAU * (2300.0 + 610.0 * k) * at) * exp(-at * 34.0) * 0.16
+		_write(bytes, i, tanh(s * 1.2) * 0.7)
+	return _to_stream(bytes)
+
+## A gas bottle goes up: a thump, and a flame that finds air.
+func _bottle_hot(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		ph += TAU * lerpf(120.0, 34.0, sqrt(u)) / SR
+		lp += (rng.randf_range(-1.0, 1.0) - lp) * lerpf(0.4, 0.05, u)
+		var s := sin(ph) * exp(-t * 5.0) + lp * 1.9 * smoothstep(0.02, 0.18, t) * pow(1.0 - u, 1.4)
+		_write(bytes, i, tanh(s * 1.8) * 0.72)
+	return _to_stream(bytes)
+
+## Stone comes up out of the sea: a low grind that ends in a knock.
+func _crust_rise(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.07
+		var grit := lp * (0.6 + 0.4 * signf(sin(TAU * lerpf(26.0, 48.0, u) * t)))
+		var b := t - 0.7 * duration
+		var s := grit * 2.6 * smoothstep(0.0, 0.1, u) * (1.0 - smoothstep(0.65, 0.78, u))
+		if b > 0.0:
+			s += sin(TAU * 74.0 * b) * exp(-b * 20.0) + rng.randf_range(-1.0, 1.0) * exp(-b * 60.0) * 0.4
+		_write(bytes, i, tanh(s * 1.4) * 0.66)
+	return _to_stream(bytes)
+
+## A plate is about to go: cracks run through it, closer and closer together.
+func _crust_crack(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var next := 0.0
+	var hit := -1.0
+	var f := 900.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		if t >= next:
+			hit = t
+			f = rng.randf_range(500.0, 1700.0)
+			next = t + lerpf(0.2, 0.035, u) * rng.randf_range(0.7, 1.3)
+		var a := t - hit
+		var s := (rng.randf_range(-1.0, 1.0) * 0.8 + sin(TAU * f * a) * 0.5) * exp(-a * 90.0) * lerpf(0.5, 1.0, u)
+		s += rng.randf_range(-1.0, 1.0) * 0.07 * u
+		_write(bytes, i, tanh(s * 1.4) * 0.66 * (1.0 - smoothstep(0.96, 1.0, u)))
+	return _to_stream(bytes)
+
+## The sea throws something: a thick bubble, and what comes out of it.
+func _sea_spits(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		ph += TAU * lerpf(70.0, 330.0, pow(u, 1.6)) / SR
+		var s := sin(ph) * sin(PI * minf(u * 1.5, 1.0)) + rng.randf_range(-1.0, 1.0) * 0.3 * smoothstep(0.3, 0.45, u) * (1.0 - u)
+		_write(bytes, i, tanh(s * 1.5) * 0.62)
 	return _to_stream(bytes)
 
 ## The Foundry is sure: a key goes down and stays down.

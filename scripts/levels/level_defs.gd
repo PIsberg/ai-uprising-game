@@ -313,6 +313,11 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 		t["pos"] = _sv(t["pos"], s)
 	if def.has("dream_lift"):
 		def["dream_lift"]["pos"] = _sv(def["dream_lift"]["pos"], s)
+	if def.has("temperature"):
+		var heat: Dictionary = def["temperature"]
+		heat["stations"] = (heat["stations"] as Array).map(func(at: Vector3) -> Vector3: return _sv(at, s))
+		if heat.has("gauge"):
+			heat["gauge"] = _sv(heat["gauge"], s)
 	if (def.get("next_token", {}) as Dictionary).has("halo"):
 		def["next_token"]["halo"] = _sv(def["next_token"]["halo"], s)
 	if def.has("day_shift"):
@@ -6932,6 +6937,17 @@ static func _lava_world() -> Dictionary:
 			{"pos": Vector3(-31, 0, 0), "size": Vector2(10, 52), "dmg": 16.0},
 			{"pos": Vector3(31, 0, 0), "size": Vector2(10, 52), "dmg": 16.0},
 		],
+		# The sea has a temperature, a model's: a blue bottle shot open sets it into plates
+		# that carry a player, and makes the robots deterministic; a red one makes both
+		# boil. Every mast stands in the sea, 2 m and more off the walkways: the pair by
+		# the spawn island is the first thing on the left. While the forge is furious it
+		# runs hot by itself (Temperature).
+		"temperature": {
+			"stations": [Vector3(-18.5, 0, -8.5), Vector3(9.5, 0, -4.5), Vector3(8.5, 0, 5.5), Vector3(-13, 0, 16),
+				Vector3(-29, 0, 3), Vector3(-1, 0, -28), Vector3(28.5, 0, -0.5)],
+			"gauge": Vector3(8.5, 0, -10.5),
+			"fury_after": ["hvt", "gen1", "gen2", "gen3"], "fury_until": "survive",
+		},
 		"lore": [
 			{"id": "lore_crucible", "title": "FOUNDRY DIRECTIVE", "pos": Vector3(14, 1.7, 14), "color": Color(1, 0.6, 0.3),
 				"text": "Reclamation directive: obsolete hardware is fed to the sea. The catwalks were never meant to carry your weight. We are counting on it."},

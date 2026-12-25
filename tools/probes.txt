@@ -90,6 +90,8 @@ res://tests/corner_walk_probe.tscn
 res://tests/nav_solids_probe.tscn
 # Sector 45's robots that never got the order, and the loudspeakers that would tell them.
 res://tests/day_shift_probe.tscn
+# The forge at the temperature the player sets: plates on the sea, volleys, robots that dream.
+res://tests/temperature_probe.tscn
 # The Foundry reads the player's moves, predicts them, and shoots at a ghost when it is wrong.
 res://tests/next_token_probe.tscn
 # The Singularity Core's black hole: bent shots, what it eats, PROMETHEUS over its edge.

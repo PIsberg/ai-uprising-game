@@ -328,6 +328,7 @@ func _ready() -> void:
 	_build_event_horizon(def)
 	_build_day_shift(def)
 	_build_next_token(def)
+	_build_temperature(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1727,6 +1728,25 @@ func _build_next_token(def: Dictionary) -> void:
 	n.deep_after = str(c.get("deep_after", ""))
 	n.deep_until = str(c.get("deep_until", ""))
 	add_child(n)
+
+## The forge's temperature, the bottles that change it and the sea it sets (Temperature).
+func _build_temperature(def: Dictionary) -> void:
+	var c: Dictionary = def.get("temperature", {})
+	if c.is_empty():
+		return
+	var t := Temperature.new()
+	t.name = "Temperature"
+	t.stations = c.get("stations", [])
+	t.gauge = c.get("gauge", Vector3.INF)
+	t.fury_after = c.get("fury_after", [])
+	t.fury_until = str(c.get("fury_until", ""))
+	for b in _nav_region.get_children():
+		if b is LavaHazard and not (b as LavaHazard).water:
+			t.beds.append(b)
+	for w in get_children():
+		if w is WorldEnvironment:
+			t.sky = w
+	add_child(t)
 
 ## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.
 func _build_memories(def: Dictionary) -> void:

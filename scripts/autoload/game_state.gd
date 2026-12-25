@@ -794,6 +794,19 @@ func note_perplexed(times: int, world_pos: Vector3) -> void:
 	if times == OUT_OF_DISTRIBUTION:
 		out_of_distribution.emit()
 
+## A robot that was making things up brought down one of its own (Temperature).
+const HALLUCINATED_BONUS := 60
+const MODEL_COLLAPSE := 5 ## of them in one level
+var stat_hallucinated := 0
+func note_hallucinated(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(HALLUCINATED_BONUS)
+	stat_hallucinated += 1
+	environmental_kill.emit("hallucinated", world_pos)
+	if stat_hallucinated == MODEL_COLLAPSE:
+		model_collapse.emit()
+
 ## A frozen robot broke (IceShell). The robot's own kill has paid.
 const SHATTER_BONUS := 60
 func note_shatter(world_pos: Vector3) -> void:
@@ -1509,6 +1522,7 @@ func reset_level_stats() -> void:
 	stat_scrapped = 0
 	stat_kept = 0
 	stat_predicted = -1.0
+	stat_hallucinated = 0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -3015,6 +3029,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal model_collapse ## five robots of one level fell to robots that made things up (Temperature, Achievements)
 signal out_of_distribution ## a player has perplexed the Foundry eight times (NextToken, Achievements)
 signal unsubscribed      ## not one robot at work in Sector 45 heard the order (DayShift, Achievements)
 signal nothing_made_up  ## the DreamLift ridden to its end without one wrong answer (Achievements)

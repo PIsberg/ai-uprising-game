@@ -25,6 +25,8 @@ const LINE_LIFE := 7.0    ## seconds a line stays before it fades
 const IDLE_GAP := 22.0    ## a quiet stretch this long gets an idle line
 const BASE_VIEWERS := 140 ## + VIEWERS_PER_LEVEL per campaign level
 const VIEWERS_PER_LEVEL := 85
+## Kinds of environmental_kill that have lines of their own in MachineChat; the rest are melted or scrapped.
+const POOL_OF := {"singularity": "hole", "kept": "shift", "perplexed": "perplexed", "hallucinated": "dream"}
 const CHATTER := ["intro", "idle"] ## kinds that yield to any event inside MIN_GAP
 const DEATH_KEEP := 0.7   ## share of the audience that stays when you die
 const DECAY := 0.04       ## share of the hype above base that leaves per DECAY_TICK
@@ -73,7 +75,7 @@ func _ready() -> void:
 			_event("cascade", MachineChat.HYPE["cascade"] * pops))
 	GameState.execution.connect(func(_p: Vector3) -> void: _event("execution"))
 	GameState.environmental_kill.connect(func(k: String, _p: Vector3) -> void:
-		_event("hole" if k == "singularity" else ("shift" if k == "kept" else ("perplexed" if k == "perplexed" else ("meltdown" if k in GameState.MELTDOWN_KINDS else "scrapped")))))
+		_event(POOL_OF.get(k, "meltdown" if k in GameState.MELTDOWN_KINDS else "scrapped")))
 	GameState.perfect_dodge.connect(func() -> void: _event("dodge"))
 	GameState.rampage_changed.connect(func(tier: int, _n: String) -> void:
 		if tier > 0:

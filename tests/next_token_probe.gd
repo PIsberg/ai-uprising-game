@@ -174,7 +174,8 @@ func _aim() -> void:
 			var gap := 0.0
 			h = await _under_fire(g, NextToken.LOST - 0.9)
 			gap = nt.readers[0].ghost.distance_to(player.global_position)
-			_check(h[0] == 0 and h[1] > 12, "and its rounds go where they would have been", "(%d of %d hit, the ghost is %.0f m off)" % [h[0], h[1], gap])
+			# The first of them leaves while the ghost is still beside the player.
+			_check(h[0] <= 2 and h[1] > 12, "and its rounds go where they would have been", "(%d of %d hit, the ghost is %.0f m off)" % [h[0], h[1], gap])
 			await _until(func() -> bool: return nt.readers[0].miss <= 0.0, 4.0)
 			h = await _under_fire(g, 1.5)
 			_check(h[0] >= 2, "and once it has read on they find who stands there", "(%d of %d)" % h)

@@ -158,6 +158,11 @@ func _run() -> void:
 	_check("seven surprises are not OUT OF DISTRIBUTION yet", not _has("out_of_distribution"))
 	GameState.note_perplexed(8, Vector3.ZERO)
 	_check("OUT OF DISTRIBUTION comes with the eighth", _has("out_of_distribution"))
+	for i in 4:
+		GameState.note_hallucinated(Vector3.ZERO)
+	_check("four robots are not MODEL COLLAPSE yet", not _has("model_collapse"))
+	GameState.note_hallucinated(Vector3.ZERO)
+	_check("MODEL COLLAPSE comes with the fifth", _has("model_collapse"))
 	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))
