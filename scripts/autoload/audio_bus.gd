@@ -8,6 +8,10 @@ extends Node
 # meaningfully taxing the audio mixer.
 const POOL_SIZE := 24
 
+## Ids that sound like another and mean something else to who listens to `sounded`: a plasma
+## round's burst is no blast.
+const SAME_SOUND := {"round_burst": "explosion"}
+
 ## A positional sound was asked for, whether or not anything played (EchoSight draws them).
 signal sounded(id: String, at: Vector3, volume_db: float)
 
@@ -647,6 +651,7 @@ func _get_synth() -> Node:
 	return _synth
 
 func synth(id: String) -> AudioStream:
+	id = SAME_SOUND.get(id, id)
 	# Prefer a real sample file if one exists; otherwise use the synth.
 	var sample := _resolve_sample(id)
 	if sample:

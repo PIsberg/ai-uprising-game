@@ -399,6 +399,8 @@ func _explode(pos: Vector3) -> void:
 	if scene:
 		var big := _splash_radius >= 3.0
 		var blast := (BIG_BLAST if big else SMALL_BLAST).instantiate()
+		if not big:
+			blast.set("of_a_round", true)
 		scene.add_child(blast)
 		(blast as Node3D).global_position = pos
 		# Scale heavy blasts up with their splash so big rounds feel weighty.
