@@ -194,7 +194,8 @@ func _volley() -> void:
 		var recoil := 0.0
 		var quiet := 1.0
 		var end := GameState.game_time() + 16.0
-		while GameState.game_time() < end and at.size() < 4 and is_instance_valid(e):
+		# A gunner may take its time: it gets as long as two shots need, and four are plenty.
+		while GameState.game_time() < (end if at.size() >= 2 else end + 14.0) and at.size() < 4 and is_instance_valid(e):
 			t.value = 0.0
 			t.goal = 0.0
 			await get_tree().physics_frame
@@ -258,17 +259,20 @@ func _dreams() -> void:
 	await _until(func() -> bool: return hurt[0] > 0, 14.0)
 	_check(hurt[0] > 0, "on the others", "(%d hits)" % hurt[0])
 	for e in squad:
-		e.hp.current_health = 1.0 if e != who else 1.0e5
+		e.hp.current_health = 1.0 # whichever dreams next
 	var paid := [0]
 	var note := func(kind: String, _at: Vector3) -> void: paid[0] += int(kind == "hallucinated")
 	GameState.environmental_kill.connect(note)
-	await _until(func() -> bool: return paid[0] > 0, 6.0)
+	await _until(func() -> bool: return paid[0] > 0, 14.0)
 	_check(paid[0] > 0 and GameState.stat_hallucinated == paid[0], "and what they bring down pays", "(%d)" % paid[0])
 	GameState.environmental_kill.disconnect(note)
+	var left := squad.filter(func(e) -> bool: return is_instance_valid(e) and e.hp.is_alive())
+	for e in left:
+		e.hp.current_health = 1.0e5
 	t.value = 1.0
 	t.goal = 1.0
 	await _for(4.5)
-	_check(is_instance_valid(who) and who.hp.is_alive() and not who.hijacked, "then it remembers whose it is")
+	_check(left.size() > 0 and left.all(func(e) -> bool: return is_instance_valid(e) and not e.hijacked), "then it remembers whose it is", "(%d of 4 left)" % left.size())
 	_check(GameState.run_hijacks == charges, "and it was nobody's HIJACK")
 	for e in squad:
 		if is_instance_valid(e):

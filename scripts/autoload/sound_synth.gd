@@ -2562,7 +2562,7 @@ func _lift_muzak(duration: float) -> AudioStreamWAV:
 			var t := float(j) / SR_LOW
 			var env := minf(1.0, t * 220.0) * exp(-t * decay) * (1.0 - smoothstep(0.9, 1.1, t)) * gain
 			var v := sin(TAU * f * t) * env
-			if t < 0.6: # the strike; after that it is under 1%
+			if t < 0.38: # the strike; after that it is under 1% of what the note began with
 				v = (sin(TAU * f * t + 0.9 * exp(-t * 8.0) * sin(TAU * f * 2.0 * t)) + 0.2 * sin(TAU * f * 3.0 * t) * exp(-t * 12.0)) * env
 			for k in from:
 				buf[(k + j) % n] += v # over the seam: the last note rings into the first bar
