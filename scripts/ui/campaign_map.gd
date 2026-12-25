@@ -30,6 +30,13 @@ var _intel_title: Label
 var _intel_act: Label
 var _intel_body: Label
 var _motes: Array = []   # drifting holographic dust [{p, v, r, a}]
+# TRANSFER LEARNING: another level's rule to play the cleared sector by (RuleBook).
+var _rule := ""               # the one picked for the sector the intel shows ("" = its own only)
+var _rule_for: int = -1       # that sector
+var _rule_box: VBoxContainer
+var _rule_row: HFlowContainer
+var _rule_text: Label
+var _rule_go: Button
 
 ## Per-act accent colours for the route bands + act headers.
 const ACT_COLORS := [Color(0.45, 0.8, 1.0), Color(0.7, 0.95, 0.45),
@@ -149,12 +156,92 @@ func _build_intel() -> void:
 	vb.add_child(_intel_act)
 	var sep := HSeparator.new()
 	vb.add_child(sep)
+	_build_rules(vb)
 	_intel_body = Label.new()
 	_intel_body.add_theme_font_size_override("font_size", 14)
 	_intel_body.add_theme_color_override("font_color", Color(0.78, 0.9, 0.96))
 	_intel_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_intel_body)
 	_set_intel(-1)
+
+## TRANSFER LEARNING: a cleared sector can be played again by another level's rule. A button for
+## each it takes, what the picked one does, and a way in for whoever holds a mouse.
+func _build_rules(into: VBoxContainer) -> void:
+	_rule_box = VBoxContainer.new()
+	_rule_box.name = "Rules"
+	_rule_box.add_theme_constant_override("separation", 5)
+	into.add_child(_rule_box)
+	var head := Label.new()
+	head.text = "TRANSFER LEARNING: play it by another level's rule  [T] / (Y)"
+	head.add_theme_font_size_override("font_size", 13)
+	head.add_theme_color_override("font_color", Color(1.0, 0.82, 0.38))
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rule_box.add_child(head)
+	_rule_row = HFlowContainer.new()
+	_rule_box.add_child(_rule_row)
+	_rule_text = Label.new()
+	_rule_text.add_theme_font_size_override("font_size", 13)
+	_rule_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rule_box.add_child(_rule_text)
+	_rule_go = Button.new()
+	_rule_go.text = "DEPLOY  ▸"
+	_rule_go.focus_mode = Control.FOCUS_NONE
+	_rule_go.pressed.connect(func() -> void: _on_node_pressed(_rule_for))
+	_rule_box.add_child(_rule_go)
+	_rule_box.add_child(HSeparator.new())
+
+## The rules sector i can be played by: none until it is cleared.
+func rules_of(i: int) -> Array:
+	if i < 0 or i >= _nodes.size():
+		return []
+	var id: String = _nodes[i]["id"]
+	var cleared: bool = i < _frontier or (i == _frontier and GameState.level_bests.has(id))
+	return RuleBook.takes(id) if cleared else []
+
+func _show_rules(i: int) -> void:
+	if i != _rule_for:
+		_rule = ""
+		_rule_for = i
+	var rules := rules_of(i)
+	_rule_box.visible = not rules.is_empty()
+	for b in _rule_row.get_children():
+		_rule_row.remove_child(b)
+		b.queue_free()
+	if rules.is_empty():
+		return
+	var done: Array = GameState.level_transfers.get(_nodes[i]["id"], [])
+	for kind: String in rules:
+		var b := Button.new()
+		b.name = kind
+		b.toggle_mode = true
+		b.button_pressed = kind == _rule
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = ("✓ " if kind in done else "") + tr(RuleBook.KINDS[kind]["level"])
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.add_theme_font_size_override("font_size", 13)
+		var col: Color = RuleBook.KINDS[kind]["color"]
+		b.add_theme_color_override("font_color", col.lightened(0.35))
+		b.add_theme_color_override("font_pressed_color", Color.WHITE)
+		b.pressed.connect(func() -> void: _pick_rule("" if _rule == kind else kind))
+		_rule_row.add_child(b)
+	_rule_text.visible = _rule != ""
+	_rule_go.visible = _rule != ""
+	if _rule != "":
+		_rule_text.text = tr(RuleBook.lent_text(_rule)) + ("" if _rule in done else "  " + tr("+%d the first time.") % GameState.TRANSFER_BONUS)
+
+func _pick_rule(kind: String) -> void:
+	_rule = kind
+	_show_rules(_rule_for)
+
+## The next of them, and after the last the sector's own again.
+func _next_rule() -> void:
+	var rules := rules_of(_rule_for)
+	if rules.is_empty():
+		AudioBus.play_synth_ui("ui_deny", -6.0)
+		return
+	var at := rules.find(_rule) + 1
+	_pick_rule(rules[at] if at < rules.size() else "")
+	AudioBus.play_synth_ui("broadcast_blip", -14.0, 1.7)
 
 ## Snake the nodes across the screen and size/colour each by its state.
 func _relayout() -> void:
@@ -352,6 +439,21 @@ func _draw() -> void:
 				var a0 := _time * 0.8 + q * (TAU / 4.0)
 				draw_arc(d["pos"], rr + 4.0, a0 - 0.18, a0 + 0.18, 6, Color(hc.r, hc.g, hc.b, 0.9), 2.5)
 
+	# A light under each cleared sector for every rule it takes: lit when it was cleared by it.
+	for d in _nodes:
+		var rules := rules_of(d["idx"])
+		var won: Array = GameState.level_transfers.get(d["id"], [])
+		for k in rules.size():
+			var r2 := NODE_R * (1.35 if d["boss"] else 1.0) + 2.0
+			var a1 := PI * 0.5 + (k - (rules.size() - 1) * 0.5) * -0.34
+			var at: Vector2 = d["pos"] + Vector2(cos(a1), sin(a1)) * r2
+			var c: Color = RuleBook.KINDS[rules[k]]["color"]
+			draw_circle(at, 5.0, COL_BG)
+			if rules[k] in won:
+				draw_circle(at, 4.0, c)
+			else:
+				draw_arc(at, 3.5, 0.0, TAU, 12, Color(c.r, c.g, c.b, 0.55), 1.2)
+
 	# --- hologram juice ---
 	# A scanline band sweeping down the screen (CRT/holo read).
 	var sy := fmod(_time * 95.0, size.y + 160.0) - 80.0
@@ -404,6 +506,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_on_back()
+	elif _asks_rule(event):
+		get_viewport().set_input_as_handled()
+		_next_rule()
 	elif event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
 		_on_node_pressed(_sel)
@@ -413,6 +518,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up"):
 		get_viewport().set_input_as_handled()
 		_move_sel(-1)
+
+func _asks_rule(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		return event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_T
+	return event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y
 
 func _move_sel(d: int) -> void:
 	if _nodes.is_empty():
@@ -427,6 +537,7 @@ func _move_sel(d: int) -> void:
 func _set_intel(i: int) -> void:
 	if _intel_title == null:
 		return
+	_show_rules(i)
 	if i < 0 or i >= _nodes.size():
 		_intel_title.text = "SECTOR INTEL"
 		_intel_act.text = ""
@@ -503,7 +614,7 @@ func _on_node_pressed(i: int) -> void:
 		AudioBus.play_synth_ui("ui_deny", -6.0)
 		return
 	AudioBus.play_synth_ui("pickup_health", -6.0, 1.4)
-	GameState.go_to_level(_campaign()[i])
+	GameState.go_to_level(_campaign()[i], false, _rule if i == _rule_for else "")
 
 func _on_back() -> void:
 	AudioBus.play_synth_ui("ui_back", -8.0)

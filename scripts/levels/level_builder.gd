@@ -330,6 +330,7 @@ func _ready() -> void:
 	_build_next_token(def)
 	_build_temperature(def)
 	_build_watermark(def)
+	_build_transfer(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1760,6 +1761,18 @@ func _build_watermark(def: Dictionary) -> void:
 		if b is LavaHazard and (b as LavaHazard).water:
 			w.base = maxf(w.base, (b as LavaHazard).position.y + Watermark.SKIN)
 	add_child(w)
+
+## Another level's rule beside this one's own (Transfer), if the campaign map asked for one.
+func _build_transfer(def: Dictionary) -> void:
+	var rule := GameState.transfer_rule(level_id)
+	if rule == "":
+		return
+	var bpm := AudioBus.music_bpm(def.get("music", LEVEL_MUSIC.get(level_id, "music_techno")))
+	var t := Transfer.new()
+	t.name = "Transfer"
+	t.kind = rule
+	t.rule = Transfer.make(rule, def.get("floor_size", Vector2(60, 60)), bpm, Landmark.heading_for(def))
+	add_child(t)
 
 ## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.
 func _build_memories(def: Dictionary) -> void:

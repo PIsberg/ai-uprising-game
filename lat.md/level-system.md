@@ -627,6 +627,16 @@ The Tidecore Basin is run by an image model that edits what the player sees (def
 * **The wash.** A blast of a grenade or more in the water clears every edit within 7 m and up to 9 m over it, and the model leaves those robots alone for 16 s. A shark that falls back in clears 4.5 m.
 * **The tide** (`FloodSurge`) lifts the mirror with it. While it is up the model takes 0.65 of its time and one more of each.
 
+## Transfer Learning
+
+Five levels' own rules can be lent to another: by the campaign map for a replay ([[meta-systems#Transfer Learning]]) and by ARCHON, which remembers them.
+
+`Transfer` (`scripts/systems/transfer.gd`) starts one beside the level's own and announces it after 2.5 s. `RuleBook` (`scripts/systems/rule_book.gd`) holds names, colours, texts and `TAKES`, and loads nothing.
+
+* **What is lent.** The eye (`AttentionHead`), the cold (`ColdFront`), the beat (`Groove`, at `AudioBus.music_bpm` of the level's song), the dark (`EchoSight`) and `Lightness`, a quarter of the gravity for players and robots. `Transfer.make(kind, extent, bpm, heading)` makes any of them, each with a `dismiss()` that puts back what it changed.
+* **What fits.** 19 levels take 44 rules between them. Eye and cold need the sky; a front also needs a lee that whoever walks at the warning reaches from every place on a 6 m grid, which left it out of Maple Grove Plaza, the GROK Black-Site, the Hollow and the Sunblind Expanse. The dark goes where no lava is, the low gravity where a roof is. No level is lent the rule it has.
+* **Together.** `Transfer.coming` keeps an eye shut while a front is on its way, whichever of the two is the level's own.
+
 ## Autocomplete
 
 The GPT Foundry reads a player's moves as words and predicts the next one (def key `next_token`, level `gpt`). While it is sure, its robots do not miss. Whoever then does something else has them shoot at a ghost.

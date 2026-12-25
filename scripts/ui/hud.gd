@@ -1245,6 +1245,9 @@ func _on_level_completed() -> void:
 	elif GameState.is_uprising():
 		win_title.text = tr("SECTOR %d/%d CLEARED") % [int(GameState.uprising["sector"]) + 1, (GameState.uprising["levels"] as Array).size()]
 		win_continue.text = tr("Draft  ▸") if GameState.has_next_level() else tr("Finish")
+	elif GameState.is_transfer():
+		win_title.text = tr("SECTOR CLEARED")
+		win_continue.text = tr("Campaign map  ▸")
 	elif GameState.has_next_level():
 		win_title.text = tr("SECTOR CLEARED")
 		win_continue.text = "Continue  ▸"
@@ -1291,8 +1294,9 @@ func _on_level_completed() -> void:
 		win_title.text += "\n\n" + assess
 	_update_debrief_block()
 	_update_lead_block()
-	# A Daily Op waits on the button: it goes back to the menu, not on to a next level.
-	if GameState.has_next_level() and not GameState.is_daily_op() and not _auto_advance_armed:
+	# A Daily Op waits on the button: it goes back to the menu, not on to a next level. So does a
+	# TRANSFER, to the map.
+	if GameState.has_next_level() and not GameState.is_daily_op() and not GameState.is_transfer() and not _auto_advance_armed:
 		_auto_advance_armed = true
 		var tmr := get_tree().create_timer(3.5, true)
 		tmr.timeout.connect(_auto_advance)
@@ -1385,6 +1389,9 @@ func _update_highlights_block() -> void:
 		bits.append(tr("%d%% PREDICTABLE") % roundi(guessed * 100.0))
 	if scrapped > 0:
 		bits.append("%d %s" % [scrapped, tr("SCRAPPED")])
+	if _last_stats.has("transfer"):
+		bits.push_front(tr("TRANSFER LEARNING: %s") % tr(RuleBook.KINDS[_last_stats["transfer"]]["level"])
+			+ (" +%d" % GameState.TRANSFER_BONUS if bool(_last_stats.get("transfer_new", false)) else ""))
 	if bounties > 0:
 		bits.append("%d %s" % [bounties, tr("BOUNTY") if bounties == 1 else tr("BOUNTIES")])
 	if dodges > 0:
@@ -1420,7 +1427,7 @@ func _update_lead_block() -> void:
 		var vbox := win_title.get_parent()
 		vbox.add_child(_lead_label)
 		vbox.move_child(_lead_label, win_title.get_index() + 1)
-	var lead := "" if GameState.is_daily_op() 		else StoryArc.lead(GameState.level_id_from_path(GameState.current_level_path))
+	var lead := "" if GameState.is_daily_op() or GameState.is_transfer() 		else StoryArc.lead(GameState.level_id_from_path(GameState.current_level_path))
 	_lead_label.visible = lead != ""
 	_lead_label.text = tr("◆ LEAD: %s") % tr(lead)
 

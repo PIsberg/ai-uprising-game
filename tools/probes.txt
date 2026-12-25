@@ -223,6 +223,8 @@ res://tests/muzzle_ring_probe.tscn
 res://tests/viewmodel_hands_probe.tscn
 res://tests/muzzle_flash_probe.tscn
 res://tests/tracer_streak_probe.tscn
+# TRANSFER LEARNING: a cleared level by another level's rule, from the map and back; all 44 pairs built.
+res://tests/transfer_probe.tscn
 res://tests/gun_finish_probe.tscn
 res://tests/idle_breath_probe.tscn
 res://tests/trigger_pull_probe.tscn

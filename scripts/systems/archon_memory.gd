@@ -17,18 +17,7 @@ extends Node3D
 signal took(kinds: Array)     ## what runs from this wave on
 signal forgot(kind: String)
 
-const KINDS := {
-	"eye": {"level": "THE HOLLOW", "color": Color(0.62, 0.38, 1.0),
-		"text": "The eye opens. In its light, stand still."},
-	"cold": {"level": "FROSTBREAK", "color": Color(0.55, 0.85, 1.0),
-		"text": "The wind freezes what it finds in the open. ARCHON is in the open."},
-	"beat": {"level": "NEON ARCADE", "color": Color(1.0, 0.25, 0.75),
-		"text": "They fire on the beat. Shoot on it and you hit harder."},
-	"dark": {"level": "LIGHTS OUT", "color": Color(1.0, 0.24, 0.12),
-		"text": "You see what makes a sound. So do they."},
-	"light": {"level": "GROK", "color": Color(0.98, 0.86, 0.45),
-		"text": "A quarter of the gravity. Jump."},
-}
+const KINDS := RuleBook.KINDS
 ## What the dark cannot be paired with: a light that looks, and a floor that glows.
 const ALONE := {"dark": ["eye", "beat"]}
 const TEACH := "SNOW GLOBES: each is a level ARCHON remembers, and its rule. Break one while the shield is down and that rule is gone for good. The one that says NEXT is next."
@@ -37,9 +26,7 @@ const ORBIT := 7.4        ## m from the middle of ARCHON
 const NEAR := 5.6         ## ... for the ones it has taken in
 const HIGH := 3.7
 const TURN := 0.17        ## rad/s
-const GRAVITY := 0.25     ## of the usual
 const SCORE := 150
-const SOFTLY := 1.2       ## s for the dark to fall and to lift
 
 var bpm := 96.0           ## of the level's own music
 var extent := Vector2(100, 100)
@@ -51,7 +38,6 @@ var running: Array[String] = []
 var deck: Array[String] = [] ## the first of them is next
 
 var _systems := {}        ## kind -> the level's system
-var _light: Array = []    ## bodies whose gravity is turned down
 var _look := 0.0
 var _turn := 0.0
 var _over := false
@@ -76,9 +62,6 @@ func _ready() -> void:
 		g.hp.current_health = g.hp.max_health
 		g.hp.died.connect(func(_s: Node) -> void: _forget(g.kind))
 		globes[g.kind] = g
-
-func _exit_tree() -> void:
-	_weigh()
 
 ## The attention head asks (group flood_surge): one thing to run from at a time.
 func coming() -> bool:
@@ -188,55 +171,23 @@ func _end() -> void:
 # ---------- the rules ----------
 
 func _start(kind: String) -> void:
-	var s: Node3D = null
-	match kind:
-		"eye":
-			var a := AttentionHead.new()
-			a.heading = heading
-			a.first = 7.0
-			a.every = 13.0
-			s = a
-		"cold":
-			var c := ColdFront.new()
-			c.extent = extent
-			c.first = 2.5
-			c.every = 25.0
-			s = c
-		"beat":
-			var g := Groove.new()
-			g.extent = extent
-			g.bpm = bpm
-			s = g
-		"dark":
-			var e := EchoSight.new()
-			e.fall = SOFTLY
-			s = e
-	if s:
-		s.name = "Memory_" + kind
-		_systems[kind] = s
-		get_parent().add_child(s)
+	var s := Transfer.make(kind, extent, bpm, heading)
+	if kind == "eye": # sooner and more often than at home: a wave is short
+		(s as AttentionHead).first = 7.0
+		(s as AttentionHead).every = 13.0
+	elif kind == "cold":
+		(s as ColdFront).first = 2.5
+		(s as ColdFront).every = 25.0
+	s.name = "Memory_" + kind
+	_systems[kind] = s
+	get_parent().add_child(s)
 
 func _stop(kind: String) -> void:
 	running.erase(kind)
-	if kind == "light":
-		_weigh()
 	var s: Node = _systems.get(kind)
 	_systems.erase(kind)
 	if s != null and is_instance_valid(s):
 		s.call("dismiss")
-
-## What was light is as heavy as it ever was.
-func _weigh() -> void:
-	for b in _light:
-		if is_instance_valid(b):
-			b.set("gravity_scale", 1.0)
-	_light.clear()
-
-func _lighten() -> void:
-	for b: Node in GameState.players() + get_tree().get_nodes_in_group("enemy"):
-		if b not in _light and "gravity_scale" in b:
-			b.set("gravity_scale", GRAVITY)
-			_light.append(b)
 
 # ---------- the ring ----------
 
@@ -249,8 +200,6 @@ func _physics_process(delta: float) -> void:
 				if n is EnemyArchon:
 					adopt(n)
 					break
-		if "light" in running:
-			_lighten()
 	if boss == null:
 		return
 	_turn += TURN * delta

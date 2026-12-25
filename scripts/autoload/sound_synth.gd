@@ -1175,7 +1175,7 @@ func _techno_loop() -> AudioStream:
 	var roots := [55.0, 55.0, 65.41, 73.42, 55.0, 55.0, 49.0, 65.41,
 		55.0, 55.0, 65.41, 73.42, 82.41, 73.42, 65.41, 49.0]
 	var arp := [220.0, 261.63, 329.63, 261.63, 246.94, 329.63, 392.0, 329.63]
-	return _music_track(128.0, roots, arp, {})
+	return _music_track(MUSIC_BPM["music_techno"], roots, arp, {})
 
 ## Parameterised 16-step music loop so each level theme gets its own track from
 ## the same engine. `roots` is the per-step bass note, `arp` the lead sequence;
@@ -1193,6 +1193,9 @@ func _techno_loop() -> AudioStream:
 ## the synth's whole boot build up from 8.3 s to 12.3 s.
 const MUSIC_LAYERS := ["bed", "drums", "lead", "hot"]
 const MUSIC_GAIN := 0.85
+## Beats a minute of each theme. Groove counts them (AudioBus.music_bpm).
+const MUSIC_BPM := {"music_techno": 128.0, "music_grok": 142.0, "music_archon": 96.0, "music_gemini": 122.0,
+	"music_lava": 134.0, "music_water": 108.0, "music_suburb": 104.0}
 
 func _music_track(bpm: float, roots: Array, arp: Array, p: Dictionary) -> AudioStream:
 	var rng := _rng()
@@ -1304,7 +1307,7 @@ func _music_grok() -> AudioStream:
 	var roots := [55.0, 55.0, 58.27, 49.0, 55.0, 55.0, 65.41, 61.74,
 		49.0, 49.0, 55.0, 58.27, 65.41, 61.74, 55.0, 49.0]
 	var arp := [110.0, 164.81, 220.0, 164.81, 130.81, 196.0, 261.63, 196.0]
-	return _music_track(142.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_grok"], roots, arp, {
 		"kick": 0.85, "bass": 0.26, "arp": 0.18, "hat": 0.15,
 		"drive": 1.15, "pad": 0.06, "arp_div": 0.25,
 		"snare": 0.6, "sidechain": 0.82, # hard pump + sharp backbeat for aggression
@@ -1317,7 +1320,7 @@ func _music_archon() -> AudioStream:
 	var roots := [36.71, 36.71, 43.65, 49.0, 36.71, 36.71, 41.2, 38.89,
 		32.7, 32.7, 38.89, 43.65, 49.0, 43.65, 41.2, 36.71]
 	var arp := [146.83, 220.0, 293.66, 220.0, 174.61, 233.08, 293.66, 233.08]
-	return _music_track(96.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_archon"], roots, arp, {
 		"kick": 0.9, "bass": 0.3, "arp": 0.15, "hat": 0.13,
 		"drive": 1.2, "pad": 0.13, "arp_div": 0.25,
 		"snare": 0.42, "sidechain": 0.85, "sub": 0.7, # slow, crushing, deep-pumping
@@ -1328,7 +1331,7 @@ func _music_gemini() -> AudioStream:
 	var roots := [65.41, 65.41, 82.41, 98.0, 73.42, 73.42, 87.31, 98.0,
 		65.41, 65.41, 82.41, 110.0, 98.0, 87.31, 82.41, 73.42]
 	var arp := [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 440.0, 329.63]
-	return _music_track(122.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_gemini"], roots, arp, {
 		"kick": 0.68, "bass": 0.16, "arp": 0.22, "hat": 0.12,
 		"drive": 0.8, "pad": 0.1, "saw_bass": false,
 		"snare": 0.38, "sidechain": 0.5, # light, airy groove — gentle pump
@@ -1340,7 +1343,7 @@ func _music_lava() -> AudioStream:
 	var roots := [55.0, 55.0, 58.27, 49.0, 55.0, 55.0, 65.41, 61.74,
 		49.0, 49.0, 55.0, 58.27, 65.41, 61.74, 55.0, 49.0]
 	var arp := [110.0, 164.81, 220.0, 164.81, 130.81, 196.0, 261.63, 196.0]
-	return _music_track(134.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_lava"], roots, arp, {
 		"kick": 0.86, "bass": 0.26, "arp": 0.16, "hat": 0.14,
 		"drive": 1.18, "pad": 0.08, "arp_div": 0.25,
 		"snare": 0.55, "sidechain": 0.84, "sub": 0.7,
@@ -1352,7 +1355,7 @@ func _music_water() -> AudioStream:
 	var roots := [49.0, 49.0, 55.0, 65.41, 49.0, 49.0, 58.27, 55.0,
 		43.65, 43.65, 49.0, 55.0, 58.27, 55.0, 49.0, 43.65]
 	var arp := [196.0, 233.08, 293.66, 233.08, 174.61, 220.0, 293.66, 220.0]
-	return _music_track(108.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_water"], roots, arp, {
 		"kick": 0.7, "bass": 0.16, "arp": 0.18, "hat": 0.1,
 		"drive": 0.82, "pad": 0.14, "saw_bass": false,
 		"snare": 0.34, "sidechain": 0.55, "sub": 0.6,
@@ -1363,7 +1366,7 @@ func _music_suburb() -> AudioStream:
 	var roots := [49.0, 49.0, 55.0, 65.41, 49.0, 49.0, 58.27, 55.0,
 		43.65, 43.65, 49.0, 55.0, 58.27, 55.0, 49.0, 43.65]
 	var arp := [196.0, 233.08, 293.66, 233.08, 174.61, 220.0, 293.66, 220.0]
-	return _music_track(104.0, roots, arp, {
+	return _music_track(MUSIC_BPM["music_suburb"], roots, arp, {
 		"kick": 0.78, "bass": 0.18, "arp": 0.14, "hat": 0.08,
 		"drive": 0.85, "pad": 0.11,
 		"snare": 0.3, "sidechain": 0.62, # sparse backbeat, brooding pump

@@ -16,6 +16,13 @@ Every campaign level keeps the player's top `GameState.BOARD_SIZE` (5) clears, r
 * **Display:** the debrief adds `hud.board_line` ("PERFORMANCE 77 · BOARD #2 · TOP 91", "★ #1 PERSONAL BEST" for a first place); the campaign map's sector intel lists the board under the best rank (`campaign_map.board_text`).
 * **Path:** `GameState.board_path` (default `RECORDS_PATH`) is where the per-level grades and boards are read and written; `tests/leaderboard_probe` redirects it.
 
+## Transfer Learning
+<!-- lat: { "require-code-mention": true } -->
+A cleared sector can be played again by another level's rule, picked on the campaign map. The replay is outside the campaign, as a Daily Op is; [[level-system#Transfer Learning]] has the rules themselves.
+* **Picking:** `campaign_map.rules_of(i)` is `RuleBook.takes(id)` for a cleared sector and nothing else. [T], pad Y or a click picks; the pick is dropped when the cursor moves on. `GameState.go_to_level(path, reset, rule)` sets `GameState.transfer` ({level, rule, score on entry}).
+* **While it is on:** no directive rolls, nothing is saved, the front and Continue stay, and it goes on no board. TRY AGAIN puts the score back to what it was on entry (after the armory). Loading another level, Continue or the main menu ends it.
+* **Cleared:** `note_transfer` writes the rule under the level in `records.cfg` `[transfer]` and pays `TRANSFER_BONUS` (1,000) once for the pair; the score goes into the campaign's save; the way on is back to the map, where a lamp under the sector is lit. All five rules, on any levels, unlock TRANSFER LEARNING.
+
 ## Story Thread
 <!-- lat: { "require-code-mention": true } -->
 The campaign's narrative spine lives in `StoryArc.BEATS` (`scripts/systems/story_arc.gd`), one beat per campaign level id:
