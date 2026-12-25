@@ -1302,7 +1302,8 @@ func _cycle_grenade() -> void:
 	grenade_type = (grenade_type + 1) % grenade_kinds.size()
 	_sync_grenades()
 	AudioBus.play_synth_at("broadcast_blip", global_position, -8.0, 1.4)
-	pickup_message.emit(tr("%s GRENADE") % grenade_kinds[grenade_type]["name"])
+	var kind: Dictionary = grenade_kinds[grenade_type]
+	pickup_message.emit(tr(kind["title"]) if kind.has("title") else tr("%s GRENADE") % kind["name"])
 
 func _sync_grenades() -> void:
 	grenades = grenade_counts[grenade_type]
@@ -1311,7 +1312,7 @@ func _sync_grenades() -> void:
 func _throw_grenade() -> void:
 	if grenade_counts[grenade_type] <= 0:
 		if _grenade_cd <= 0.0:
-			notify_pickup(tr("OUT OF GRENADES"))
+			notify_pickup(tr(grenade_kinds[grenade_type].get("empty", "OUT OF GRENADES")))
 			_grenade_cd = 0.5 # Small cooldown so it doesn't spam the message every frame if held
 			AudioBus.play_synth_ui("empty_click", -6.0, 1.2)
 		return
@@ -2324,5 +2325,11 @@ func respawn_from_checkpoint(data: Dictionary) -> void:
 		if weapon_holder.current and weapon_holder.has_signal("ammo_changed"):
 			weapon_holder.ammo_changed.emit(weapon_holder.current.mag, weapon_holder.current.reserve)
 	grenade_counts = (data.get("grenade_counts", grenade_counts) as Array).duplicate()
+	# A level can add a kind (PaperRound) after the checkpoint, or before it to a player long gone.
+	while grenade_counts.size() < grenade_kinds.size():
+		grenade_counts.append(0)
+	grenade_counts.resize(grenade_kinds.size())
 	grenade_type = int(data.get("grenade_type", grenade_type))
+	if grenade_type >= grenade_kinds.size():
+		grenade_type = GrenadeType.FRAG
 	_sync_grenades()

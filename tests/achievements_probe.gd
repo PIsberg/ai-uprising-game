@@ -136,6 +136,8 @@ func _run() -> void:
 	_check("RATIOED comes with the third poll", _has("ratioed"))
 	GameState.lost_in_the_middle.emit()
 	_check("LOST IN THE MIDDLE comes with the fifth time they forget", _has("lost_in_the_middle"))
+	GameState.street_won.emit()
+	_check("PAPER ROUND comes when the street is won", _has("paper_round"))
 	GameState.line_culled.emit(3)
 	_check("a line three generations old is not END OF THE LINE yet", not _has("end_of_the_line"))
 	GameState.line_culled.emit(4)

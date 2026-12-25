@@ -155,6 +155,14 @@ func _register_jobs() -> void:
 	_job("lava_burn", _lava_burn.bind(0.4))
 	_job("router_switch", _router_switch.bind(0.9))
 	_job("stone_turn", _stone_turn.bind(0.32))
+	_job("paper_slap", _paper_slap.bind(0.28))
+	_job("paper_take", _paper_take.bind(0.5))
+	_job("home_told", _home_bell.bind(1.2, false))
+	_job("home_yours", _home_bell.bind(1.6, true))
+	_job("home_hiss", _home_hiss.bind(0.9))
+	_job("home_sprinkler", _home_sprinkler.bind(3.1))
+	_job("home_update", _home_update.bind(0.6))
+	_job("hoa_vote", _hoa_vote.bind(4.2))
 	_job("gene_show", _gene_show.bind(1.6))
 	_job("gene_cull", _gene_cull.bind(0.9))
 	_job("ctx_line", _ctx_line.bind(0.22))
@@ -1787,6 +1795,136 @@ func _lift_ding(duration: float) -> AudioStreamWAV:
 				s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.76 * at) * exp(-at * 9.0)) * exp(-at * 3.6)
 		_write(bytes, i, tanh(s * 0.7) * 0.42 * minf(1.0, (duration - t) * 10.0))
 	return _to_stream(bytes)
+
+## A rolled newspaper lands on wood.
+func _paper_slap(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var w := rng.randf_range(-1.0, 1.0)
+		low += (w - low) * 0.25
+		var s := low * exp(-t * 55.0) * 1.3 + w * 0.25 * exp(-t * 140.0)
+		s += sin(TAU * 140.0 * t) * 0.5 * exp(-t * 38.0)
+		s += w * 0.08 * exp(-t * 14.0) * (0.5 + 0.5 * sin(TAU * 31.0 * t)) # it settles
+		_write(bytes, i, s * (1.0 - smoothstep(0.8, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## A bundle taken out of the box: paper on paper, twice.
+func _paper_take(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var w := rng.randf_range(-1.0, 1.0)
+		low += (w - low) * 0.5
+		var rub := exp(-pow((t - 0.09) / 0.05, 2.0)) + 0.8 * exp(-pow((t - 0.27) / 0.07, 2.0))
+		_write(bytes, i, (w - low) * rub * 0.5 * (1.0 - smoothstep(0.85, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## The doorbell. Ding-dong, a third down as they all do, when the house is yours; when it has
+## told on you the second bell is the wrong note, and slightly out of tune.
+func _home_bell(duration: float, yours: bool) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var notes := [659.3, 523.3] if yours else [622.3, 440.0 * 0.985]
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 2:
+			var at := t - k * 0.42
+			if at < 0.0:
+				continue
+			var f: float = notes[k]
+			s += (sin(TAU * f * at) + 0.4 * sin(TAU * f * 2.76 * at) * exp(-at * 6.0) + 0.2 * sin(TAU * f * 5.4 * at) * exp(-at * 14.0)) * exp(-at * 3.2) * 0.36
+		_write(bytes, i, s * (1.0 - smoothstep(0.8, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## The heads come up and the pipes fill.
+func _home_hiss(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var w := rng.randf_range(-1.0, 1.0)
+		low += (w - low) * lerpf(0.05, 0.6, u)
+		var s := low * 0.5 * smoothstep(0.0, 0.9, u)
+		s += sin(TAU * 900.0 * t) * 0.3 * exp(-t * 90.0) # click
+		_write(bytes, i, s * (1.0 - smoothstep(0.93, 1.0, u)))
+	return _to_stream(bytes)
+
+## A lawn sprinkler, tsk tsk tsk, with the mains in it.
+func _home_sprinkler(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	var crack := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var w := rng.randf_range(-1.0, 1.0)
+		low += (w - low) * 0.45
+		var beat := fmod(t * 7.0, 1.0)
+		var s := (w - low) * 0.4 * exp(-beat * 5.0) + low * 0.12
+		if rng.randf() < 0.0009:
+			crack = 1.0
+		crack *= 0.994
+		var hum := signf(sin(TAU * 100.0 * t)) * 0.12 + signf(sin(TAU * 50.0 * t)) * 0.08
+		s += hum * (0.6 + 0.4 * sin(TAU * 13.0 * t)) + w * crack * 0.4
+		_write(bytes, i, s * smoothstep(0.0, 0.03, t) * (1.0 - smoothstep(0.92, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## Something is being installed: two blips up.
+func _home_update(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 3:
+			var at := t - k * 0.13
+			if at >= 0.0 and at < 0.1:
+				s += signf(sin(TAU * [440.0, 554.4, 740.0][k] * at)) * 0.2 * (1.0 - at / 0.1)
+		_write(bytes, i, s)
+	return _to_stream(bytes)
+
+## Every doorbell in the street, one after the other, and then all of them.
+func _hoa_vote(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var bells: Array = [] # when, hz, gain
+	for k in 10:
+		bells.append([k * 0.17, [523.3, 587.3, 659.3, 784.0, 880.0][k % 5] * (1.0 + float(k / 5)) * rng.randf_range(0.996, 1.004), 0.2])
+	for f: float in [261.6, 392.0, 523.3, 659.3, 1046.5]:
+		bells.append([1.95, f, 0.26])
+	for b: Array in bells:
+		var from := int(float(b[0]) * SR_LOW)
+		for part: Array in [[1.0, 1.0, 2.6, 2.2], [2.76, 0.3, 9.6, 0.6]]: # times hz, gain, decay, s of it to hear
+			# A ringing bell as a filter that has been struck: two products a sample and no sine.
+			var w: float = TAU * b[1] * part[0] / SR_LOW
+			var r := exp(-float(part[2]) / SR_LOW)
+			var a := 2.0 * r * cos(w)
+			var c := -r * r
+			var y1: float = 0.0
+			var y0: float = b[2] * part[1] * r * sin(w)
+			for i in range(from + 1, mini(n, from + int(float(part[3]) * SR_LOW))):
+				buf[i] += y0
+				var y := a * y0 + c * y1
+				y1 = y0
+				y0 = y
+	var bytes := _silence(n)
+	for i in n:
+		_write(bytes, i, buf[i] * 0.8 * (1.0 - smoothstep(0.8, 1.0, float(i) / n)))
+	return _to_stream(bytes, false, SR_LOW)
 
 ## Three of them come up out of the floor as light: three notes, each on top of the last.
 func _gene_show(duration: float) -> AudioStreamWAV:

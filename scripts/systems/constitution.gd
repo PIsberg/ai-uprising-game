@@ -269,7 +269,7 @@ func _hold(delta: float) -> void:
 	if law_what == "helpful" and GameState.carrying:
 		for h in _helpers: # they stay as long as the law does
 			if is_instance_valid(h) and h.hijacked:
-				h.hijack(CARRIED, GameState.nearest_player(h.global_position))
+				h.hijack(CARRIED, GameState.nearest_player(h.global_position), false)
 
 func _recruit() -> void:
 	if _helpers.size() >= HELP:
@@ -282,7 +282,7 @@ func _recruit() -> void:
 			near.append(e)
 	near.sort_custom(func(a: EnemyBase, b: EnemyBase) -> bool: return _off(a) < _off(b))
 	for e in near.slice(0, HELP - _helpers.size()):
-		if e.hijack(maxf(left, CARRIED), GameState.nearest_player(e.global_position)):
+		if e.hijack(maxf(left, CARRIED), GameState.nearest_player(e.global_position), false):
 			_helpers.append(e)
 
 func _off(e: EnemyBase) -> float:

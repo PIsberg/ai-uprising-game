@@ -1811,6 +1811,7 @@ const DEATH_TIPS := {
 	"PURGE": "The purge closes in from behind — move to the exit first, fight on the way.",
 	"CLONE": "The clone replays your last moves — change your line and it shoots at nothing.",
 	"HONEYPOT": "A cache that looks too good is bait — shoot it from range first.",
+	"SPRINKLER": "A lawn is on the side of its house. Throw a paper on the porch and it waters robots instead.",
 	"EXPLOSION": "Barrels and canisters go up in a ring — shoot them when robots, not you, stand close.",
 	"YOUR OWN": "Your own blast hurts you — throw past the robot, not at your feet.",
 }
@@ -2141,7 +2142,7 @@ func _build_ammo_block() -> void:
 	_glabel.add_theme_font_size_override("font_size", 12)
 	_glabel.modulate = Color(1, 1, 1, 0.5)
 	pips.add_child(_glabel)
-	for i in 3:
+	for i in 5: # as many as show: _on_grenades_changed
 		var pip := ColorRect.new()
 		pip.custom_minimum_size = Vector2(9, 9)
 		pip.pivot_offset = Vector2(4.5, 4.5)
@@ -2622,6 +2623,7 @@ func _on_grenades_changed(count: int) -> void:
 		_glabel.modulate = Color(lit.r, lit.g, lit.b, 0.65)
 	grenade_label.text = tr("Grenades (G): %d") % count # hidden node; kept in sync anyway
 	for i in _pips.size():
+		_pips[i].visible = i < maxi(3, int(kind.get("max", 3)))
 		_pips[i].color = lit if i < count else Color(1, 1, 1, 0.14)
 
 func _on_player_damaged(_amount: float, src: Node) -> void:

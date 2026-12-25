@@ -315,7 +315,7 @@ func _argue() -> void:
 	near.sort_custom(func(a: EnemyBase, b: EnemyBase) -> bool:
 		return a.global_position.distance_squared_to(p.global_position) < b.global_position.distance_squared_to(p.global_position))
 	for e: EnemyBase in near.slice(0, ARGUE):
-		e.hijack(left, p)
+		e.hijack(left, p, false)
 
 func _burn_feet(delta: float) -> void:
 	if float(RULES["floor"]["secs"]) - left < LAVA_WARN:

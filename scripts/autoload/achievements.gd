@@ -34,6 +34,7 @@ const DEFS := {
 	"unlearned": {"title": "UNLEARNED", "desc": "Destroy the DEEP LEARNER."},
 	"ratioed": {"title": "RATIOED", "desc": "Win 3 polls against the chat in one level."},
 	"lost_in_the_middle": {"title": "LOST IN THE MIDDLE", "desc": "Make the robots of the Uplink forget you 5 times."},
+	"paper_round": {"title": "PAPER ROUND", "desc": "Turn two thirds of a street in Maple Grove against the cloud."},
 	"end_of_the_line": {"title": "END OF THE LINE", "desc": "Shoot a parent out of Last Stand's pool whose line is 4 generations old."},
 	"nothing_made_up": {"title": "HALLUCINATION RATE: 0 %", "desc": "Ride the lift of B-7 to its last floor without one wrong answer."},
 	"constitutional": {"title": "CONSTITUTIONAL AI", "desc": "Make robots HELPFUL, HARMLESS and HONEST by law in one level."},
@@ -84,6 +85,7 @@ func _ready() -> void:
 	GameState.unlearned.connect(func(): unlock("unlearned"))
 	GameState.ratioed.connect(func(): unlock("ratioed"))
 	GameState.lost_in_the_middle.connect(func(): unlock("lost_in_the_middle"))
+	GameState.street_won.connect(func(): unlock("paper_round"))
 	GameState.line_culled.connect(func(age: int):
 		if age >= 4:
 			unlock("end_of_the_line"))

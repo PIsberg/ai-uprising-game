@@ -589,6 +589,17 @@ Eight robots stand frozen in tanks and a router keeps two awake, chosen by the g
 * A hijacked robot is not frozen; if it was meant to be, it is as soon as it is let go.
 * A robot that falls while it is held counts towards ROUTING ERROR (four).
 
+## The Paper Round
+
+The houses of Maple Grove belong to the cloud until their doorbells have read the paper (def key `paper_round`, levels `suburb` and `suburb_boss`).
+
+`PaperRound` (`scripts/systems/paper_round.gd`) puts a `SmartHome` (`scripts/systems/smart_home.gd`) at the front of every solid house and the paper boxes in the street. `Newspaper` (`scripts/weapons/newspaper.gd`) is thrown from the grenade rack, where `PaperRound` appends its kind.
+
+* **The cloud's house** tells: a player in front of its eye for 1.1 s, in its line of sight and within 15 m, brings up to five robots from 30 m, 14 s apart. Its lawn is live for 3 s after somebody has stood on it for 0.7 s and been warned for 0.9.
+* **Your house** has a parcel by the door, tells nobody, and its lawn does the same to robots with 0.35 s of warning: 14 every 0.4 s, 42 to a boss, and `pace` 0.55 while they are wet. The damage comes from nobody, so a robot does not stop to look for who did it.
+* **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
+* **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
+
 ## The Context Window
 
 The robots of the Uplink have one memory of six lines between them, and who is not in it has been forgotten (def key `context_window`, level `uplink`).

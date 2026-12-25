@@ -594,8 +594,10 @@ func _courier_process(delta: float) -> void:
 ## (its loyalty firmware violently reasserts itself and the chassis dies).
 ## `liberator` (the player) receives damage/kill credit for everything it does.
 ## Returns false if the chassis resists (bosses get a short EMP instead).
+## `charge` false: a rule of the level turned it and not the player's HIJACK charge, so it counts
+## as none (the achievement, and the patch the machines write against charges).
 # @lat: [[enemies#Collisions and Hijacking]]
-func hijack(duration: float, liberator: Node = null) -> bool:
+func hijack(duration: float, liberator: Node = null, charge := true) -> bool:
 	if state == State.DEAD or hp == null or not hp.is_alive():
 		return false
 	if boss_class():
@@ -625,7 +627,8 @@ func hijack(duration: float, liberator: Node = null) -> bool:
 	# Death mid-hijack must still restore group/layer bookkeeping.
 	hp.died.connect(_cleanup_hijack.unbind(1), CONNECT_ONE_SHOT)
 	_spawn_hijack_fx()
-	GameState.note_hijack() # a logged security incident — the OS patches for it
+	if charge:
+		GameState.note_hijack() # a logged security incident — the OS patches for it
 	AudioBus.play_synth_at("overlord_glitch", global_position, -2.0, 1.4)
 	return true
 

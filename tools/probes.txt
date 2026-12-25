@@ -84,6 +84,8 @@ res://tests/survive_waves_probe.tscn
 res://tests/hazard_layout_probe.tscn
 res://tests/hive_uplink_probe.tscn
 res://tests/horde_probe.tscn
+# Maple Grove's smart homes: a real throw reaches every porch, lawns, the reset, the vote.
+res://tests/paper_round_probe.tscn
 res://tests/gunner_siege_probe.tscn
 res://tests/raptor_stoop_probe.tscn
 # Firewalls block only the player, drop on relay/objective, and never lock a level.

@@ -313,6 +313,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 		t["pos"] = _sv(t["pos"], s)
 	if def.has("dream_lift"):
 		def["dream_lift"]["pos"] = _sv(def["dream_lift"]["pos"], s)
+	if def.has("paper_round"):
+		def["paper_round"]["stands"] = def["paper_round"]["stands"].map(func(at: Vector3) -> Vector3: return _sv(at, s))
 	if def.has("context_window"):
 		def["context_window"]["pos"] = _sv(def["context_window"]["pos"], s)
 		for g in def["context_window"]["gadgets"]:
@@ -6155,6 +6157,9 @@ static func _suburb() -> Dictionary:
 			{"pos": Vector3(-30, 5, 0), "color": Color(0.9, 0.8, 0.7), "energy": 1.4, "range": 15},
 			{"pos": Vector3(30, 5, 0), "color": Color(0.9, 0.8, 0.7), "energy": 1.4, "range": 15},
 		],
+		# Every solid house here is a smart home on the cloud's side until its doorbell has read
+		# the paper: yellow boxes hold it, a throw at the porch delivers it. tests/paper_round_probe.
+		"paper_round": {"stands": [Vector3(-35, 0, -32), Vector3(-18, 0, 2), Vector3(16, 0, 3), Vector3(31, 0, 19)]},
 		"buildings": [
 			{"pos": Vector3(-20, 2.2, -15), "size": Vector3(7, 4.4, 7), "color": Color(0.78, 0.72, 0.6), "roof_color": Color(0.38, 0.18, 0.14)},
 			{"pos": Vector3(-7, 2.2, -15), "size": Vector3(7, 4.4, 7), "color": Color(0.62, 0.66, 0.72), "roof_color": Color(0.25, 0.2, 0.22)},
@@ -6445,6 +6450,9 @@ static func _suburb_boss() -> Dictionary:
 			{"pos": Vector3(-44, 5, 30), "color": Color(1, 0.6, 0.45), "energy": 1.5, "range": 17},
 		],
 		# Houses ring the plaza; the centre is left wide open for the giant.
+		# The houses along the plaza change sides for a newspaper, and a lawn that is yours hurts
+		# GOLIATH three times as much as anything else. tests/paper_round_probe.
+		"paper_round": {"stands": [Vector3(-46, 0, -51), Vector3(-15, 0, -14), Vector3(17, 0, 15), Vector3(38, 0, -4)]},
 		"buildings": [
 			{"pos": Vector3(-30, 2.4, -30), "size": Vector3(8, 4.8, 8), "color": Color(0.7, 0.64, 0.56), "roof_color": Color(0.3, 0.16, 0.14)},
 			{"pos": Vector3(0, 2.4, -32), "size": Vector3(8, 4.8, 8), "color": Color(0.6, 0.64, 0.7), "roof_color": Color(0.24, 0.2, 0.22)},

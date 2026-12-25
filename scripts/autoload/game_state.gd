@@ -2964,6 +2964,8 @@ var run_breaches: int = 0
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
+signal home_won(yours: int) ## a smart home of Maple Grove has read the paper; how many are the player's now
+signal street_won         ## the homeowners' association voted for the player (PaperRound; Achievements)
 signal line_culled(age: int) ## a parent shot out of Last Stand's gene pool, its line `age` generations old (Achievements, MachineFeed)
 signal absolute_zero    ## five frozen robots broken in one cold front (Achievements)
 signal feed_forward     ## the DEEP LEARNER has had five robots in one level (Achievements)

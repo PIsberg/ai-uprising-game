@@ -1,0 +1,56 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/newspaper.gd" id="1_n"]
+
+[sub_resource type="PhysicsMaterial" id="PhysMat_1"]
+friction = 0.9
+bounce = 0.12
+
+[sub_resource type="StandardMaterial3D" id="Mat_paper"]
+albedo_color = Color(0.86, 0.83, 0.74, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_band"]
+albedo_color = Color(0.75, 0.12, 0.1, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="Mesh_roll"]
+material = SubResource("Mat_paper")
+top_radius = 0.062
+bottom_radius = 0.07
+height = 0.4
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_band"]
+material = SubResource("Mat_band")
+top_radius = 0.073
+bottom_radius = 0.073
+height = 0.03
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CapsuleShape3D" id="Shape_1"]
+radius = 0.08
+height = 0.4
+
+[node name="Newspaper" type="RigidBody3D"]
+collision_layer = 8
+collision_mask = 1
+mass = 0.4
+physics_material_override = SubResource("PhysMat_1")
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 2
+script = ExtResource("1_n")
+
+[node name="Roll" type="Node3D" parent="."]
+
+[node name="Paper" type="MeshInstance3D" parent="Roll"]
+mesh = SubResource("Mesh_roll")
+
+[node name="Band" type="MeshInstance3D" parent="Roll"]
+mesh = SubResource("Mesh_band")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_1")

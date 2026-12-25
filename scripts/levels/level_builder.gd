@@ -322,6 +322,7 @@ func _ready() -> void:
 	_build_constitution(def)
 	_build_dream_lift(def)
 	_build_context_window(def)
+	_build_paper_round(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1636,14 +1637,37 @@ func _build_buildings(def: Dictionary) -> void:
 		var ground_y := pos.y - size.y * 0.5
 		house.position = Vector3(pos.x - ab.get_center().x * s, ground_y - ab.position.y * s, pos.z - ab.get_center().z * s)
 		# Turn the front door toward the street (Kenney fronts face +Z).
-		if absf(pos.z) >= absf(pos.x):
-			house.rotation.y = 0.0 if pos.z < 0.0 else PI
-		else:
-			house.rotation.y = PI * 0.5 if pos.x < 0.0 else -PI * 0.5
+		var to := house_front(pos)
+		house.rotation.y = atan2(to.x, to.z)
 		# Optional war-torn tint: multiply the (cheerful suburban) house albedo
 		# toward grim concrete so a ruined-city level doesn't read as suburbia.
 		if def.has("building_tint"):
 			_tint_meshes(house, def["building_tint"])
+
+## The way a solid house looks: at the street, along the axis it stands further out on.
+static func house_front(pos: Vector3) -> Vector3:
+	if absf(pos.z) >= absf(pos.x):
+		return Vector3(0, 0, 1.0 if pos.z < 0.0 else -1.0)
+	return Vector3(1.0 if pos.x < 0.0 else -1.0, 0, 0)
+
+## The street's houses belong to the cloud until they have read the paper (PaperRound).
+func _build_paper_round(def: Dictionary) -> void:
+	var c: Dictionary = def.get("paper_round", {})
+	if c.is_empty():
+		return
+	var r := PaperRound.new()
+	r.name = "PaperRound"
+	r.stands_at = c["stands"]
+	for b: Dictionary in def.get("buildings", []):
+		if b.get("open", false):
+			continue # a shell to fight in, with nobody at home
+		var pos: Vector3 = b["pos"]
+		var size: Vector3 = b["size"]
+		var to := house_front(pos)
+		var deep := size.x if absf(to.x) > 0.5 else size.z
+		r.houses.append({"at": Vector3(pos.x, pos.y - size.y * 0.5, pos.z) + to * deep * 0.5, "to": to,
+			"wide": size.z if absf(to.x) > 0.5 else size.x})
+	add_child(r)
 
 ## An ENTERABLE two-storey building shell: four walls with a doorway facing the
 ## level centre, an upper floor slab with a stairwell opening, an interior ramp
