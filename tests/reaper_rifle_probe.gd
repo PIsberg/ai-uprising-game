@@ -23,27 +23,18 @@ func _ready() -> void:
 ## of its front-most point, in the body's frame).
 func _off_barrel(e: Node3D, p: Vector3) -> float:
 	var mi: MeshInstance3D = e.find_child(RIFLE_MESH, true, false)
+	var at := PackedVector3Array()
+	for s in mi.mesh.get_surface_count():
+		at.append_array(mi.global_transform * (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+	# Asked anew for every shot: the rifle kicks and leans against the body.
+	var front := INF
+	for w in at:
+		front = minf(front, e.to_local(w).z)
 	var best := 99.0
-	# The barrel end: the rifle's vertices within 0.08 m of its front-most point.
-	for s in mi.mesh.get_surface_count():
-		for v in (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-			var w: Vector3 = mi.global_transform * v
-			var local := e.to_local(w)
-			if local.z < _front_z(e, mi) + 0.08:
-				best = minf(best, w.distance_to(p))
+	for w in at:
+		if e.to_local(w).z < front + 0.08:
+			best = minf(best, w.distance_to(p))
 	return best
-
-var _front_cache := {}
-func _front_z(e: Node3D, mi: MeshInstance3D) -> float:
-	var key := mi.get_instance_id()
-	if _front_cache.has(key):
-		return _front_cache[key]
-	var z := 99.0
-	for s in mi.mesh.get_surface_count():
-		for v in (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-			z = minf(z, e.to_local(mi.global_transform * v).z)
-	_front_cache[key] = z
-	return z
 
 func _run() -> void:
 	var nav := NavigationRegion3D.new()
