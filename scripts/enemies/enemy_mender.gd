@@ -220,8 +220,8 @@ func support_color() -> Color:
 	return Color(0.4, 1.0, 0.6)
 
 ## True when the current target needs replacing now: gone, dead, or (for a
-## MENDER) back at full health.
-func _support_stale(t: EnemyBase) -> bool:
+## MENDER) back at full health. Untyped: one that was freed is no EnemyBase any more.
+func _support_stale(t) -> bool:
 	return t == null or not is_instance_valid(t) or t.state == State.DEAD or t.hp == null \
 		or not t.hp.is_alive() or t.hp.current_health >= t.hp.max_health
 

@@ -9,6 +9,8 @@ extends Node3D
 ##   - a jailbroken MENDER heals nothing either;
 ##   - a hijacked MENDER does not heal robots, and burns out at the end of its 4 s;
 ##   - an AEGIS warding an android, EMP'd: the ward drops (a shot lands).
+##   - who a MENDER or an AEGIS is busy with is gone, not dead (eaten by a singularity, shattered):
+##     it turns to the next one on that very tick. It stopped dead for up to 0.5 s, with an error each tick.
 ##   godot --headless --path . --audio-driver Dummy res://tests/mender_disable_probe.tscn
 
 var ok := true
@@ -131,6 +133,29 @@ func _run() -> void:
 	await _wait(1.0)
 	_check("the AEGIS wards before the EMP (the case is live)", warded)
 	_check("an EMP'd AEGIS drops its ward", ally4.hp.warded_by == null, "warded_by %s" % ally4.hp.warded_by)
+
+	await _clear([ally4, ag])
+
+	# 5. The one it is busy with goes without dying.
+	for kind: String in ["mender", "aegis"]:
+		var s5: Array = [_ally(Vector3(-60, 0.5, 20)), _ally(Vector3(-57, 0.5, 18))]
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		for a: EnemyBase in s5:
+			a.emp_disable(999.0)
+			a.hp.current_health = a.hp.max_health * 0.1
+		var d := _drone("res://scenes/enemies/%s.tscn" % kind, Vector3(-55, 0.5, 23))
+		await _wait(1.5)
+		var busy: EnemyBase = d.get("_heal_target")
+		var other: EnemyBase = s5[1] if busy == s5[0] else s5[0]
+		d.set("_retarget", 0.4) # it has just looked round, and will not again for a while
+		if busy:
+			busy.free()
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_check("%s: the one it was busy with is gone, and it turns to the other at once" % kind, busy != other and d.get("_heal_target") == other,
+			str(d.get("_heal_target")))
+		await _clear([other, d])
 
 	print("RESULT ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
