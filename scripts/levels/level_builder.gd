@@ -6292,8 +6292,7 @@ func _build_constitution(def: Dictionary) -> void:
 	law.until = str(c.get("until", ""))
 	add_child(law)
 
-## The lift that dreams up its floors (DreamLift), shut until its task starts it. Inside the
-## nav region, so that robots walk round the cab.
+## The lift that dreams up its floors (DreamLift), shut until its task starts it.
 func _build_dream_lift(def: Dictionary) -> void:
 	var c: Dictionary = def.get("dream_lift", {})
 	if c.is_empty():
@@ -6367,7 +6366,39 @@ func _apply_objective_text(def: Dictionary) -> void:
 
 func _bake_navmesh() -> void:
 	if _nav_region and _nav_region.navigation_mesh and is_inside_tree():
+		_carve_solids()
 		_nav_region.bake_navigation_mesh(false)
+
+## The bake sees what hangs under the region. A system that builds something solid of its own
+## beside it puts the body in group "nav_solid", and its footprint is cut out of the floor here:
+## robots used to walk into Claude's tablets and stand there (tests/nav_solids_probe).
+func _carve_solids() -> void:
+	for b in get_tree().get_nodes_in_group("nav_solid"):
+		if not is_ancestor_of(b) or _nav_region.is_ancestor_of(b):
+			continue
+		for cs: CollisionShape3D in b.find_children("*", "CollisionShape3D", false, false):
+			var half := Vector3.ZERO
+			if cs.shape is BoxShape3D:
+				half = (cs.shape as BoxShape3D).size * 0.5
+			elif cs.shape is CylinderShape3D:
+				var c := cs.shape as CylinderShape3D
+				half = Vector3(c.radius, c.height * 0.5, c.radius)
+			else:
+				continue
+			var at := cs.global_transform
+			if at.origin.y - half.y > 1.75 or at.origin.y + half.y < 0.5:
+				continue # over a robot's head, or a step it takes
+			var foot := PackedVector3Array()
+			for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var p := at * Vector3(c.x * half.x, 0, c.y * half.z)
+				foot.append(Vector3(p.x, 0, p.z))
+			var o := NavigationObstacle3D.new()
+			o.vertices = foot
+			o.height = half.y * 2.0
+			o.position.y = at.origin.y - half.y
+			o.affect_navigation_mesh = true
+			o.avoidance_enabled = false
+			_nav_region.add_child(o)
 
 var _rebake_queued: bool = false
 var nav_rebakes: int = 0 ## Runtime rebakes started (BreakableCover gaps); probes read it.

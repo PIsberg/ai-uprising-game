@@ -66,6 +66,7 @@ class Cab:
 		hull.collision_layer = 1
 		hull.collision_mask = 0
 		hull.add_to_group("surf_metal")
+		hull.add_to_group("nav_solid") # robots walk round it (LevelBuilder)
 		add_child(hull)
 		_wall(hull, Vector3(WIDE * 2 + 0.4, 0.06, WIDE * 2 + 0.4), Vector3(0, 0.0, 0), dark)
 		_wall(hull, Vector3(WIDE * 2 + 0.4, 0.2, WIDE * 2 + 0.4), Vector3(0, HIGH + 0.1, 0), dark)

@@ -45,6 +45,7 @@ func _ready() -> void:
 	collision_mask = 0
 	add_to_group("objective")
 	add_to_group("objective_core")
+	add_to_group("nav_solid") # robots walk round it (LevelBuilder)
 	_build_visual()
 	hp = Damageable.new()
 	hp.name = "Damageable"

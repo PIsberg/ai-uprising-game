@@ -358,6 +358,7 @@ func _build_tank(i: int, spec: Dictionary) -> void:
 	t.collision_layer = 1
 	t.collision_mask = 0
 	t.add_to_group("surf_metal")
+	t.add_to_group("nav_solid") # robots walk round it (LevelBuilder)
 	add_child(t)
 	t.global_position = at
 	x.tank = t

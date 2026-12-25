@@ -90,6 +90,7 @@ func _shell() -> void:
 	_wall(-98.6, -98.0, 9.0, 4.0, false)
 	for i in 4:
 		var door := Door.new()
+		door.name = "SchoolDoor%d" % i
 		door.position = Vector3(0, 0, NORTH[i] - 2.0)
 		add_child(door)
 		doors.append(door)
@@ -289,6 +290,7 @@ func _hands() -> void:
 		_solid(Vector3(s * 11.4, 0.55, 22.0), Vector3(2.4, 1.1, 0.7), mat(WOOD.lightened(0.15), 0.6))
 		_bench(Vector3(s * 13.0, 0, 30.0), PI * 0.5)
 		var h := Hand.new()
+		h.add_to_group("nav_solid") # robots walk round it (LevelBuilder)
 		h.position = Vector3(s * 12.6, 0, 9.0)
 		h.rotation.y = s * PI * 0.5
 		add_child(h)

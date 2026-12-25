@@ -286,6 +286,7 @@ class PaperStand:
 		var solid := StaticBody3D.new()
 		solid.collision_layer = 1
 		solid.collision_mask = 0
+		solid.add_to_group("nav_solid") # robots walk round it (LevelBuilder)
 		var bs := CollisionShape3D.new()
 		var b := BoxShape3D.new()
 		b.size = Vector3(0.6, 1.15, 0.55)

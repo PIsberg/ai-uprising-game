@@ -517,6 +517,7 @@ func _raise(t: Dictionary) -> void:
 	s.collision_layer = 1
 	s.collision_mask = 0
 	s.add_to_group("surf_concrete")
+	s.add_to_group("nav_solid") # robots walk round it (LevelBuilder)
 	s.position = t["pos"]
 	s.rotation_degrees.y = t.get("yaw", 0.0)
 	var stone := StandardMaterial3D.new()

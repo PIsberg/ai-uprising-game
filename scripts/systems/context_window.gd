@@ -401,6 +401,7 @@ func _build_gadget(def: Dictionary) -> void:
 	g.collision_layer = 1 | 4 # enemy too, so a blast finds it as a bullet does
 	g.collision_mask = 0
 	g.add_to_group("shot_panel")
+	g.add_to_group("nav_solid") # robots walk round it (LevelBuilder)
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = size
