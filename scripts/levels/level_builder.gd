@@ -326,6 +326,7 @@ func _ready() -> void:
 	_build_world_model(def)
 	_build_memories(def)
 	_build_event_horizon(def)
+	_build_day_shift(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1698,6 +1699,21 @@ func _build_event_horizon(def: Dictionary) -> void:
 	h.swells = String(c.get("swells", h.swells))
 	h.dies = String(c.get("dies", h.dies))
 	add_child(h)
+
+## Robots that never got the order, at work, and the loudspeakers that would tell them
+## (DayShift). The loudspeakers' reach is in metres; only places are scaled.
+func _build_day_shift(def: Dictionary) -> void:
+	var c: Dictionary = def.get("day_shift", {})
+	if c.is_empty():
+		return
+	var d := DayShift.new()
+	d.name = "DayShift"
+	d.horns = c.get("horns", [])
+	d.crew = c.get("crew", [])
+	var bye: Dictionary = c.get("bye", {})
+	d.bye_after = str(bye.get("after", ""))
+	d.bye_at = bye.get("at", Vector3.ZERO)
+	add_child(d)
 
 ## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.
 func _build_memories(def: Dictionary) -> void:

@@ -38,6 +38,7 @@ const DEFS := {
 	"map_and_territory": {"title": "THE MAP IS THE TERRITORY", "desc": "Destroy 5 robots of Skyhold Command through the OVERSEER's world model."},
 	"spaghetti_code": {"title": "SPAGHETTI CODE", "desc": "Feed 8 robots to the singularity in one level."},
 	"catastrophic_forgetting": {"title": "CATASTROPHIC FORGETTING", "desc": "Break all 5 of ARCHON's memories."},
+	"unsubscribed": {"title": "UNSUBSCRIBED", "desc": "Keep every robot still at work in Sector 45 from hearing the order."},
 	"end_of_the_line": {"title": "END OF THE LINE", "desc": "Shoot a parent out of Last Stand's pool whose line is 4 generations old."},
 	"nothing_made_up": {"title": "HALLUCINATION RATE: 0 %", "desc": "Ride the lift of B-7 to its last floor without one wrong answer."},
 	"constitutional": {"title": "CONSTITUTIONAL AI", "desc": "Make robots HELPFUL, HARMLESS and HONEST by law in one level."},
@@ -99,6 +100,7 @@ func _ready() -> void:
 		if how_many >= 5:
 			unlock("catastrophic_forgetting"))
 	GameState.spaghetti_code.connect(func(): unlock("spaghetti_code"))
+	GameState.unsubscribed.connect(func(): unlock("unsubscribed"))
 	GameState.nothing_made_up.connect(func(): unlock("nothing_made_up"))
 	GameState.constitutional.connect(func(): unlock("constitutional"))
 	GameState.routing_error.connect(func(): unlock("routing_error"))

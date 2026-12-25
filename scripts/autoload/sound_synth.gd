@@ -174,6 +174,13 @@ func _register_jobs() -> void:
 	_job("hole_draw", _hole_draw.bind(2.4))
 	_job("hole_feed", _hole_feed.bind(4.6))
 	_job("hole_eat", _hole_eat.bind(1.1))
+	_job("horn_tone", _horn_tone.bind(0.2))
+	_job("horn_order", _horn_order.bind(1.9))
+	_job("horn_dies", _horn_dies.bind(0.8))
+	_job("order_received", _order_received.bind(0.42))
+	_job("broom", _broom.bind(0.34))
+	_job("knock", _knock.bind(0.24))
+	_job("polish", _polish.bind(0.3))
 	_job("gene_show", _gene_show.bind(1.6))
 	_job("gene_cull", _gene_cull.bind(0.9))
 	_job("ctx_line", _ctx_line.bind(0.22))
@@ -2058,6 +2065,115 @@ func _hole_eat(duration: float) -> AudioStreamWAV:
 		var s := sin(ph + 1.4 * sin(ph * 1.5) * (1.0 - u)) * 0.6 * smoothstep(0.0, 0.03, u)
 		s += sin(TAU * 44.0 * t) * 0.8 * smoothstep(0.55, 0.7, u)
 		_write(bytes, i, tanh(s * 1.4) * 0.66 * (1.0 - smoothstep(0.8, 1.0, u)))
+	return _to_stream(bytes)
+
+## A loudspeaker clears its throat: two notes a fourth apart, through a cone the size of a hat.
+func _horn_tone(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var f := 660.0 if u < 0.5 else 880.0
+		var s := signf(sin(TAU * f * t)) * 0.35 + sin(TAU * f * 2.0 * t) * 0.3
+		_write(bytes, i, tanh(s * 2.0) * 0.5 * smoothstep(0.0, 0.04, u) * (1.0 - smoothstep(0.86, 1.0, u)))
+	return _to_stream(bytes)
+
+## The order, over a loudspeaker: a voice with every word knocked out of it but the rhythm.
+func _horn_order(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	# Syllables: [from, to, pitch, how open the mouth is], in shares of the whole.
+	var say := [[0.0, 0.07, 1.0, 0.3], [0.09, 0.16, 1.12, 0.8], [0.18, 0.25, 0.94, 0.5], [0.31, 0.4, 1.2, 0.9],
+		[0.42, 0.49, 0.9, 0.35], [0.55, 0.62, 1.0, 0.6], [0.64, 0.7, 1.0, 0.8], [0.72, 0.78, 0.96, 0.4], [0.81, 0.97, 0.78, 0.9]]
+	var ph := 0.0
+	var low := 0.0
+	var band := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var s := 0.0
+		for y: Array in say:
+			if u >= y[0] and u < y[1]:
+				var k: float = (u - y[0]) / (y[1] - y[0])
+				ph += TAU * 122.0 * float(y[2]) * (1.04 - 0.1 * k) / SR
+				var buzz := fposmod(ph / TAU, 1.0) * 2.0 - 1.0
+				var open: float = y[3]
+				# One formant that moves with the mouth: a two-pole band of the buzz.
+				var f := lerpf(480.0, 1500.0, open) * (1.0 + 0.25 * sin(PI * k))
+				low += band * f * 6.28 / SR
+				band += (buzz - low - band * 0.35) * f * 6.28 / SR
+				s = (band * 0.75 + buzz * 0.16) * sin(PI * clampf(k * 1.05, 0.0, 1.0))
+				break
+		s += rng.randf_range(-0.05, 0.05)
+		_write(bytes, i, tanh(s * 2.6) * 0.72 * (1.0 - smoothstep(0.97, 1.0, u)))
+	return _to_stream(bytes)
+
+## ... and is shot: a crack, and the note it was on running down.
+func _horn_dies(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		ph += TAU * lerpf(700.0, 40.0, sqrt(u)) / SR
+		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 26.0) + signf(sin(ph)) * 0.4 * (1.0 - u)
+		s += rng.randf_range(-1.0, 1.0) * 0.25 * (1.0 if sin(TAU * 13.0 * t) > 0.8 else 0.0) * (1.0 - u)
+		_write(bytes, i, tanh(s * 1.7) * 0.66 * (1.0 - smoothstep(0.8, 1.0, u)))
+	return _to_stream(bytes)
+
+## A robot understands: two notes that go down where its greeting went up.
+func _order_received(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var f := 520.0 if u < 0.42 else 311.0
+		var s := sin(TAU * f * t) * 0.6 + sin(TAU * f * 1.5 * t + 2.0 * sin(TAU * 31.0 * t)) * 0.35
+		var gate := smoothstep(0.0, 0.03, u) * (1.0 - smoothstep(0.34, 0.41, u)) + smoothstep(0.42, 0.46, u) * (1.0 - smoothstep(0.75, 1.0, u))
+		_write(bytes, i, tanh(s * 1.6) * 0.6 * gate)
+	return _to_stream(bytes)
+
+## One stroke of a broom over wet asphalt.
+func _broom(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var u := float(i) / n
+		var r := rng.randf_range(-1.0, 1.0)
+		low += (r - low) * 0.25
+		var s := (r - low) * (0.6 + 0.4 * rng.randf()) * pow(sin(PI * u), 1.6)
+		_write(bytes, i, s * 0.5)
+	return _to_stream(bytes, false, SR_LOW)
+
+## Knuckles of steel on a door.
+func _knock(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR_LOW
+		var s := sin(TAU * 176.0 * t) * exp(-t * 34.0) + sin(TAU * 402.0 * t) * 0.5 * exp(-t * 52.0)
+		s += rng.randf_range(-1.0, 1.0) * 0.5 * exp(-t * 180.0)
+		_write(bytes, i, tanh(s * 1.5) * 0.75)
+	return _to_stream(bytes, false, SR_LOW)
+
+## A sponge on a car door.
+func _polish(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		ph += TAU * (1250.0 + 420.0 * sin(PI * u) + 60.0 * sin(TAU * 47.0 * t)) / SR
+		_write(bytes, i, sin(ph + 0.9 * sin(ph * 2.0)) * 0.34 * pow(sin(PI * u), 2.0))
 	return _to_stream(bytes)
 
 ## A pointer the size of a house slides in over the roofs.

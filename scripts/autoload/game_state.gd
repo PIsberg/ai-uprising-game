@@ -772,6 +772,16 @@ func note_gravity_assist(world_pos: Vector3) -> void:
 	combat_hitstop(0.4, 0.08)
 	environmental_kill.emit("assist", world_pos)
 
+## A loudspeaker went down before it had repeated the order to `n` robots (DayShift).
+const KEPT_BONUS := 100 ## each
+var stat_kept: int = 0 ## this level; the debrief counts them
+func note_kept(n: int, world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(KEPT_BONUS * n)
+	stat_kept += n
+	environmental_kill.emit("kept", world_pos)
+
 ## A frozen robot broke (IceShell). The robot's own kill has paid.
 const SHATTER_BONUS := 60
 func note_shatter(world_pos: Vector3) -> void:
@@ -1485,6 +1495,7 @@ func reset_level_stats() -> void:
 	stat_best_cascade = 0
 	stat_meltdowns = 0
 	stat_scrapped = 0
+	stat_kept = 0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -1609,7 +1620,7 @@ func grade_level() -> Dictionary:
 		"deaths": level_deaths,
 		"executions": stat_executions, "bounties": stat_bounties,
 		"dodges": stat_dodges, "best_rampage": stat_best_rampage,
-		"best_cascade": stat_best_cascade, "meltdowns": stat_meltdowns, "scrapped": stat_scrapped,
+		"best_cascade": stat_best_cascade, "meltdowns": stat_meltdowns, "scrapped": stat_scrapped, "kept": stat_kept,
 		"par": par, "speed_bonus": speed_bonus,
 		"assist": _damage_taken_setting(), "assist_mult": assist,
 		"points": score_pts,
@@ -1653,6 +1664,7 @@ func level_par_time(lid: String) -> float:
 		n += int((e as Dictionary).get("count", 1))
 	# Robots a system brings itself: twins (Entangled), frozen experts (ExpertRouter).
 	n += 2 * (def.get("entangled", []) as Array).size()
+	n += ((def.get("day_shift", {}) as Dictionary).get("crew", []) as Array).size()
 	n += ((def.get("experts", {}) as Dictionary).get("tanks", []) as Array).size()
 	return 75.0 + 7.0 * float(n)
 
@@ -2990,6 +3002,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal unsubscribed      ## not one robot at work in Sector 45 heard the order (DayShift, Achievements)
 signal nothing_made_up  ## the DreamLift ridden to its end without one wrong answer (Achievements)
 signal constitutional   ## HELPFUL, HARMLESS and HONEST have all been law in one level (Achievements)
 signal routing_error    ## four experts broken while the router had them frozen (Achievements)

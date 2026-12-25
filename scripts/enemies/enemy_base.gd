@@ -627,7 +627,9 @@ func hijack(duration: float, liberator: Node = null, charge := true) -> bool:
 	_hijack_base_layer = collision_layer
 	collision_layer = 2
 	# Death mid-hijack must still restore group/layer bookkeeping.
-	hp.died.connect(_cleanup_hijack.unbind(1), CONNECT_ONE_SHOT)
+	var undo := _cleanup_hijack.unbind(1)
+	if not hp.died.is_connected(undo): # one that was given back alive still has it (DayShift)
+		hp.died.connect(undo, CONNECT_ONE_SHOT)
 	_spawn_hijack_fx()
 	if charge:
 		GameState.note_hijack() # a logged security incident — the OS patches for it

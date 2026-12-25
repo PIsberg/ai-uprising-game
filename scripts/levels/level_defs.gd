@@ -313,6 +313,16 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 		t["pos"] = _sv(t["pos"], s)
 	if def.has("dream_lift"):
 		def["dream_lift"]["pos"] = _sv(def["dream_lift"]["pos"], s)
+	if def.has("day_shift"):
+		var shift: Dictionary = def["day_shift"]
+		for h in shift.get("horns", []):
+			h["pos"] = _sv(h["pos"], s)
+		for w in shift.get("crew", []):
+			w["from"] = _sv(w["from"], s)
+			if w.has("to"):
+				w["to"] = _sv(w["to"], s)
+		if shift.has("bye"):
+			shift["bye"]["at"] = _sv(shift["bye"]["at"], s)
 	if def.has("world_model"):
 		def["world_model"]["pos"] = _sv(def["world_model"]["pos"], s)
 	if def.has("paper_round"):
@@ -1442,6 +1452,10 @@ static func _nexus() -> Dictionary:
 			{"type": "dead_tree", "pos": Vector3(-26, 0, 18)},
 			{"type": "sandbags", "pos": Vector3(24, 0, 26), "yaw": -30},
 			{"type": "hydrant", "pos": Vector3(16, 0, 26)},
+			# What the MECH on the crossing directs, and what two SPIDERS are cleaning.
+			{"type": "car", "pos": Vector3(-3, 0, 21), "yaw": 90},
+			{"type": "car", "pos": Vector3(2, 0, 25.5), "yaw": 0},
+			{"type": "car", "pos": Vector3(15.8, 0, 30), "yaw": 100},
 		],
 		# The machine line advancing from the nexus, like the comic.
 		"enemies": [
@@ -1456,24 +1470,35 @@ static func _nexus() -> Dictionary:
 			{"type": "drone", "pos": Vector3(9, 0, 9), "trigger": 16, "pack": "nx_hall"},
 			{"type": "spider", "pos": Vector3(5, 0, 10), "count": 3, "trigger": 16, "pack": "nx_hall"},
 			{"type": "android", "pos": Vector3(10, 0, 14), "trigger": 16, "pack": "nx_hall"},
-			# South-east of the fire trench's end — its old spot (4,0,13) was INSIDE
-			# the south trench bed (enemies are not auto-relocated out of hazard
-			# beds): it stood stranded in fire on carved-out navmesh, unreachable
-			# for the survival-probe bot and reading as jank in real play.
-			{"type": "mech", "pos": Vector3(7, 0, 17), "trigger": 18},
 			# Ring patrols: Act-I light infantry holding the outer blocks. All
 			# wake-gated (tutorial pacing stays intact — nothing here joins the
 			# drop-in fight; they meet the player on the push outward).
-			{"type": "android", "pos": Vector3(-26, 0, -8), "trigger": 18, "pack": "nx_ring_w"},
-			{"type": "android", "pos": Vector3(-24, 0, 14), "trigger": 18, "pack": "nx_ring_w"},
-			{"type": "drone", "pos": Vector3(-22, 0, 26), "trigger": 20, "pack": "nx_ring_w"},
 			{"type": "spider", "pos": Vector3(-28, 0, 6), "count": 2, "trigger": 16, "pack": "nx_ring_w"},
 			{"type": "drone", "pos": Vector3(0, 0, -26), "trigger": 18, "pack": "nx_ring_n"},
 			{"type": "android", "pos": Vector3(17, 0, -24), "trigger": 20, "pack": "nx_ring_n"},
 			{"type": "drone", "pos": Vector3(24, 0, -10), "trigger": 20, "pack": "nx_ring_e"},
-			{"type": "spider", "pos": Vector3(20, 0, 24), "count": 2, "trigger": 18, "pack": "nx_ring_e"},
-			{"type": "android", "pos": Vector3(15, 0, 22), "trigger": 18, "pack": "nx_ring_e"},
 		],
+		# Seven more never got the order (DayShift): the network was down here at 03:14. They are
+		# at work until a loudspeaker that sees you has repeated it to them. The first one, by the
+		# rubble you come down, waits until you are close.
+		"day_shift": {
+			"horns": [
+				{"pos": Vector3(-12, 0, -1), "sees": 15.0},
+				{"pos": Vector3(5, 0, 23)},
+				{"pos": Vector3(18.5, 0, 26)},
+				{"pos": Vector3(-25, 0, 11), "reach": 18.0},
+			],
+			"crew": [
+				{"type": "android", "work": "sweep", "from": Vector3(-15.5, 0, -5), "to": Vector3(-15.5, 0, 3)},
+				{"type": "mech", "work": "traffic", "from": Vector3(2, 0, 21)},
+				{"type": "android", "work": "umbrella", "from": Vector3(21.5, 0, 23), "to": Vector3(21.5, 0, 28)},
+				{"type": "spider", "work": "polish", "from": Vector3(18, 0, 30), "to": Vector3(15.8, 0, 30)},
+				{"type": "spider", "work": "polish", "from": Vector3(13.6, 0, 30), "to": Vector3(15.8, 0, 30)},
+				{"type": "android", "work": "sweep", "from": Vector3(-27, 0, 9), "to": Vector3(-27, 0, 16)},
+				{"type": "drone", "work": "parcel", "from": Vector3(-23, 0, 14), "to": Vector3(-28, 0, 20)},
+			],
+			"bye": {"after": "gates", "at": Vector3(27, 0, 30)},
+		},
 		# Ring supplies — the outer push is longer now, so it feeds the player.
 		"pickups": [
 			{"type": "health", "pos": Vector3(-26, 0, -4)},

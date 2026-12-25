@@ -492,6 +492,16 @@ func _build_eye_optics() -> void:
 	_eye_tween.tween_method(_set_eye_pulse, 1.12, 0.78, 1.3) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
+## Its optics in another colour (a robot that is not in the fight, DayShift); transparent
+## gives them their own back.
+func tint_eyes(tint: Color) -> void:
+	for m in _eye_mats:
+		if not m.has_meta("own"):
+			m.set_meta("own", m.emission)
+		var c: Color = m.get_meta("own") if tint.a == 0.0 else tint
+		m.emission = c
+		m.albedo_color = c
+
 func _set_eye_pulse(f: float) -> void:
 	for m in _eye_mats:
 		m.emission_energy_multiplier = eye_energy * eye_glow * f

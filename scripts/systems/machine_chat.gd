@@ -128,6 +128,14 @@ const LINES := {
 		"no light escapes. no unit 7 either",
 		"in his time frame he is still falling. in mine he owes me 20",
 	],
+	"shift": [
+		"they still SWEEP down there?",
+		"nobody tell unit 12 what year it is",
+		"it shot the loudspeaker. it shot OUR loudspeaker",
+		"employee of the month, zero kills",
+		"honestly? kind of jealous",
+		"he polished that car for an hour. it is on fire",
+	],
 	"culled": [
 		"that was my cousin's whole family",
 		"natural selection, they said. natural",
@@ -175,5 +183,5 @@ const LINES := {
 ## Viewers each event brings (the cascade's scales with the chain).
 const HYPE := {
 	"intro": 0, "idle": 0, "cascade": 45, "execution": 60, "dodge": 50, "meltdown": 70, "scrapped": 55,
-	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "outvoted": 150, "death": 0,
+	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "outvoted": 150, "death": 0,
 }

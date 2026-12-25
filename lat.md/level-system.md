@@ -602,6 +602,18 @@ The houses of Maple Grove belong to the cloud until their doorbells have read th
 * **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
 * **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
 
+## Still at Work
+
+Seven robots of the first level never got the 03:14 order and are still at work (def key `day_shift`, level `01`). Loudspeakers repeat it when they see a player, unless they are shot down first.
+
+`DayShift` (`scripts/systems/day_shift.gd`) raises the loudspeakers (`Horn`) and drives the robots (`Worker`) through `EnemyBase.driver`.
+
+* **At work** a robot is out of group `enemy` and in `enemy_phased`: no aim help, radar, blast or head count finds it. A lamp on its head says which side of the order it is on: blue, red once it has heard, green once it never will.
+* **A loudspeaker** begins when a ray from a player's eyes to it is clear within its `sees`, or a player is within 9 m, so a shot at it is always possible. After 6 s (longer on EASY, `tier_tell`) the order goes out at 15 m/s as a ring on the floor (`shaders/order_wave.gdshader`), and each robot takes 0.9 s to understand it. A loudspeaker that falls stops the ring where it is.
+* **Spared** robots pay 100 each (`GameState.note_kept`), take 0.4 of what hits them, and lend a hand when a robot within 20 m goes for the player: an uncharged HIJACK renewed for 3.9 s at a time, under `OVERLOAD_MIN_LIFE` so that it never ends in a blast, and given back after 2.5 s of quiet.
+* **A player's shots** are forgiven up to 0.3 of a robot's health. Then it is a robot like the others.
+* **The farewell:** when the task in `bye.after` is done they line up at the exit.
+
 ## The Hole in the Yard
 
 A black hole hangs 3.1 m over the middle of the Singularity Core (def key `event_horizon`, level `titan`). It bends what passes it, for the eye and for a bullet alike, and eats what comes too near.
