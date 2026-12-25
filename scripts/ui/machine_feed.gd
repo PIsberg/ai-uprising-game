@@ -85,6 +85,7 @@ func _ready() -> void:
 	GameState.home_won.connect(func(_yours: int) -> void: _event("home"))
 	GameState.line_culled.connect(func(_age: int) -> void: _event("culled"))
 	GameState.model_kill.connect(func(_times: int) -> void: _event("model"))
+	GameState.memory_broken.connect(func(_how_many: int) -> void: _event("memory"))
 	GameState.model_bomb.connect(func() -> void: _event("model"))
 	GameState.context_lost.connect(func(_times: int) -> void: _event("forgot"))
 	GameState.lift_answered.connect(func(_right: bool) -> void: _event("lift"))

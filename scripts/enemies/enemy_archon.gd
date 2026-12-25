@@ -12,10 +12,15 @@ extends EnemyBase
 ## shield shatters, the core is laid bare, and ARCHON panics — raking the player
 ## with energy fire during the brief window it stays exposed. Then it slams the
 ## shield back up and spits out a fresh, nastier wave. Three phases keyed to
-## health escalate the legions and shorten the exposure. Uses the HUD boss bar.
+## health escalate the legions and shorten the exposure; no exposure goes past the
+## next phase, so all three are fought. Uses the HUD boss bar. In its cathedral it
+## also takes in the rules of levels you beat (ArchonMemory).
 ##
 ## Visuals are built procedurally in `_build_brain` (no brain mesh asset); the
 ## scene supplies only the body, collider, Eye/Muzzle markers and Damageable.
+
+signal shield_up(wave: int) ## a new legion, and the shield with it (ArchonMemory)
+signal laid_bare            ## the shield is down
 
 @export var boss_name: String = "ARCHON"   ## Shown on the HUD boss bar.
 @export var boss_epithet: String = "THE MIND BEHIND THE MACHINES" ## Under the name on the intro card (BossPresence).
@@ -73,6 +78,7 @@ var _finetune: Dictionary = {}
 var _affixed_this_wave: int = 0
 var last_roster: Array = [] ## The roster the latest wave was built from (after the fine-tune).
 var _clone_sent: bool = false
+var _stands := 0.0 ## its y; ice drops it to the floor and it rises again
 const FINETUNE_AFFIXED := 2
 const FINETUNE_HEAVIES := ["android", "gunner", "brute", "mech"]
 
@@ -108,10 +114,14 @@ func _ready() -> void:
 	hp.max_health = max_health
 	hp.current_health = max_health
 	hp.armor = 5.0
+	hp.damaged.connect(_on_floor_reached)
+	cold_proof = true
+	_stands = position.y
 	if eye == null:
 		eye = get_node_or_null("Eye")
 
 	_build_brain()
+	_collect_meshes(_bob) # built after the base looked for them: the hit flash, the ice
 
 	if preview:
 		# Briefing/menu showcase: just the idling, shielded brain — no boot
@@ -394,7 +404,9 @@ func boss_phase_marks() -> Array:
 func _start_wave() -> void:
 	_mode = Mode.SHIELDED
 	hp.invulnerable = true
+	cold_proof = true
 	_wave_index += 1
+	shield_up.emit(_wave_index)
 	_wave_live = false
 	_spawning = true
 	_set_color(COL_SHIELD)
@@ -497,8 +509,11 @@ func _living_minions() -> int:
 func _expose() -> void:
 	_mode = Mode.EXPOSED
 	hp.invulnerable = false
+	cold_proof = false
+	hp.floor_health = _phase_floor()
 	_minions.clear()
 	_expose_timer = EXPOSE_WINDOW.get(_phase(), 5.0)
+	laid_bare.emit()
 	_set_color(COL_EXPOSED)
 	_speak("hurt", 0.8)
 	AudioBus.play_synth_at("explosion", global_position, 2.0, 0.5)
@@ -518,8 +533,30 @@ func _expose() -> void:
 			tw.parallel().tween_property(_shield_mat, "albedo_color:a", 0.0, 0.25)
 		tw.tween_callback(func(): if is_instance_valid(_shield): _shield.visible = false)
 
+## Where this exposure ends whatever hits it: just into the next phase. Each of the three
+## is fought, so ARCHON never dies before its last wave (0 in the last one).
+func _phase_floor() -> float:
+	for m: float in boss_phase_marks():
+		if hp.current_health > m * hp.max_health:
+			return (m - 0.001) * hp.max_health
+	return 0.0
+
+func _on_floor_reached(_amount: float, _source: Node) -> void:
+	if _mode == Mode.EXPOSED and hp.floor_health > 0.0 and hp.current_health <= hp.floor_health + 0.01:
+		_mode = Mode.SHIELDED # what else is in the air now does nothing
+		hp.invulnerable = true
+		_reshield.call_deferred()
+
+## Where its thoughts are.
+func brain_at() -> Vector3:
+	return global_position + Vector3.UP * hover_height
+
 ## Window elapsed: re-arm the shield and unleash the next, nastier wave.
 func _reshield() -> void:
+	if state == State.DEAD or not is_inside_tree():
+		return
+	if ice != null:
+		ice.call("thaw")
 	if _shield:
 		_shield.visible = true
 		_shield.scale = Vector3.ZERO
@@ -565,6 +602,7 @@ func _process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_t += delta
+	position.y = move_toward(position.y, _stands, delta * 1.6)
 	# Idle float + slow spin + ring rotation.
 	if _bob:
 		_bob.position.y = hover_height + sin(_t * 1.3) * 0.18

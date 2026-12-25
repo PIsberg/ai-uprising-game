@@ -2977,6 +2977,7 @@ signal lift_answered(right: bool) ## the player said what is made up on a floor 
 signal context_lost(times: int) ## the robots of the Uplink no longer have a line about a player (ContextWindow)
 signal lost_in_the_middle ## five times in one level (Achievements)
 signal model_kill(times: int) ## a robot was destroyed through its piece in the WorldModel; how many in this level (Achievements, MachineFeed)
+signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
 signal nothing_made_up  ## the DreamLift ridden to its end without one wrong answer (Achievements)
 signal constitutional   ## HELPFUL, HARMLESS and HONEST have all been law in one level (Achievements)

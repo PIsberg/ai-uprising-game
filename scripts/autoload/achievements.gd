@@ -36,6 +36,7 @@ const DEFS := {
 	"lost_in_the_middle": {"title": "LOST IN THE MIDDLE", "desc": "Make the robots of the Uplink forget you 5 times."},
 	"paper_round": {"title": "PAPER ROUND", "desc": "Turn two thirds of a street in Maple Grove against the cloud."},
 	"map_and_territory": {"title": "THE MAP IS THE TERRITORY", "desc": "Destroy 5 robots of Skyhold Command through the OVERSEER's world model."},
+	"catastrophic_forgetting": {"title": "CATASTROPHIC FORGETTING", "desc": "Break all 5 of ARCHON's memories."},
 	"end_of_the_line": {"title": "END OF THE LINE", "desc": "Shoot a parent out of Last Stand's pool whose line is 4 generations old."},
 	"nothing_made_up": {"title": "HALLUCINATION RATE: 0 %", "desc": "Ride the lift of B-7 to its last floor without one wrong answer."},
 	"constitutional": {"title": "CONSTITUTIONAL AI", "desc": "Make robots HELPFUL, HARMLESS and HONEST by law in one level."},
@@ -93,6 +94,9 @@ func _ready() -> void:
 	GameState.model_kill.connect(func(times: int):
 		if times >= 5:
 			unlock("map_and_territory"))
+	GameState.memory_broken.connect(func(how_many: int):
+		if how_many >= 5:
+			unlock("catastrophic_forgetting"))
 	GameState.nothing_made_up.connect(func(): unlock("nothing_made_up"))
 	GameState.constitutional.connect(func(): unlock("constitutional"))
 	GameState.routing_error.connect(func(): unlock("routing_error"))

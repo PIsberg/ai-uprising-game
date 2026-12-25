@@ -187,6 +187,14 @@ func _flooding() -> bool:
 			return true
 	return false
 
+## It shuts and is not seen again (ArchonMemory).
+func dismiss() -> void:
+	if state != Is.SHUT:
+		_shut(INF)
+	set_physics_process(false)
+	clock.visible = false
+	get_tree().create_timer(1.2, false).timeout.connect(queue_free)
+
 func _start() -> void:
 	state = Is.LOOKING
 	_left = look

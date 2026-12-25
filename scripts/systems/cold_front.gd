@@ -62,6 +62,7 @@ var _left := 0.0
 var _since := 0.0        ## s since the last warning
 var _rushed := false
 var _broken := 0
+var _leaving := false
 var _ticks := 0
 var _chill := {}         ## player id -> 0..1
 var _nip := {}
@@ -193,6 +194,18 @@ func _over() -> void:
 	phase = Phase.CALM
 	_streaks.emitting = false
 	_left = maxf(2.0, (rush_every if rushing() else every) - _since)
+	if _leaving:
+		dismiss()
+
+## No more of them (ArchonMemory). One that blows blows over first, one that is only
+## called does not come. It goes when whoever it chilled is warm again.
+func dismiss() -> void:
+	_leaving = true
+	if phase == Phase.BLOW:
+		return
+	phase = Phase.CALM
+	_left = INF
+	get_tree().create_timer(WARM_UP + 0.2, false).timeout.connect(queue_free)
 
 ## The map: one ray per cell, a strip across the wind at a time, going downwind.
 func _draw_map(delta: float) -> void:

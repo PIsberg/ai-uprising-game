@@ -602,6 +602,19 @@ The houses of Maple Grove belong to the cloud until their doorbells have read th
 * **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
 * **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
 
+## What ARCHON Remembers
+
+ARCHON takes the rule of another level into the Mind Cathedral with every wave (def key `memories`, level `archon`), and a player can shoot a rule out of it.
+
+`ArchonMemory` (`scripts/systems/archon_memory.gd`) moves five `SnowGlobe`s (`scripts/systems/snow_globe.gd`) round the boss and runs what is in them.
+
+* **The rules** are the levels' own systems, built when the shield goes up (`EnemyArchon.shield_up`) and ended with `dismiss()` at the next: [[level-system#The Attention Head]], [[level-system#Cold Fronts]], [[level-system#On the Beat]], [[level-system#Lights Out]], and a quarter of the gravity as in [[level-system#The Crowd Vote]].
+* **The deck** is shuffled once, the dark never first, and goes round. One rule a wave, two in the last phase; `ALONE` keeps the dark away from the eye and the beat. The eye stays shut while a front is on its way.
+* **A globe** lets shots through while the shield is up. With it down (`laid_bare`) it has 260 health times the tier's; broken, its rule ends at once and is out of the deck. All five are the achievement CATASTROPHIC FORGETTING.
+* **Ice** does not take hold of ARCHON behind its shield (`EnemyBase.cold_proof`). A front that finds it bare freezes it for 2.5 s: its clock stands still and what hits it counts twice.
+* **Phases.** An exposure ends at `_phase_floor()`, just inside the next phase, so all three are fought.
+* `EchoSight.fall` is above 0 here. It leaves the reflection probes alone then: a new mask makes a probe take a new picture, with ARCHON's brain in it.
+
 ## The World Model
 
 The OVERSEER's table shows the level it stands in, and what is done to the model is done to the level (def key `world_model`, level `overseer`).

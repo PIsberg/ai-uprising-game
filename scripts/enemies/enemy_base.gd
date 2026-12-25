@@ -296,6 +296,8 @@ var driver: Node = null
 
 ## The ice this robot stands in (IceShell), or null. It dies in splinters while it does.
 var ice: Node = null
+## No ice takes hold of it: ARCHON behind its shield.
+var cold_proof := false
 
 ## What lies over the robot's own materials, under the hit flash (IceShell's ice); null
 ## takes it off.

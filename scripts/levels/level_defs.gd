@@ -3821,6 +3821,10 @@ static func _archon() -> Dictionary:
 		"objective": "Shatter ARCHON's shield and destroy the AGI brain that controls them all",
 		"tasks": [{"type": "kill_all"}],
 		"music": "music_archon",
+		# With every wave ARCHON takes in one of five levels you beat, and its rule holds in
+		# here: the eye, the cold front, the beat (of its own music, 96 a minute), the dark,
+		# GROK's gravity. Break its globe and it has forgotten it. tests/archon_memory_probe.
+		"memories": {"bpm": 96},
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
 		"landmark": {"kind": "monolith", "sign": "ARCHON"},

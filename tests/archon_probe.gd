@@ -57,6 +57,7 @@ func _run(boss) -> void:
 	# Now lethal damage should kill it (exposed = vulnerable) → death cascade.
 	if is_instance_valid(boss):
 		boss.hp.invulnerable = false
+		boss.hp.floor_health = 0.0 # or it takes three exposures (archon_memory_probe)
 		boss.hp.apply_damage(99999.0, get_tree().get_first_node_in_group("player"))
 	await get_tree().create_timer(3.0).timeout
 	print("PROBE after_kill freed=", not is_instance_valid(boss))

@@ -45,7 +45,7 @@ var _mat: ShaderMaterial
 
 ## Freezes `e`, or returns null when something else has hold of it.
 static func freeze(e: EnemyBase, seconds: float) -> IceShell:
-	if e.ice != null or e.driver != null or e.phased or e.state == EnemyBase.State.DEAD:
+	if e.ice != null or e.driver != null or e.phased or e.cold_proof or e.state == EnemyBase.State.DEAD:
 		return null
 	if e.hp == null or not e.hp.is_alive() or e.get_parent() == null:
 		return null

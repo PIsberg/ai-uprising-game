@@ -72,6 +72,10 @@ func _exit_tree() -> void:
 		AudioBus.beat_mix = AudioBus.Mix.OWN
 		AudioBus.record_speed = 1.0
 
+## The music is only music again (ArchonMemory).
+func dismiss() -> void:
+	queue_free()
+
 func _ready() -> void:
 	process_physics_priority = -20 # the beat is counted before anybody asks for it
 	GameState.player_dealt_damage.connect(_on_hit)

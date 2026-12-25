@@ -324,6 +324,7 @@ func _ready() -> void:
 	_build_context_window(def)
 	_build_paper_round(def)
 	_build_world_model(def)
+	_build_memories(def)
 	_build_lifts(def)
 	_build_conveyors(def)
 	_build_ladle_crane(def)
@@ -1683,6 +1684,18 @@ func _build_world_model(def: Dictionary) -> void:
 	m.position = c["pos"]
 	m.level = self
 	_nav_region.add_child(m)
+
+## The levels ARCHON remembers, in glass round it (ArchonMemory). It finds its ARCHON itself.
+func _build_memories(def: Dictionary) -> void:
+	var c: Dictionary = def.get("memories", {})
+	if c.is_empty():
+		return
+	var m := ArchonMemory.new()
+	m.name = "ArchonMemory"
+	m.extent = def.get("floor_size", m.extent)
+	m.bpm = float(c.get("bpm", m.bpm))
+	m.heading = Landmark.heading_for(def)
+	add_child(m)
 
 ## An ENTERABLE two-storey building shell: four walls with a doorway facing the
 ## level centre, an upper floor slab with a stairwell opening, an interior ramp
