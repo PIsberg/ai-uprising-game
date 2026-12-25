@@ -305,7 +305,7 @@ func _process(delta: float) -> void:
 		_dimmed = glare
 		if _env:
 			_env.ambient_light_energy = _ambient * (1.0 - DIM * glare)
-		for l in _others:
+		for l in _others.keys():
 			if is_instance_valid(l):
 				l.light_energy = _others[l] * (1.0 - DIM * glare)
 	_look_about(delta)
@@ -316,7 +316,7 @@ func _process(delta: float) -> void:
 func _look_about(delta: float) -> void:
 	var who: Node3D = null
 	var most := 0.15
-	for p in measure:
+	for p in measure.keys():
 		if is_instance_valid(p) and measure[p] > most:
 			most = measure[p]
 			who = p

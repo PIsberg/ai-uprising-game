@@ -348,7 +348,7 @@ func _look(near: bool) -> void:
 				_eyes[c] = c.far
 				c.far = FAR
 		return
-	for c: Variant in _eyes:
+	for c: Variant in _eyes.keys():
 		if is_instance_valid(c):
 			(c as Camera3D).far = _eyes[c]
 	_eyes.clear()

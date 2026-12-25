@@ -37,7 +37,7 @@ func look(gun: Weapon, cam: Camera3D, aiming: bool, delta: float) -> void:
 	if not live or _next <= 0.0:
 		_next = LOOK_EVERY
 		var found := _find(gun, cam) if live else {}
-		for r in _seen:
+		for r in _seen.keys():
 			_seen[r]["want"] = 0.0
 		var built := false
 		for r: Node3D in found: # nearest the crosshair first

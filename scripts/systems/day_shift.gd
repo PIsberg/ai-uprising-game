@@ -492,7 +492,7 @@ func _eyes(w: Worker, tint: Color) -> void:
 		own.position = Vector3(0, w.says.position.y - 1.35, -0.6)
 		w.e.add_child(own)
 		w.eyes[own] = RED
-	for l: Variant in w.eyes:
+	for l: Variant in w.eyes.keys():
 		if is_instance_valid(l):
 			(l as Light3D).light_color = tint if tint != RED else w.eyes[l]
 	w.beacon.albedo_color = tint

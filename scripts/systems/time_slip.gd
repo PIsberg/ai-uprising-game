@@ -305,7 +305,7 @@ func _go(to: int) -> void:
 		_set_on(n, true)
 	for r in _robots:
 		_set_on(r, to == NOW)
-	for m in _shell:
+	for m in _shell.keys():
 		if is_instance_valid(m):
 			m.material_override = _shell[m] if to == PAST else null
 	if _we:

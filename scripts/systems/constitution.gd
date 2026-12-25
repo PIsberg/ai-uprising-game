@@ -253,7 +253,7 @@ func _hold(delta: float) -> void:
 					_under[e].queue_free()
 				_under.erase(e)
 		_anger(law_who if broke else against)
-	for e: Variant in _under:
+	for e: Variant in _under.keys():
 		if not is_instance_valid(e):
 			continue
 		var r := e as EnemyBase

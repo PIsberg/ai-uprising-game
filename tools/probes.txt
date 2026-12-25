@@ -542,6 +542,8 @@ res://tests/game_clock_probe.tscn
 res://tests/hit_stop_probe.tscn
 # The pause menu pauses gameplay timers: no delayed spawn or SALVO round in pause, and every gameplay create_timer passes process_always.
 res://tests/pause_timers_probe.tscn
+# A loop over a dictionary keyed by nodes goes over keys(), or it never ends.
+res://tests/freed_keys_probe.tscn
 # An EMP stops a wind-up already begun, on all nine robots that act ahead of super._physics_process (base_owns_tick).
 res://tests/emp_windup_probe.tscn
 res://tests/boss_emp_probe.tscn

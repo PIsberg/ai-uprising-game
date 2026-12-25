@@ -108,7 +108,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if now == self:
 		now = null
-	for e: Variant in _met:
+	for e: Variant in _met.keys():
 		if is_instance_valid(e) and (e as EnemyBase).hp != null:
 			(e as EnemyBase).hp.soak = 1.0
 

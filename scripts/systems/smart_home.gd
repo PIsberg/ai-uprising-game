@@ -220,7 +220,7 @@ func _set_lawn(to: Lawn) -> void:
 
 ## Leaves no robot slow behind it.
 func _exit_tree() -> void:
-	for r in _wet:
+	for r in _wet.keys():
 		if is_instance_valid(r):
 			(r as EnemyBase).pace /= WET
 	_wet.clear()

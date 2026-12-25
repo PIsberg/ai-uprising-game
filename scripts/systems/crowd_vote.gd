@@ -208,7 +208,7 @@ func _lift() -> void:
 		if is_instance_valid(n):
 			n.set("gravity_scale", 1.0)
 	_light.clear()
-	for e: Variant in _touched:
+	for e: Variant in _touched.keys():
 		if is_instance_valid(e):
 			(e as EnemyBase).hp.soak = 1.0
 			(e as EnemyBase).pace = 1.0
