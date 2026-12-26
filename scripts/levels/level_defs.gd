@@ -727,7 +727,6 @@ static func _guardrails() -> Dictionary:
 			"ambient": Color(0.85, 0.92, 1.0), "ambient_energy": 1.3,
 			"sky_contribution": 0.5, "glow": 0.5, "fog_density": 0.0042, "fog_aerial": 0.3,
 			"sun_color": Color(1.0, 0.95, 0.82), "sun_energy": 2.6, "sun_rot": Vector3(-42, 152, 0),
-			"contact_shadows": true,
 			"contrast": 1.06, "saturation": 1.3, "brightness": 1.16,
 		},
 		"lights": [],

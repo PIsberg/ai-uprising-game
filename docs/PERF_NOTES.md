@@ -112,6 +112,7 @@ against off to off.
 | frostbreak | +0.96 | 1.5 (0.5) | the pass's dither shows as a comb on the smooth snow: worse | no |
 | suburb, suburb_boss, horde, uplink | +0.75 to 1.07 | 0.8 to 3.6 (0.4 to 4.4) | dark ground, nothing to see | no |
 | 01, lava_world, water_world | +1.71, +2.29, +0.78 | 0.8 to 15.6 (1.0 to 17.8) | dark or moving ground, nothing to see | no |
+| guardrails (the Construct, 2026-12-26) | +0.57 | 3.2 (3.0) | nothing under the feet, and what comes here flies | no |
 | alien, archon, overseer, titan | +0.90 to 1.03 | under 0.4 (0.1 to 0.3) | dark ground, nothing to see | no |
 
 ## Godot 4.8, 2026-12-22
