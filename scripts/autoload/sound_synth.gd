@@ -154,6 +154,13 @@ func _register_jobs() -> void:
 	_job("car_horn", _car_horn.bind(0.55))
 	_job("tyre_screech", _tyre_screech.bind(0.85))
 	_job("car_crash", _car_crash.bind(1.3))
+	_job("dream_in", _dream_in.bind(0.6))
+	_job("pin_hold", _pin.bind(0.4, 1.0))
+	_job("pin_drop", _pin.bind(0.3, -1.0))
+	_job("prompt_met", _prompt_met.bind(1.4))
+	_job("regenerated", _regenerated.bind(0.7))
+	_job("sheep", _sheep.bind(0.75))
+	_job("gate_false", _gate_false.bind(0.9))
 	_job("weights_land", _weights_land.bind(1.1))
 	_job("weights_merge", _weights_merge.bind(1.0))
 	_job("weights_up", _weights_up.bind(0.5))
@@ -2474,6 +2481,114 @@ func _gene_show(duration: float) -> AudioStreamWAV:
 			s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.003 * at) + 0.15 * sin(TAU * f * 5.01 * at) * exp(-at * 4.0)) * grow * 0.24
 		s *= 0.85 + 0.15 * sin(TAU * 7.0 * t)
 		_write(bytes, i, s * (1.0 - smoothstep(0.7, 1.0, t / duration)))
+	return _to_stream(bytes)
+
+## The Construct: a piece of world comes out of the noise, grain by grain, and is in tune by the end.
+func _dream_in(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var grain := 0.0
+	var tone := 0.0
+	var a := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var made := t / duration
+		if i % 420 == 0: # a new grain: a wild one at first, then ever nearer to the chord
+			var want: float = [392.0, 587.3, 784.0][rng.randi() % 3]
+			grain = lerpf(rng.randf_range(300.0, 2600.0), want, minf(1.0, made * 1.5))
+			tone = 1.0
+		a += TAU * grain / SR
+		tone *= 0.9965
+		var s := sin(a) * tone * 0.5 + rng.randf_range(-1.0, 1.0) * 0.22 * (1.0 - made) * (1.0 - made)
+		_write(bytes, i, s * minf(1.0, t * 40.0) * minf(1.0, (duration - t) * 6.0) * 0.7)
+	return _to_stream(bytes)
+
+## A pin goes in (up) or comes out (down).
+func _pin(duration: float, way: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var a := 0.0
+	for i in n:
+		var t := float(i) / SR
+		a += TAU * (560.0 + way * 260.0 * minf(1.0, t * 14.0)) / SR
+		var s := (sin(a) + 0.35 * sin(a * 3.0)) * exp(-t * 11.0) * 0.55 + sin(TAU * 92.0 * t) * exp(-t * 34.0) * 0.8
+		_write(bytes, i, s * minf(1.0, t * 900.0) * minf(1.0, (duration - t) * 20.0))
+	return _to_stream(bytes)
+
+## What was asked for is there: an open chord that somebody spreads.
+func _prompt_met(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: Vector2 in [Vector2(0.0, 293.7), Vector2(0.07, 440.0), Vector2(0.14, 587.3), Vector2(0.21, 740.0), Vector2(0.3, 1174.7)]:
+			var u := t - k.x
+			if u >= 0.0:
+				s += (sin(TAU * k.y * u) + 0.25 * sin(TAU * k.y * 2.0 * u)) * exp(-u * 3.4) * minf(1.0, u * 120.0)
+		_write(bytes, i, tanh(s * 0.45) * 0.6 * minf(1.0, (duration - t) * 5.0))
+	return _to_stream(bytes)
+
+## A wreck, played backwards till it is whole.
+func _regenerated(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	var a := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var m := t / duration
+		low = lerpf(low, rng.randf_range(-1.0, 1.0), 0.05 + 0.4 * m)
+		a += TAU * lerpf(70.0, 340.0, m * m) / SR
+		var s := (low * 1.4 + tanh(sin(a) * 2.0) * 0.5) * pow(m, 2.2)
+		_write(bytes, i, tanh(s * 1.3) * 0.7 * minf(1.0, (duration - t) * 60.0))
+	return _to_stream(bytes)
+
+## Baa.
+func _sheep(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var a := 0.0
+	var f1 := 0.0
+	var f2 := 0.0
+	var v1 := 0.0
+	var v2 := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var shake := sin(TAU * 8.5 * t)
+		a += TAU * (212.0 - 34.0 * t / duration + 9.0 * shake) / SR
+		var src := fposmod(a / TAU, 1.0) * 2.0 - 1.0
+		var open := minf(1.0, maxf(0.0, t - 0.05) * 12.0) # b, then the a
+		for band in 2: # two resonances, as a throat has them
+			var w := TAU * (lerpf(320.0, 780.0, open) if band == 0 else lerpf(900.0, 1650.0, open)) / SR
+			if band == 0:
+				v1 += w * (src - f1 - 0.16 * v1)
+				f1 += w * v1
+			else:
+				v2 += w * (src - f2 - 0.12 * v2)
+				f2 += w * v2
+		var s := (v1 * 0.5 + v2 * 0.35) * (0.72 + 0.28 * shake)
+		_write(bytes, i, tanh(s * 0.5) * 0.7 * minf(1.0, t * 40.0) * minf(1.0, (duration - t) * 7.0))
+	return _to_stream(bytes)
+
+## A gate that was not one: the chord of the real one, falling apart.
+func _gate_false(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var phase := [0.0, 0.0, 0.0]
+	for i in n:
+		var t := float(i) / SR
+		var m := t / duration
+		var s := 0.0
+		for k in 3:
+			var f: float = [293.7, 440.0, 587.3][k] * (1.0 - m * [0.45, 0.6, 0.3][k])
+			phase[k] += TAU * f / SR
+			s += signf(sin(phase[k])) * 0.2
+		s += rng.randf_range(-1.0, 1.0) * m * 0.7
+		_write(bytes, i, tanh(s) * 0.6 * exp(-t * 2.4) * minf(1.0, t * 200.0) * minf(1.0, (duration - t) * 10.0))
 	return _to_stream(bytes)
 
 ## The road: a sheet of metal takes a round, and somebody changes their mind about it.

@@ -967,7 +967,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "pileup": "NOT INSURED", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "pileup": "NOT INSURED", "forgotten": "FORGOTTEN", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -1846,7 +1846,7 @@ const DEATH_TIPS := {
 	"SHOCK FLOOR": "Shock floors pulse — the dark tiles are safe between pulses.",
 	"STAMP PRESS": "Presses slam on a timer — wait under the edge for it to rise.",
 	"FIREWALL": "A firewall burns while its node lives — shoot the node, then walk through.",
-	"GENERATED": "The AI paints hazards before it spawns them — tag an anchor to stop the next one.",
+	"LATENT": "Noise is where the model ran out of ideas. Stare at good ground, look up, and hold a piece of it with [T].",
 	"ORBITAL": "The strike circle locks red before it fires — step out, or get under a roof.",
 	"PURGE": "The purge closes in from behind — move to the exit first, fight on the way.",
 	"CLONE": "The clone replays your last moves — change your line and it shoots at nothing.",

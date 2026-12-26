@@ -185,6 +185,8 @@ func _run() -> void:
 	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))
+	GameState.object_permanence.emit()
+	_check("OBJECT PERMANENCE comes with the third robot forgotten", _has("object_permanence"))
 	GameState.nothing_made_up.emit()
 	_check("HALLUCINATION RATE: 0 % comes with a ride without a mistake", _has("nothing_made_up"))
 	GameState.constitutional.emit()

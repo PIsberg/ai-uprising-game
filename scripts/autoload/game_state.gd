@@ -184,7 +184,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_water_world.tscn",
 	"res://scenes/levels/level_desert.tscn",
 	"res://scenes/levels/level_neon.tscn",
-	"res://scenes/levels/level_guardrails.tscn", # Generative Guardrails: anchor-tag a safe path across live-generated hazard terrain
+	"res://scenes/levels/level_guardrails.tscn", # The Construct: a world a model dreams only while you look at it
 	"res://scenes/levels/level_hivemind.tscn",   # Geofenced Signal Jamming: jam beacons strip shields off the hive-mind flankers
 	"res://scenes/levels/level_airgap.tscn",     # The Air Gap: 1.8 cm tall on a night-shift desk, type the password by jumping on the keys
 	"res://scenes/levels/level_crucible.tscn",
@@ -832,6 +832,19 @@ func note_garbage(world_pos: Vector3) -> void:
 	environmental_kill.emit("garbage", world_pos)
 	if stat_garbage == GARBAGE_OUT:
 		garbage_out.emit()
+
+## A robot of the Construct was out of sight so often that the model forgot what it was (ForgetfulWorld).
+const FORGOTTEN_BONUS := 120
+const OBJECT_PERMANENCE := 3
+var stat_forgotten := 0    ## in this level
+func note_forgotten(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(FORGOTTEN_BONUS)
+	stat_forgotten += 1
+	environmental_kill.emit("forgotten", world_pos)
+	if stat_forgotten == OBJECT_PERMANENCE:
+		object_permanence.emit()
 
 ## A car of Route 7 went up (RoboCar), the `n`th in its lane within three seconds: each pays more than the last.
 const PILEUP_BONUS := 60
@@ -1574,6 +1587,7 @@ func reset_level_stats() -> void:
 	stat_unpictured = 0
 	stat_garbage = 0
 	stat_pileup = 0
+	stat_forgotten = 0
 	ultimate_charge = 0.0
 	ultimate_changed.emit(0.0)
 	max_combo = 0
@@ -3158,6 +3172,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal object_permanence ## three robots of one level looked away from until they were sheep (ForgetfulWorld, Achievements)
 signal phantom_braking ## four self-driving cars in one pile-up (RoboCar, Achievements)
 signal garbage_out ## a player has blown weights up under five robots of one level (ModelMerge, Achievements)
 signal ground_truth ## five robots of one level fell while they were in no picture, only in the water (Watermark, Achievements)
