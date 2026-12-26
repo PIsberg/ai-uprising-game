@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-728 probes total: **378** wired into the headless suite (`suite`), **88**
+728 probes total: **379** wired into the headless suite (`suite`), **87**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -670,7 +670,7 @@ or GPU-timing probes; `--headless` renders these black).
 | ronin_revolver_probe | RONIN faces forward (hands either side across x, the katana scabbard behind it: red with the import yaw of 0) and quick-draws: 4 slugs at 16 m, each leaving within 0.12 m of a drawn barrel tip (measured 0.003 m; 0.55 m before) with that barrel within 20 deg of the player (6), hands alternating left/right | suite |
 | ronin_revolver_shot | RONIN front view (face, katana on its back), then each revolver drawn onto a mark from its right side; `-- --out=<dir>` | windowed |
 | roster_audit_probe | Every enemy spawned in labelled groups, screenshotted so model look can be compared against stats | windowed |
-| roster_variety_probe | Every enemy scene is placed somewhere in the campaign; ordinary robots appear in more than one level (no cameo-only chassis) | headless |
+| roster_variety_probe | Every enemy scene is placed somewhere in the campaign; ordinary robots appear in more than one level (no cameo-only chassis: DEEPFAKE and LEECH were, unseen, until this joined the suite) | suite |
 | route_probe | spawn→exit navmesh path length + detour ratio for gated/led-route levels; fails loudly if a gate ever closes the route | headless |
 | salvage_probe | SALVAGE guns: every Salvage.TABLE scene is a Weapon outside WEAPON_ORDER and SALVAGE_KIND matches Pickup.Kind.SALVAGE; a killed GUNNER drops one SALVAGE pickup carrying the chaingun where it fell and an android drops nothing; walking over it arms it at once (rack +1, full magazine, 0 reserve) while GameState.equipped_weapon keeps your own gun; ammo pickups never top it up; firing all 120 rounds tosses it (rack back, your own gun re-armed, weapon_removed fired, watchdog rack count in step); a second salvage replaces the first; a PALM Cannon shoved dry by its alt-fire alone tells the HUD each spend (12, 8, 4, 0) and is tossed with your own gun back (#375, red before: told nothing, stayed in hand); an untaken drop despawns after LIFETIME (red-checked: without the death hook "one salvage drop" fails, without the toss 3 checks fail) | suite |
 | sample_override_probe | Sampled-audio overrides: every file in `assets/audio/samples/` is named after a real `SoundSynth` id, numbered takes have no gaps, an id with several takes resolves to a no-repeat `AudioStreamRandomizer` of all of them, and an id without a file keeps the synth | suite |

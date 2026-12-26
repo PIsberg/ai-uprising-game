@@ -28,6 +28,8 @@ res://tests/gun_report_probe.tscn
 # Layered music: four synced stems per theme, faded by combat heat, RAMPAGE and a live boss.
 res://tests/music_layers_probe.tscn
 res://tests/codex_count_probe.tscn
+# Every enemy scene stands somewhere in the campaign, and every ordinary robot in more than one level.
+res://tests/roster_variety_probe.tscn
 res://tests/teach_probe.tscn
 res://tests/objective_probe.tscn
 res://tests/hazard_probe.tscn

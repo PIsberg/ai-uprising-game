@@ -1207,7 +1207,7 @@ static func _hivemind() -> Dictionary:
 			{"type": "hive", "pos": Vector3(-24, 1, 26), "trigger": 20, "pack": "hivemi_a2"},
 			{"type": "bowler", "pos": Vector3(28, 0.5, 20), "trigger": 22, "pack": "hivemi_a3"},
 			{"type": "hive", "pos": Vector3(30, 1, -2), "trigger": 22, "pack": "hivemi_a3"},
-			{"type": "drone", "pos": Vector3(14, 2.5, -28), "trigger": 20, "pack": "hivemi_a4"},
+			{"type": "leech", "pos": Vector3(14, 2.5, -28), "trigger": 20, "pack": "hivemi_a4"}, # what sits on your back here has a hive to phone home to
 			{"type": "rollback", "pos": Vector3(-12, 0.5, -28), "trigger": 18, "pack": "hivemi_a4"},
 			{"type": "hive", "pos": Vector3(18, 3.6, 18), "trigger": 20},
 			# RELAY GUARDS: the mesh relays (tasks) were unguarded, and the
@@ -7550,7 +7550,7 @@ static func _desert() -> Dictionary:
 			{"type": "dog", "pos": Vector3(-10, 0.5, -2), "trigger": 18, "pack": "desert_p1"},
 			{"type": "dog", "pos": Vector3(-8, 0.5, 0), "trigger": 18, "pack": "desert_p1"},
 			{"type": "drone", "pos": Vector3(-4, 3.0, -6), "trigger": 16, "pack": "desert_p1"},
-			{"type": "gunner", "pos": Vector3(2, 0.5, -10), "trigger": 20},
+			{"type": "deepfake", "pos": Vector3(2, 0.5, -10), "trigger": 20}, # out on the open flats: three of it, and two are a mirage
 			{"type": "sniper", "pos": Vector3(20, 4.5, -16), "trigger": 24},
 			{"type": "gunslinger", "pos": Vector3(14, 0.5, 6), "trigger": 22, "pack": "desert_p2"},
 			{"type": "dog", "pos": Vector3(12, 0.5, 12), "trigger": 22, "pack": "desert_p2"},
