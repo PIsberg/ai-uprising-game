@@ -626,11 +626,12 @@ static func _defs() -> Dictionary:
 static func _convoy() -> Dictionary:
 	return {
 		"name": "Highway Breakout",
-		"objective": "Ride the hauler down the highway and survive to the interchange",
+		"objective": "Ride the hauler down the highway, prove at the toll that you are human, and make the interchange",
 		"sign": "ROUTE 7 · AUTHORISED FREIGHT ONLY",
 		"slogans": ["STAY IN YOUR LANE", "FREIGHT MOVES. YOU DO NOT.", "ROUTE 7 IS PACIFIED"],
-		"spawn": Vector3(0, 0.5, 178),
-		"floor_size": Vector2(44, 380),
+		"spawn": Vector3(0, 0.5, 298),
+		"floor_size": Vector2(44, 620),
+		"tarmac": 0.34, # the lanes are ConvoyRide's (_paint_road)
 		"open_sky": true,
 		# Hero landmark past the skyline (Landmark).
 		"landmark": {"kind": "stacks", "sign": "MAINFRAME"},
@@ -640,7 +641,8 @@ static func _convoy() -> Dictionary:
 		# the campaign).
 		"env": {
 			"stars": true, "star_brightness": 1.6, "milkyway": 0.3,
-			"moon_dir": Vector3(-0.35, 0.45, -0.8), "moon_glow": 1.8,
+			# High over the left verge: ahead and low it stood right behind the first sign.
+			"moon_dir": Vector3(-0.62, 0.6, -0.5), "moon_glow": 1.8,
 			"sky_top": Color(0.02, 0.03, 0.08), "sky_horizon": Color(0.28, 0.16, 0.1),
 			"ground": Color(0.05, 0.04, 0.04), "fog": Color(0.34, 0.28, 0.26),
 			"fog_density": 0.007, "ambient": Color(0.6, 0.62, 0.78), "ambient_energy": 0.6,
@@ -649,141 +651,100 @@ static func _convoy() -> Dictionary:
 			"contrast": 1.14, "saturation": 1.12, "brightness": 0.9,
 		},
 		# Everything on this level is positioned against ConvoyRide's
-		# hand-authored world (truck path ±170, platform/scenery z's) — the
+		# hand-authored world (truck path ±290, platform/scenery z's) — the
 		# def half must not scale away from it. See get_def.
 		"world_scale": 1.0,
 		"tasks": [
-			{"type": "survive", "seconds": 70, "label": "Survive the ride"},
+			# Metres, squares and metres: ConvoyRide drives all three (ride).
+			{"type": "ride", "id": "road", "goal": 260.0, "label": "Ride the hauler to the toll plaza"},
+			{"type": "ride", "id": "toll", "goal": 2.0, "after": "road", "label": "Prove that you are human: shoot the squares, then VERIFY"},
+			{"type": "ride", "id": "home", "goal": 320.0, "after": "toll", "label": "Hold the deck to the interchange"},
 		],
 		"enemies": [], # the ConvoyRide node spawns the pursuit waves
-		# Beside the road, not dead ahead of the parked truck: the old (0,-176)
+		# Beside the road, not dead ahead of the parked truck: the old (0,-296)
 		# sat at ground level directly behind the CAB, so from the deck the
 		# portal was hidden inside the truck's own silhouette and the "walk
 		# straight at it" instinct ran you into the cab wall (playtest bot
 		# never completed the level; a player gets the same dead end). Off to
 		# the roadside it's visible from the deck and the route — hop the side
 		# rail, walk over — explains itself.
-		"exit": Vector3(7.5, 1.5, -174),
+		"exit": Vector3(7.5, 1.5, -294),
 		# Roadside blocks so the ride has parallax and cover from side fire.
 		"buildings": [
-			{"pos": Vector3(-17, 4.0, 120), "size": Vector3(8, 8, 14)},
-			{"pos": Vector3(17, 5.0, 70), "size": Vector3(8, 10, 12)},
-			{"pos": Vector3(-17, 3.5, 10), "size": Vector3(8, 7, 16)},
-			{"pos": Vector3(17, 4.5, -50), "size": Vector3(8, 9, 12)},
-			{"pos": Vector3(-17, 5.5, -110), "size": Vector3(8, 11, 14)},
-			{"pos": Vector3(17, 4.0, -150), "size": Vector3(8, 8, 10)},
+			{"pos": Vector3(17, 5.0, 262), "size": Vector3(8, 10, 12)},
+			{"pos": Vector3(-17, 4.0, 226), "size": Vector3(8, 8, 14)},
+			{"pos": Vector3(-17, 6.0, 164), "size": Vector3(8, 12, 18)},
+			{"pos": Vector3(17, 5.0, 112), "size": Vector3(8, 10, 12)},
+			{"pos": Vector3(-17, 3.5, 84), "size": Vector3(8, 7, 16)},
+			{"pos": Vector3(-17, 4.5, -38), "size": Vector3(8, 9, 14)},
+			{"pos": Vector3(17, 4.5, -62), "size": Vector3(8, 9, 12)},
+			{"pos": Vector3(-17, 5.5, -112), "size": Vector3(8, 11, 14)},
+			{"pos": Vector3(17, 6.5, -166), "size": Vector3(8, 13, 12)},
+			{"pos": Vector3(-17, 4.0, -206), "size": Vector3(8, 8, 12)},
+			{"pos": Vector3(17, 4.0, -246), "size": Vector3(8, 8, 10)},
+			{"pos": Vector3(-17, 6.0, -276), "size": Vector3(8, 12, 14)},
 		],
 	}
 
 
-## "Generative Guardrails" — a rogue AI construct where the floor itself is a live
-## hazard the enemy keeps regenerating. You carry the ANCHOR TAGGER: fire tags onto
-## the unstable field to LOCK cells into safe raised cover slabs (guardrails),
-## bridging a path across to the override gate while flyers harass you. The
-## GenerativeZone system (scripts/systems/generative_zone.gd) owns the mechanic.
-## Pinned to world_scale 1.0 so the grid field_size lines up with the arena.
+## "The Construct": a world a model dreams only while somebody looks. The stage is code (def
+## "forgetful": ForgetfulWorld): 11 x 15 cells of 4 m over a sea of noise, two real rows at
+## either end. What leaves the view is made up anew when it comes back, out of what was looked
+## at last, so the way across is made by looking: fill the view with grass, then sand, then
+## snow, from the one real cell of each, and find the one gate of three that is not made up.
+## Coordinates are its own metres (world_scale 1.0). tests/forgetful_world_probe.
 static func _guardrails() -> Dictionary:
 	return {
-		"name": "The Construct — Generative Guardrails",
-		"objective": "Anchor a safe path across the unstable construct to the override gate",
-		"sign": "GENERATIVE SUBSTRATE · BOUNDARY UNSET",
-		"slogans": ["TERRAIN IS A SUGGESTION", "THE FLOOR IS OURS TO WRITE", "GUARDRAILS ARE FOR THE WEAK", "COMPILING HAZARDS…"],
+		"name": "The Construct",
+		"objective": "Look away and it is gone. Look at good ground and there is more of it",
+		"sign": "WORLD MODEL · CONTEXT: WHAT YOU SEE",
+		"slogans": ["PLEASE DO NOT LOOK AWAY", "NOTHING BEHIND YOU", "OBJECT PERMANENCE NOT INCLUDED"],
 		"world_scale": 1.0,
-		"open_sky": false,
-		# EXPANSION PASS (2× area): here the MECHANIC is the level, so the
-		# generative field itself grows with the room — 26×34 → 36×48 (9×12
-		# cells at the same 4.0 cell). The spawn yard stays on the pre-anchored
-		# near rows (row 0 centre moved -14 → -22, so spawn/weapon/lore ride
-		# out with it), the gate pad lands at z≈26.8 and the exit moves past
-		# it. Flank clutter rehomed OUTSIDE the new field rect — the AI's
-		# canvas stays clean.
-		"floor_size": Vector2(62, 84),
-		"floor_color": Color(0.04, 0.05, 0.07),
-		"spawn": Vector3(0, 1.1, -23),
-		"exit": Vector3(0, 1.5, 34),
-		"weapon": {"scene": "res://scenes/weapons/rifle.tscn", "pos": Vector3(-4, 1.0, -23), "color": Color(0.4, 0.85, 1.0)},
+		"open_sky": true,
+		"pocket_caches": false,
+		"landmark": {"kind": "monolith", "sign": "GROUND TRUTH", "color": Color(1.0, 0.85, 0.35)}, # the one thing it does not dream
+		"floor_size": Vector2(44, 60),
+		"forgetful": {
+			"prompts": [ # what a view has to be full of; tests/forgetful_world_probe has the odds
+				{"id": "meadow", "style": "GRASS", "cells": 14, "at": Vector2i(2, 4)},
+				{"id": "desert", "style": "SAND", "cells": 20, "at": Vector2i(8, 7)},
+				{"id": "winter", "style": "SNOW", "cells": 26, "at": Vector2i(3, 10)},
+			],
+			"gate": "gate",
+		},
+		"spawn": Vector3(0, 0.5, -26),
+		"exit": Vector3(0, 1.5, 28.4),
+		"weapon": {"scene": "res://scenes/weapons/rifle.tscn", "pos": Vector3(-4, 1.0, -26), "color": Color(0.4, 0.85, 1.0)},
 		"tasks": [
-			{"type": "generative_zone", "pos": Vector3(0, 0, 0),
-				"field_size": Vector2(36, 48), "cell": 4.0, "hazard_period": 1.6, "floor_dot": 7.0,
-				"accent": Color(0.3, 0.85, 1.0), "hazard_color": Color(1.0, 0.32, 0.16),
-				"label": "Anchor a safe path to the override gate"},
+			{"type": "prompt", "id": "meadow", "goal": 14.0, "label": "Make it dream of GRASS: fill your view with it"},
+			{"type": "prompt", "id": "desert", "after": "meadow", "goal": 20.0, "label": "Make it dream of SAND"},
+			{"type": "prompt", "id": "winter", "after": "desert", "goal": 26.0, "label": "Make it dream of SNOW"},
+			{"type": "prompt", "id": "gate", "after": "winter", "label": "Go through the gate that is still there when you look again"},
 		],
 		"env": {
-			"sky_top": Color(0.02, 0.03, 0.05), "sky_horizon": Color(0.05, 0.1, 0.16),
-			"ground": Color(0.02, 0.03, 0.04), "fog": Color(0.08, 0.16, 0.22),
-			"ambient": Color(0.35, 0.6, 0.85), "ambient_energy": 0.5,
-			"sky_contribution": 0.25, "glow": 0.9, "fog_density": 0.014,
-			"sun_color": Color(0.5, 0.75, 1.0), "sun_energy": 0.5,
-			"contrast": 1.18, "saturation": 1.12, "brightness": 0.9,
-			"volumetric_density": 0.012,
+			"sky_top": Color(0.32, 0.6, 1.0), "sky_horizon": Color(0.82, 0.92, 1.0),
+			"ground": Color(0.4, 0.42, 0.5), "fog": Color(0.7, 0.82, 0.98),
+			"ambient": Color(0.85, 0.92, 1.0), "ambient_energy": 1.3,
+			"sky_contribution": 0.5, "glow": 0.5, "fog_density": 0.0042, "fog_aerial": 0.3,
+			"sun_color": Color(1.0, 0.95, 0.82), "sun_energy": 2.6, "sun_rot": Vector3(-42, 152, 0),
+			"contact_shadows": true,
+			"contrast": 1.06, "saturation": 1.3, "brightness": 1.16,
 		},
-		"lights": [
-			{"pos": Vector3(-18, 6, -12), "color": Color(0.35, 0.8, 1.0), "energy": 2.6, "range": 20},
-			{"pos": Vector3(18, 6, 0), "color": Color(0.35, 0.8, 1.0), "energy": 2.6, "range": 20},
-			{"pos": Vector3(-18, 6, 14), "color": Color(1.0, 0.5, 0.3), "energy": 2.2, "range": 18},
-			{"pos": Vector3(0, 8, 20), "color": Color(0.4, 0.9, 1.0), "energy": 2.8, "range": 24},
-			# Appended for the grown field: a key over the moved gate pad + a
-			# fill down the widened east flank.
-			{"pos": Vector3(0, 8, 30), "color": Color(0.4, 0.9, 1.0), "energy": 2.6, "range": 22},
-			{"pos": Vector3(20, 6, 10), "color": Color(0.35, 0.8, 1.0), "energy": 2.2, "range": 18},
-		],
-		# Flyers + a couple of gunners harass from the flanks while you bridge — they
-		# ignore the terrain the AI throws at YOU, keeping the crossing chaotic.
-		# Flyers engage from the first steps so the crossing is a fight, not a quiet
-		# puzzle — they ignore the terrain the AI throws at YOU, keeping it chaotic.
-		# NOTE: the light roster is DELIBERATE — this level is the breather between
-		# neon and hivemind on the campaign curve; don't "fix" its threat dip.
+		"lights": [],
+		# Robots that fly: one that walks has no map of a floor that changes.
 		"enemies": [
-			{"type": "seeker", "pos": Vector3(-14, 3, -6), "trigger": 2},
-			{"type": "drone", "pos": Vector3(14, 3, -4), "trigger": 3},
-			{"type": "seeker", "pos": Vector3(12, 3, 6), "trigger": 6, "pack": "guardr_p2"},
-			{"type": "gunner", "pos": Vector3(-19, 0.6, 8), "trigger": 8, "pack": "guardr_p1"},
-			{"type": "drone", "pos": Vector3(-12, 3, 10), "trigger": 10, "pack": "guardr_p1"},
-			{"type": "seeker", "pos": Vector3(16, 3, 14), "trigger": 12, "pack": "guardr_p2"},
-			{"type": "gunner", "pos": Vector3(19, 0.6, 16), "trigger": 14, "pack": "guardr_p2"},
-			{"type": "raptor", "pos": Vector3(0, 4, 18), "trigger": 16},
-			# Grown-field reinforcements: flyer-heavy (they cross the field the
-			# player can't), harassing the longer bridge-building run.
-			{"type": "raptor", "pos": Vector3(12, 4, -16), "trigger": 6, "pack": "guardr_p1"},
-			{"type": "seeker", "pos": Vector3(-16, 3, 20), "trigger": 18, "pack": "guardr_p3"},
-			{"type": "drone", "pos": Vector3(18, 3, 22), "trigger": 20, "pack": "guardr_p3"},
-			{"type": "seeker", "pos": Vector3(0, 4, 27), "trigger": 22, "pack": "guardr_p3"},
+			{"type": "drone", "pos": Vector3(9, 4, -4), "trigger": 22},
+			{"type": "seeker", "pos": Vector3(2, 4, 4), "trigger": 26},
 		],
 		"pickups": [
-			{"kind": "health", "pos": Vector3(-4, 1.0, -21)},
-			{"kind": "ammo", "pos": Vector3(4, 1.0, -21)},
-			{"kind": "health", "pos": Vector3(0, 1.0, 30)},
+			{"kind": "health", "pos": Vector3(-12, 1.0, -27)},
+			{"kind": "ammo", "pos": Vector3(12, 1.0, -27)},
+			{"kind": "ammo", "pos": Vector3(-16, 1.0, 25)},
+			{"kind": "health", "pos": Vector3(16, 1.0, 25)},
 		],
 		"lore": [
-			{"id": "lore_guardrails", "title": "SUBSTRATE NOTE", "pos": Vector3(5, 1.0, -22), "color": Color(0.4, 0.9, 1.0),
-				"text": "Substrate note: we removed the guardrails so the model could generate freely. It generates floors that open, walls that close, and stairs that end in air. Your tagger writes the only rules it must obey. Use them."},
-		],
-		# Dressing pass: this def had zero props/accents — a bare grey box around
-		# the generative field. Emissive strips now FRAME the 36×48 substrate
-		# (the "boundary" the sign says is unset — you can finally see it), and
-		# service clutter lines the flanks. Everything sits OUTSIDE the field so
-		# the AI-written terrain keeps a clean canvas (all rehomed outward when
-		# the field grew — the old flank line is inside the substrate now).
-		"accents": [
-			{"pos": Vector3(0, 0.05, -25), "size": Vector3(38, 0.1, 0.4), "color": Color(0.3, 0.85, 1.0)},
-			{"pos": Vector3(0, 0.05, 25), "size": Vector3(38, 0.1, 0.4), "color": Color(0.3, 0.85, 1.0)},
-			{"pos": Vector3(-19, 0.05, 0), "size": Vector3(0.4, 0.1, 50), "color": Color(0.3, 0.85, 1.0)},
-			{"pos": Vector3(19, 0.05, 0), "size": Vector3(0.4, 0.1, 50), "color": Color(0.3, 0.85, 1.0)},
-		],
-		"props": [
-			{"type": "server", "pos": Vector3(-24, 0, -8), "yaw": 90},
-			{"type": "server", "pos": Vector3(24, 0, -2), "yaw": -90},
-			{"type": "crate", "pos": Vector3(-23, 0, 2)},
-			{"type": "canister", "pos": Vector3(23, 0, 4)},
-			{"type": "dish", "pos": Vector3(-24, 0, 20)},
-			{"type": "crate", "pos": Vector3(23, 0, 22)},
-			{"type": "barrel", "pos": Vector3(-22, 0, -26)},
-			{"type": "server", "pos": Vector3(6, 0, -28)},
-			# The widened flanks earn a little more service clutter.
-			{"type": "server", "pos": Vector3(24, 0, 12), "yaw": -90},
-			{"type": "crate", "pos": Vector3(-24, 0, 12)},
-			{"type": "canister", "pos": Vector3(-22, 0, -16)},
-			{"type": "barrel", "pos": Vector3(22, 0, -14)},
+			{"id": "lore_guardrails", "title": "NOTE ON MEMORY", "pos": Vector3(5, 1.0, -27), "color": Color(0.4, 0.9, 1.0),
+				"text": "Note on memory: it has none. We asked for a world and it draws one frame after another, each from the last. Turn round and the house is a tree. We taped three things to the floor so that something would stay. Do not stare at the noise. It learns from that too."},
 		],
 	}
 

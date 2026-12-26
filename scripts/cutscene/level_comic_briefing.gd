@@ -252,13 +252,10 @@ const LEVEL_COMIC_DEFS := {
 	"guardrails": {
 		"image": "res://assets/comics/level_guardrails.png",
 		"fx": [
-			{"kind": "glow", "u": 0.498, "v": 0.459, "size": 120, "color": C_CYAN}, # Override gate core
-			{"kind": "glow", "u": 0.66, "v": 0.76, "size": 150, "color": C_CYAN}, # Anchored slab path
-			{"kind": "glow", "u": 0.695, "v": 0.57, "size": 100, "color": C_WARM}, # Erupting hazard pillar
-			{"kind": "glow", "u": 0.344, "v": 0.344, "size": 36, "color": C_RED}, # Seeker eye
-			{"kind": "glow", "u": 0.752, "v": 0.256, "size": 36, "color": C_RED}, # Raptor optic
-			{"kind": "glow", "u": 0.91, "v": 0.474, "size": 30, "color": C_RED}, # Gunner eye
-			{"kind": "muzzle", "u": 0.293, "v": 0.674, "size": 70, "color": C_BLUE} # Anchor tagger
+			{"kind": "glow", "u": 0.61, "v": 0.3, "size": 44, "color": C_RED}, # Optic of the raptor it is forgetting
+			{"kind": "glow", "u": 0.5, "v": 0.1, "size": 110, "color": C_WARM}, # Ground truth
+			{"kind": "glow", "u": 0.12, "v": 0.525, "size": 60, "color": C_BLUE}, # A gate
+			{"kind": "glow", "u": 0.87, "v": 0.66, "size": 150, "color": C_CYAN} # The sea of noise
 		],
 		"weather": "digital"
 	},
@@ -423,6 +420,10 @@ func _ready() -> void:
 	_sub_label.add_theme_color_override("font_color", Color(0.9, 0.93, 1.0))
 	_sub_label.add_theme_constant_override("outline_size", 8)
 	_sub_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	var shade := StyleBoxFlat.new() # it runs across the art, and not all of that is dark
+	shade.bg_color = Color(0, 0, 0, 0.55)
+	shade.set_expand_margin_all(8.0)
+	_sub_label.add_theme_stylebox_override("normal", shade)
 	_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sub_label)
 

@@ -4,11 +4,16 @@ extends Node3D
 ## down the highway while the player fights off pursuit from its deck. The
 ## truck is an AnimatableBody3D (sync_to_physics) so the player rides it like
 ## a moving platform; waves of flyers and runners spawn around it as it rolls.
+##
+## The traffic on the road drives itself (RoboCar) and believes the signs over
+## it (RoadSign), which a player can shoot into other signs. Two thirds down
+## stands a toll plaza (TollGate): the hauler waits in front of it until
+## somebody aboard has proved to be human. TRAFFIC says who comes when.
 
 @export var speed: float = 5.5           ## cruise speed, m/s (toward -Z)
-@export var start_z: float = 170.0
-@export var end_z: float = -170.0
-@export var wave_interval: float = 11.0
+@export var start_z: float = 290.0
+@export var end_z: float = -290.0
+@export var wave_interval: float = 14.0  ## 11 on the old road, which was half as long
 
 ## Ranged-leaning on purpose: the deck used to fill up with melee flyers
 ## perma-hugging the player (a mosh pit, not a chase). Raptor (flying gunner) and
@@ -46,13 +51,47 @@ const SCENES := {
 ## zip pad to the platform, bait the swarm in (they chase YOU), blow the bomb,
 ## and zip back aboard.
 const SWARM := ["drone", "drone", "drone", "seeker", "seeker", "raptor", "drone", "seeker", "raptor", "drone"]
-const PLATFORM_ZS := [66.0, -78.0] ## clear of streetlight posts (z≡-200+28k) and gantries
+const PLATFORM_ZS := [170.0, -110.0] ## clear of streetlight posts (z≡-320+28k) and gantries
 const SWARM_LEAD := 45.0   ## swarm appears this far before the truck passes its platform
 const ZIP_RANGE := 50.0    ## rear pad arms while a live platform is this close
 const BOMB_RADIUS := 30.0
 const BOMB_DAMAGE := 520.0
-## Rider crews for the drive-by gun-trucks (ranged robots that hold the bed).
-const PURSUIT_RIDERS := [["gunner", "android"], ["gunslinger", "gunner"], ["android", "gunner", "android"]]
+
+# --- The road: gantries with a sign over each outer lane, and who drives under them ---
+const SIGN_ZS := [226.0, 142.0, 58.0, -54.0, -138.0, -222.0] ## midway between two lamp posts
+const TOLL_Z := 30.0       ## where the hauler's middle stands to be asked
+const BEHIND := 45.0       ## m behind the hauler a car turns up
+## [the hauler's z, lane, kind, crew]. Each meets the gantry the hauler has just gone under, so
+## whoever looked at the signs on the way up to it has had time for them. Several rows for one
+## lane at one place are a column.
+const TRAFFIC := [
+	[250.0, -1, "taxi", ["android"]],
+	[166.0, 1, "truck", ["gunner", "android"]],
+	[84.0, -1, "taxi", ["dog"]],
+	[84.0, 1, "taxi", ["gunslinger"]],
+	[-28.0, -1, "truck", ["gunslinger", "gunner"]],
+	[-28.0, 1, "taxi", ["dog"]],
+	[-112.0, 1, "taxi", ["dog"]],
+	[-114.0, -1, "taxi", ["android"]],
+	# the rush hour
+	[-196.0, -1, "taxi", ["dog"]],
+	[-196.0, -1, "taxi", ["android"]],
+	[-196.0, -1, "taxi", ["dog"]],
+	[-196.0, -1, "taxi", ["gunslinger"]],
+	[-198.0, 1, "taxi", ["dog"]],
+	[-198.0, 1, "taxi", ["android"]],
+]
+## While the hauler waits at the toll: one taxi every TOLL_EVERY s, a lane after the other. They
+## pass under the gantry 28 m behind it, whose signs are read from the back as well.
+const TOLL_EVERY := 11.0
+const TOLL_FARES := ["android", "dog", "gunslinger", "android"]
+const TOLL_QUEUE := 4      ## cars at most in one lane there
+const RUSH_Z := -176.0     ## where the hauler is told of the rush hour, and gets supplies for it
+const DECK_HOLDS := 2      ## robots aboard, and a taxi keeps its fare until one of them is gone
+const PILE_WITHIN := 3.0   ## s between two crashes of one pile-up
+const TEACH_SIGNS := "THE CARS DRIVE THEMSELVES AND BELIEVE THE SIGNS. Shoot a sign over their lane and they read something else: 130, STOP, ROUNDABOUT."
+const TEACH_TOLL := "THE TOLL WANTS PROOF THAT YOU ARE HUMAN. Shoot the right squares, then VERIFY. A second shot takes one back."
+const TEACH_LIDAR := "A robotaxi brings a robot to your deck. Shoot the spinning lidar on its mast and it pulls over blind."
 
 var _truck: AnimatableBody3D
 var _t: float = 0.0
@@ -62,13 +101,22 @@ var _arrived: bool = false
 var _truck_anchor: Node3D          ## return-trip zipline target, rides the tail deck
 var _platforms: Array[Dictionary] = []
 var _pad_cd: float = 0.0           ## shared zip-pad debounce
-var _vehicles: Array[Dictionary] = []
-var _vehicle_timer: float = 14.0
-var _vehicle_i: int = 0
+var cars: Array[RoboCar] = []
+var signs: Array[RoadSign] = []
+var toll: TollGate
+var _spd := 0.0                    ## m/s the hauler makes
+var _traffic_i := 0
+var _toll_t := 3.0
+var _toll_n := 0
+var _rush_told := false
+var _piles := {-1: Vector2(0, -99), 1: Vector2(0, -99)} ## lane -> (cars in it, when the last one hit)
+var _told := -1.0                  ## metres of the ride the task line knows of
 
 func _ready() -> void:
 	_build_truck()
 	_build_highway_scenery()
+	_paint_road()
+	_build_toll()
 	_build_bomb_platforms()
 	_board_player.call_deferred()
 
@@ -147,17 +195,36 @@ func _build_truck() -> void:
 			wheel.rotation.z = PI * 0.5
 			wheel.position = Vector3(sx, 0.75, wz)
 			_truck.add_child(wheel)
-	# Headlights + a warm cab light so the rig reads alive at night.
-	for sx in [-1.8, 1.8]:
-		var hl := SpotLight3D.new()
-		hl.light_color = Color(1.0, 0.95, 0.8)
-		hl.light_energy = 3.0
-		hl.spot_range = 30.0
-		hl.spot_angle = 30.0
-		hl.position = Vector3(sx, 1.6, -8.8)
-		hl.rotation.x = -0.08
-		hl.rotation.y = PI
-		_truck.add_child(hl)
+	# Headlights on the road ahead, and a work light on the back of the cab for the deck.
+	var hl := SpotLight3D.new()
+	hl.light_color = Color(1.0, 0.95, 0.8)
+	hl.light_energy = 6.0
+	hl.spot_range = 34.0
+	hl.spot_angle = 38.0
+	hl.position = Vector3(0, 1.8, -8.9)
+	hl.rotation.x = -0.14
+	_truck.add_child(hl)
+	var work := SpotLight3D.new()
+	work.light_color = Color(1.0, 0.95, 0.8)
+	work.light_energy = 3.0
+	work.spot_range = 16.0
+	work.spot_angle = 52.0
+	work.position = Vector3(0.9, 4.2, -6.3)
+	work.rotation = Vector3(-0.62, PI, 0)
+	_truck.add_child(work)
+	for sx: float in [-1.8, 1.8]:
+		var glass := MeshInstance3D.new()
+		var gm := BoxMesh.new()
+		gm.size = Vector3(0.7, 0.26, 0.06)
+		var lit := StandardMaterial3D.new()
+		lit.albedo_color = Color(1.0, 0.95, 0.8)
+		lit.emission_enabled = true
+		lit.emission = Color(1.0, 0.95, 0.8)
+		lit.emission_energy_multiplier = 3.0
+		gm.material = lit
+		glass.mesh = gm
+		glass.position = Vector3(sx, 1.7, -8.82)
+		_truck.add_child(glass)
 
 func _build_highway_scenery() -> void:
 	var light_color := Color(1.0, 0.62, 0.22) # Amber sodium highway glow
@@ -179,58 +246,48 @@ func _build_highway_scenery() -> void:
 	lamp_mat.emission = light_color
 	lamp_mat.emission_energy_multiplier = 3.5
 	
+	# A post, an arm, a lamp head and a stretch of barrier every 28 m on both sides: four draws for
+	# all of them, where one each came to 184.
+	var post := CylinderMesh.new()
+	post.top_radius = 0.08
+	post.bottom_radius = 0.12
+	post.height = 7.5
+	post.radial_segments = 10
+	post.rings = 1
+	post.material = post_mat
+	var arm := BoxMesh.new() # reaches from the post toward the roadway
+	arm.size = Vector3(2.6, 0.16, 0.16)
+	arm.material = post_mat
+	var lamp := BoxMesh.new() # at the arm's tip, just above the light source
+	lamp.size = Vector3(0.55, 0.14, 0.32)
+	lamp.material = lamp_mat
+	var barrier := BoxMesh.new()
+	barrier.size = Vector3(0.6, 0.9, 5.0)
+	barrier.material = barrier_mat
+	var at := {post: [], arm: [], lamp: [], barrier: []}
 	for z in range(int(end_z) - 30, int(start_z) + 30, 28):
-		for side in [-10.5, 10.5]:
-			# Streetlight Post
-			var post := MeshInstance3D.new()
-			var pm := CylinderMesh.new()
-			pm.top_radius = 0.08
-			pm.bottom_radius = 0.12
-			pm.height = 7.5
-			pm.material = post_mat
-			post.mesh = pm
-			post.position = Vector3(side, 3.75, z)
-			add_child(post)
-			
-			# Streetlight Arm — reaches from the post toward the roadway.
+		for side: float in [-10.5, 10.5]:
 			var toward_road := 1.0 if side < 0 else -1.0
-			var arm := MeshInstance3D.new()
-			var am := BoxMesh.new()
-			am.size = Vector3(2.6, 0.16, 0.16)
-			am.material = post_mat
-			arm.mesh = am
-			arm.position = Vector3(side + 1.3 * toward_road, 7.5, z)
-			add_child(arm)
-			
-			# Streetlight Light Source — hangs off the arm tip, over the lanes.
+			at[post].append(Transform3D(Basis(), Vector3(side, 3.75, z)))
+			at[arm].append(Transform3D(Basis(), Vector3(side + 1.3 * toward_road, 7.5, z)))
+			at[lamp].append(Transform3D(Basis(), Vector3(side + 2.45 * toward_road, 7.42, z)))
+			at[barrier].append(Transform3D(Basis(Vector3.UP, randf_range(-0.06, 0.06)), Vector3(side * 0.88, 0.45, z + randf_range(-1.0, 1.0))))
+			# The light source hangs off the arm tip, over the lanes.
 			var light := OmniLight3D.new()
 			light.light_color = light_color
 			light.light_energy = 2.4
 			light.omni_range = 16.0
 			light.position = Vector3(side + 2.6 * toward_road, 7.2, z)
+			light.distance_fade_enabled = true # 46 of them now; at 120 m a pool of light is a few pixels
+			light.distance_fade_begin = 100.0
+			light.distance_fade_length = 25.0
 			add_child(light)
-			
-			# Lamp head at the arm tip, just above the light source.
-			var lamp := MeshInstance3D.new()
-			var lm := BoxMesh.new()
-			lm.size = Vector3(0.55, 0.14, 0.32)
-			lm.material = lamp_mat
-			lamp.mesh = lm
-			lamp.position = Vector3(side + 2.45 * toward_road, 7.42, z)
-			add_child(lamp)
-			
-			# Concrete Jersey Barrier along sides
-			var barrier := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.6, 0.9, 5.0)
-			bm.material = barrier_mat
-			barrier.mesh = bm
-			barrier.position = Vector3(side * 0.88, 0.45, z + randf_range(-1.0, 1.0))
-			barrier.rotation.y = randf_range(-0.06, 0.06)
-			add_child(barrier)
-			
+	for mesh: Mesh in at:
+		_many(mesh, at[mesh])
+
 	# Spawn a few overhead highway sign gantries for scale
-	for gz in [120.0, 30.0, -60.0, -140.0]:
+	for g in SIGN_ZS.size():
+		var gz: float = SIGN_ZS[g]
 		# Left pillar
 		var p1 := MeshInstance3D.new()
 		var pm := CylinderMesh.new()
@@ -239,6 +296,7 @@ func _build_highway_scenery() -> void:
 		pm.height = 9.5
 		pm.material = post_mat
 		p1.mesh = pm
+		p1.name = "Gantry%d" % g
 		p1.position = Vector3(-11.0, 4.75, gz)
 		add_child(p1)
 		
@@ -257,17 +315,248 @@ func _build_highway_scenery() -> void:
 		beam.position = Vector3(0, 9.5, gz)
 		add_child(beam)
 		
-		# Sign board
+		# Sign board over the hauler's lane: for people, what is left of them
 		var board := MeshInstance3D.new()
 		var bmesh := BoxMesh.new()
-		bmesh.size = Vector3(7.0, 2.0, 0.15)
+		bmesh.size = Vector3(6.6, 2.0, 0.15)
 		var board_mat := StandardMaterial3D.new()
 		board_mat.albedo_color = Color(0.08, 0.26, 0.14) # Highway Green
 		board_mat.roughness = 0.75
+		board_mat.emission_enabled = true # lit from its lower edge, as they are
+		board_mat.emission = Color(0.05, 0.2, 0.1)
+		board_mat.emission_energy_multiplier = 0.7
 		bmesh.material = board_mat
 		board.mesh = bmesh
-		board.position = Vector3(-2.2, 8.2, gz)
+		board.position = Vector3(0, 8.2, gz)
 		add_child(board)
+		var words := Label3D.new()
+		words.text = tr(BOARDS[g])
+		words.font_size = 64
+		words.outline_size = 0
+		words.pixel_size = 0.0088
+		words.width = 700.0
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD
+		words.modulate = Color(0.95, 0.97, 0.95)
+		words.shaded = false
+		words.double_sided = false
+		words.position.z = 0.09
+		board.add_child(words)
+		# ... and a sign for the cars over each lane beside it
+		for side: int in [-1, 1]:
+			var s := RoadSign.new()
+			s.side = side
+			add_child(s)
+			s.position = Vector3(side * RoboCar.LANE, 9.3 - RoadSign.WIDE * 0.5, gz)
+			signs.append(s)
+
+## Lanes for a road that was tarmac without a line on it: solid edges, dashes between the
+## hauler's lane and the two beside it, and a line to stop at.
+func _paint_road() -> void:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.82, 0.82, 0.76)
+	paint.roughness = 0.8
+	paint.emission_enabled = true # what is left of it in headlights
+	paint.emission = Color(0.82, 0.82, 0.76)
+	paint.emission_energy_multiplier = 0.16
+	var lay := func(at: Vector3, size: Vector2) -> BoxMesh:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(size.x, 0.02, size.y)
+		bm.material = paint
+		if at != Vector3.INF:
+			var mi := MeshInstance3D.new()
+			mi.mesh = bm
+			mi.position = at
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+		return bm
+	var long := start_z - end_z + 30.0
+	for x: float in [-9.0, 9.0]:
+		lay.call(Vector3(x, 0.012, 0), Vector2(0.22, long))
+	lay.call(Vector3(0, 0.012, TOLL_Z - 9.5), Vector2(6.4, 0.5))
+	var dashes := []
+	for i in int(long / 8.0):
+		for x: float in [-3.9, 3.9]:
+			dashes.append(Transform3D(Basis(), Vector3(x, 0.012, end_z - 11.0 + i * 8.0)))
+	_many(lay.call(Vector3.INF, Vector2(0.18, 3.0)), dashes).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## One mesh in many places, drawn at once.
+func _many(mesh: Mesh, places: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = places.size()
+	for i in places.size():
+		mm.set_instance_transform(i, places[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	add_child(mmi)
+	return mmi
+
+const BOARDS := ["INTERCHANGE  0.5 km\nHUMANS  0", "KEEP YOUR HANDS\nOFF THE WHEEL", "TOLL PLAZA  50 m\nPROOF REQUIRED",
+	"NO SERVICES\nNO SURVIVORS", "THIS ROAD LEARNS\nFROM YOUR MISTAKES", "RUSH HOUR\nEXPECT NOTHING"]
+
+# --- the toll plaza ---
+
+func _build_toll() -> void:
+	toll = TollGate.new()
+	toll.stop_z = TOLL_Z
+	toll.position = Vector3(0, 0, TOLL_Z - TollGate.AHEAD)
+	add_child(toll)
+	toll.passed.connect(func(n: int) -> void: GameState.set_task_progress("toll", n))
+	toll.refused.connect(func() -> void: _send(1 if _toll_n % 2 == 0 else -1, "taxi", ["gunslinger"]))
+	toll.opened.connect(_on_toll_opened)
+
+func _on_toll_opened() -> void:
+	GameState.complete_task("toll")
+	_wave_t = minf(_wave_t, 5.0) # now they know where the human is
+	_drop_resupply()
+	_toast("TOLL PAID — SUPPLIES ON THE DECK")
+	var hud := get_tree().current_scene.get_node_or_null("HUD") if get_tree().current_scene else null
+	if hud and hud.has_method("_overlord_say"):
+		hud._overlord_say("THANK YOU FOR IDENTIFYING YOURSELF. HUMANS FOUND: 1.")
+
+# --- the traffic ---
+
+func hauler() -> Node3D:
+	return _truck
+
+func hauler_speed() -> float:
+	return _spd
+
+func is_over() -> bool:
+	return _arrived
+
+func credit() -> Node3D:
+	return GameState.primary_player()
+
+func boom(at: Vector3) -> void:
+	_explode_at(at, 5.0, 90.0)
+
+## Nothing gets past the plaza at 130 while its bar is down.
+func barred(z: float) -> bool:
+	return toll.closed and z <= TOLL_Z - TollGate.BAR and z > TOLL_Z - TollGate.BAR - 6.0
+
+## The next car before `c` in its lane that is in the way.
+func ahead_of(c: RoboCar) -> RoboCar:
+	var best: RoboCar = null
+	for o in cars:
+		if o == c or o.side != c.side or o.gone or o.state in [RoboCar.Is.PARKING, RoboCar.Is.PARKED]:
+			continue
+		if o.at.z < c.at.z and (best == null or o.at.z > best.at.z):
+			best = o
+	return best
+
+## No room aboard: a taxi waits beside with its fare until somebody has made some.
+func deck_full() -> bool:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is EnemyBase and (e as EnemyBase).hp.is_alive():
+			var on: Vector3 = (e as EnemyBase).global_position - _truck.global_position
+			if absf(on.x) < 3.3 and absf(on.z) < 7.5 and on.y > 0.9 and on.y < 2.3:
+				n += 1
+	return n >= DECK_HOLDS
+
+## What the sign says that `c` drives up to.
+func next_sign(c: RoboCar) -> String:
+	var best: RoadSign = null
+	for s in signs:
+		if s.side == c.side and s.global_position.z + RoboCar.READS < c.at.z and (best == null or s.global_position.z > best.global_position.z):
+			best = s
+	return best.key() if best else ""
+
+## One more car hits what is in its lane: how many does that make?
+func pile(side: int) -> int:
+	var was: Vector2 = _piles[side]
+	var n := int(was.x) + 1 if _t - was.y < PILE_WITHIN else 1
+	_piles[side] = Vector2(n, _t)
+	return n
+
+func _send(side: int, kind: String, who: Array) -> RoboCar:
+	var c := RoboCar.new()
+	c.kind = kind
+	c.side = side
+	c.ride = self
+	var z := _truck.global_position.z + BEHIND + (17.0 if not is_rolling() else 0.0)
+	for o in cars: # a column: behind the last one there
+		if o.side == side and not o.gone and o.state == RoboCar.Is.COMING:
+			z = maxf(z, o.at.z + (RoboCar.LONG[kind] + RoboCar.LONG[o.kind]) * 0.5 + RoboCar.GAP)
+	c.position = Vector3(side * RoboCar.LANE, 0, z)
+	add_child(c)
+	c.vel = _spd + RoboCar.GAIN
+	var crew := []
+	for w: String in who:
+		var e := (SCENES[w] as PackedScene).instantiate() as Node3D
+		e.position = c.position + Vector3(0, 1.2, 0)
+		get_tree().current_scene.add_child(e)
+		crew.append(e)
+	c.board(crew)
+	c.wrecked.connect(_on_wrecked.bind(c))
+	cars.append(c)
+	if kind == "truck":
+		_toast("PURSUIT GUN-TRUCK INBOUND — TAKE OUT THE CREW")
+	return c
+
+func is_rolling() -> bool:
+	return not (toll.closed and _truck.global_position.z <= TOLL_Z + 0.2)
+
+func _on_wrecked(n: int, c: RoboCar) -> void:
+	GameState.note_pileup(n, c.global_position + Vector3.UP * 2.0)
+
+func _drive_traffic(delta: float) -> void:
+	if not _arrived:
+		while _traffic_i < TRAFFIC.size() and _truck.global_position.z < TRAFFIC[_traffic_i][0]:
+			var row: Array = TRAFFIC[_traffic_i]
+			_traffic_i += 1
+			_send(row[1], row[2], row[3])
+			if _traffic_i == 1:
+				GameState.teach_once("road_signs", TEACH_SIGNS)
+			elif _traffic_i == 3:
+				GameState.teach_once("lidar", TEACH_LIDAR)
+		if not is_rolling():
+			_toll_t -= delta
+			if _toll_t <= 0.0:
+				_toll_t = TOLL_EVERY
+				_toll_n += 1
+				var lane := -1 if _toll_n % 2 == 1 else 1
+				if cars.filter(func(c: RoboCar) -> bool: return c.side == lane).size() < TOLL_QUEUE: # a wreck in it holds the rest up
+					_send(lane, "taxi", [TOLL_FARES[_toll_n % TOLL_FARES.size()]])
+	cars.sort_custom(func(a: RoboCar, b: RoboCar) -> bool: return a.at.z < b.at.z)
+	for c in cars:
+		c.tick(delta)
+		if c.kind == "truck" and not c.stands() and not c.gone and c.state != RoboCar.Is.PARKED and not c.crew.is_empty() and c.crew.all(_is_down):
+			# Crew wiped: the driverless rig cooks off, and its supplies land on
+			# the deck. Clearing a gun-truck by hand is the ride's most
+			# deliberate play, so it pays out a medkit.
+			c.wreck(1)
+			_drop_resupply()
+			_toast("WRECK SALVAGE — SUPPLIES ON THE DECK")
+	if not _rush_told and _truck.global_position.z < RUSH_Z:
+		_rush_told = true
+		_drop_resupply()
+		_toast("RUSH HOUR AHEAD — SIX TAXIS, TWO SIGNS")
+	for c in cars.duplicate():
+		if c.gone:
+			for e in c.aboard():
+				(e as Node).queue_free()
+			cars.erase(c)
+			c.queue_free()
+
+func _is_down(e: Variant) -> bool:
+	return not is_instance_valid(e) or not (e as EnemyBase).hp.is_alive()
+
+## The task line counts the metres, five at a time.
+func _tell_distance() -> void:
+	var gone := start_z - _truck.global_position.z
+	var to_toll := start_z - TOLL_Z
+	if gone > to_toll - 0.5 and not GameState.is_task_done("road"): # not on a five: it stands there
+		GameState.complete_task("road")
+	if gone - _told < 5.0:
+		return
+	_told = gone
+	if gone < to_toll - 0.5:
+		GameState.set_task_progress("road", gone)
+	elif gone > to_toll:
+		GameState.set_task_progress("home", gone - to_toll)
 
 # --- shared builders ---
 
@@ -603,102 +892,6 @@ func _disperse_swarms(delta: float) -> void:
 		if furthest:
 			furthest.queue_free()
 
-# --- pursuit gun-trucks ---
-
-## Enemy flatbed that overtakes from behind, pulls alongside in the next lane
-## with a ranged crew firing from its bed, and floors it away if ignored.
-## Wipe the crew and the driverless rig blows up on the spot.
-func _spawn_pursuit_vehicle() -> void:
-	var side := -6.6 if _vehicle_i % 2 == 0 else 6.6
-	var crew: Array = PURSUIT_RIDERS[_vehicle_i % PURSUIT_RIDERS.size()]
-	_vehicle_i += 1
-	var v := AnimatableBody3D.new()
-	v.sync_to_physics = true
-	v.collision_layer = 1
-	v.collision_mask = 0
-	add_child(v)
-	v.global_position = Vector3(side, 0, _truck.global_position.z + 42.0)
-	var hull := StandardMaterial3D.new()
-	hull.albedo_color = Color(0.24, 0.1, 0.1)
-	hull.metallic = 0.7
-	hull.roughness = 0.45
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.1, 0.1, 0.12)
-	dark.roughness = 0.6
-	_mk_box(v, Vector3(0, 0.85, 0), Vector3(3.4, 0.4, 6.5), hull)   # bed
-	_mk_box(v, Vector3(0, 1.5, -2.7), Vector3(3.0, 1.0, 1.4), dark) # cab
-	for wz in [-2.2, 2.2]:
-		for sx in [-1.6, 1.6]:
-			var wheel := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.55
-			cm.bottom_radius = 0.55
-			cm.height = 0.4
-			cm.material = dark
-			wheel.mesh = cm
-			wheel.rotation.z = PI * 0.5
-			wheel.position = Vector3(sx, 0.55, wz)
-			v.add_child(wheel)
-	# Hostile red running light so it reads as machine-driven at a glance.
-	var rl := OmniLight3D.new()
-	rl.light_color = Color(1.0, 0.2, 0.1)
-	rl.light_energy = 1.6
-	rl.omni_range = 7.0
-	rl.position = Vector3(0, 2.0, -2.7)
-	v.add_child(rl)
-	var riders: Array = []
-	for j in crew.size():
-		var scene: PackedScene = SCENES.get(crew[j])
-		if scene == null:
-			continue
-		var e := scene.instantiate() as Node3D
-		e.position = v.global_position + Vector3(randf_range(-0.7, 0.7), 1.5, -1.6 + j * 1.7)
-		get_tree().current_scene.add_child(e)
-		riders.append(e)
-	_vehicles.append({"body": v, "riders": riders, "age": 0.0, "done": false})
-	_toast("PURSUIT GUN-TRUCK INBOUND — TAKE OUT THE CREW")
-
-func _update_vehicles(delta: float) -> void:
-	for v in _vehicles:
-		if v["done"]:
-			continue
-		var body: AnimatableBody3D = v["body"]
-		if not is_instance_valid(body):
-			v["done"] = true
-			continue
-		v["age"] = float(v["age"]) + delta
-		var alive := 0
-		for r in v["riders"]:
-			if is_instance_valid(r):
-				var hp = r.get("hp")
-				if hp and hp.is_alive():
-					alive += 1
-		if alive == 0:
-			# Crew wiped: the driverless rig cooks off in a fireball, and its
-			# supplies land on the deck. Playtest runs that handled every wave
-			# still bled out at ~60 s on two medkits — clearing a gun-truck is
-			# the ride's most deliberate play, so it pays out the third.
-			v["done"] = true
-			_explode_at(body.global_position + Vector3(0, 1.0, 0), 7.0, 140.0)
-			body.queue_free()
-			_drop_resupply()
-			_toast("WRECK SALVAGE — SUPPLIES ON THE DECK")
-			continue
-		var dz: float = body.global_position.z - _truck.global_position.z
-		var spd: float = speed
-		if float(v["age"]) > 26.0:
-			spd = speed + 6.5 # disengage: floor it up the road and vanish
-			if dz < -70.0:
-				v["done"] = true
-				for r in v["riders"]:
-					if is_instance_valid(r):
-						(r as Node).queue_free()
-				body.queue_free()
-				continue
-		elif dz > 1.5:
-			spd = speed + 3.2 # closing from behind
-		body.global_position.z -= spd * delta
-
 ## Ground chasers with no path onto the moving flatbed (dog, gunner, mender,
 ## and any gun-truck crew whose ride already died) just fall further and further
 ## behind the truck instead of ever catching up — left to accumulate they'd
@@ -719,6 +912,8 @@ func _cull_stragglers(delta: float) -> void:
 			continue
 		if e is EnemyBase and (e as EnemyBase).state == EnemyBase.State.DEAD:
 			continue # already dying its own death (fall/topple/explosion) — let it finish
+		if e is EnemyBase and is_instance_valid((e as EnemyBase).driver) and (e as EnemyBase).driver is RoboCar:
+			continue # it is being driven here
 		if (e as Node3D).global_position.z - tz > STRAGGLER_DIST:
 			e.queue_free()
 
@@ -763,11 +958,13 @@ func _on_player_died(_source: Node) -> void:
 
 func _physics_process(delta: float) -> void:
 	_pad_cd = maxf(0.0, _pad_cd - delta) # pads stay usable even at the terminus
+	_t += delta
 	if _arrived:
+		_spd = 0.0
 		_wind_down_pursuit(delta)
+		_drive_traffic(delta)
 		_update_checkpoint() # deaths at the terminus still respawn on the deck
 		return
-	_t += delta
 	# Ease off the line, cruise, ease into the terminus.
 	var z: float = _truck.global_position.z
 	var spd := speed
@@ -775,9 +972,20 @@ func _physics_process(delta: float) -> void:
 		spd = speed * (_t / 3.0)
 	elif z < end_z + 20.0:
 		spd = maxf(1.2, speed * (z - end_z) / 20.0)
-	_truck.global_position.z = maxf(end_z, z - spd * delta)
+	if toll.closed: # up to the bar, and no further
+		if z < TOLL_Z + 45.0 and not toll.awake:
+			toll.wake()
+			GameState.teach_once("toll", TEACH_TOLL)
+		spd = minf(spd, maxf(1.4, speed * (z - TOLL_Z) / 10.0) if z > TOLL_Z else 0.0)
+		_truck.global_position.z = maxf(TOLL_Z, z - spd * delta)
+	else:
+		spd = minf(spd, _spd + 2.5 * delta) if z <= TOLL_Z and z > TOLL_Z - 12.0 else spd
+		_truck.global_position.z = maxf(end_z, z - spd * delta)
+	_spd = spd # not what the truck's place says: it reads the old one until the tick is over
+	_tell_distance()
 	if _truck.global_position.z <= end_z + 0.05:
 		_arrived = true
+		GameState.complete_task("home")
 		_toast("INTERCHANGE REACHED — PURSUIT BREAKING OFF")
 		# The portal sits off the roadside (visible from the deck, but a first-
 		# timer's instinct is to walk out over the cab): say the quiet part.
@@ -791,7 +999,8 @@ func _physics_process(delta: float) -> void:
 	# seconds short of the terminus every run. Holding the NEXT wave while
 	# live pursuit is high keeps the pace for players who clear fast and
 	# relieves exactly the pile-up that killed the ones who don't.
-	_wave_t -= delta
+	if is_rolling() and not _rush_told: # at the toll and in the rush hour it is the taxis that come
+		_wave_t -= delta
 	if _wave_t <= 0.0:
 		if _live_pursuit() >= WAVE_HOLD_AT:
 			_wave_t = 3.0 # re-check shortly; the wave arrives once the sky thins
@@ -816,12 +1025,7 @@ func _physics_process(delta: float) -> void:
 				if not p["spent"]:
 					_spawn_swarm(float(p["z"]), SWARM.slice(SWARM_PULSE))
 					_toast("SWARM REINFORCEMENTS INBOUND")
-	# Drive-by gun-trucks (three per run, alternating lanes).
-	_vehicle_timer -= delta
-	if _vehicle_timer <= 0.0 and _vehicle_i < 3:
-		_vehicle_timer = 20.0
-		_spawn_pursuit_vehicle()
-	_update_vehicles(delta)
+	_drive_traffic(delta)
 	_cull_stragglers(delta)
 	_disperse_swarms(delta)
 	_update_checkpoint()
@@ -880,7 +1084,7 @@ func _update_checkpoint() -> void:
 ## Live-pursuit ceiling: at or above this, the next wave holds (see the
 ## note in _physics_process). Tuned against the playtest bot — 8 keeps two
 ## waves' worth of pressure in the air without the swarm-stack death spiral.
-const WAVE_HOLD_AT := 8
+const WAVE_HOLD_AT := 6
 
 func _live_pursuit() -> int:
 	var n := 0
@@ -894,6 +1098,10 @@ func _live_pursuit() -> int:
 ## around the cargo cover boxes.
 const BOARDERS := ["brute", "mech"]
 
+func _heavy_aboard() -> bool:
+	return get_tree().get_nodes_in_group("enemy").any(func(e: Node) -> bool:
+		return (e is EnemyBrute or e is EnemyMech) and (e as EnemyBase).hp.is_alive())
+
 func _spawn_wave() -> void:
 	var wave: Array = WAVES[_wave_i % WAVES.size()]
 	_wave_i += 1
@@ -902,6 +1110,8 @@ func _spawn_wave() -> void:
 		var scene: PackedScene = SCENES.get(wave[i])
 		if scene == null:
 			continue
+		if wave[i] in BOARDERS and _heavy_aboard():
+			continue # one at a time: two of them leave nowhere on that deck to stand
 		var e := scene.instantiate() as Node3D
 		if wave[i] in BOARDERS:
 			# Deck boarding drop: released above the front half of the bed so

@@ -39,7 +39,7 @@ Every open-sky level gets one colossal AI megastructure past its skyline, on the
 * The overlord watches over every open-sky level that has a landmark: `OverlordHolo.build_for` (also from `_build_landmark`) hangs a wireframe face (`shaders/overlord_face.gdshader`, one quad) `BEARING_DEG` (48) round from the landmark and `DIST_PAST_FLOOR` (640 m) past the floor, `ELEVATION_DEG` (30) up, `HEIGHT` (300 m) tall (`spot_for`). It turns to the camera with a lag its pupils make up, blinks, tears like a bad signal, and mouths every HUD taunt: `hud._overlord_say` sends `GameState.overlord_spoke`, which runs its equalizer mouth for `TALK_PER_CHAR` per character. `Skyline.plan` keeps far towers out of `FACE_CLEAR` of it and near towers under `FRAME_H` within `FACE_FRAME`. Alpha-blended over a dark fill so it reads on day skies too; LOW keeps it. `tests/overlord_holo_probe`; `tests/overlord_holo_shot`.
 * Scenery only: no collision, every piece shadowless. Bodies take the fog, light bands set `disable_fog`. Built at 1x and scaled `SCALE` (1.5) whole. LOW skips steam, searchlights and halo spin.
 * Interiors get `_build_core`: a lattice sphere, two rings and an eye that turns to the camera, hung under the ceiling at the candidate spot near the centre with the most clear air (`_core_spot`), `CORE_HEADROOM` over the highest walkable top within `CORE_REACH`, never near a route gate. It carries its own accent light outside the `level_light` group, so blackouts leave it burning. `ROOM_BASE_H` / `ROOM_CLEARANCE_M` mirror LevelBuilder's (the probe checks).
-* An interior with no room for the core (claude: gates over the centre; guardrails and range: 6 m ceilings) gets `_build_screen` instead: a wall-sized panel on the perimeter wall the spawn faces (`screen_spot`), `SCREEN_OFF` off its face and above `SCREEN_BOTTOM`, sliding along the wall to the widest stretch clear of route gates, authored walls/platforms/towers, and, within 8 m, the hanging lamps and the exit (`_wall_blockers`). `shaders/ai_eye_screen.gdshader` draws the AI's eye; `look` shifts the pupil toward the camera, the lids blink, a Label3D types `<think>` lines under it. `LevelBuilder._build_signage` moves the facility billboard to the front wall when the screen takes the back wall (`Landmark.screen_wall`).
+* An interior with no room for the core (claude: gates over the centre; range: a 6 m ceiling) gets `_build_screen` instead: a wall-sized panel on the perimeter wall the spawn faces (`screen_spot`), `SCREEN_OFF` off its face and above `SCREEN_BOTTOM`, sliding along the wall to the widest stretch clear of route gates, authored walls/platforms/towers, and, within 8 m, the hanging lamps and the exit (`_wall_blockers`). `shaders/ai_eye_screen.gdshader` draws the AI's eye; `look` shifts the pupil toward the camera, the lids blink, a Label3D types `<think>` lines under it. `LevelBuilder._build_signage` moves the facility billboard to the front wall when the screen takes the back wall (`Landmark.screen_wall`).
 * Both interior AIs are fed by up to `CABLES_MAX` (8) data conduits (`_build_cables`, one MultiMesh, `shaders/data_conduit.gdshader` with each cable's length in `INSTANCE_CUSTOM.x`): strung from the perimeter walls `CABLE_DROP` under the ceiling to the core's lattice or along the screen's top bar, never below `CABLE_FLOOR` (4 m) and never through an authored wall, platform or tower (`_clear_run`). Endpoints come from `cable_ends()` for the probe.
 * `tests/landmark_probe`; `tests/landmark_shot` frames each one (interiors from 14 m off the core or the screen).
 
@@ -613,6 +613,39 @@ The Vulcan Forge runs at the temperature a language model is sampled at (def key
 * **Falling in.** A robot on a plate that sinks counts as thrown, so the bed melts it. A bed under plates does not burn who stands 0.35 m over it (`LavaHazard.over`); a flood has no plates and stops burning (`crusted`).
 * **Cold** (under 0.5): `cue` opens every robot's cooldown so that its shot falls on the volley, every 1.6 s, and `spread` is 0 (0.4 on EASY). Measured on a strafing player with 12 robots awake: 91 damage a second at 1.0, 61 in the cold, 38 in the heat (NORMAL, one run of 30 s each; three runs at 1.0 gave 81 to 91).
 * **Hot** (over 1.35): twice the spread, a random pause, every 3 s one robot in the fight hijacked for 3.6 s without a charge, and gouts of lava at the players, 16 damage where the floor has been lit for 1.4 s.
+
+## The Construct
+
+Level `guardrails` is a sheet of 11 x 15 cells that a model makes up while somebody looks, and has forgotten 0.4 s after nobody does.
+
+`ForgetfulField` (`scripts/systems/forgetful_field.gd`) is the rule without anything drawn; `ForgetfulWorld` (`scripts/systems/forgetful_world.gd`, def key `forgetful`) builds the stage, looks, burns and draws.
+
+* **What is in view** is worked out for each living player's camera, a sphere and then nine points a cell. Cells in anybody's view stay as they are, and so do cells somebody stands on and cells with a pickup. A pickup over the noise makes itself a floor.
+* **What it becomes** is drawn from what was stared at: every cell within 41 degrees of the crosshair counts, by how much of the picture it is and by how central. Half a second of staring is enough. The sky changes nothing, noise makes everything worse.
+* **How good it is** is `keep` to the power of the steps to the nearest real or held cell of the same style (0.74, 0.68, 0.64 by difficulty); the cell a player stands on is never worse than a first copy, or there would be no way on far from everything real. What is not good enough is NOISE: 4, 5 or 7 damage every 0.35 s to feet below 0.2 m.
+* **[T]** holds the cell under the crosshair (4, 3 or 3 of them, the oldest goes first): it stays, and counts as real. The ADVERSARIAL PATCH, whose key it is, stands down in this level.
+* **The prompts** (tasks of type `prompt`) want 14 cells of GRASS, 20 of SAND and 26 of SNOW in view for 0.7 s. From its real cell on NORMAL, with 500 tries each, a look with nothing held was enough in 11, 0.2 and 0%, one with two cells held in 100, 68 and 63% (`tests/forgetful_world_probe` tries it 90 and 30 times).
+* **Robots** fly, since the floor is on no map. Out of view for 3.5 s they are whole again; the third time they are a sheep with a pickup, freed without a kill. Bosses and hijacked ones are remembered. One, or two on HARD, are always about.
+* **The gates** stand in three of five places of row 13. The two false ones move whenever nobody sees them; walking into one costs 18 health, calls two seekers and deals all three anew.
+* **A checkpoint** has a floor when a player comes back to it, whatever was dreamt there since.
+* **GROUND TRUTH** is the landmark past the skyline, the one thing there that nobody dreams: it shows which way is on, and whether a gate has moved.
+* **Flicker**: a new cell comes out of 25 cm squares that change colour 12 times a second. Both shaders take `flash` from `GraphicsSettings.flash_intensity`, and at 0 the squares stand still.
+* **How hard** it is for the bot (`tests/forgetful_playtest`): on NORMAL 6 of 6 seeds got through in 71 to 110 s with 1 to 4 deaths, on HARD 1 of 2 within its limit of 6 deaths (5 and 9). Drones, seekers and the noise share the kills.
+
+## Route 7
+
+The hauler of level `convoy` rolls 580 m down a motorway among cars that drive themselves and believe the road signs, which a player can shoot into other signs.
+
+`ConvoyRide` (`scripts/levels/convoy_ride.gd`) owns the hauler, the pursuit, the signs, the toll and the traffic (`TRAFFIC`: at which of the hauler's metres which car turns up 45 m behind it).
+
+* **A sign** (`RoadSign`) is a 60. Every 45 of damage makes it the next to a machine: 130, STOP, ROUNDABOUT, 60. What they read hangs over it with how sure they are; after 12 s without a hit it is a 60 again. It can be read and shot from both sides.
+* **A taxi** (`RoboCar`) draws up beside the hauler, and 2.4 s later its fare is on the deck, unless two robots are there already: then it waits. A gun-truck keeps beside it for 18 s with a crew that shoots.
+* **At 130** it goes by with its fare. **At STOP** it brakes, whoever is aboard goes on without it (75 damage), and it drives on after 3 s. **At ROUNDABOUT** up to four go round a circle of 3.7 m for good.
+* **A column** drives 3.2 m apart. A car brakes for a standing one only if it saw it from 9 m away, so a column that is told to stop piles up, and four in one pile are PHANTOM BRAKING.
+* **People go first.** No car hits a player on foot. Its lidar shot (22 health) it pulls over blind; its hull holds 240, a truck's 420.
+* **The toll** (`TollGate`) stops the hauler halfway until two questions are answered with shots: 3 or 4 of nine squares with a thing from `RoadArt.THINGS`, then the one HUMAN among eight robots in disguise. Of pellets or a burst the square that got the most counts, once; a second shot takes it back. A wrong answer brings a gunslinger by taxi, a right one supplies. The pole of a traffic light may be ticked or not.
+* **The pursuit** pauses at the toll and in the rush hour at the end, where six taxis come at once.
+* **How hard.** A bot that never shoots a sign got through 9 rides of 10 with 9 deaths in all, one that does through 6 of 6 with 8 (`tests/convoy_playtest`, three respawns allowed). The road before this one cost the same bot 1 death in 2 rides.
 
 ## The Merge
 

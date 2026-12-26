@@ -19,7 +19,7 @@ extends Node3D
 ##     perimeter wall ahead of the spawn, just off its inner face, above head
 ##     height and under the ceiling, clear of every route gate and authored wall
 ##     that meets that wall, pure scenery; its pupil follows the camera; and the
-##     facility billboard moves off the screen's wall (claude, guardrails, range).
+##     facility billboard moves off the screen's wall (claude, range).
 ##   godot --headless --path . --audio-driver Dummy res://tests/landmark_probe.tscn
 
 const LevelIds := preload("res://tests/level_ids.gd")
@@ -132,7 +132,7 @@ func _run() -> void:
 		_check("%s core is scenery" % id, core.find_children("*", "CollisionObject3D", true, false).is_empty())
 		core.free()
 	_check("interior levels get a core", n_core >= 6, "%d" % n_core)
-	_check("the rest get a screen", n_screen >= 3, "%d" % n_screen)
+	_check("the rest get a screen", n_screen >= 2, "%d" % n_screen)
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.current = true
@@ -146,8 +146,8 @@ func _run() -> void:
 		_check("the eye turns to the camera", eye_core.eye_forward().dot(want) > 0.97,
 				"dot %.3f" % eye_core.eye_forward().dot(want))
 		eye_core.free()
-	var scr := Landmark.build_for(self, LevelDefs.get_def("guardrails"), Color.WHITE, false)
-	_check("guardrails builds a screen for the pupil check", scr != null and scr.kind == "screen")
+	var scr := Landmark.build_for(self, LevelDefs.get_def("claude"), Color.WHITE, false)
+	_check("claude builds a screen for the pupil check", scr != null and scr.kind == "screen")
 	if scr:
 		var right := scr.global_basis.x
 		cam.global_position = scr.global_position + scr.global_basis.z * 12.0 + right * 10.0

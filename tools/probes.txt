@@ -50,6 +50,13 @@ res://tests/damage_source_probe.tscn
 res://tests/seeker_grace_probe.tscn
 res://tests/victory_probe.tscn
 res://tests/convoy_probe.tscn
+# The Construct: what is out of sight is made anew; the rule, and the level as built.
+res://tests/forgetful_field_probe.tscn
+res://tests/forgetful_world_probe.tscn
+# Route 7: what the cars read on a sign that was shot at, and what they do about it
+res://tests/route7_probe.tscn
+# Route 7's toll: a CAPTCHA answered with a gun, and the hauler that waits for it
+res://tests/route7_toll_probe.tscn
 res://tests/layout_check.tscn
 res://tests/screen_shock_probe.tscn
 res://tests/damage_number_size_probe.tscn
@@ -62,6 +69,8 @@ res://tests/continue_label_probe.tscn
 res://tests/level_def_coverage_probe.tscn
 res://tests/pointblank_los_probe.tscn
 res://tests/separation_push_probe.tscn
+# The player walks up a lip of up to 30 cm without being stopped by it.
+res://tests/step_lip_probe.tscn
 res://tests/sound_id_probe.tscn
 res://tests/threaded_load_probe.tscn
 res://tests/warm_cache_probe.tscn
@@ -444,7 +453,6 @@ res://tests/brute_provoke_probe.tscn
 # The SHIELD RUSH in every built level: 8 lines from spawns, navmesh points and hazard edges end on ground with a way home (#482).
 res://tests/brute_rush_levels_probe.tscn
 res://tests/brute_bowl_probe.tscn
-res://tests/hazard_pillar_probe.tscn
 res://tests/brute_dodge_probe.tscn
 # A BRUTE about to strike looks unlike one being shot, and its slam misses a player behind it.
 res://tests/brute_tell_probe.tscn
