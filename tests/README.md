@@ -819,7 +819,10 @@ Learned the hard way (see root `CLAUDE.md` and probe post-mortems):
   moved. After a wait in ticks for something that happens in `_process`, await `process_frame`
   twice, or look every frame until it is there. `--fixed-fps 8` makes any machine that slow, the
   same way each time: `jam_relay_probe`, `death_log_probe`, `bowler_throw_probe` and
-  `explosion_fireball_probe` were red now and then under load, and red every time with it.
+  `explosion_fireball_probe` were red now and then under load, and red every time with it. A
+  probe that runs N times faster than the clock (`Engine.time_scale`) sets
+  `max_physics_steps_per_frame` to N: with 64, one slow frame carried `echo_sight_probe` a
+  second past what it had to look at.
 - **A probe that plays for longer than a minute joins `holds_events`.** The surprise
   events (`GameState._tick_events`) roll 75 game seconds into PLAYING in a probe too, and
   one of them turns a robot rogue, or drops one in. `attention_head_probe` was red in 2
