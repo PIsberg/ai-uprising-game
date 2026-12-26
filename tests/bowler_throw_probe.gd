@@ -84,6 +84,9 @@ func _run() -> void:
 	bw.target = player
 	bw.set_state(EnemyBase.State.ATTACK)
 	var anim: AnimationPlayer = bw.find_children("*", "AnimationPlayer", true, false)[0]
+	# The orb goes by ticks, the clip by frames. On one clock, or a frame that holds 5 ticks makes
+	# the clip look 0.08 s late.
+	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	var throws: Array = [] # [distance from the right palm, seconds into Punch (-1 = not playing)]
 	var pending: Array = []
 	var on_added := func(n: Node) -> void:

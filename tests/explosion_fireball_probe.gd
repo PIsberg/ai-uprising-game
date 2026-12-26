@@ -6,7 +6,8 @@ extends Node3D
 ##   - the fireball is drawn by shaders/explosion_fireball.gdshader in the
 ##     blast's colour;
 ##   - it burns from fresh to spent: `burn` starts under 0.1, never goes back,
-##     and passes 0.95 before the ball is gone;
+##     and has no more left when last seen than the frame that took the ball
+##     away burned (that is past 0.9 at 60 frames a second);
 ##   - it lives long enough to read as fire (>= MIN_LIFE s) and is gone within
 ##     MAX_LIFE s;
 ##   - it swells to at least the blast size;
@@ -66,6 +67,7 @@ func _run() -> void:
 		# before this line (the blast's own _ready), which the tween's first
 		# step counts: a 0.42 s ball read 0.28 s on a machine with a slow spawn.
 		var life := 0.0
+		var step := 0.0 # the frame after the last look: the one that burned the rest
 		var t0 := Time.get_ticks_msec()
 		while is_instance_valid(ball) and Time.get_ticks_msec() - t0 < 2000:
 			var burn: float = mat.get_shader_parameter("burn")
@@ -74,11 +76,15 @@ func _run() -> void:
 			backwards = backwards or burn < last - 0.0001
 			last = burn
 			widest = maxf(widest, ball.scale.x)
+			step = get_process_delta_time()
 			await get_tree().process_frame
 			life += get_process_delta_time()
 		print("   %s: burn %.2f -> %.2f, widest %.2f m, gone after %.2f s" % [id, first, last, widest, life])
 		_check("%s fireball starts fresh" % id, first < 0.1, "%.2f" % first)
-		_check("%s fireball burns steadily to spent" % id, not backwards and last >= 0.95, "%.2f" % last)
+		# The burn runs on a sine, so what is left of it in seconds is not what is left of the number.
+		var left := ExplosionFX.FIREBALL_LIFE * (1.0 - acos(1.0 - clampf(last, 0.0, 1.0)) * 2.0 / PI)
+		_check("%s fireball burns steadily to spent" % id, not backwards and left <= step + 0.015,
+				"%.2f, %.3f s left before a frame of %.3f s" % [last, left, step])
 		_check("%s fireball lives %.1f-%.1f s" % [id, MIN_LIFE, MAX_LIFE],
 				not is_instance_valid(ball) and life >= MIN_LIFE and life <= MAX_LIFE, "%.2f s" % life)
 		_check("%s fireball swells to the blast size" % id, widest >= float(b[1]), "%.2f of %.1f m" % [widest, b[1]])

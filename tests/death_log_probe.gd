@@ -118,11 +118,16 @@ func _run() -> void:
 	await _frames(3)
 	_kill(boss)
 	_check("a boss logs inside the gap", _logs().size() == n + 1, "%d -> %d" % [n, _logs().size()])
-	await _frames(60) # typing takes up to 0.7 s
+	# Typing takes up to 0.7 s. Looked at every frame: after 60 ticks on a busy machine the line has
+	# come and gone, or it is not typed out yet.
 	var boss_line := false
-	for lb in _logs():
-		if is_instance_valid(lb) and (lb as Label3D).text == "> " + DeathLog.BOSS_LINE:
-			boss_line = true
+	var typing := 0.0
+	while not boss_line and typing < 2.0:
+		await get_tree().process_frame
+		typing += get_process_delta_time()
+		for lb in _logs():
+			if is_instance_valid(lb) and (lb as Label3D).text == "> " + DeathLog.BOSS_LINE:
+				boss_line = true
 	_check("with BOSS_LINE", boss_line)
 
 	# 6. Clean-up.

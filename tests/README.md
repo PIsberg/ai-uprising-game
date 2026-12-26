@@ -814,6 +814,12 @@ Learned the hard way (see root `CLAUDE.md` and probe post-mortems):
   after 2 ms in `reward_probe`. Loop `await process_frame` until
   `Time.get_ticks_msec()` passes the end (`reward_probe._wall`), and assert the
   game time that really passed (`GameState.game_time()`) where the check depends on it.
+- **Ticks and frames are two clocks.** On a busy machine one frame holds up to 8 physics
+  ticks, so three `await physics_frame` can pass before any `_process`, tween or animation has
+  moved. After a wait in ticks for something that happens in `_process`, await `process_frame`
+  twice, or look every frame until it is there. `--fixed-fps 8` makes any machine that slow, the
+  same way each time: `jam_relay_probe`, `death_log_probe`, `bowler_throw_probe` and
+  `explosion_fireball_probe` were red now and then under load, and red every time with it.
 - **A probe that plays for longer than a minute joins `holds_events`.** The surprise
   events (`GameState._tick_events`) roll 75 game seconds into PLAYING in a probe too, and
   one of them turns a robot rogue, or drops one in. `attention_head_probe` was red in 2
