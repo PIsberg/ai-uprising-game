@@ -1131,11 +1131,12 @@ var _surge_t: float = 0.0 ## grid surge seconds left (double ultimate gain)
 ## between two different events for POLL_TIME (votes tick in every POLL_TICK, the
 ## feed draws the tally) and the leader runs. The poll clock only runs while
 ## PLAYING. tests/chat_poll_probe.
-const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue"]
+const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer"]
 const EVENT_TITLES := {
 	"assassin": "ASSASSIN CONTRACT", "supply": "SUPPLY FLARE", "surge": "GRID SURGE",
 	"hallucination": "MODEL HALLUCINATION", "leak": "DATA LEAK",
 	"orbital": "ORBITAL STRIKE", "clone": "BEHAVIOUR CLONE", "rogue": "ROGUE FORK",
+	"maximizer": "PAPERCLIP MAXIMIZER",
 }
 const POLL_TIME := 8.0
 const POLL_TICK := 0.5
@@ -1197,6 +1198,7 @@ func _run_event(id: String) -> void:
 		"orbital": _event_orbital_strike()
 		"clone": _event_behaviour_clone()
 		"rogue": _event_rogue_fork()
+		"maximizer": _event_maximizer()
 
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
@@ -1405,6 +1407,26 @@ func _event_behaviour_clone() -> void:
 	scene.add_child(BehaviourClone.new())
 	skirmish_event.emit("BEHAVIOUR CLONE", tr("A model is training on you. In 4 s it walks your path and fires every shot you fire, where you aimed. Get off your own line of fire."))
 	AudioBus.play_synth_ui("overlord_glitch", -4.0, 0.7)
+
+## PAPERCLIP MAXIMIZER: a small robot with one goal and nothing against you. It eats
+## supplies and wrecks, then robots, then you (Maximizer). One at a time; where there is
+## no floor it could walk on, a SUPPLY FLARE.
+func _event_maximizer(at_override: Variant = null) -> Maximizer:
+	var scene := get_tree().current_scene
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if scene == null or p == null:
+		return null
+	var at: Vector3 = at_override if at_override is Vector3 else _event_point_near_player(16.0)
+	var ground := NavigationServer3D.map_get_closest_point(p.get_world_3d().navigation_map, at)
+	if ground.distance_to(at) > 4.0 or get_tree().has_group("maximizer"):
+		_event_supply_flare()
+		return null
+	var m := Maximizer.new()
+	m.position = ground + Vector3.UP * 0.1
+	scene.add_child(m)
+	skirmish_event.emit("PAPERCLIP MAXIMIZER", "It has nothing against you. Delete it now, or let it eat the others first.")
+	AudioBus.play_synth_at("clip_bend", at, 4.0, 1.5)
+	return m
 
 ## DATA LEAK: a robot already in the fight, mid-range and on foot, grabs a
 ## data shard and runs for an uplink LEAK_RUN away on the far side from the
@@ -3221,6 +3243,7 @@ var run_breaches: int = 0
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal sample_efficient           ## DQN beaten at Breakout before its 13th ball (Breakout)
+signal instrumental              ## a paperclip maximizer deleted at its full size (Maximizer)
 signal hand_of_god               ## a wedge between two black stones: move 78 (AlphaGo)
 signal checkmate        ## DeepBlue's king had nowhere to go (Achievements)
 signal promoted         ## a player crossed DeepBlue's board as a pawn (Achievements)

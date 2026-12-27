@@ -101,7 +101,9 @@ its 6 s upload for +300 and an overclock, or a hunter answers at the uplink, `te
 ORBITAL STRIKE (a satellite circle tracks you, locks red, fires 45; step out or get under a roof;
 open-sky only, `tests/orbital_strike_probe`),
 BEHAVIOUR CLONE (a model trains on you for 4 s, then walks your path 4 s behind and fires every shot you
-fired where you aimed; delete it for +250, `tests/behaviour_clone_probe`).
+fired where you aimed; delete it for +250, `tests/behaviour_clone_probe`),
+PAPERCLIP MAXIMIZER (a polite robot that eats supplies, wrecks, robots and then you, and copies itself;
+`tests/maximizer_probe`, `tests/maximizer_playtest`).
 Gated off boss/convoy/horde levels,
 max 2/level. 🎮 Needs playtest: frequency (75s first / ~90s interval) and
 whether more event types are wanted (jammer, double-bounty hour; ✅ ROGUE FORK shipped 2026-10-23: a

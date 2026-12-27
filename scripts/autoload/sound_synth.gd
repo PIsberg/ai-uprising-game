@@ -152,6 +152,8 @@ func _register_jobs() -> void:
 	_job("chess_land", _chess_land.bind(0.8))
 	_job("chess_take", _chess_take.bind(1.1))
 	_job("go_stone", _go_stone.bind(0.5))
+	_job("clip_bend", _clip_bend.bind(0.42))
+	_job("clip_burst", _clip_burst.bind(1.1))
 	_job("go_37", _pad_swell.bind(1.6, [220.0, 277.18, 329.63, 415.3]))
 	_job("go_78", _pad_swell.bind(1.8, [261.63, 392.0, 523.25, 783.99]))
 	_job("pong_wall", _pong.bind(0.07, 246.0, 246.0))
@@ -1688,6 +1690,36 @@ func _chess_take(duration: float) -> AudioStreamWAV:
 		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 24.0) + sin(TAU * 71.0 * t) * exp(-t * 9.0) * 0.9
 		s += sin(TAU * pitch * t) * tick * 0.5
 		_write(bytes, i, tanh(s * 1.3) * 0.65 * minf(1.0, (duration - t) * 6.0))
+	return _to_stream(bytes)
+
+## Wire bent three times: a creak that rises, and a tick at the end of each.
+func _clip_bend(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var k := fmod(t, duration / 3.0)
+		var f := 900.0 + 1500.0 * k / (duration / 3.0)
+		var s := sin(TAU * f * k) * 0.35 * sin(PI * k / (duration / 3.0)) + sin(TAU * 4100.0 * k) * exp(-k * 160.0)
+		_write(bytes, i, tanh(s) * 0.5 * minf(1.0, (duration - t) * 30.0))
+	return _to_stream(bytes)
+
+## A drawer of paperclips on a stone floor.
+func _clip_burst(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var mix := PackedFloat32Array()
+	mix.resize(n)
+	for k in 70:
+		var at := int(pow(rng.randf(), 1.8) * (duration - 0.12) * SR)
+		var f := rng.randf_range(2600.0, 7200.0)
+		var a := rng.randf_range(0.12, 0.4)
+		for i in int(0.09 * SR):
+			if at + i < n:
+				mix[at + i] += sin(TAU * f * i / SR) * exp(-i / (SR * 0.014)) * a
+	for i in n:
+		_write(bytes, i, tanh(mix[i]) * 0.6)
 	return _to_stream(bytes)
 
 ## Slate on a board of hollow wood: the clack, and the board under it.

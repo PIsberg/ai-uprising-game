@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-759 probes total: **398** wired into the headless suite (`suite`), **93**
+762 probes total: **399** wired into the headless suite (`suite`), **94**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **268** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **269** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -450,6 +450,9 @@ or GPU-timing probes; `--headless` renders these black).
 | breakout_probe | `Breakout` on a bare floor with a real player: a hit pushes the ball away, and off to the side of where it was hit; the paddle sends it back and has learned a ball; a brick goes for a ball, two or more for one that burns; past the paddle nothing pushes it; one that gets past you gives a brick back; it hurts and comes off you; nobody stays over the line; three goals win and leave nothing in the way (red with any of five rules taken out) | suite |
 | breakout_playtest | A bot (`tests/breakout_bot.gd`) plays Breakout to the end with the real keys and says how long it took, what was caught and what it lost; `-- seed=1 tier=1 style=tunnel gun=gauss` (`plain` only shoots straight, `gun=m9`); with `--fixed-fps 60` | headless |
 | museum_level_probe | The Hall of Solved Games played from the lobby to the portal by one real player on foot: a way round the board that starts no game, the gate shut until the king is down, a bot (`tests/chess_bot.gd`) that wins from a pawn on with the real keys against pieces with a third of their health, another (`tests/breakout_bot.gd`) that beats the paddle, a third (`tests/go_bot.gd`) that beats AlphaGo, the plinth, the portal | suite |
+| maximizer_probe | PAPERCLIP MAXIMIZER event (`Maximizer`) with a real player and robots: one comes and never a second (a flare instead); small it eats supplies and wrecks, leaves guns, robots and people alone and runs when shot at; hungry it bends the floor and gives up what it cannot reach; fed it eats robots, one that hovers too, but no boss, bounty, hijacked or driven one; at `COPY_AT` there are two, never more than three; large it bites and takes a fifth of the spare rounds; it stops growing at `MOST` and a sprint outruns it; it pays by mass and goes after `LIFE`, its clips too | suite |
+| maximizer_playtest | Puts one down in real levels where the event would and leaves it alone for 100 s: every 20 s what they weigh, then when they first went for players and what they ate. Fails if none came or if they ate nothing for 20 s: `-- levels=gpt,desert seed=1`, with `--fixed-fps 60` | headless |
+| maximizer_shot | The PAPERCLIP MAXIMIZER in a real level, new, at a meal, large, three of them, deleted: `-- out=<dir> level=gpt only=hello,meal,large,three,burst` | windowed |
 | event_place_probe | Skirmish events put things inside the level: from the corner of a walled 40 x 40 m floor 60 rolls of each distance they ask for land on the navmesh, 6 m off or more, and so do ASSASSIN and all four forks (before, 40 of 60 lay beyond the wall) | suite |
 | go_rules_probe | `GoRules` without a scene: groups and liberties, capture, no suicide, ko, what a wedge is, and that the ranking takes, saves and threatens in that order; prints what a look at the whole board costs | suite |
 | alpha_go_probe | `AlphaGo` on a bare floor with a real player: it waits for a step on the board, a shot puts a stone on the crossing under the crosshair, a stone closed in is taken, the hand drops where the ring is and, shot open, where it is; a black stone hurts who is under it, a white one does not; move 37 is jumped or stood out on a stone; move 78 once a game; a game lost begins again with a stone more, a game won leaves nothing in the way | suite |

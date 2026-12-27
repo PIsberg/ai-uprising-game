@@ -1927,6 +1927,7 @@ func _render_objective() -> void:
 ## Per-killer coaching for the death screen: the lesson that would have saved
 ## you, matched to what actually got you. Falls back to rotating general tips.
 const DEATH_TIPS := {
+	"MAXIMIZER": "It is harmless while it is small. Every pickup and wreck you leave lying makes it larger.",
 	"CHAT": "Crates, slabs, ramps and towers are not the floor. Or outvote it: shoot the half of the screen you want.",
 	"ATTENTION HEAD": "It burns what moves in its light. Stand still, or be in the shade before the clock runs out.",
 	"DEEP LEARNER": "It comes to running feet. Walk on open sand, stand on rock, or let it hear somebody else.",

@@ -653,5 +653,7 @@ res://tests/expert_router_probe.tscn
 res://tests/wall_fittings_probe.tscn
 # Every script compiles (a base class member a subclass already has breaks that subclass alone).
 res://tests/scripts_compile_probe.tscn
+# The paperclip maximizer: what it eats when, copies, bites, what it pays, that it never gets stuck.
+res://tests/maximizer_probe.tscn
 # Skirmish events put things inside the level, also for a player in its corner.
 res://tests/event_place_probe.tscn

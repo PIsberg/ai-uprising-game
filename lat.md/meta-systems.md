@@ -109,7 +109,7 @@ Every entry of both codexes is a key in `assets/i18n/strings.csv` (`tools/check_
 
 ## Orbital Strike
 <!-- lat: { "require-code-mention": true } -->
-A skirmish event (`GameState._event_orbital_strike`, one of the director's eight kinds) that makes the player move or take cover (`OrbitalStrike`).
+A skirmish event (`GameState._event_orbital_strike`, one of the director's nine kinds) that makes the player move or take cover (`OrbitalStrike`).
 
 * A ground circle of `RADIUS` under a thin sky beam tracks the player for `TRACK_TIME`, lagging (`FOLLOW`), so a moving player stays near its edge; then it LOCKS for `LOCK_TIME` (red, pulsing, rising whine) and FIRES: `DAMAGE` to a player inside the circle with nothing (world layer) over their head within `SKY`.
 * Robots are never hurt. The node frees itself after the column fades.
@@ -131,6 +131,16 @@ A skirmish event (`GameState._event_behaviour_clone`) that turns the player's ow
 * REPLAY: for `LIFE` it plays that recording `TRAIN_TIME` behind the player: same path, same aim (a red laser sight shows it), and a world + player hitscan bolt (`SHOT_DAMAGE`, at most one per `SHOT_GAP`) for each recorded shot. `hit_from_inside` makes a player standing where they fired get hit. Robots are never hurt and never block it.
 * `HEALTH` damage deletes it (`BONUS`, CLONE DELETED); otherwise it fades after `LIFE`. One at a time: a second roll becomes a SUPPLY FLARE.
 * `tests/behaviour_clone_probe`, `tests/behaviour_clone_shot`.
+
+## Paperclip Maximizer
+<!-- lat: { "require-code-mention": true } -->
+A skirmish event (`GameState._event_maximizer`) with one goal and no side (`Maximizer`): it turns whatever is nearest into paperclips, and grows with every meal.
+
+* `_choose` weighs meals by distance: supplies (`Pickup.MAGNET_KINDS`) and wrecks always, robots from `WANT_ROBOTS`, players from `WANT_PLAYERS`; the floor counts as `FAR` metres further off than it is, so it is what is left when nothing better is near. `eats` leaves out bosses, bounties, targets, escorts, hijacked robots and any a system holds (`driver`, `ice`, `phased`).
+* `mass` sets its size, health, speed and count (`_grow`), up to `MOST`. At `COPY_AT` it builds another one (`_copy`), at most `COPIES` at once, and all of them go when the first one's `LIFE` is over.
+* Small, it flees from whoever hits it. Large, a bite costs `BITE` health and `ROUNDS` of every gun's spare rounds. It pays `PAY` + `PER_KG` x mass; one deleted at `FULL` fires `GameState.instrumental` (INSTRUMENTAL CONVERGENCE).
+* What it cannot get to it gives up (`_pass_over`) after 1.2 s without a step or 15 s on the way. It is in group `maximizer`, not `enemy`: no task counts it, no robot shoots at it.
+* `ClipHeap` is one MultiMesh for all of them. `tests/maximizer_probe`, `tests/maximizer_playtest`, `tests/maximizer_shot`.
 
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).
