@@ -211,7 +211,7 @@ func show_typed(password: String, count: int) -> void:
 	_status.text = "PRESS ENTER" if count >= password.length() else "PASSWORD"
 
 func wrong_key(label: String) -> void:
-	_status.text = "%s?  NO. ONE LETTER LOST." % label
+	_status.text = tr("%s?  NO. ONE LETTER LOST.") % label
 	flash()
 
 func flash() -> void:

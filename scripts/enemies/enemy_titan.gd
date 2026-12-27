@@ -16,6 +16,7 @@ func _ready() -> void:
 	# before the deferred boss announcement reads them).
 	boss_name = "PROMETHEUS-0"
 	boss_epithet = "THE FIRST AGI ON LEGS"
+	beam_color = Color(0.6, 0.45, 1.0)
 	max_health = 2600.0
 	move_speed = 3.4   # a strider, not a siege engine
 	turn_speed = 2.2

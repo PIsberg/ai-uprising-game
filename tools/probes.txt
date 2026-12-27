@@ -55,6 +55,9 @@ res://tests/convoy_probe.tscn
 # The Construct: what is out of sight is made anew; the rule, and the level as built.
 res://tests/forgetful_field_probe.tscn
 res://tests/forgetful_world_probe.tscn
+# Relay Node 9's ants: the trail and the rings in it, and the colony that walks them
+res://tests/ant_trail_probe.tscn
+res://tests/ant_colony_probe.tscn
 # Route 7: what the cars read on a sign that was shot at, and what they do about it
 res://tests/route7_probe.tscn
 # Route 7's toll: a CAPTCHA answered with a gun, and the hauler that waits for it
@@ -161,6 +164,10 @@ res://tests/i18n_label_probe.tscn
 res://tests/menu_i18n_probe.tscn
 res://tests/codex_i18n_probe.tscn
 res://tests/weapon_codex_frame_probe.tscn
+# A gun on the floor has nobody's arms on it and hangs in the middle of its ring.
+res://tests/floor_gun_probe.tscn
+# No word of the display is printed on another, however much is said at once.
+res://tests/hud_words_probe.tscn
 # The HDRI skies ship VRAM-compressed (2 MB, not 8) without losing their HDR sun.
 res://tests/sky_hdri_probe.tscn
 # No imported model stores the same texture twice: the importer copies one per material without the post-import script (#56).
@@ -175,10 +182,16 @@ res://tests/synth_boot_probe.tscn
 res://tests/boss_phase_probe.tscn
 # A boss never lands two blows closer together than the player's dash comes back.
 res://tests/boss_blow_gap_probe.tscn
+# EASY leaves every boss of a level in it, HARD adds no second one.
+res://tests/boss_scaling_probe.tscn
 # A warning ring lies on the deck or ramp the player stands on, not at the world's zero.
 res://tests/floor_mark_probe.tscn
 # A boss's close swing lights the floor it will hit, and an EMP puts the light out.
 res://tests/smasher_tell_probe.tscn
+# BEHEMOTH-X is cast again with fewer bits and fewer ways to strike: what is lit is what is hit.
+res://tests/fewer_bits_probe.tscn
+# APEX ENDOFRAME calls the gun in the player's hand; a lent gun always comes back.
+res://tests/tool_use_probe.tscn
 # A first-time hint fits the screen, is held long enough to read and survives other toasts.
 res://tests/hint_read_probe.tscn
 # Revived 2026-10-08: had gone stale outside the suite (firewall layer, callout text, retunes).
@@ -246,6 +259,7 @@ res://tests/toggle_input_probe.tscn
 res://tests/android_flank_probe.tscn
 res://tests/warbot_crossfire_probe.tscn
 res://tests/i18n_coverage_probe.tscn
+res://tests/waypoint_probe.tscn
 res://tests/hijack_overload_probe.tscn
 res://tests/explosion_fireball_probe.tscn
 # A blast sounds, shakes and rings where it is, not at the middle of the map.
@@ -460,6 +474,8 @@ res://tests/brute_dodge_probe.tscn
 res://tests/brute_tell_probe.tscn
 res://tests/overseer_tier_probe.tscn
 res://tests/colossus_tier_probe.tscn
+res://tests/beam_sweep_probe.tscn
+res://tests/distill_probe.tscn
 res://tests/dog_tier_probe.tscn
 res://tests/palm_shove_land_probe.tscn
 res://tests/salvo_boss_probe.tscn
@@ -598,6 +614,8 @@ res://tests/airgap_level_probe.tscn
 res://tests/portal_probe.tscn
 # The epochs of The Training Loop: what a pupil copies, what its rounds hit, how an epoch ends, the exam.
 res://tests/entangled_probe.tscn
+# A target of an assassinate task and the save it is put back from
+res://tests/save_state_probe.tscn
 res://tests/twin_debate_probe.tscn
 res://tests/cold_front_probe.tscn
 res://tests/groove_probe.tscn

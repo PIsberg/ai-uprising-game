@@ -182,6 +182,12 @@ func _run() -> void:
 	_check("four rules are not TRANSFER LEARNING yet", not _has("transfer_learning"))
 	GameState.transferred.emit(5)
 	_check("TRANSFER LEARNING comes with the fifth", _has("transfer_learning"))
+	_check("CIRCULAR REASONING not before ten ants walk in one ring", not _has("circular_reasoning"))
+	GameState.note_circular()
+	_check("CIRCULAR REASONING comes with them", _has("circular_reasoning"))
+	_check("DO NOT SWITCH OFF not before a target came out of a corrupt save", not _has("corrupt_save"))
+	GameState.note_corrupt_save(Vector3.ZERO)
+	_check("DO NOT SWITCH OFF comes with that", _has("corrupt_save"))
 	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))
@@ -200,6 +206,15 @@ func _run() -> void:
 	_check("HUNG JURY waits for the debate", not _has("hung_jury"))
 	GameState.hung_jury.emit()
 	_check("and comes when neither twin came back", _has("hung_jury"))
+	_check("ROUNDING ERROR waits for BEHEMOTH", not _has("rounding_error"))
+	GameState.rounding_error.emit()
+	_check("and comes when it fell at one bit", _has("rounding_error"))
+	_check("INVALID ARGUMENTS waits for a call that hangs", not _has("bad_call"))
+	GameState.bad_call.emit()
+	_check("and comes with one", _has("bad_call"))
+	_check("ONE STONE waits for GOLIATH", not _has("one_stone"))
+	GameState.one_stone.emit()
+	_check("and comes when DAVID was the stone", _has("one_stone"))
 	_check("NOISE DISCIPLINE waits for the breaker", not _has("unheard"))
 	GameState.unheard.emit()
 	_check("and comes with it, no shot fired", _has("unheard"))
@@ -223,6 +238,36 @@ func _run() -> void:
 	Achievements.use_file(FILE, false) # reload the same file
 	_check("unlocks survive a reload", Achievements.unlocked_count() == n and _has("godlike"), "%d of %d" % [Achievements.unlocked_count(), n])
 	_check("all of them unlocked by now", n == Achievements.DEFS.size(), "%d/%d" % [n, Achievements.DEFS.size()])
+
+	# A kill in a fight does not write the file (that stood the game still for 7 ms, 21 at the 90th
+	# percentile); leaving the fight does, however it is left.
+	var on_disk := func() -> int:
+		var cf := ConfigFile.new()
+		cf.load(FILE)
+		return int((cf.get_value("achievements", "counters", {}) as Dictionary).get("kills", 0))
+	GameState.set_state(GameState.State.PLAYING)
+	await _frames(2)
+	for how: String in ["the pause menu", "the end of the level", "closing the window"]:
+		var before: int = on_disk.call()
+		for i in 3:
+			GameState.enemy_killed.emit(100, "DRONE")
+			await _frames(1)
+		_check("kills in a fight are not written one by one", on_disk.call() == before, "%d on disk, %d before" % [on_disk.call(), before])
+		match how:
+			"the pause menu":
+				GameState.set_state(GameState.State.PAUSED)
+				await _frames(2)
+				GameState.set_state(GameState.State.PLAYING)
+			"the end of the level":
+				GameState.set_state(GameState.State.LEVEL_COMPLETE)
+				await _frames(2)
+				GameState.set_state(GameState.State.PLAYING)
+			"closing the window":
+				get_tree().root.remove_child(Achievements)
+				get_tree().root.add_child(Achievements)
+		await _frames(2)
+		_check("%s writes them" % how, on_disk.call() == before + 3, "%d on disk, %d before" % [on_disk.call(), before])
+	GameState.set_state(GameState.State.MENU)
 
 	# 5. Menu.
 	get_tree().change_scene_to_file(GameState.MAIN_MENU)

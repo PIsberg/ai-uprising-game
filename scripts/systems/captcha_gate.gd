@@ -164,12 +164,13 @@ static func _prompt(e: EnemyBase, what: String, time: float, waved: bool) -> voi
 	var tw := l.create_tween()
 	if not waved:
 		var last := [-1]
+		var ask := TranslationServer.translate("SELECT ALL SQUARES WITH") # a static has no tr()
 		tw.tween_method(func(v: float) -> void:
 			var step := int(v / GRID_STEP)
 			if step == last[0]:
 				return
 			last[0] = step
-			l.text = "SELECT ALL SQUARES WITH\n%s\n%s" % [what, _grid()], 0.0, time, time)
+			l.text = "%s\n%s\n%s" % [ask, TranslationServer.translate(what), _grid()], 0.0, time, time)
 		tw.tween_callback(func() -> void:
 			l.text = "VERIFIED (probably)"
 			l.modulate = PASS_COLOR * 1.8)

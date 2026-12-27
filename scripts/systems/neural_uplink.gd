@@ -114,8 +114,8 @@ func _physics_process(delta: float) -> void:
 	if _fire_cd <= 0.0 and _pin().pressed("fire"):
 		_fire_cd = robot.pilot_cooldown()
 		robot.pilot_signature(_aim_point())
-	_label.text = "%s · %s\n%.1f s  ·  CHASSIS %d%%" % [tr("NEURAL UPLINK"), robot.codex_key().to_upper(),
-		time_left, int(100.0 * robot.hp.current_health / maxf(robot.hp.max_health, 1.0))]
+	_label.text = "%s · %s\n%.1f s  ·  %s" % [tr("NEURAL UPLINK"), robot.codex_key().to_upper(),
+		time_left, tr("CHASSIS %d%%") % int(100.0 * robot.hp.current_health / maxf(robot.hp.max_health, 1.0))]
 
 ## Ride `r` now. False (and nothing changes) when it cannot carry a mind.
 func begin(r: EnemyBase) -> bool:

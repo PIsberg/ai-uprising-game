@@ -2295,7 +2295,50 @@ func on_equip() -> void:
 		tw.tween_property(viewmodel, "position", _viewmodel_home, 0.34) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-func on_unequip() -> void:
+## A gun to look at, in nobody's hands: on the floor, on the weapons page, beside ENDOFRAME's head.
+## _ready puts hands on every gun, so call it once the gun is in the tree.
+func lay_down() -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED
+	if hands:
+		hands.visible = false
+	if viewmodel == null:
+		return
+	viewmodel.position = Vector3.ZERO # not in the corner of a view
+	var readout := viewmodel.get_node_or_null("AmmoReadout") as Node3D
+	if readout:
+		readout.visible = false # the player's round counter, a loose speck from the side
+
+## What can be seen of `root`, in its own space: to frame a gun or to put it in the middle of something.
+static func box_of(root: Node3D) -> AABB:
+	var merged := AABB()
+	var first := true
+	var inv := root.global_transform.affine_inverse()
+	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var a: AABB = (inv * m.global_transform) * m.mesh.get_aabb()
+		merged = a if first else merged.merge(a)
+		first = false
+	return AABB(Vector3.ONE * -0.15, Vector3.ONE * 0.3) if first else merged
+
+func is_reloading() -> bool:
+	return _reloading
+
+## Somebody takes it out of your hands (WeaponManager.lend). Returns the rounds in it: none in the
+## middle of a reload, when the magazine is out. Nobody fills it up on the way, as a holster does.
+func hand_over() -> int:
+	var rounds := 0 if _reloading else mag
+	on_unequip(false)
+	_reloading = false
+	for tw in [_reload_tw, _beat_tw]:
+		if tw and tw.is_valid():
+			tw.kill() # or the reload goes on ringing in an empty hand
+	if viewmodel:
+		viewmodel.position = _viewmodel_home
+		viewmodel.rotation = Vector3.ZERO
+	return rounds
+
+func on_unequip(refill := true) -> void:
 	visible = false
 	_burst_remaining = 0
 	_trigger_held_last = false
@@ -2305,7 +2348,7 @@ func on_unequip() -> void:
 	# Holster reload: top the mag back up in the background while it's stowed, over
 	# the normal reload time. Coming back to a backup and swapping out again can't
 	# hand you a fresh mag instantly — the reload has to actually finish first.
-	if not _reloading and reserve > 0 and mag < eff_mag_size():
+	if refill and not _reloading and reserve > 0 and mag < eff_mag_size():
 		start_reload()
 
 ## The beam bolt lives in the world scene (not under us), so free it ourselves

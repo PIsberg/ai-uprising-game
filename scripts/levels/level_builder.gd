@@ -325,6 +325,7 @@ func _ready() -> void:
 	_build_dream_lift(def)
 	_build_context_window(def)
 	_build_paper_round(def)
+	_build_distill(def)
 	_build_world_model(def)
 	_build_memories(def)
 	_build_event_horizon(def)
@@ -333,6 +334,9 @@ func _ready() -> void:
 	_build_temperature(def)
 	_build_watermark(def)
 	_build_model_merge(def)
+	_build_fewer_bits(def)
+	_build_tool_use(def)
+	_build_colony(def)
 	_build_transfer(def)
 	_build_lifts(def)
 	_build_conveyors(def)
@@ -1695,6 +1699,37 @@ func _build_paper_round(def: Dictionary) -> void:
 			"wide": size.z if absf(to.x) > 0.5 else size.x})
 	add_child(r)
 
+## BEHEMOTH-X loses bits in what the ladle pours (FewerBits).
+func _build_fewer_bits(def: Dictionary) -> void:
+	var c: Dictionary = def.get("fewer_bits", {})
+	if c.is_empty():
+		return
+	var q := FewerBits.new()
+	q.name = "FewerBits"
+	q.tough = float(c.get("tough", q.tough))
+	add_child(q)
+
+## APEX ENDOFRAME calls the gun in the player's hand (ToolUse).
+func _build_tool_use(def: Dictionary) -> void:
+	var c: Dictionary = def.get("tool_use", {})
+	if c.is_empty():
+		return
+	var u := ToolUse.new()
+	u.name = "ToolUse"
+	u.bulk = float(c.get("bulk", u.bulk))
+	add_child(u)
+
+## DAVID in his box, who learns from GOLIATH (Distillation).
+func _build_distill(def: Dictionary) -> void:
+	var c: Dictionary = def.get("distill", {})
+	if c.is_empty():
+		return
+	var d := Distillation.new()
+	d.name = "Distillation"
+	d.box_at = c["box"]
+	d.tough = float(c.get("tough", d.tough))
+	add_child(d)
+
 ## The OVERSEER's model of the level on a table in it (WorldModel). Inside the nav region, so
 ## that robots walk round the table.
 func _build_world_model(def: Dictionary) -> void:
@@ -1733,6 +1768,18 @@ func _build_model_merge(def: Dictionary) -> void:
 	m.out = c.get("out", Vector3.ZERO)
 	m.pour = str(c.get("pour", ""))
 	add_child(m)
+
+## Nests of ants that follow the trail a player's feet leave (AntColony).
+func _build_colony(def: Dictionary) -> void:
+	var c: Dictionary = def.get("colony", {})
+	if c.is_empty():
+		return
+	var a := AntColony.new()
+	a.name = "AntColony"
+	a.nests_at = c.get("nests", [])
+	a.brood = int(c.get("brood", AntColony.BROOD))
+	a.task = str(c.get("task", ""))
+	add_child(a)
 
 ## Robots that never got the order, at work, and the loudspeakers that would tell them
 ## (DayShift). The loudspeakers' reach is in metres; only places are scaled.
@@ -5640,7 +5687,7 @@ func _task_id(t: Dictionary) -> String:
 		"lesson": return t.get("id", "lesson")
 		"debate": return t.get("id", "debate")
 		"dream_lift": return t.get("id", "lift")
-		"ride", "prompt": return t["id"]
+		"ride", "prompt", "colony": return t["id"]
 	return t.get("id", "task")
 
 func _prereqs_of(t: Dictionary) -> Array:
@@ -5703,8 +5750,8 @@ func _register_task_entry(t: Dictionary) -> void:
 		"dream_lift":
 			# No goal meter: the floors live in the label (DreamLift).
 			GameState.register_task(id, t.get("label", "Take the lift out"), 0.0, staged)
-		"ride", "prompt":
-			# Nothing to activate: ConvoyRide or ForgetfulWorld counts and completes it.
+		"ride", "prompt", "colony":
+			# Nothing to activate: ConvoyRide, ForgetfulWorld or AntColony counts and completes it.
 			GameState.register_task(id, t["label"], t.get("goal", 0.0), staged)
 		"escape":
 			# No goal meter: the countdown lives in the label (EscapeZone).
@@ -6168,6 +6215,12 @@ func _spawn_hvt(t: Dictionary) -> void:
 	add_child(hvt)
 	if hvt.hp:
 		hvt.hp.died.connect(func(_src): GameState.complete_task(id))
+	var saves := int(t.get("saves", SaveState.SAVES))
+	if saves > 0:
+		var r := SaveState.new() # it keeps a save of itself
+		r.robot = hvt
+		r.room = saves
+		add_child(r)
 
 func _build_exit(def: Dictionary) -> void:
 	if def.get("no_exit", false):
@@ -6492,14 +6545,19 @@ func _carve_solids() -> void:
 			continue
 		for cs: CollisionShape3D in b.find_children("*", "CollisionShape3D", false, false):
 			var half := Vector3.ZERO
+			var at := cs.global_transform
 			if cs.shape is BoxShape3D:
 				half = (cs.shape as BoxShape3D).size * 0.5
 			elif cs.shape is CylinderShape3D:
 				var c := cs.shape as CylinderShape3D
 				half = Vector3(c.radius, c.height * 0.5, c.radius)
+			elif cs.shape is ConvexPolygonShape3D:
+				var box := cs.shape.get_debug_mesh().get_aabb()
+				half = box.size * 0.5
+				at.origin = at * box.get_center()
 			else:
+				push_warning("%s is in nav_solid with a shape _carve_solids does not know: robots walk into it" % b.get_path())
 				continue
-			var at := cs.global_transform
 			if at.origin.y - half.y > 1.75 or at.origin.y + half.y < 0.5:
 				continue # over a robot's head, or a step it takes
 			var foot := PackedVector3Array()

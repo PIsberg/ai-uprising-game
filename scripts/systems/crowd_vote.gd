@@ -210,7 +210,8 @@ func _lift() -> void:
 	_light.clear()
 	for e: Variant in _touched.keys():
 		if is_instance_valid(e):
-			(e as EnemyBase).hp.soak = 1.0
+			if was == "verified":
+				(e as EnemyBase).hp.soak /= SOAK # by its share: ENDOFRAME has armour of its own (ToolUse)
 			(e as EnemyBase).pace = 1.0
 			if (e as EnemyBase).hp.died.is_connected(_fell):
 				(e as EnemyBase).hp.died.disconnect(_fell)
@@ -257,7 +258,7 @@ func _mark() -> void:
 		_touched[e] = null
 		match rule:
 			"verified":
-				e.hp.soak = SOAK
+				e.hp.soak *= SOAK
 				_touched[e] = _check(e)
 			"chain": e.hp.died.connect(_fell.bind(e))
 			"slow": e.pace = SLOW

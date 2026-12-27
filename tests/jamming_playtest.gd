@@ -18,13 +18,17 @@ extends Node3D
 ## it cut path corners into cover and fired at hives through walls. After,
 ## 10 of 10 runs completed in 38-76 s (2026-10-09, five at a time).
 ##
+## Then the nests (AntColony): it runs a ring of 3 m on open floor near one, goes off and lets
+## the ants have it, as often as it takes. `rings` counts the ones that closed, `spent` the ants
+## that fell over in them, `bites` how often one got hold of the bot.
+##
 ## It reports `fired` (rounds spent) beside the kills: a 0-kill run with 0 fired
 ## means the bot never shot, not that the hive is unkillable. It scored 0 kills
 ## on every run from the 2x expansion until #179, because the boot left
 ## GameState at MENU (weapons do not fire outside PLAYING) and its rifle
 ## pickup spot was the pre-expansion one, so it fought a dead fight with an
 ## unfired pistol and kept "fighting" after the player died.
-##   godot --headless --path . --audio-driver Dummy res://tests/jamming_playtest.tscn [-- mortal]
+##   godot --headless --path . --audio-driver Dummy res://tests/jamming_playtest.tscn [-- mortal seed=3 difficulty=2]
 
 var _player: CharacterBody3D
 var _head: Node3D
@@ -56,10 +60,35 @@ var _stuck_t := 0.0
 var _unstick_t := 0.0
 var _unstick_dir := Vector3.ZERO
 var _unsticks := 0
+var _same_spot := 0
+var _stuck_at := Vector3.INF
+var _held := PackedStringArray()  ## what it touched when it last got stuck
+var _prime: SaveState = null       ## the PRIME's saves
+var _prime_t := 0.0               ## s it has been out
+var _prime_log := PackedStringArray()
+# The nests: which one it works on, the middle of the ring and how far round it is.
+const RING := 3.0
+var _colony: AntColony
+var _nest: AntColony.Nest = null
+var _ring_at := Vector3.INF
+var _ring_do := ""      ## "go", "run", "wait"
+var _ring_turn := 0.0
+var _ring_t := 0.0
+var _rings := 0
+var _spent := 0
+var _bites := 0
+var _biting := {}
+var _nest_log := PackedStringArray()
+var _by := {}           ## who took how much off the bot
 const POOL := 100000.0
 var _mortal := false
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("seed="):
+			seed(int(a.substr(5)))
+		elif a.begins_with("difficulty="):
+			GameState.difficulty = int(a.substr(11))
 	var lvl: Node = (load("res://scenes/levels/level_hivemind.tscn") as PackedScene).instantiate()
 	add_child(lvl)
 	await get_tree().create_timer(2.0).timeout
@@ -72,12 +101,21 @@ func _ready() -> void:
 	# PLAYING: set it, or every trigger pull is a no-op.
 	GameState.current_state = GameState.State.PLAYING
 	_mortal = OS.get_cmdline_user_args().has("mortal")
+	if _dmg:
+		_dmg.damaged.connect(func(amount: float, by: Node) -> void:
+			var who: String = by.codex_key() if by is EnemyBase else (by.name if is_instance_valid(by) else "?")
+			_by[who] = float(_by.get(who, 0.0)) + amount)
 	if _dmg and not _mortal:
 		_dmg.max_health = POOL
 		_dmg.current_health = POOL
 		_min_hp = POOL
 	for n in lvl.find_children("*", "JammerController", true, false):
 		_jc = n; break
+	_colony = lvl.find_children("*", "AntColony", true, false)[0]
+	_colony.ring_closed.connect(func(_r: AntTrail.Ring) -> void: _rings += 1)
+	_colony.spent.connect(func(_a: AntColony.Ant) -> void: _spent += 1)
+	_colony.fell.connect(func(n: AntColony.Nest) -> void: _nest_log.append("nest %d at %.0f s" % [n.index + 1, _t]))
+	_colony.debugged.connect(func(_r: AntTrail.Ring) -> void: _nest_log.append("a ring opened at %.0f s" % _t))
 	# Measure completability first: keep the bot alive so we learn whether the hive
 	# can be CLEARED with jamming at all (survivability is a second question).
 	# Survivability pass: NOT invulnerable — measure whether a (imperfect) bot can
@@ -92,6 +130,13 @@ func _ready() -> void:
 	_ammo0 = _ammo_left()
 	print("PLAYTEST start jammer=%s weapon=%s" % [_jc != null, _weapon_name()])
 	_phase = "fight"
+
+## The trigger, let go four times a second: a Magnum fires once for each pull.
+func _pull() -> void:
+	if fposmod(_t, 0.25) < 0.05:
+		Input.action_release("fire")
+	else:
+		Input.action_press("fire")
 
 func _weapon_name() -> String:
 	var wm = _player.find_child("WeaponHolder", true, false)
@@ -167,6 +212,17 @@ func _move_to(goal: Vector3, speed := 6.0) -> float:
 			if _unstick_dir == Vector3.ZERO:
 				_unstick_dir = Vector3(side, 0.0, 0.0)
 			_unstick_t = 0.6
+			# For the third time at one place: a niche. Out the way it came in, or it stays there.
+			_same_spot = _same_spot + 1 if pos.distance_to(_stuck_at) < 1.2 else 0
+			_stuck_at = pos
+			if _same_spot >= 2:
+				_unstick_dir = -v.normalized().rotated(Vector3.UP, 0.5 * side)
+				_unstick_t = 1.4
+				_same_spot = 0
+			_held = PackedStringArray()
+			for i in _player.get_slide_collision_count():
+				var c := _player.get_slide_collision(i)
+				_held.append("%s at %v" % [c.get_collider().name if c.get_collider() else "?", c.get_position().snappedf(0.1)])
 			_path = PackedVector3Array()
 		_stuck_t = 0.0
 		_stuck_from = pos
@@ -207,6 +263,15 @@ func _physics_process(delta: float) -> void:
 	_beacon_t = maxf(0.0, _beacon_t - delta)
 	_strafe_t += delta
 	if _dmg: _min_hp = minf(_min_hp, _dmg.current_health)
+	if _prime != null:
+		_prime_t += delta
+	elif not get_tree().get_nodes_in_group("hvt").is_empty():
+		for n in get_tree().get_nodes_in_group("hvt")[0].get_parent().get_children():
+			if n is SaveState:
+				_prime = n
+				_prime.saved.connect(func(spoilt: bool) -> void: _prime_log.append("%s at %.1f" % ["spoilt save" if spoilt else "saved", _prime_t]))
+				_prime.put_back.connect(func(spoilt: bool) -> void: _prime_log.append("%s at %.1f" % ["fell apart" if spoilt else "put back", _prime_t]))
+				_prime.save_lost.connect(func() -> void: _prime_log.append("save shot at %.1f" % _prime_t))
 
 	if _objective_done():
 		_finish("COMPLETE")
@@ -214,7 +279,13 @@ func _physics_process(delta: float) -> void:
 	if _dmg and _dmg.current_health <= 0.0:
 		_finish("DIED")
 		return
-	if _t > 180.0:
+	for a in _colony.ants:
+		if a.does == AntColony.Does.BITE and not _biting.has(a):
+			_bites += 1
+			_biting[a] = true
+		elif a.does != AntColony.Does.BITE:
+			_biting.erase(a)
+	if _t > 480.0:
 		_finish("TIMEOUT")
 		return
 
@@ -233,6 +304,13 @@ func _physics_process(delta: float) -> void:
 		print("  t=%.0fs live=%d jammed=%d kills=%d tgt_hp=%.0f tgt_jam=%s" % [
 			_t, hives.size(), nj, GameState.kills, thp,
 			(_target.jammed if _target != null and is_instance_valid(_target) else false)])
+		var does := {}
+		for a in _colony.ants:
+			var k: String = AntColony.Does.keys()[a.does]
+			does[k] = int(does.get(k, 0)) + 1
+		print("    nests: %s ring=%s at %v bot=%v hp=%.0f ants=%s in=%s due=%s left=%s rings=%d" % [_nest.index + 1 if _nest else 0, _ring_do, _ring_at.snappedf(0.1),
+			_player.global_position.snappedf(0.1), _dmg.current_health, does, _colony.nests.map(func(n): return n.inside), _colony.nests.map(func(n): return n.due.size()),
+			_colony.nests.map(func(n): return n.brood), _rings])
 		var r = _next_relay()
 		if r != null:
 			print("    relay: left=%d d=%.1f exposed=%s hp=%.0f bot=%v cd=%.2f" % [
@@ -250,6 +328,10 @@ func _physics_process(delta: float) -> void:
 	if relay != null and (relay_open or hives.filter(func(h): return h.global_position.distance_to(_player.global_position) < 14.0).is_empty()):
 		_work_relay(relay)
 		return
+
+	if not _colony.done and (_ring_do != "" or hives.filter(func(h): return h.global_position.distance_to(_player.global_position) < 10.0).is_empty()):
+		if _work_nest(delta):
+			return
 
 	if hives.is_empty():
 		# Between waves: advance to the arena centre to trip the next trigger ring.
@@ -313,7 +395,7 @@ func _physics_process(delta: float) -> void:
 		_stall_t = 0.0
 		_move_to((_target as Node3D).global_position)
 		return
-	Input.action_press("fire")
+	_pull()
 	var thp = _target.get_node("Damageable").current_health
 	if thp != _last_thp:
 		_last_thp = thp
@@ -331,12 +413,106 @@ func _physics_process(delta: float) -> void:
 	_player.velocity.x = right.x * 3.0 * _strafe
 	_player.velocity.z = right.z * 3.0 * _strafe + advance
 
-## The jammer fight is done when the HIVE PRIME is dead and no hive is left.
-## kill_all also needs the ring patrols (orbs, a bowler, a drone, an android)
-## that only wake when the player walks the outer ring; walking a patrol route
-## is not this bot's job, so it does not wait on them.
+## The level is won when the HIVE PRIME is down, which waits for the relays and the nests.
 func _objective_done() -> bool:
-	return GameState.is_task_done("hvt") and _live_hives().is_empty()
+	return GameState.is_task_done("hvt")
+
+## The nearest nest that stands, and open floor near it to run a ring on.
+func _pick_nest() -> void:
+	_nest = null
+	for n in _colony.nests:
+		if not n.fallen and (_nest == null or n.global_position.distance_to(_player.global_position) < _nest.global_position.distance_to(_player.global_position)):
+			_nest = n
+	_ring_at = Vector3.INF
+	for i in 400:
+		var a := randf() * TAU
+		var at := _nest.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(6.0, 13.0)
+		if absf(at.x) < 31.0 and absf(at.z) < 31.0 and _open(at) and (_ring_at == Vector3.INF \
+				or at.distance_to(_player.global_position) < _ring_at.distance_to(_player.global_position)):
+			_ring_at = at
+
+func _open(at: Vector3) -> bool:
+	var space := _player.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = 0.6
+	q.shape = s
+	q.collision_mask = 1
+	for k in 16:
+		q.transform = Transform3D(Basis(), at + Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0)) * RING + Vector3.UP * 0.9)
+		if not space.intersect_shape(q, 1).is_empty():
+			return false
+	return true
+
+## Whatever else is near and in sight (an orb, a bowler, a leech): shot at on the way, as
+## anybody would. Not the ants, which are printed again.
+func _shoot_near() -> bool:
+	var best: EnemyBase = null
+	var bd := 13.0
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as EnemyBase
+		if e == null or e.is_in_group("no_bounty") or e.hp.current_health <= 0.0:
+			continue
+		var d := e.global_position.distance_to(_player.global_position)
+		if d < bd and _has_los(e):
+			bd = d
+			best = e
+	if best == null:
+		Input.action_release("fire")
+		return false
+	_aim_at(best.global_position + Vector3.UP * 0.6)
+	_pull()
+	return true
+
+## True while it is at it; false when the rest of the fight may have the bot.
+func _work_nest(delta: float) -> bool:
+	_ring_t += delta
+	var pos := _player.global_position
+	match _ring_do:
+		"":
+			_pick_nest()
+			if _ring_at == Vector3.INF:
+				return false
+			_ring_do = "go"
+			_ring_t = 0.0
+		"go":
+			if not _shoot_near():
+				_aim_at(_ring_at + Vector3.UP)
+			if _move_to(_ring_at + (pos - _ring_at).normalized() * RING) < 0.7 or absf(Vector2(pos.x - _ring_at.x, pos.z - _ring_at.z).length() - RING) < 0.4:
+				_ring_do = "run"
+				_ring_turn = 0.0
+			elif _ring_t > 15.0:
+				_ring_do = ""
+		"run":
+			var off := pos - _ring_at
+			var here := atan2(off.z, off.x)
+			var to := _ring_at + Vector3(cos(here + 0.5), 0, sin(here + 0.5)) * RING
+			var v := Vector3(to.x - pos.x, 0, to.z - pos.z).normalized() * 6.0
+			_player.velocity.x = v.x
+			_player.velocity.z = v.z
+			_aim_at(pos + v + Vector3.UP * 1.4)
+			_ring_turn += 6.0 / RING * delta
+			if _ring_turn > TAU * 1.2:
+				_ring_do = "wait"
+				_ring_t = 0.0
+		"wait":
+			var walking := _colony.ants.filter(func(a) -> bool: return a.does == AntColony.Does.ROUND).size()
+			if (_ring_t > 12.0 and walking == 0) or _nest.fallen or _ring_t > 40.0:
+				_ring_do = ""
+				return false
+			# Shoot the DEBUGGER; otherwise keep 9 m off, and out of the way of what comes home.
+			var bug := _colony.debugger
+			if is_instance_valid(bug) and _has_los(bug):
+				_aim_at(bug.global_position)
+				_pull()
+			else:
+				bug = null
+				_shoot_near()
+			if Vector2(pos.x - _ring_at.x, pos.z - _ring_at.z).length() < 9.0:
+				_move_to(Vector3(clampf(_ring_at.x + (pos.x - _ring_at.x) * 5.0, -30, 30), 0, clampf(_ring_at.z + (pos.z - _ring_at.z) * 5.0, -30, 30)))
+				return true
+			return is_instance_valid(bug)
+	return true
 
 ## A jam-shielded relay still standing (hivemind's mesh relays stage the PRIME
 ## behind them), nearest first, or null.
@@ -372,7 +548,7 @@ func _work_relay(relay: Node3D) -> void:
 			_beacon_t = 1.0
 		return
 	_aim_at(relay.global_position + Vector3(0, 1.3, 0))
-	Input.action_press("fire")
+	_pull()
 
 func _finish(how: String) -> void:
 	_phase = "done"
@@ -382,7 +558,12 @@ func _finish(how: String) -> void:
 	print("PLAYTEST RESULT: %s  time=%.1fs  kills=%d  fired=%d  weapon=%s  hive_left=%d  peak_jammed=%d  hp_lost=%.0f%s" % [
 		how, _t, GameState.kills, maxi(0, _ammo0 - _ammo_left()), _weapon_name(), hives.size(), _peak_jammed, lost,
 		"" if _mortal else " (pool)"])
-	print("  tasks: kill_all=%s hvt=%s  unsticks=%d  bot=%v" % [GameState.is_task_done("kill_all"),
+	print("  nests: %d of 3 down, rings=%d spent=%d printed=%d bites=%d  (%s)" % [
+		_colony.nests.filter(func(n) -> bool: return n.fallen).size(), _rings, _spent, _colony.printed, _bites, ", ".join(_nest_log)])
+	print("  the PRIME was out %.1f s: %s" % [_prime_t, ", ".join(_prime_log)])
+	print("  last stuck on: %s" % ", ".join(_held))
+	print("  hurt by: %s" % ", ".join(_by.keys().map(func(k): return "%s %d" % [k, _by[k]])))
+	print("  tasks: colony=%s hvt=%s  unsticks=%d  bot=%v" % [GameState.is_task_done("colony"),
 		GameState.is_task_done("hvt"), _unsticks, _player.global_position])
 	# Where a timeout left things: the leftovers and whether the bot could see them.
 	for h in hives:

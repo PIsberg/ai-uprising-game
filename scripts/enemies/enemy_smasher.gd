@@ -73,6 +73,20 @@ var _rake_lunge_t: float = 0.0
 var _rake_dir: Vector3 = Vector3.FORWARD
 var _rake_hit: bool = false
 
+## How many ways it can face and strike; 0 is any. Fewer once it was cast again with fewer bits
+## (FewerBits): then its blows go along those ways, and between them is a place to stand.
+var ways := 0:
+	set(n):
+		ways = n
+		axis = 0
+		rotation.y = rounded(rotation.y)
+## With two ways: which of the two lines across the floor it is on, 0 or 1. Every blow changes it.
+var axis := 0
+var haste := 1.0 ## its cooldowns times this: fewer bits, quicker answers
+const WAY_ARC := {8: 30.0, 4: 44.0, 2: 64.0} ## deg of floor a blow takes along one way
+
+signal turned ## it snapped round to another of its ways
+
 # Brief invulnerable "wake" roar before it engages.
 var _wake: float = 1.4
 
@@ -100,6 +114,7 @@ var _arm_pose: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO] ## held attack pose
 var _pose_w := 0.0 ## 0 = the stride drives the arms, 1 = the attack pose does
 var _strike_t := 0.0
 var _strike_kind := ""
+var _frame_t := 0.0
 
 func _ready() -> void:
 	super._ready()
@@ -177,13 +192,74 @@ func boss_phase_marks() -> Array:
 ## cooldowns at all (they are the boss's own, not attack_cooldown), and EASY met
 ## the same 1.49 s wounded smash as HARD; it is 2.38 s there now, 1.61 on NORMAL.
 func _cd_mult() -> float:
-	return float(PHASE_CD_MULT[_phase() - 1]) * clampf(_cooldown_mult, 1.0, 1.6)
+	return float(PHASE_CD_MULT[_phase() - 1]) * clampf(_cooldown_mult, 1.0, 1.6) * haste
 
 ## A windup stretched with the tier's reaction time (EASY's 2.0 is clamped to
 ## 1.6: a 0.5 s smash windup is 0.8 s there, 0.58 on NORMAL; never shorter than
 ## authored). The ground warning and the reared pose last as long.
 func _windup(authored: float) -> float:
 	return authored * clampf(_reaction_mult, 1.0, 1.6)
+
+# ---------- fewer ways to face ----------
+
+## The nearest way to `yaw` that it has.
+func rounded(yaw: float) -> float:
+	if ways == 0:
+		return yaw
+	var step := TAU / ways
+	var off := PI * 0.5 * axis if ways == 2 else 0.0
+	return wrapf(roundf((yaw - off) / step) * step + off, -PI, PI)
+
+func winding() -> bool:
+	return _smash_windup_t > 0.0 or _slam_windup_t > 0.0 or _rake_windup_t > 0.0 or _rake_lunge_t > 0.0
+
+## With few ways it does not turn, it snaps, and never while a blow is on its way: where the floor
+## was lit is where it comes down.
+func _face_dir(dir: Vector3, delta: float) -> void:
+	if ways == 0:
+		super(dir, delta)
+		return
+	if dir.length_squared() < 0.001 or winding():
+		return
+	var want := atan2(-dir.x, -dir.z)
+	var on_way := absf(angle_difference(rotation.y, rounded(rotation.y))) < 0.01
+	if on_way and absf(angle_difference(rotation.y, want)) < PI / ways + 0.08:
+		return # a little past the middle between two ways, or it flickers there
+	var yaw := rounded(want)
+	if absf(angle_difference(rotation.y, yaw)) > 0.01:
+		rotation.y = yaw
+		turned.emit()
+
+func _arc(authored: float) -> float:
+	return minf(authored, WAY_ARC[ways]) if ways > 0 else authored
+
+## The ways a blow goes, as turns from where it faces: ahead, with two ways behind it too, and the
+## slam along all of them.
+func lanes(slam := false) -> Array[float]:
+	var out: Array[float] = [0.0]
+	for i in range(1, ways if slam or ways == 2 else 0):
+		out.append(TAU / ways * i)
+	return out
+
+## Whether a blow meets what is `to` away on the floor.
+func _meets(to: Vector3, reach: float, arc_deg: float, slam := false) -> bool:
+	to.y = 0.0
+	if to.length() > reach:
+		return false
+	var off := (-global_transform.basis.z).signed_angle_to(to, Vector3.UP)
+	return lanes(slam).any(func(turn: float) -> bool: return absf(angle_difference(off, turn)) <= deg_to_rad(arc_deg * 0.5))
+
+func _light_lanes(reach: float, arc_deg: float, dur: float, slam := false) -> void:
+	for turn in lanes(slam):
+		StrikeZone.sector(self, reach, arc_deg, dur, Color(1.0, 0.22, 0.15), turn)
+
+func _struck() -> void:
+	if ways == 2:
+		axis = 1 - axis
+
+## How far a slam reaches: along a few ways it runs further than all round.
+func slam_reach() -> float:
+	return slam_radius * (1.0 if ways == 0 else 1.3)
 
 func _process(delta: float) -> void:
 	if state == State.DEAD:
@@ -227,6 +303,12 @@ func _tick_limbs(delta: float) -> void:
 		_setup_limbs()
 	if _limbs.is_empty():
 		return
+	if ways > 0: # fewer frames, too: 16, 8 and 4 a second
+		_frame_t += delta
+		if _frame_t < 0.5 / ways:
+			return
+		delta = _frame_t
+		_frame_t = 0.0
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var prev := _gait_phase
 	_gait_phase = fposmod(_gait_phase + delta * speed / STRIDE * TAU, TAU)
@@ -332,6 +414,7 @@ func _physics_process(delta: float) -> void:
 				_visual_root.rotation.x = _visual_base_rot.x
 			velocity.x = 0.0
 			velocity.z = 0.0
+			_struck()
 		return
 	# Resolve in-flight windups.
 	if _smash_windup_t > 0.0:
@@ -387,6 +470,8 @@ func _charge(delta: float) -> void:
 	if dir.length() < 0.05:
 		return
 	dir = dir.normalized()
+	if ways > 0: # along its way, as a rook goes, and quicker
+		dir = -global_transform.basis.z * (2.0 - haste)
 	velocity.x = move_toward(velocity.x, dir.x * charge_speed, 18.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * charge_speed, 18.0 * delta)
 
@@ -402,7 +487,9 @@ func _begin_rake() -> void:
 	AudioBus.play_synth_at("charge", global_position, -2.0, 1.3) # a rising shriek
 	AudioBus.play_synth_at("overlord_glitch", global_position, -8.0, 1.6)
 	# The strip of floor the lunge runs over, as wide as the talons reach.
-	StrikeZone.lane(self, rake_speed * RAKE_LUNGE + rake_reach, rake_reach * sin(deg_to_rad(rake_arc_deg * 0.5)), _rake_windup_t)
+	var lane := StrikeZone.lane(self, rake_speed * RAKE_LUNGE + rake_reach, rake_reach * sin(deg_to_rad(_arc(rake_arc_deg) * 0.5)), _rake_windup_t)
+	if lane:
+		lane.ahead = ways > 0
 
 func _launch_rake() -> void:
 	if target == null or not is_instance_valid(target):
@@ -412,7 +499,7 @@ func _launch_rake() -> void:
 	dir.y = 0.0
 	if dir.length() < 0.05:
 		return
-	_rake_dir = dir.normalized()
+	_rake_dir = dir.normalized() if ways == 0 else -global_transform.basis.z
 	velocity = _rake_dir * rake_speed
 	_rake_lunge_t = RAKE_LUNGE
 	AudioBus.play_synth_at("mech_step", global_position, 3.0, 0.6)
@@ -425,7 +512,7 @@ func _rake_check() -> void:
 	for p in GameState.players():
 		var to: Vector3 = (p as Node3D).global_position - global_position
 		to.y = 0.0
-		if to.length() <= rake_reach and rad_to_deg(_rake_dir.angle_to(to)) <= rake_arc_deg * 0.5:
+		if to.length() <= rake_reach and rad_to_deg(_rake_dir.angle_to(to)) <= _arc(rake_arc_deg) * 0.5:
 			_rake_hit = true
 			var d := p.get_node_or_null("Damageable")
 			if d:
@@ -477,7 +564,7 @@ func _begin_smash() -> void:
 	AudioBus.play_synth_at("charge", global_position, -4.0, 0.7)
 	# The claw goes up past the top of the screen for a player at its feet: the
 	# floor says where it comes down.
-	StrikeZone.sector(self, smash_range, smash_arc_deg, _smash_windup_t)
+	_light_lanes(smash_range, _arc(smash_arc_deg), _smash_windup_t)
 
 func _do_smash() -> void:
 	_strike_kind = "smash"
@@ -491,8 +578,7 @@ func _do_smash() -> void:
 		# Frontal cone: the player must be ahead and within reach to eat the hammer.
 		var to: Vector3 = (p as Node3D).global_position - global_position
 		to.y = 0.0
-		var fwd := -global_transform.basis.z
-		if to.length() <= smash_range and rad_to_deg(fwd.angle_to(to)) <= smash_arc_deg * 0.5:
+		if _meets(to, smash_range, _arc(smash_arc_deg)):
 			var d := p.get_node_or_null("Damageable")
 			if d:
 				d.apply_damage(smash_damage, self)
@@ -500,6 +586,7 @@ func _do_smash() -> void:
 				p.shake(0.9)
 			if to.length() > 0.1 and "velocity" in p:
 				p.velocity += to.normalized() * 9.0 + Vector3.UP * 3.0  # knock them back
+	_struck()
 
 # ---------- ground slam ----------
 
@@ -508,7 +595,10 @@ func _begin_slam() -> void:
 	_slam_cd = slam_cooldown * _cd_mult()
 	recoil = 1.0
 	AudioBus.play_synth_at("mech_step", global_position, 3.0, 0.4)
-	spawn_ground_warning(global_position, slam_radius, _slam_windup_t)
+	if ways == 0:
+		spawn_ground_warning(global_position, slam_radius, _slam_windup_t)
+	else:
+		_light_lanes(slam_reach(), _arc(360.0), _slam_windup_t, true)
 
 func _do_slam() -> void:
 	_strike_kind = "slam"
@@ -518,12 +608,14 @@ func _do_slam() -> void:
 	get_tree().current_scene.add_child(fx)
 	(fx as Node3D).global_position = global_position
 	for p in GameState.players():
-		if (p as Node3D).global_position.distance_to(global_position) <= slam_radius:
+		var to: Vector3 = (p as Node3D).global_position - global_position
+		if to.length() <= slam_reach() and (ways == 0 or _meets(to, slam_reach(), _arc(360.0), true)):
 			var d := p.get_node_or_null("Damageable")
 			if d:
 				d.apply_damage(slam_damage, self)
 			if p.has_method("shake"):
 				p.shake(1.1)
+	_struck()
 
 # ---------- death ----------
 

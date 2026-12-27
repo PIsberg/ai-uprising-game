@@ -3,6 +3,7 @@ extends Control
 ## edge arrow pointing toward it when off-screen / behind the camera.
 
 @export var color: Color = Color(0.4, 1.0, 0.55, 0.92)
+const FONT_SIZE := 15
 var _font: Font
 
 func _ready() -> void:
@@ -49,7 +50,7 @@ func _draw() -> void:
 	var on_screen := not behind and sp.x >= 0.0 and sp.x <= size.x and sp.y >= 0.0 and sp.y <= size.y
 	if on_screen:
 		_diamond(sp, 9.0)
-		_label(sp + Vector2(0, 30), "OBJECTIVE  %dm" % int(dist))
+		_label(sp + Vector2(0, 30), marker_text(dist))
 	else:
 		var dir := sp - center
 		if behind:
@@ -70,7 +71,17 @@ func _arrow(p: Vector2, dir: Vector2) -> void:
 	var perp := dir.orthogonal()
 	draw_colored_polygon(PackedVector2Array([p + dir * 14.0, p - dir * 9.0 + perp * 9.0, p - dir * 9.0 - perp * 9.0]), color)
 
+static func marker_text(dist: float) -> String:
+	return "%s  %dm" % [TranslationServer.translate("OBJECTIVE"), int(dist)]
+
+## Where a label with its middle at p goes: as wide as its words are, and on the screen. It had
+## 92 px, which is less than OBJECTIVE and a number: the "m" and the second digit were cut off.
+func label_box(p: Vector2, text: String) -> Rect2:
+	var w := ceilf(_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x) + 2.0
+	return Rect2(clampf(p.x - w * 0.5, 4.0, maxf(4.0, size.x - w - 4.0)), p.y, w, FONT_SIZE)
+
 func _label(p: Vector2, text: String) -> void:
 	if _font == null:
 		return
-	draw_string(_font, p + Vector2(-46, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 92, 15, color)
+	var box := label_box(p, text)
+	draw_string(_font, box.position, text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, FONT_SIZE, color)

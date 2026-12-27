@@ -12,11 +12,14 @@ extends EnemyBase
 ## markers that ride the rig's Body bone, and each seismic footfall fires as a
 ## foot plants (_follow_rig).
 
+## A move of its own begins ("rockets", "slam", "beam"), and for so many seconds it can still
+## hit somebody. DAVID learns from these (Distillation).
+signal move_began(kind: String, seconds: float)
+
 @export var boss_name: String = "GOLIATH-IX"   ## Shown on the HUD boss bar.
 @export var boss_epithet: String = "WALKING SIEGE ENGINE" ## Under the name on the intro card (BossPresence).
 @export var preview: bool = false ## Codex/briefing showcase: idle on the spot, skip the sky-drop entrance, thrusters, boss bar + AI.
 @export var rocket_scene: PackedScene
-@export var tracer_scene: PackedScene
 @export var muzzle_flash_scene: PackedScene
 
 @export_group("Artillery")
@@ -82,8 +85,18 @@ var _fire_left_next: bool = false
 
 # Beam sweep state.
 var _beam_time: float = 0.0
-var _beam_tick: float = 0.0
 var _beam_dir0: float = 0.0  # base yaw toward player when the sweep began
+## The beam runs this far over the floor its target stands on: a jump clears it.
+const BEAM_LOW := 0.5
+const BEAM_WIDTH := 0.5
+const TEACH_BEAM := "That beam sweeps in at knee height. Jump it, or get behind something."
+var beam_color := Color(1.0, 0.36, 0.16)
+var _beam_low := 0.0
+var _beam_far := 20.0        ## m along the floor to the target
+var _beam_hit_cd := 0.0
+var _beam_end := Vector3.ZERO
+var _beam_rays: Array[Tether] = [] ## more than one only where light bends (LightBend)
+var _beam_lamp: OmniLight3D
 
 # Slam windup state.
 var _slam_windup: float = 0.0
@@ -321,6 +334,7 @@ func _drop_moves() -> void:
 	if _beam_time > 0.0:
 		_beam_time = 0.0
 		_beam_cd = beam_rest()
+	_beam_out()
 	_slam_windup = 0.0
 
 func _physics_process(delta: float) -> void:
@@ -503,6 +517,7 @@ func _fire_artillery() -> void:
 		dir = scatter_aim(dir, 3.0 + i * 2.0)  # fan the volley + difficulty spread
 		if proj.has_method("launch"):
 			proj.launch(dir * rocket_speed, self, rocket_damage, rocket_splash_radius, rocket_splash_damage)
+	move_began.emit("rockets", origin.distance_to(aim) / rocket_speed + 0.5)
 
 # ---------- sweeping beam ----------
 
@@ -510,48 +525,90 @@ func _begin_beam() -> void:
 	if target == null:
 		return
 	_beam_time = beam_duration
-	_beam_tick = 0.0
+	_beam_hit_cd = 0.0
 	var to := target.global_position - global_position
 	_beam_dir0 = atan2(to.x, to.z)
+	_beam_low = target.global_position.y + BEAM_LOW
+	if (target as Node).is_in_group("player"):
+		GameState.teach_once("boss_beam", TEACH_BEAM)
 	_play_clip("Shoot", beam_duration) # braced, gun arm out, through the sweep
 	AudioBus.play_synth_at("plasma_fire", global_position, 3.0, 0.4)
+	move_began.emit("beam", beam_duration)
 
+## Across the arc, at the height and the distance of its target: whoever stands still is hit
+## once or twice as it passes, whoever jumps, dashes or has a wall before them is not
+## (tests/beam_sweep_probe). The hit is looked for on every tick: ten times a second it was
+## 1.3 m from one look to the next.
 func _tick_beam(delta: float) -> void:
 	_beam_time -= delta
 	_beam_cd = beam_rest()
 	recoil = 1.0
 	if _muzzle_core == null:
 		return
-	# Sweep the aim yaw across the arc over the beam's duration.
 	var t := 1.0 - clampf(_beam_time / beam_duration, 0.0, 1.0)
-	var off := lerpf(-beam_sweep_deg, beam_sweep_deg, t)
-	var yaw := _beam_dir0 + deg_to_rad(off)
-	var dir := Vector3(sin(yaw), 0.0, cos(yaw))
-	if target:
-		dir.y = (target.global_position.y + 0.6 - _muzzle_core.global_position.y) / 20.0
-	dir = dir.normalized()
+	var yaw := _beam_dir0 + deg_to_rad(lerpf(-beam_sweep_deg, beam_sweep_deg, t))
 	var origin := _muzzle_core.global_position
+	_beam_aim(origin)
+	var dir := Vector3(sin(yaw), (_beam_low - origin.y) / _beam_far, cos(yaw)).normalized()
+	var way := LightBend.path(origin, dir, 70.0)
+	if way.is_empty():
+		way = PackedVector3Array([origin, origin + dir * 70.0])
+	_beam_hit_cd -= delta
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * 70.0)
-	q.collision_mask = 0b0000011
-	q.exclude = [get_rid()]
-	var hit := space.intersect_ray(q)
-	var end_point := origin + dir * 70.0
-	_beam_tick -= delta
-	if not hit.is_empty():
-		end_point = hit.position
-		if _beam_tick <= 0.0:
-			var col: Node = hit.collider
-			var d: Node = col.get_node_or_null("Damageable") if col else null
-			if d:
-				d.apply_damage(beam_damage_per_tick, self)
-	if _beam_tick <= 0.0:
-		_beam_tick = 0.1
-		if tracer_scene:
-			var tr := tracer_scene.instantiate()
-			get_tree().current_scene.add_child(tr)
-			if tr.has_method("setup"):
-				tr.setup(origin, end_point)
+	for i in range(1, way.size()):
+		var q := PhysicsRayQueryParameters3D.create(way[i - 1], way[i], 0b0000011)
+		q.exclude = [get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			continue
+		way[i] = hit.position
+		way.resize(i + 1)
+		var d: Node = (hit.collider as Node).get_node_or_null("Damageable") if hit.collider else null
+		if d and _beam_hit_cd <= 0.0:
+			_beam_hit_cd = 0.1
+			d.apply_damage(beam_damage_per_tick, self)
+		break
+	if _beam_time <= 0.0:
+		_beam_out()
+	else:
+		_draw_beam(way, minf(1.0, minf(t * 8.0, (1.0 - t) * 10.0)))
+
+## Where its target stands. In the air it is where it jumped from.
+func _beam_aim(from: Vector3) -> void:
+	if not is_instance_valid(target):
+		return
+	var at := (target as Node3D).global_position
+	_beam_far = maxf(2.0, Vector2(at.x - from.x, at.z - from.z).length())
+	if not (target is CharacterBody3D) or (target as CharacterBody3D).is_on_floor():
+		_beam_low = at.y + BEAM_LOW
+
+func _draw_beam(way: PackedVector3Array, full: float) -> void:
+	while _beam_rays.size() < way.size() - 1:
+		var r := Tether.make(beam_color.lerp(Color.WHITE, 0.35), beam_color)
+		add_child(r)
+		_beam_rays.append(r)
+	for i in _beam_rays.size():
+		if i < way.size() - 1:
+			_beam_rays[i].span(way[i], way[i + 1], BEAM_WIDTH * full)
+			_beam_rays[i].charge(3.0 * full, 1.0, 0.0)
+		else:
+			_beam_rays[i].visible = false
+	_beam_end = way[way.size() - 1]
+	if _beam_lamp == null:
+		_beam_lamp = OmniLight3D.new()
+		_beam_lamp.light_color = beam_color
+		_beam_lamp.omni_range = 7.0
+		_beam_lamp.top_level = true
+		add_child(_beam_lamp)
+	_beam_lamp.visible = true
+	_beam_lamp.light_energy = 4.0 * full
+	_beam_lamp.global_position = _beam_end + Vector3.UP * 0.4
+
+func _beam_out() -> void:
+	for r in _beam_rays:
+		r.visible = false
+	if _beam_lamp != null:
+		_beam_lamp.visible = false
 
 ## Plays a George clip once and holds locomotion off it (over `seconds` if
 ## given). No-op on rig-less subclasses (the titan).
@@ -575,6 +632,7 @@ func _begin_slam() -> void:
 	AudioBus.play_synth_at("mech_step", global_position, 3.0, 0.45)
 	# Paint the kill zone on the ground so the slam is dodgeable, not a surprise.
 	spawn_ground_warning(global_position, slam_radius, _slam_windup)
+	move_began.emit("slam", _slam_windup)
 
 func _do_slam() -> void:
 	AudioBus.play_synth_at("explosion", global_position, 4.0, 0.55)
@@ -593,6 +651,7 @@ func _do_slam() -> void:
 
 func _on_died(source: Node) -> void:
 	# A boss this size goes out loud: a stagger of explosions + a long quake.
+	_beam_out()
 	for p in GameState.players():
 		if p and p.has_method("shake"):
 			p.shake(1.5)

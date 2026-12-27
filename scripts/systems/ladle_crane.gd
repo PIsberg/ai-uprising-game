@@ -8,6 +8,9 @@ extends Node3D
 ## floor under the ladle and tilts it for `aim_time`, then pours: a molten pool
 ## (LavaHazard, burns the player only) that cools away after `pool_time`. One
 ## pour every `period` seconds, and only on a player inside its coverage.
+##
+## A shot at the ladle while it is full tips it at once, wherever it hangs: robots under it are
+## splashed (SPLASH), and the pool is there as from any pour. It is full again REFILL s after.
 ## Def key `ladle_crane` (level_builder `_build_ladle_crane`). tests/ladle_crane_probe.
 
 signal poured(at: Vector3)
@@ -25,9 +28,19 @@ signal poured(at: Vector3)
 
 const LADLE_RADIUS := 0.9
 const LADLE_DROP := 4.2   ## m from the rails down to the ladle's rim
+const TIP := 0.28       ## s from a shot to the pour
+const REFILL := 4.0
+const SPLASH := 130.0   ## to a robot under a ladle that a player tipped
 const REACH := 3.0        ## m outside the coverage a player still counts as inside
 
 var aiming := false
+var hoist := false      ## something tall stands under it: the ladle goes up to the rails
+var _drop := LADLE_DROP
+var _tipped_by: Node = null ## who shot it, for this pour
+var _refill := 0.0
+var _melt: MeshInstance3D
+var _glow: OmniLight3D
+var _bucket: StaticBody3D
 var _xz := Vector2.ZERO
 var _cd := 0.0
 var _aim_t := 0.0
@@ -40,6 +53,7 @@ var _ring_mat: StandardMaterial3D
 var _stream: MeshInstance3D
 
 func _ready() -> void:
+	add_to_group("ladle_crane")
 	_xz = Vector2((span_x.x + span_x.y) * 0.5, (span_z.x + span_z.y) * 0.5)
 	_cd = first_pour
 	_build()
@@ -47,7 +61,20 @@ func _ready() -> void:
 
 ## The ladle's rim centre, world.
 func ladle_position() -> Vector3:
-	return Vector3(_xz.x, height - LADLE_DROP, _xz.y)
+	return Vector3(_xz.x, height - _drop, _xz.y)
+
+func is_full() -> bool:
+	return _refill <= 0.0
+
+## Somebody shot it. It pours where it hangs.
+func tip(by: Node = null) -> void:
+	if not is_full() or _tipped_by != null:
+		return
+	_tipped_by = by if by != null else self
+	_aim_t = minf(_aim_t, TIP) if aiming else TIP
+	aiming = true
+	_ring.position = Vector3(_xz.x, 0.06, _xz.y)
+	AudioBus.play_synth_at("ladle_hit", ladle_position(), 2.0)
 
 func _build() -> void:
 	var steel := StandardMaterial3D.new()
@@ -115,12 +142,32 @@ func _build() -> void:
 	melt.material_override = hot
 	melt.position = Vector3(0, -0.06, 0)
 	_ladle.add_child(melt)
+	_melt = melt
+	_bucket = StaticBody3D.new()
+	_bucket.name = "Ladle"
+	_bucket.collision_layer = 4 # a player's shot looks for that; it hangs over everybody's head
+	_bucket.collision_mask = 0
+	_bucket.add_to_group("shot_panel")
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = LADLE_RADIUS + 0.25 # a hand wider than it is: it moves, and so do you
+	shape.height = 1.7
+	cs.shape = shape
+	cs.position = Vector3(0, -0.6, 0)
+	_bucket.add_child(cs)
+	var hp := Damageable.new()
+	hp.name = "Damageable"
+	hp.max_health = 1000000.0
+	_bucket.add_child(hp)
+	hp.damaged.connect(func(_a: float, by: Node) -> void: tip(by))
+	_ladle.add_child(_bucket)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.5, 0.2)
 	glow.light_energy = 3.0
 	glow.omni_range = 9.0
 	glow.position = Vector3(0, -0.4, 0)
 	_ladle.add_child(glow)
+	_glow = glow
 	# The pour: a glowing column from the ladle's lip to the floor.
 	_stream = MeshInstance3D.new()
 	var sm := CylinderMesh.new()
@@ -159,9 +206,9 @@ func _box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material) -> MeshInsta
 func _place() -> void:
 	_bridge.position = Vector3(_xz.x, height - 0.1, (span_z.x + span_z.y) * 0.5)
 	_trolley.position = Vector3(_xz.x, height, _xz.y)
-	var drop := LADLE_DROP
-	_cable.scale = Vector3(1, drop, 1)
-	_cable.position = Vector3(0, -drop * 0.5, 0)
+	_ladle.position.y = -_drop
+	_cable.scale = Vector3(1, _drop, 1)
+	_cable.position = Vector3(0, -_drop * 0.5, 0)
 
 func _player_xz() -> Variant:
 	var pl := GameState.nearest_player(global_position)
@@ -173,10 +220,20 @@ func _player_xz() -> Variant:
 	return Vector2(clampf(p.x, span_x.x, span_x.y), clampf(p.y, span_z.x, span_z.y))
 
 func _physics_process(delta: float) -> void:
+	if _refill > 0.0:
+		_refill = maxf(0.0, _refill - delta)
+		var k := 1.0 - _refill / REFILL
+		_melt.visible = k > 0.3
+		_melt.position.y = lerpf(-0.9, -0.06, k)
+		_glow.light_energy = 3.0 * k
+	var drop := move_toward(_drop, 0.6 if hoist else LADLE_DROP, 9.0 * delta)
+	if drop != _drop:
+		_drop = drop
+		_place()
 	if aiming:
 		_aim_t -= delta
 		var f := 1.0 - _aim_t / aim_time
-		_ladle.rotation.z = lerpf(0.0, 0.55, f)
+		_ladle.rotation.z = move_toward(_ladle.rotation.z, 1.2, delta * 5.0) if _tipped_by != null else lerpf(0.0, 0.55, f)
 		_ring_mat.albedo_color.a = 0.35 + 0.45 * absf(sin(f * TAU * 3.0))
 		if _aim_t <= 0.0:
 			_pour()
@@ -187,7 +244,7 @@ func _physics_process(delta: float) -> void:
 	if want != null:
 		_xz = _xz.move_toward(want, speed * delta)
 		_place()
-		if _cd <= 0.0 and _xz.distance_to(want) < 0.5:
+		if _cd <= 0.0 and is_full() and _xz.distance_to(want) < 0.5:
 			aiming = true
 			_aim_t = aim_time
 			_ring.position = Vector3(_xz.x, 0.06, _xz.y)
@@ -196,6 +253,9 @@ func _physics_process(delta: float) -> void:
 func _pour() -> void:
 	aiming = false
 	_cd = period
+	_refill = REFILL
+	var by := _tipped_by
+	_tipped_by = null
 	_ring_mat.albedo_color.a = 0.0
 	var at := Vector3(_xz.x, 0.0, _xz.y)
 	var pool := LavaHazard.new()
@@ -221,4 +281,22 @@ func _pour() -> void:
 	get_tree().create_timer(0.6, false, true).timeout.connect(func() -> void: _stream.visible = false)
 	AudioBus.play_synth_at("lava_loop", at, -6.0, 1.0)
 	AudioBus.play_synth_at("explosion", at, -10.0, 0.5)
+	if is_instance_valid(by) and by.is_in_group("player"):
+		_splash(at, by)
 	poured.emit(at)
+
+## The robots under a ladle that a player tipped.
+func _splash(at: Vector3, by: Node) -> void:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var r := e as Node3D
+		var hp := e.get_node_or_null("Damageable") as Damageable
+		if r == null or hp == null or not hp.is_alive() or r.global_position.y > ladle_position().y:
+			continue
+		var off := r.global_position - at
+		off.y = 0.0
+		if off.length() > pool_size * 0.5 + 0.8:
+			continue
+		var spot := r.global_position
+		hp.apply_damage(SPLASH, by)
+		if not hp.is_alive():
+			GameState.note_environmental_kill("lava", spot)

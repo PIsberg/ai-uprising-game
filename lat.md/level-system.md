@@ -273,6 +273,7 @@ The `ladle_crane` def key builds an overhead bridge crane that hunts the player 
 * It rides two runway rails under the roof across its coverage (`span_x` by `span_z`, scaled with the world; rail `height` authored). A player inside the coverage (or within 3 m of it) is followed; outside it the crane waits.
 * Each pour is telegraphed: the ladle stops over the player, a red ring pulses on the floor and the ladle tilts for 1.4 s. Then a molten pool (a recoloured `LavaHazard` with the amber hazard border, burns the player only) lies there for 6 s. One pour every `period` s.
 * Keep the coverage clear of towers, sky-bridges and tall hero pieces: the ladle hangs 4.2 m under the rails.
+* A player's shot tips it (`LadleCrane.tip`; the ladle is a `shot_panel` on layer 4): it pours 0.28 s later where it hangs, 130 damage to each robot under it, and is full again after 4 s. A pour that no player tipped hurts no robot. `hoist` pulls the ladle up to the rails, out of the way of something tall.
 * The Crucible's crane covers the east half of the foundry floor, from the second forge ring to the pour-gate.
 * `tests/ladle_crane_probe` checks it hunts, telegraphs 1.0+ s, pours on the player, the pool burns the player but not a robot in it (the pour sets `melts_robots = false`: a trap set for the player, unlike a level's beds, see [[level-system#Hazards and Objectives]]) and cools away, it never pours outside its coverage, and that the Crucible coverage holds ring 2 and the escape while the ladle clears both towers by 2 m.
 
@@ -363,7 +364,7 @@ A `destroy_core` task with `jam_shielded` is immune until one of the player's ja
 
 * A JamZone only detects the enemy layer and a core sits on the world layer, so the core measures its own distance to live `jam_zone` nodes each frame and toggles `Damageable.invulnerable`.
 * A hit on the closed shield flares the bubble and teaches the move once ("plant a jam beacon on it").
-* Only author it on a level with a `jammer` def, or the core can never die. Relay Node 9 (hivemind) stages the HIVE PRIME behind two of them.
+* Only author it on a level with a `jammer` def, or the core can never die. Relay Node 9 (hivemind) stages the HIVE PRIME behind two of them and [[level-system#The Colony]].
 * `tests/jam_relay_probe` covers the shield rules against an unshielded control, the jammer invariant, and the staged PRIME on the built level.
 
 ## Time Slip
@@ -632,6 +633,62 @@ Level `guardrails` is a sheet of 11 x 15 cells that a model makes up while someb
 * **Flicker**: a new cell comes out of 25 cm squares that change colour 12 times a second. Both shaders take `flash` from `GraphicsSettings.flash_intensity`, and at 0 the squares stand still.
 * **How hard** it is for the bot (`tests/forgetful_playtest`): on NORMAL 6 of 6 seeds got through in 71 to 110 s with 1 to 4 deaths, on HARD 1 of 2 within its limit of 6 deaths (5 and 9). Drones, seekers and the noise share the kills.
 
+## One Stone
+
+DAVID, a very small open model in a cardboard box (def key `distill`, level `suburb_boss`), learns GOLIATH-IX's moves from whatever GOLIATH does at the player and misses with, and does them back to it.
+
+`Distillation` (`scripts/systems/distillation.gd`) hears of a move from `EnemyColossus.move_began` and judges it when it can no longer hit: hurt by GOLIATH meanwhile is noise, unhurt is a lesson, if DAVID saw GOLIATH.
+
+* **He sees** with three rays, to GOLIATH's chest and 45 % of its height above and below, every quarter second. A slam counts only for a player within its radius, so he asks for that after 9 s without one.
+* **Lessons:** 4 volleys, 2 slams, 2 beams (3, 1 and 1 on EASY, where GOLIATH's rests are longer). After that each one that misses is answered: rockets for 1.2 % of GOLIATH's health, beam 5 %, slam 6 % and a second in which it trips. He calls the slam and the beam 1.1 / 0.9 / 0.7 s ahead, with the `StrikeZone` they will have. Rockets he does not call: they come every two seconds.
+* **The letter** (CEASE AND DESIST, 90 HP, group `shot_panel`) comes 20 / 15 / 12 s after he has learned or come back. It goes up with him for 3 s, so there is time to shoot beside GOLIATH too, then to GOLIATH. There he is gone for 18 s and knows one lesson less.
+* **The stone:** with all three known and GOLIATH under 15 % he takes a run-up of 1.4 s and goes through it. He is in `holds_events` for that long. He gets up again.
+* **GOLIATH's armour** (`tough`, a `soak` of 0.6) is what makes him worth it: 0.6 of a gun's hit goes through, all of his.
+* **How hard** it is for the bot (`tests/goliath_playtest`, `--fixed-fps 60`), from GOLIATH's landing to its end on NORMAL: 160 to 166 s in 3 of 3 seeds for one that dodges and shoots letters, 210 and 216 s for one that only shoots, 139 s without DAVID and the armour. HARD: 142 and 187 s, EASY: 165 and 188 s. In all seven of the first kind DAVID was the stone.
+
+## Fewer Bits
+
+BEHEMOTH-X, the boss of level `crucible`, is cast again with fewer bits whenever it walks into metal that the crane's ladle poured: FP32, INT8, INT4, 1 BIT (def key `fewer_bits`).
+
+`FewerBits` (`scripts/systems/fewer_bits.gd`) finds the `EnemySmasher` and the [[level-system#Ladle Cranes]] of the level by itself. Both hunt the same player, so whoever keeps moving leads one through what the other leaves.
+
+* **A cast** takes 1.5 s: 0.4 s to a puddle, 0.35 s there, 0.75 s up again. `FewerBits` is its `driver` for that long. It costs a tenth of its health, takes the pool away, and pools do nothing to it for 3.5 s after.
+* **Fewer ways:** `EnemySmasher.ways` is 0 (any), 8, 4, 2. It snaps from one to the next, never during a blow, and holds still for somebody on the border of two. Smash, slam and rake go along them, 30, 44 and 64 degrees wide; the slam reaches 13 m along them, not 10 m all round. Two ways are one line, and it turns by 90 degrees after each blow (`axis`).
+* **What is lit is what is hit:** `_light_lanes` and `_meets` take their lanes from the same `lanes()`. The lanes also lie on the floor the whole time, in blue.
+* **Quicker:** cooldowns x 0.85, 0.7, 0.55 (`haste`), and it charges as a rook goes, up to 1.45 times as fast. **Softer:** 0.22, 0.28, 0.36 and 0.5 of a hit goes through, 1.2 while it is molten.
+* **The cubes** are the cells of 0.36, 0.85 and 1.9 m that its surface goes through, taken from the mesh when the level loads (`take_cells`, about 60 ms), a `MultiMesh` per limb and cast on the limb itself: 1762, 321 and 92 of them. `shaders/voxel_robot.gdshader` colours each from its place in the robot's own picture.
+* **How hard** it is for the bot (`tests/fewer_bits_playtest`, `--fixed-fps 60`), 5 seeds each on NORMAL: 37 to 100 s and hit by 29 of 159 blows of the last three casts when it steps between the lanes, 36 to 62 s and 42 of 124 when it does not. 7 of the 10 came to one bit. Without the rule 35 to 45 s. HARD: 54 and 109 s, EASY: 26 and 31 s.
+
+## Tool Use
+
+APEX ENDOFRAME, the boss of level `grok`, calls the gun in a player's hand as a tool and fires it at them until it is empty (def key `tool_use`).
+
+`ToolUse` (`scripts/systems/tool_use.gd`) waits for the `EnemyTerminator` to rise, multiplies its health by `bulk` and then calls: rest 7 s, a cord of 1.6 s (2.2 on EASY, 1.25 on HARD) to whatever is in the hand at the end of it, and at most 12 s with it.
+
+* **A lent gun** is out of the player's rack but still theirs: [[weapons#Weapon Manager]] keeps it in `lent`. It comes back when its rounds are spent, and full when ENDOFRAME falls or the rule goes. The last gun is never taken.
+* **It fires with that gun's data** (`does`): 6 + 0.12 of a shot's damage, by the gun's own rate, spread, pellets and falloff, at most 30 a second (18 on EASY, 40 on HARD). Its aim travels at 5.8 m/s, so 19 % of a pistol's rounds hit somebody who runs and 68 % somebody who stands (9 runs of the probe, 14 m). The optic lance rests meanwhile, the cannons do not.
+* **Four ways out:** hold a weak gun; be out of its sight for 0.35 s, and the call times out; shoot the gun loose (150 HP); or be reloading at the end of the cord. Then the gun has no magazine and the call hangs: 4.5 s, 3 times the damage, `GameState.note_bad_call`. A salvage gun is a tool it does not know: 2 s, twice the damage.
+* **It does not hang by accident:** it only calls guns that are 0.6 full and not reloading, so an empty one is the player's doing in those 1.6 s.
+* **Past half its health** it holds two guns and rests 4.5 s.
+* **Armour by share:** `_armour` multiplies `Damageable.soak` by the change, since VERIFIED ROBOTS of [[level-system#The Crowd Vote]] may be on the same robot.
+* **How hard** it is for the bot (`tests/tool_use_playtest`, `--fixed-fps 60`), NORMAL, 6 seeds each: 23 to 64 s and 852 damage from ENDOFRAME on average when it answers the calls, 41 to 65 s and 1210 when it does not; the stolen guns did 118 and 290 of it. Without the rule 8 to 25 s (5 seeds). HARD: 58 and 67 s, EASY: 27 and 37 s.
+
+## The Colony
+
+The ants of level `hivemind` are blind: they follow the trail a player's feet leave, and a player who runs a ring back onto that trail and walks off has them go round in it until they drop.
+
+`AntTrail` (`scripts/systems/ant_trail.gd`) is the trail as geometry; `AntColony` (`scripts/systems/ant_colony.gd`, def key `colony`, task type `colony`) has the nests, the ants and what is drawn on the floor (`ant_trail.gdshader`).
+
+* **The trail** is a step every 0.6 m on whatever floor the feet touch, for 26 s. A sprint and a jump leave gaps that ants look across (5 m); a longer one they take for the end of it. Who stands still is smelled for as long as they stand.
+* **A ring** closes where the trail comes within 1 m of itself after 14 to 70 m on the same floor. In 40 minutes of a random fight one that nobody meant closed about once a minute.
+* **A nest** has 8 ants times the difficulty's count (7 on NORMAL, 10 on HARD) and sends one scout, two when a nest is gone, three when two are. A scout within 2.6 m of a trail runs home, laying a line; there the rest come out and go back along it. Shot on its way home it tells nobody.
+* **An ant** bites whoever is within 3.2 m, a scout within 1.3. For that it has its own mind (`EnemyBase.driver` null) for 1.8 s, and then it has to smell for the trail again. Otherwise the colony puts it on its line itself: no path, no push of the physics.
+* **Shot** it is printed again after 9 s, and pays 10 instead of 35 the second time. **In a ring** it tires after 10 to 14 s, falls on its back (+60) and is one less for its nest. A nest with none left falls, which is the task; three of them, and the two mesh relays, bring the HIVE PRIME.
+* **The DEBUGGER** is a MENDER with the colony for its `driver`. Once a nest has fallen it flies to the ring with the most ants in it, if there are two or more, and opens it after 4 s over it. Shot down, the next comes after 20 s.
+* **Jam beacons** wipe the trail within their radius and open a ring they touch. An EMP stops an ant and it walks on after; a hijacked, thrown or rogue one is let go, and printed again.
+* **The robots** are made while the level loads and used again (`phase_out`), since one takes 5 ms to make. They are in group `no_bounty`: a BOUNTY on a robot that may be back in its nest cannot be claimed.
+* **How hard** it is for the bot (`tests/jamming_playtest`, `--fixed-fps 60`): 4 of 4 seeds on NORMAL in 125 to 243 s, 2 of 2 on HARD in 155 and 236 s, with 4 to 8 rings. Before the colony it took 52 to 78 s.
+
 ## Route 7
 
 The hauler of level `convoy` rolls 580 m down a motorway among cars that drive themselves and believe the road signs, which a player can shoot into other signs.
@@ -802,7 +859,7 @@ A stadium screen over the yard on which the robots' chat votes on the next rule 
 * The chat votes 8 to 20 at a time, 0.75 of it for the bad rule: left alone it wins 200 polls of 200. A hit adds 0.5 votes per damage; about 550 damage wins nine polls in ten.
 * Good: LOW GRAVITY (players and robots at a quarter), SLOW NEWS DAY (`pace` 0.5, cooldowns too), CIVIL DISCOURSE (the four nearest are hijacked), CHAIN REACTION.
 * Bad: THE FLOOR IS LAVA (feet under 0.5 m burn after 3 s; robots' do not), DOXXED (six idle robots hear where you are), VERIFIED ROBOTS (`Damageable.soak` 0.5), GOING VIRAL (`pace` 1.5).
-* `_lift` undoes a rule; anything a rule sets has to be put back there.
+* `_lift` undoes a rule; anything a rule sets has to be put back there. `soak` is halved and doubled, never set: [[level-system#Tool Use]] changes the same number.
 * The screen's roof is out of reach but for LOW GRAVITY and a run off the watchtower.
 * It is in `holds_events` until the task in `until` is done, so it never overlaps a CHAT POLL.
 

@@ -154,7 +154,9 @@ func campaign_incoming_mult() -> float:
 ## long tail of regular enemies; stacking it onto a 3000-HP boss (on top of the
 ## difficulty tier) would just make the climax a slog. They still scale with the
 ## difficulty tier's health_mult like everything else.
-const BOSS_TYPES := ["colossus", "titan", "overseer", "archon", "terminator", "smasher"]
+## EASY leaves them in and HARD adds none, and no NEMESIS takes the place of one
+## (tests/boss_scaling_probe). Which levels a boss headlines is LevelDefs.BOSS_ENEMY_TYPES.
+const BOSS_TYPES := DamageMatrix.BOSSES
 
 func is_boss_scene(path: String) -> bool:
 	for b in BOSS_TYPES:
@@ -185,7 +187,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_desert.tscn",
 	"res://scenes/levels/level_neon.tscn",
 	"res://scenes/levels/level_guardrails.tscn", # The Construct: a world a model dreams only while you look at it
-	"res://scenes/levels/level_hivemind.tscn",   # Geofenced Signal Jamming: jam beacons strip shields off the hive-mind flankers
+	"res://scenes/levels/level_hivemind.tscn",   # Relay Node 9: ants that follow your trail, and jam beacons that strip the shields off the hive
 	"res://scenes/levels/level_airgap.tscn",     # The Air Gap: 1.8 cm tall on a night-shift desk, type the password by jumping on the keys
 	"res://scenes/levels/level_crucible.tscn",
 	"res://scenes/levels/level_lava_world.tscn",
@@ -846,6 +848,54 @@ func note_forgotten(world_pos: Vector3) -> void:
 	if stat_forgotten == OBJECT_PERMANENCE:
 		object_permanence.emit()
 
+## An ant of Relay Node 9 has walked round a ring until it fell over (AntColony).
+const WALKED_BONUS := 60
+func note_walked(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(WALKED_BONUS)
+	environmental_kill.emit("mill", world_pos)
+
+## A target was put back from a save that had been spoilt while it made it, and fell apart (SaveState).
+const CORRUPT_BONUS := 200
+func note_corrupt_save(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(CORRUPT_BONUS)
+	environmental_kill.emit("corrupt", world_pos)
+	corrupt_save.emit()
+
+## DAVID was the stone (Distillation).
+const STONE_BONUS := 500
+func note_one_stone(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(STONE_BONUS)
+	environmental_kill.emit("stone", world_pos)
+	one_stone.emit()
+
+## BEHEMOTH-X fell with one bit left (FewerBits).
+const ROUNDING_BONUS := 500
+func note_rounding_error(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(ROUNDING_BONUS)
+	environmental_kill.emit("rounded", world_pos)
+	rounding_error.emit()
+
+## APEX ENDOFRAME called a gun with nothing in it (ToolUse).
+const BAD_CALL_BONUS := 250
+func note_bad_call(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(BAD_CALL_BONUS)
+	environmental_kill.emit("bad_call", world_pos)
+	bad_call.emit()
+
+func note_circular() -> void:
+	if current_state == State.PLAYING:
+		circular_reasoning.emit()
+
 ## A car of Route 7 went up (RoboCar), the `n`th in its lane within three seconds: each pays more than the last.
 const PILEUP_BONUS := 60
 const PHANTOM_BRAKING := 4 ## cars in one
@@ -1012,7 +1062,7 @@ func _try_mark_bounty() -> void:
 		# Never a robot on the player's side (hijacked, or an escorted ALIGNED
 		# unit, which is so for good): the player's fire passes through it.
 		if e is EnemyBase and e.score_value < 1000 and e.state != EnemyBase.State.DEAD \
-				and not e.is_bounty and not e.hijacked and e.hp != null and e.hp.is_alive():
+				and not e.is_bounty and not e.hijacked and not e.is_in_group("no_bounty") and e.hp != null and e.hp.is_alive():
 			candidates.append(e)
 	if candidates.size() < BOUNTY_MIN_ENEMIES:
 		_bounty_cd = 4.0 # not enough of a fight yet — check back soon
@@ -3172,6 +3222,11 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal rounding_error ## BEHEMOTH-X was brought down at one bit (FewerBits, Achievements)
+signal bad_call ## APEX ENDOFRAME got a gun without a magazine (ToolUse, Achievements)
+signal one_stone ## DAVID brought GOLIATH down himself (Distillation, Achievements)
+signal corrupt_save ## a target came out of a save that a player had spoilt (SaveState, Achievements)
+signal circular_reasoning ## ten ants of Relay Node 9 went round in one ring at once (AntColony, Achievements)
 signal object_permanence ## three robots of one level looked away from until they were sheep (ForgetfulWorld, Achievements)
 signal phantom_braking ## four self-driving cars in one pile-up (RoboCar, Achievements)
 signal garbage_out ## a player has blown weights up under five robots of one level (ModelMerge, Achievements)
@@ -3376,6 +3431,7 @@ func incomplete_task_labels() -> Array:
 # ---------------------------------------------------------------------
 
 signal checkpoint_set ## HUD pops a small "CHECKPOINT" toast.
+signal log_found(title: String, text: String, accent: Color) ## A level's log was found (LoreTerminal): the HUD types it out (LogPanel).
 
 ## Opaque blob built by Player.checkpoint_snapshot(); {} means "none yet" — a
 ## death before the first checkpoint falls back to the old full level reload.
@@ -3441,8 +3497,6 @@ func _collect_spawners(n: Node, out: Array) -> void:
 			out.append(c)
 		_collect_spawners(c, out)
 
-const BOSS_SCENES := ["terminator", "colossus", "overseer", "archon"]
-
 ## Plentiful grunt types — thinned first on lower difficulties so rarer special
 ## enemies (spider, brute, gunner, mender, …) stay in the mix.
 const COMMON_ENEMIES := ["drone", "android", "seeker", "skitter"]
@@ -3462,12 +3516,7 @@ func _cull_rank(s: EnemySpawner) -> int:
 	return rank
 
 func _is_boss_spawner(s: EnemySpawner) -> bool:
-	if s.enemy_scene == null:
-		return false
-	for b in BOSS_SCENES:
-		if b in s.enemy_scene.resource_path:
-			return true
-	return false
+	return s.enemy_scene != null and is_boss_scene(s.enemy_scene.resource_path)
 
 func _scale_enemy_count(level: Node, mult: float) -> void:
 	if is_equal_approx(mult, 1.0):

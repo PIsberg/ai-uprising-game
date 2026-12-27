@@ -27,11 +27,14 @@ func _run() -> void:
 		if hvt.hp == null:
 			ok = false
 		else:
-			hvt.hp.apply_damage(999999.0, null) # execute the target
+			hvt.hp.apply_damage(999999.0, null) # it is put back from its save (SaveState)
+			await _wait(1.6)
+			var early := GameState.is_task_done("hvt")
+			hvt.hp.apply_damage(999999.0, null) # and now it has none
 			await _wait(0.4)
 			var done := GameState.is_task_done("hvt")
-			print("FROSTBREAK hvt_task_done_on_death=%s" % done)
-			if not done:
+			print("FROSTBREAK hvt_task_done_on_restore=%s on_death=%s" % [early, done])
+			if early or not done:
 				ok = false
 	LevelIds.unload(lvl)
 	await _wait(0.3)

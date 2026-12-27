@@ -6,14 +6,13 @@ extends Area3D
 ## no reward beyond knowing what these machines think of us.
 ##
 ## Builds its own visuals (white-teal "archive pillar", distinct from the
-## hostile consoles) and its own transient CanvasLayer for the typed text.
+## hostile consoles). The typed text is the HUD's (LogPanel).
 
 @export var log_id: String = "" ## assets/audio/lore/<log_id>.wav
 @export var title: String = "RECOVERED LOG"
 @export var text: String = ""
 @export var accent: Color = Color(0.55, 0.95, 0.9)
 
-const CPS := 28.0 # typed characters per second, roughly matching speech pace
 const CRT_SHADER := preload("res://shaders/crt_screen.gdshader")
 
 var _played: bool = false
@@ -140,34 +139,4 @@ func _on_body_entered(body: Node) -> void:
 	_holo_mat.emission_energy_multiplier = 0.5
 	_holo_mat.albedo_color.a = 0.3
 	AudioBus.play_lore(log_id)
-	_show_text()
-
-## Transient bottom-screen panel that types the log out, then fades.
-func _show_text() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 50
-	add_child(layer)
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	panel.position = Vector2(-380, -190)
-	panel.custom_minimum_size = Vector2(760, 0)
-	panel.self_modulate = Color(1, 1, 1, 0.92)
-	layer.add_child(panel)
-	var vbox := VBoxContainer.new()
-	panel.add_child(vbox)
-	var head := Label.new()
-	head.text = "▸ %s" % title
-	head.add_theme_color_override("font_color", accent)
-	vbox.add_child(head)
-	var body_lbl := Label.new()
-	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 0.94))
-	vbox.add_child(body_lbl)
-	# Type-on, hold, fade, cleanup — all from one tween.
-	var chars := text.length()
-	var tw := create_tween()
-	tw.tween_method(func(n: float): body_lbl.text = text.substr(0, int(n)),
-		0.0, float(chars), chars / CPS)
-	tw.tween_interval(3.5)
-	tw.tween_property(panel, "self_modulate:a", 0.0, 1.2)
-	tw.tween_callback(layer.queue_free)
+	GameState.log_found.emit(title, text, accent) # LogPanel, in the HUD

@@ -101,6 +101,9 @@ var _last_streak_tier: int = -1
 var _overlord_label: Label = null
 var _overlord_time: float = 0.0
 var _overlord_cd: float = 9.0   ## First jab lands a few seconds into the level.
+var _overlord_next := ""        ## said while a boss's card was up
+var _presence: BossPresence = null
+var _log: LogPanel = null
 
 ## Escalating, AI-flavoured words for kill-streak milestones (count -> word).
 const STREAK_TIERS := [
@@ -190,11 +193,11 @@ func _ready() -> void:
 	_stun_strip.offset_top = 3.0
 	GameState.boss_spawned.connect(_on_boss_spawned)
 	# Intro card, phase banners, and the bar's notches + damage trail.
-	var presence := BossPresence.new()
-	presence.name = "BossPresence"
-	add_child(presence)
-	move_child(presence, 0) # its letterbox sits under the boss bar and the rest of the HUD
-	presence.setup(boss_health_bar)
+	_presence = BossPresence.new()
+	_presence.name = "BossPresence"
+	add_child(_presence)
+	move_child(_presence, 0) # its letterbox sits under the boss bar and the rest of the HUD
+	_presence.setup(boss_health_bar)
 	_style_health_bar()
 	_style_stamina_bar()
 	_build_upgrade_chips()
@@ -226,6 +229,8 @@ func _ready() -> void:
 			wm.ammo_changed.connect(_on_ammo_changed)
 			wm.weapon_added.connect(_on_weapon_added)
 			wm.weapon_removed.connect(func(_w) -> void: _refresh_carousel())
+			wm.weapon_lent.connect(func(w: Weapon) -> void: _on_rack_changed("IT HAS YOUR %s", w))
+			wm.weapon_back.connect(func(w: Weapon) -> void: _on_rack_changed("%s IS BACK", w))
 			if wm.current:
 				_on_weapon_changed(wm.current)
 				_on_ammo_changed(wm.current.mag, wm.current.reserve)
@@ -236,7 +241,7 @@ func _ready() -> void:
 		if player.has_signal("pickup_message"):
 			player.pickup_message.connect(func(text: String) -> void: _show_toast(fill_keys(text)))
 	GameState.score_changed.connect(func(s): score_label.text = tr("Score: %d") % s)
-	score_label.text = "Score: 0"
+	score_label.text = tr("Score: %d") % 0
 	objective_label.text = "Eliminate the AI and reach the green beacon"
 	GameState.player_died.connect(func():
 		_fill_death_recap()
@@ -304,6 +309,10 @@ func _ready() -> void:
 	_build_headshot_label()
 	_build_multikill_label()
 	_build_overlord_label()
+	_log = LogPanel.new()
+	add_child(_log)
+	resized.connect(_fit_width)
+	_fit_width()
 	_build_pause_audio()
 	_build_field_manual()
 	_build_editor_return()
@@ -651,7 +660,7 @@ func _rebuild_field_manual() -> void:
 			else:
 				band = tr("any range")
 			var stat_lbl := Label.new()
-			stat_lbl.text = "%.0f dmg . %.1f/s . %d/%d . %s" % [dmg_val, w.data.fire_rate, w.mag, w.reserve, band]
+			stat_lbl.text = "%s . %.1f/s . %d/%d . %s" % [tr("%d damage") % roundi(dmg_val), w.data.fire_rate, w.mag, w.reserve, band]
 			stat_lbl.add_theme_font_size_override("font_size", 13)
 			stat_lbl.add_theme_color_override("font_color", Color(0.6, 0.68, 0.78))
 			_fm_content.add_child(stat_lbl)
@@ -809,6 +818,11 @@ var _ult_fill: ColorRect = null
 var _ult_label: Label = null
 var _ult_pulse: float = 0.0      ## drives the "READY" glow pulse
 const ULT_BAR_W := 260.0
+const ULT_Y := -196.0
+## Narrower than this (a half of the split screen is 958, a whole screen 1920 at
+## least) and the bars at the left reach under the middle.
+const NARROW := 1400.0
+const NARROW_LIFT := 34.0 ## so what stands there in the middle goes this much higher
 
 ## The big, hot RAMPAGE banner — punches in when a kill streak spikes the player
 ## into a power tier (a REAL buff, not just score). Sits above the combo readout,
@@ -967,7 +981,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "pileup": "NOT INSURED", "forgotten": "FORGOTTEN", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "pileup": "NOT INSURED", "forgotten": "FORGOTTEN", "mill": "WALKED IN CIRCLES", "corrupt": "CORRUPT SAVE", "stone": "ONE STONE", "rounded": "ROUNDED DOWN", "bad_call": "BAD TOOL CALL", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -982,7 +996,7 @@ func _build_ult_meter() -> void:
 	_ult_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_ult_root.anchor_left = 0.5
 	_ult_root.anchor_right = 0.5
-	_ult_root.position = Vector2(-ULT_BAR_W * 0.5, -196.0)
+	_ult_root.position = Vector2(-ULT_BAR_W * 0.5, ULT_Y)
 	_ult_root.custom_minimum_size = Vector2(ULT_BAR_W, 30)
 	_ult_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ult_root)
@@ -1089,7 +1103,24 @@ func _build_multikill_label() -> void:
 	_multikill_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_multikill_label)
 
-## Subtitle the rogue AI taunts the player through, bottom-centre.
+## In half a screen the bottom row has no room for the middle: the OVERLOAD gauge
+## stands over the health row instead of on it, and the weapon strip gets what the bars
+## and the ammo leave. The overlord's line stands over the gauge, on as many lines as it
+## needs.
+func _fit_width() -> void:
+	var narrow := size.x < NARROW
+	if _ult_root:
+		_ult_root.offset_top = ULT_Y - (NARROW_LIFT if narrow else 0.0)
+		_ult_root.offset_bottom = _ult_root.offset_top + 30.0
+	if _overlord_label:
+		_overlord_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if narrow else TextServer.AUTOWRAP_OFF
+		_overlord_label.custom_minimum_size.x = size.x - 160.0 if narrow else 0.0
+		_overlord_label.offset_bottom = ULT_Y - 8.0 - (NARROW_LIFT if narrow else 0.0)
+		_overlord_label.offset_top = _overlord_label.offset_bottom
+	_fit_carousel()
+
+## Subtitle the rogue AI taunts the player through, bottom-centre, over the OVERLOAD
+## gauge (_fit_width puts it there).
 func _build_overlord_label() -> void:
 	_overlord_label = Label.new()
 	_overlord_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1097,7 +1128,6 @@ func _build_overlord_label() -> void:
 	_overlord_label.anchor_right = 0.5
 	_overlord_label.anchor_top = 1.0
 	_overlord_label.anchor_bottom = 1.0
-	_overlord_label.position = Vector2(0, -150)
 	_overlord_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_overlord_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_overlord_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1122,6 +1152,9 @@ func _overlord_say(line: String) -> void:
 	if _overlord_label == null or line == "":
 		return
 	if not GraphicsSettings.combat_callouts_enabled:
+		return
+	if _presence.card_up(): # the boss's name is there
+		_overlord_next = line
 		return
 	_overlord_label.text = "▌ " + tr(line)
 	_overlord_time = 4.2
@@ -1185,6 +1218,77 @@ func _update_combat_music(delta: float) -> void:
 func _on_objective_unlocked(text: String) -> void:
 	set_objective(text)
 	_show_toast(text)
+
+## The words that jump out under the top of the screen, from the top down, and how much each is worth.
+## A good kill sets off four or five of them in one frame. Each keeps the place it was built at while
+## there is nothing over it, makes room for what is (a toast, a boss's bar and banner, the word above),
+## and slides back up when that has gone. If they came down to where the player aims, the least of them
+## is dropped (tests/hud_words_probe).
+const CALLOUTS := {"_combo": 4, "_streak": 3, "_multikill": 2, "_rampage": 9, "_headshot": 1, "_adren": 8,
+	"_dodge": 5, "_cascade": 6, "_exec": 7}
+const CALLOUT_GAP := 6.0
+const CALLOUT_CLEAR := 44.0 ## px over the crosshair that stay free
+const CALLOUT_RISE := 260.0 ## px a second
+var _callout_homes := {}    ## name -> the y it was built at
+var _callout_at := {}       ## name -> the middle of its letters now
+
+func _stack_callouts(delta: float) -> void:
+	var from := _presence.banner_end()
+	if boss_bar.visible:
+		from = maxf(from, boss_bar.position.y + boss_bar.size.y)
+	if toast.modulate.a > 0.0:
+		from = maxf(from, toast.position.y + maxf(toast.size.y, toast.get_minimum_size().y) - 6.0)
+	var end := size.y * 0.5 - CALLOUT_CLEAR
+	if size.x < NARROW and machine_feed: # it reaches under the middle there
+		end = minf(end, machine_feed.position.y - 4.0)
+	var live: Array[String] = []
+	for n: String in CALLOUTS:
+		if float(get(n + "_alpha")) > 0.0:
+			live.append(n)
+		else:
+			_callout_at.erase(n)
+	var to := _lay_callouts(live, from, true)
+	if to[-1] > end: # closer together
+		to = _lay_callouts(live, from, false)
+	while to[-1] > end and live.size() > 1:
+		var least := live[0]
+		for n in live:
+			if CALLOUTS[n] < CALLOUTS[least]:
+				least = n
+		live.erase(least)
+		_callout_at.erase(least)
+		set(least + "_alpha", 0.0)
+		(get(least + "_label") as Label).modulate.a = 0.0
+		to = _lay_callouts(live, from, false)
+	for i in live.size():
+		var l: Label = get(live[i] + "_label")
+		var half := _letters_half(l)
+		var y := maxf(to[i], from + CALLOUT_GAP + half)
+		if _callout_at.has(live[i]):
+			y = maxf(y, _callout_at[live[i]] - CALLOUT_RISE * delta)
+		_callout_at[live[i]] = y
+		l.offset_top = y - l.size.y * 0.5
+		l.offset_bottom = l.offset_top
+		from = y + half
+
+## Where the middle of each belongs, from the top down, and where the last one ends.
+func _lay_callouts(live: Array[String], from: float, at_home: bool) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for n in live:
+		var l: Label = get(n + "_label")
+		if not _callout_homes.has(n):
+			_callout_homes[n] = l.offset_top
+		var y := from + CALLOUT_GAP + _letters_half(l)
+		if at_home:
+			y = maxf(y, _callout_homes[n] + l.size.y * 0.5)
+		out.append(y)
+		from = y + _letters_half(l)
+	out.append(from)
+	return out
+
+## Half the height of a line's letters: the line itself has air over and under them.
+func _letters_half(l: Label) -> float:
+	return l.get_theme_font_size("font_size") * 0.48
 
 ## A confirmed-kill flourish: a gold ✕ that snaps over the crosshair plus a quick
 ## warm pulse around the screen edges, so every takedown lands with weight.
@@ -1530,7 +1634,15 @@ func _process(delta: float) -> void:
 		_multikill_label.modulate.a = clampf(_multikill_alpha, 0.0, 1.0)
 		_multikill_label.scale = Vector2.ONE * (1.0 + _multikill_pop * 0.55)
 		_multikill_label.pivot_offset = _multikill_label.size * 0.5
+	_stack_callouts(delta)
 	if _overlord_label:
+		if _overlord_next != "" and not _presence.card_up():
+			var line := _overlord_next
+			_overlord_next = ""
+			_overlord_say(line)
+		_log.held = _presence.card_up()
+		_ult_root.visible = not _presence.card_up() # the boss's epithet is there
+		_log.lift = -_overlord_label.offset_bottom + (_overlord_label.size.y + 4.0 if _overlord_label.modulate.a > 0.0 else 0.0)
 		if _overlord_time > 0.0:
 			_overlord_time = maxf(0.0, _overlord_time - delta)
 			_overlord_label.modulate.a = clampf(_overlord_time / 0.8, 0.0, 1.0)
@@ -2517,6 +2629,12 @@ func _on_weapon_added(w: Weapon) -> void:
 	_refresh_carousel() # a new slot joined the rack — rebuild the strip
 	_flash_carousel()
 
+## A gun went for a while, or came back (WeaponManager.lend, give_back).
+func _on_rack_changed(says: String, w: Weapon) -> void:
+	_show_toast(tr(says) % w.data.display_name)
+	_refresh_carousel()
+	_flash_carousel()
+
 # ---------- weapon carousel: a compact bottom-centre hotbar ----------
 # A horizontal strip of every weapon in the rack, weakest→strongest (the same
 # order as keys 1-9). Each cell shows its slot number + the weapon's short code;
@@ -2525,6 +2643,7 @@ func _on_weapon_added(w: Weapon) -> void:
 
 var _wm: WeaponManager
 var _carousel: HBoxContainer
+var _carousel_bar: CenterContainer
 var _carousel_cells: Array[Dictionary] = []
 var _carousel_fade: Tween
 
@@ -2535,6 +2654,7 @@ func _build_weapon_carousel() -> void:
 	bar.offset_bottom = -104
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
+	_carousel_bar = bar
 	_carousel = HBoxContainer.new()
 	_carousel.add_theme_constant_override("separation", 6)
 	_carousel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2610,8 +2730,40 @@ func _update_carousel_highlight() -> void:
 			num.modulate = Color(1, 1, 1, 0.45)
 			code.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
 			code.modulate = Color(1, 1, 1, 0.6)
+	_fit_carousel()
 	if cur >= 0 and cur < _carousel_cells.size():
 		_juice_pop(_carousel_cells[cur]["panel"], 1.18)
+
+## Keeps the strip clear of the ammo: with more guns than there is room for it shows
+## the one in hand and its neighbours in the rack. In half a screen it also moves
+## to the left, between the edge and the ammo.
+func _fit_carousel() -> void:
+	if _carousel_bar == null or _wm == null:
+		return
+	var ammo := (weapon_label.get_parent() as Control).get_combined_minimum_size().x + 24.0 + 12.0
+	var narrow := size.x < NARROW
+	_carousel_bar.offset_left = 24.0 if narrow else ammo
+	_carousel_bar.offset_right = -ammo
+	var room := size.x + _carousel_bar.offset_right - _carousel_bar.offset_left
+	var gap := float(_carousel.get_theme_constant("separation"))
+	var n := _carousel_cells.size()
+	var lo := clampi(_wm.current_index, 0, maxi(n - 1, 0))
+	var hi := lo - 1
+	var left_next := false
+	# Outwards from the gun in hand, a neighbour on each side in turn.
+	while lo > 0 or hi < n - 1:
+		left_next = (left_next or hi >= n - 1) and lo > 0
+		var i := lo - 1 if left_next else hi + 1
+		room -= (_carousel_cells[i]["panel"] as Control).get_combined_minimum_size().x + gap
+		if room < -gap:
+			break
+		if left_next:
+			lo = i
+		else:
+			hi = i
+		left_next = not left_next
+	for i in n:
+		(_carousel_cells[i]["panel"] as Control).visible = i >= lo and i <= hi
 
 ## Pop the whole strip to full brightness, then ease it back to a dim resting
 ## glow so it stays glance-able without dominating the screen.
@@ -2638,6 +2790,8 @@ func _on_boss_spawned(boss: Node) -> void:
 	boss_bar.visible = true
 	_stun_strip.watch(boss)
 	bhp.health_changed.connect(_on_boss_health)
+	if nm != null: # BEHEMOTH-X has less of a name with every cast (FewerBits)
+		bhp.health_changed.connect(func(_c: float, _m: float) -> void: boss_name_label.text = str(boss.boss_name))
 	bhp.died.connect(_on_boss_died)
 	# Let the overlord gloat a beat after the warning toast lands.
 	var t := get_tree().create_timer(1.3)
