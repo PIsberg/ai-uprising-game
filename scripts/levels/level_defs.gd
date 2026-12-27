@@ -195,7 +195,8 @@ static func _with_pocket_caches(def: Dictionary, id: String = "") -> Dictionary:
 	return def
 
 ## Enemy types that headline their own level — used to flag boss levels on the
-## campaign map. Each appears exactly once across the campaign.
+## campaign map, to end a chapter and to pick daily ops. BEHEMOTH-X is a boss
+## (DamageMatrix.BOSSES) but not here: the Crucible can be won past it.
 const BOSS_ENEMY_TYPES := ["colossus", "titan", "overseer", "archon", "terminator", "manus"]
 
 ## True if `id`'s level spawns a campaign boss.

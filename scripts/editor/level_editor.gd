@@ -860,7 +860,7 @@ func _emis(c: Color) -> StandardMaterial3D:
 	return m
 
 func _is_boss(t: String) -> bool:
-	return t in ["terminator", "colossus", "overseer", "titan", "archon"]
+	return t in DamageMatrix.BOSSES
 
 # ---------- environment & camera ----------
 
@@ -1376,7 +1376,7 @@ func _build_palette(layer: CanvasLayer) -> void:
 	sel.pressed.connect(func(): _arm("", ""))
 	vb.add_child(sel)
 	_palette_section(vb, "ENEMIES", "enemy", _enemy_items())
-	_palette_section(vb, "BOSSES", "boss", ["terminator", "colossus", "overseer", "titan", "archon"])
+	_palette_section(vb, "BOSSES", "boss", DamageMatrix.BOSSES)
 	_palette_section(vb, "OBSTACLES", "prop", _prop_items())
 	_palette_section(vb, "STRUCTURES", "", [])
 	for s in ["wall", "building", "ramp", "platform"]:

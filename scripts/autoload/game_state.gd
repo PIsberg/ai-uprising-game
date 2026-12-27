@@ -154,7 +154,9 @@ func campaign_incoming_mult() -> float:
 ## long tail of regular enemies; stacking it onto a 3000-HP boss (on top of the
 ## difficulty tier) would just make the climax a slog. They still scale with the
 ## difficulty tier's health_mult like everything else.
-const BOSS_TYPES := ["colossus", "titan", "overseer", "archon", "terminator", "smasher"]
+## EASY leaves them in and HARD adds none, and no NEMESIS takes the place of one
+## (tests/boss_scaling_probe). Which levels a boss headlines is LevelDefs.BOSS_ENEMY_TYPES.
+const BOSS_TYPES := DamageMatrix.BOSSES
 
 func is_boss_scene(path: String) -> bool:
 	for b in BOSS_TYPES:
@@ -3484,9 +3486,6 @@ func _collect_spawners(n: Node, out: Array) -> void:
 			out.append(c)
 		_collect_spawners(c, out)
 
-## Every robot with a `boss_name`: EASY leaves them in and HARD adds none (tests/boss_scaling_probe).
-const BOSS_SCENES := ["terminator", "colossus", "overseer", "archon", "smasher", "titan", "manus"]
-
 ## Plentiful grunt types — thinned first on lower difficulties so rarer special
 ## enemies (spider, brute, gunner, mender, …) stay in the mix.
 const COMMON_ENEMIES := ["drone", "android", "seeker", "skitter"]
@@ -3506,12 +3505,7 @@ func _cull_rank(s: EnemySpawner) -> int:
 	return rank
 
 func _is_boss_spawner(s: EnemySpawner) -> bool:
-	if s.enemy_scene == null:
-		return false
-	for b in BOSS_SCENES:
-		if b in s.enemy_scene.resource_path:
-			return true
-	return false
+	return s.enemy_scene != null and is_boss_scene(s.enemy_scene.resource_path)
 
 func _scale_enemy_count(level: Node, mult: float) -> void:
 	if is_equal_approx(mult, 1.0):

@@ -14,6 +14,22 @@ func _check(ok: bool, what: String, more := "") -> void:
 	if not ok:
 		_fails += 1
 
+## The health mult a robot of `scene` gets from its spawner in level 24.
+func _deep(scene: PackedScene) -> float:
+	var was := GameState.current_level_path
+	GameState.current_level_path = GameState.CAMPAIGN[23]
+	var e := scene.instantiate()
+	var s := EnemySpawner.new()
+	s.enemy_scene = scene
+	s.spawn_on_ready = false
+	add_child(s)
+	s._apply_difficulty(e)
+	var mult: float = e._health_mult
+	s.free()
+	e.free()
+	GameState.current_level_path = was
+	return mult
+
 func _ready() -> void:
 	# A boss is a robot with a name for the bar.
 	var bosses: Array[String] = []
@@ -29,6 +45,10 @@ func _ready() -> void:
 		if GameState._is_boss_spawner(s) != is_boss:
 			_check(false, "%s counts as a boss: %s" % [type, not is_boss])
 		s.free()
+		if GameState.is_boss_scene(LevelBuilder.ENEMY_SCENES[type]) != is_boss:
+			_check(false, "%s counts as a boss for its spawner: %s" % [type, not is_boss])
+		if is_boss: # no share of the ramp that keeps ordinary robots up with the player's guns
+			_check(is_equal_approx(_deep(scene), float(GameState.difficulty_config().get("health_mult", 1.0))), "%s has its own health late in the campaign" % type, "x%.2f" % _deep(scene))
 	_check(bosses.size() >= 7, "there are %d kinds of boss" % bosses.size(), ", ".join(bosses))
 	var was := GameState.difficulty
 	var seen := 0

@@ -60,7 +60,8 @@ const ARMOUR := {
 	"archon": Armour.NETWORKED,
 }
 
-## Set pieces: the matchup still counts, at half strength.
+## Set pieces, every robot with a `boss_name`: the matchup still counts, at half strength. The one
+## list of them (GameState.BOSS_TYPES, the level editor's palette).
 const BOSSES := ["terminator", "overseer", "colossus", "manus", "smasher", "titan", "archon"]
 const BOSS_DAMP := 0.5
 
