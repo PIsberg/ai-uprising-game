@@ -1,9 +1,8 @@
-[gd_scene load_steps=11 format=3 uid="uid://bw1vo23npoefy"]
+[gd_scene load_steps=10 format=3 uid="uid://bw1vo23npoefy"]
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_colossus.gd" id="1_col"]
 [ext_resource type="Script" path="res://scripts/systems/damageable.gd" id="2_dmg"]
 [ext_resource type="PackedScene" uid="uid://b0proj0rocket01" path="res://scenes/weapons/projectile_rocket.tscn" id="3_proj"]
-[ext_resource type="PackedScene" uid="uid://bgtxywhjwqm0v" path="res://scenes/fx/tracer_red.tscn" id="4_tracer"]
 [ext_resource type="PackedScene" uid="uid://b0fx0muzzle01" path="res://scenes/fx/muzzle_flash.tscn" id="5_mf"]
 [ext_resource type="Material" uid="uid://b0mat0glowred001" path="res://assets/materials/glow_red.tres" id="6_gr"]
 [ext_resource type="Script" path="res://scripts/enemies/robot_model.gd" id="7_rm"]
@@ -24,7 +23,6 @@ collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_col")
 rocket_scene = ExtResource("3_proj")
-tracer_scene = ExtResource("4_tracer")
 muzzle_flash_scene = ExtResource("5_mf")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

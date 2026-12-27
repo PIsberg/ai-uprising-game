@@ -463,6 +463,7 @@ res://tests/brute_dodge_probe.tscn
 res://tests/brute_tell_probe.tscn
 res://tests/overseer_tier_probe.tscn
 res://tests/colossus_tier_probe.tscn
+res://tests/beam_sweep_probe.tscn
 res://tests/dog_tier_probe.tscn
 res://tests/palm_shove_land_probe.tscn
 res://tests/salvo_boss_probe.tscn
