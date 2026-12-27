@@ -297,15 +297,11 @@ func _show_model(scene_path: String) -> void:
 	var w := ps.instantiate()
 	# The scene file holds grey boxes; Weapon._ready swaps in the real gun and puts
 	# hands on it. So let it get ready here, idle, and take the hands off again.
-	w.process_mode = Node.PROCESS_MODE_DISABLED
 	_turntable.add_child(w)
+	if w is Weapon:
+		(w as Weapon).lay_down()
 	var vm := w.get_node_or_null("Viewmodel") as Node3D
 	if vm:
-		if w is Weapon and (w as Weapon).hands:
-			(w as Weapon).hands.visible = false
-		var readout := vm.get_node_or_null("AmmoReadout") as Node3D
-		if readout:
-			readout.visible = false # the player's round counter, a loose speck from the side
 		vm.transform = Transform3D.IDENTITY # its place in the player's view
 		w.remove_child(vm)
 		vm.owner = null # detach from the freed weapon scene's ownership
@@ -320,7 +316,7 @@ func _show_model(scene_path: String) -> void:
 func _frame_model() -> void:
 	if _model == null:
 		return
-	var aabb := _model_aabb(_model)
+	var aabb := Weapon.box_of(_model)
 	var ctr := aabb.position + aabb.size * 0.5
 	_model.position = -ctr # spin around the model's own centre
 	var radius: float = maxf(aabb.size.length() * 0.5, 0.14)
@@ -366,21 +362,6 @@ func _model_corners() -> PackedVector3Array:
 		for i in 8:
 			out.append(AABB(Vector3.ONE * -0.15, Vector3.ONE * 0.3).get_endpoint(i))
 	return out
-
-func _model_aabb(root: Node3D) -> AABB:
-	var merged := AABB()
-	var first := true
-	var inv := root.global_transform.affine_inverse()
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.mesh == null or not m.is_visible_in_tree():
-			continue
-		var a: AABB = (inv * m.global_transform) * m.mesh.get_aabb()
-		merged = a if first else merged.merge(a)
-		first = false
-	if first:
-		return AABB(Vector3(-0.15, -0.15, -0.15), Vector3(0.3, 0.3, 0.3))
-	return merged
 
 func _process(delta: float) -> void:
 	if _turntable:

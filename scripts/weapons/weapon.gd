@@ -2308,6 +2308,19 @@ func lay_down() -> void:
 	if readout:
 		readout.visible = false # the player's round counter, a loose speck from the side
 
+## What can be seen of `root`, in its own space: to frame a gun or to put it in the middle of something.
+static func box_of(root: Node3D) -> AABB:
+	var merged := AABB()
+	var first := true
+	var inv := root.global_transform.affine_inverse()
+	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var a: AABB = (inv * m.global_transform) * m.mesh.get_aabb()
+		merged = a if first else merged.merge(a)
+		first = false
+	return AABB(Vector3.ONE * -0.15, Vector3.ONE * 0.3) if first else merged
+
 func is_reloading() -> bool:
 	return _reloading
 
