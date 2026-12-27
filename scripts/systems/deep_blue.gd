@@ -180,7 +180,7 @@ func _look() -> void:
 		for a in ChessRules.attacks(int(men[s]), s, men, false):
 			_red[a] = true
 	reach.clear()
-	for p: Node in at:
+	for p: Node in at.keys():
 		var mine: Array[Vector2i] = []
 		if at[p] != OFF and not men.has(at[p]):
 			mine = ChessRules.attacks(form_of(p), at[p], men, true)
