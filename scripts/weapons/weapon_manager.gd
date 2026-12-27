@@ -193,6 +193,12 @@ func _input(event: InputEvent) -> void:
 				_equip(idx)
 
 
+## Only the gun in hand speaks for the rack: an ammo box tops every gun up, and the
+## HUD showed the last one of them until the next shot.
+func _on_ammo_changed(mag: int, reserve: int, w: Weapon) -> void:
+	if w == current:
+		ammo_changed.emit(mag, reserve)
+
 func _instantiate_weapon(scene: PackedScene) -> Weapon:
 	if scene == null:
 		return null
@@ -200,7 +206,7 @@ func _instantiate_weapon(scene: PackedScene) -> Weapon:
 	add_child(w)
 	w.visible = false
 	w.fired.connect(_on_fired)
-	w.ammo_changed.connect(func(m, r): ammo_changed.emit(m, r))
+	w.ammo_changed.connect(_on_ammo_changed.bind(w))
 	weapons.append(w)
 	# A weapon that lands in the rack has been HELD — unlock its codex dossier
 	# (persists across runs; covers base loadout, pickups and the warp arsenal).
@@ -263,7 +269,7 @@ func take_salvage(scene: PackedScene) -> Weapon:
 	add_child(w)
 	w.visible = false
 	w.fired.connect(_on_fired)
-	w.ammo_changed.connect(func(m, r): ammo_changed.emit(m, r))
+	w.ammo_changed.connect(_on_ammo_changed.bind(w))
 	w.reserve = 0
 	w.mag = w.data.mag_size
 	weapons.append(w)

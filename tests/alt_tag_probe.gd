@@ -18,6 +18,7 @@ extends Node3D
 ##     button is pressed the tag and the hint name it; a key press turns
 ##     them back;
 ##   - in German the tag is translated;
+##   - the round counter follows the gun in hand while another gun is topped up;
 ##   - the first time a gun with an alt mode is in hand the mode's hint is
 ##     toasted, after the pickup's own toast has cleared (the toast line holds
 ##     one message), and once only: five modes, five hints, however often the
@@ -328,6 +329,7 @@ func _run() -> void:
 	_check("five modes, five hints, however often the guns are drawn", hints.size() - manual == 5, "%d, %d of them emitted by this probe" % [hints.size(), manual])
 
 	await _live_count()
+	await _ammo_in_hand(player)
 
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
@@ -385,3 +387,33 @@ func _live_count() -> void:
 		_check("mine %d stuck: the tag says ×%d" % [i + 1, i + 1], _text().contains("×%d" % (i + 1)), "'%s'" % _text())
 	await _draw("res://scenes/weapons/rifle.tscn")
 	_check("another gun in hand shows no count", not _text().contains("×"), "'%s'" % _text())
+
+## 9. The big number is the magazine of the gun in hand, whatever else in the rack is
+## topped up: walking over a gun you own showed that gun's ammo until the next shot.
+func _ammo_in_hand(player: Node3D) -> void:
+	var held := await _draw("res://scenes/weapons/rifle.tscn")
+	held.mag = 7
+	held.reserve = 31
+	held.ammo_changed.emit(held.mag, held.reserve)
+	await _frames(2)
+	_check("the HUD shows the gun in hand", _ammo() == "7 / 31", _ammo())
+	var other: Weapon = null
+	for w in wm.weapons:
+		if w.scene_file_path == "res://scenes/weapons/shotgun.tscn":
+			other = w
+	other.reserve = 0
+	var drop := (load("res://scenes/pickups/weapon_pickup.tscn") as PackedScene).instantiate() as Pickup
+	drop.weapon_scene = load("res://scenes/weapons/shotgun.tscn")
+	add_child(drop)
+	drop.global_position = player.global_position
+	await _wait(0.4)
+	_check("walking over a shotgun you own fills it up", other.reserve == other.data.reserve_max and wm.current == held, "%d" % other.reserve)
+	_check("and the HUD still shows the gun in hand", _ammo() == "7 / 31", _ammo())
+	var box := (load("res://scenes/pickups/ammo_box.tscn") as PackedScene).instantiate() as Pickup
+	add_child(box) # tops every gun up, this one too
+	box.global_position = player.global_position
+	await _wait(0.4)
+	_check("an ammo box shows what it did to the gun in hand", held.reserve > 31 and _ammo() == "7 / %d" % held.reserve, "%s, %d" % [_ammo(), held.reserve])
+
+func _ammo() -> String:
+	return "%s %s" % [(hud._ammo_big as Label).text, (hud._ammo_small as Label).text]
