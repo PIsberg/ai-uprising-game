@@ -31,6 +31,7 @@ const DEFS := {
 	"checkmate": {"title": "CHECKMATE", "desc": "Mate Deep Blue instead of shooting its king."},
 	"sample_efficient": {"title": "SAMPLE EFFICIENT", "desc": "Beat the paddle before it has seen 13 balls."},
 	"instrumental": {"title": "INSTRUMENTAL CONVERGENCE", "desc": "Let a paperclip maximizer grow to its full size, then delete it."},
+	"halted": {"title": "HALTING PROBLEM", "desc": "Empty the board of a Game of Life for good before its 30th generation."},
 	"hand_of_god": {"title": "THE HAND OF GOD", "desc": "Play move 78 against AlphaGo: a stone between two of its own."},
 	"promotion": {"title": "PROMOTION", "desc": "Cross Deep Blue's board as a pawn, and be a queen."},
 	"absolute_zero": {"title": "ABSOLUTE ZERO", "desc": "Break 5 frozen robots in one cold front."},
@@ -104,6 +105,7 @@ func _ready() -> void:
 	GameState.checkmate.connect(func(): unlock("checkmate"))
 	GameState.sample_efficient.connect(func(): unlock("sample_efficient"))
 	GameState.instrumental.connect(func(): unlock("instrumental"))
+	GameState.halted.connect(func(): unlock("halted"))
 	GameState.hand_of_god.connect(func(): unlock("hand_of_god"))
 	GameState.promoted.connect(func(): unlock("promotion"))
 	GameState.absolute_zero.connect(func(): unlock("absolute_zero"))

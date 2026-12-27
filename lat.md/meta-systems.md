@@ -142,6 +142,16 @@ A skirmish event (`GameState._event_maximizer`) with one goal and no side (`Maxi
 * What it cannot get to it gives up (`_pass_over`) after 1.2 s without a step or 15 s on the way. It is in group `maximizer`, not `enemy`: no task counts it, no robot shoots at it.
 * `ClipHeap` is one MultiMesh for all of them. `tests/maximizer_probe`, `tests/maximizer_playtest`, `tests/maximizer_shot`.
 
+## Game of Life
+<!-- lat: { "require-code-mention": true } -->
+A skirmish event (`GameState._event_life`): Conway's cells live by their own four rules on a board of the floor round the player (`GameOfLife`, the rules in `LifeRules`).
+
+* `N` x `N` squares of `CELL` metres. `_lay` asks each one whether it is floor: navmesh at the height it has in the middle, nothing solid above (the baker lays navmesh inside crates too), a ray down for the height. What is no floor stays dead; under `ENOUGH` of it (`fits`) the event is a SUPPLY FLARE.
+* `next` is always worked out and shown (amber, closing in until the generation is over). It counts players as living neighbours (`_stand`), so a step moves it, and robots not. A living cell burns a player whose feet are within `HOP` of it, robots never.
+* A shot kills the living cell it is aimed at (`aimed`, off `Weapon.fired` and the look a tick before), a blast all in a radius that goes by its loudness (`_on_sound`).
+* It is sown `SOWINGS` times, one seed more each time: once the board is empty, or after `SOW_EVERY` generations on top of what lives. Empty after the last it pays (`PAY` + `QUICK` for each generation left; before `HALTED` it fires `GameState.halted`), after `LAST` it stands still and pays nothing.
+* `tests/game_of_life_probe`, `tests/game_of_life_playtest` (four ways to play it in eight real levels), `tests/game_of_life_shot`.
+
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).
 

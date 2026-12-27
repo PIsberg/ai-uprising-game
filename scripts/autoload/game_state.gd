@@ -1131,12 +1131,12 @@ var _surge_t: float = 0.0 ## grid surge seconds left (double ultimate gain)
 ## between two different events for POLL_TIME (votes tick in every POLL_TICK, the
 ## feed draws the tally) and the leader runs. The poll clock only runs while
 ## PLAYING. tests/chat_poll_probe.
-const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer"]
+const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life"]
 const EVENT_TITLES := {
 	"assassin": "ASSASSIN CONTRACT", "supply": "SUPPLY FLARE", "surge": "GRID SURGE",
 	"hallucination": "MODEL HALLUCINATION", "leak": "DATA LEAK",
 	"orbital": "ORBITAL STRIKE", "clone": "BEHAVIOUR CLONE", "rogue": "ROGUE FORK",
-	"maximizer": "PAPERCLIP MAXIMIZER",
+	"maximizer": "PAPERCLIP MAXIMIZER", "life": "GAME OF LIFE",
 }
 const POLL_TIME := 8.0
 const POLL_TICK := 0.5
@@ -1199,6 +1199,7 @@ func _run_event(id: String) -> void:
 		"clone": _event_behaviour_clone()
 		"rogue": _event_rogue_fork()
 		"maximizer": _event_maximizer()
+		"life": _event_life()
 
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
@@ -1427,6 +1428,30 @@ func _event_maximizer(at_override: Variant = null) -> Maximizer:
 	skirmish_event.emit("PAPERCLIP MAXIMIZER", "It has nothing against you. Delete it now, or let it eat the others first.")
 	AudioBus.play_synth_at("clip_bend", at, 4.0, 1.5)
 	return m
+
+## GAME OF LIFE: Conway's cells on a board of the floor round the player, by their own four
+## rules. Too little floor there, or a board already lying, and it is a SUPPLY FLARE.
+func _event_life() -> GameOfLife:
+	var scene := get_tree().current_scene
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if scene == null or p == null:
+		return null
+	var world := p.get_world_3d()
+	var at := p.global_position
+	if not NavigationServer3D.map_get_regions(world.navigation_map).is_empty():
+		at = NavigationServer3D.map_get_closest_point(world.navigation_map, at)
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 2.0, 1)
+	var hit := world.direct_space_state.intersect_ray(q)
+	if hit.is_empty() or at.distance_to(p.global_position) > 3.0 or get_tree().has_group("game_of_life") \
+			or not GameOfLife.fits(world, hit["position"]):
+		_event_supply_flare()
+		return null
+	var life := GameOfLife.new()
+	life.position = hit["position"]
+	scene.add_child(life)
+	skirmish_event.emit("GAME OF LIFE", "Green burns, amber is born next. It counts you as a cell. Robots it does not: they are not alive.")
+	AudioBus.play_synth_at("eas_alert", life.position, -4.0, 1.4)
+	return life
 
 ## DATA LEAK: a robot already in the fight, mid-range and on foot, grabs a
 ## data shard and runs for an uplink LEAK_RUN away on the far side from the
@@ -3245,6 +3270,7 @@ signal paradox          ## the last sleeper of a Time Slip level was unmade (Ach
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal sample_efficient           ## DQN beaten at Breakout before its 13th ball (Breakout)
 signal instrumental              ## a paperclip maximizer deleted at its full size (Maximizer)
+signal halted                    ## a Game of Life emptied for good before its 30th generation (GameOfLife)
 signal hand_of_god               ## a wedge between two black stones: move 78 (AlphaGo)
 signal checkmate        ## DeepBlue's king had nowhere to go (Achievements)
 signal promoted         ## a player crossed DeepBlue's board as a pawn (Achievements)

@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-764 probes total: **400** wired into the headless suite (`suite`), **94**
+767 probes total: **401** wired into the headless suite (`suite`), **95**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **270** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **271** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -452,6 +452,9 @@ or GPU-timing probes; `--headless` renders these black).
 | breakout_probe | `Breakout` on a bare floor with a real player: a hit pushes the ball away, and off to the side of where it was hit; the paddle sends it back and has learned a ball; a brick goes for a ball, two or more for one that burns; past the paddle nothing pushes it; one that gets past you gives a brick back; it hurts and comes off you; nobody stays over the line; three goals win and leave nothing in the way (red with any of five rules taken out) | suite |
 | breakout_playtest | A bot (`tests/breakout_bot.gd`) plays Breakout to the end with the real keys and says how long it took, what was caught and what it lost; `-- seed=1 tier=1 style=tunnel gun=gauss` (`plain` only shoots straight, `gun=m9`); with `--fixed-fps 60` | headless |
 | museum_level_probe | The Hall of Solved Games played from the lobby to the portal by one real player on foot: a way round the board that starts no game, the gate shut until the king is down, a bot (`tests/chess_bot.gd`) that wins from a pawn on with the real keys against pieces with a third of their health, another (`tests/breakout_bot.gd`) that beats the paddle, a third (`tests/go_bot.gd`) that beats AlphaGo, the plinth, the portal | suite |
+| game_of_life_probe | GAME OF LIFE event (`GameOfLife`, `LifeRules`): blinker, block, glider, walls, the edge, a neighbour that is no cell; then with a real player, gun and robot on a baked floor: the board leaves out crates and walls, seeds keep 4 squares off, 12 generations come as shown, a player's step moves the next one and a robot's does not, cells burn who stands in them (not above, not robots), shots and blasts kill cells unless something is in the way, three sowings, pay, and its three ways to end | suite |
+| game_of_life_playtest | GAME OF LIFE by the rules alone in eight real levels: how many places have room for a board, and what comes of standing, stepping aside, shooting the nearest cell and shooting the right one. Fails if a level has no room, or if stepping or shooting well does not help; `-- levels=gpt,desert games=6` | headless |
+| game_of_life_shot | The GAME OF LIFE event in a real level: laid, sown, early, grown, from above; `-- out=<dir> level=gpt only=sown,grown` | windowed |
 | maximizer_probe | PAPERCLIP MAXIMIZER event (`Maximizer`) with a real player and robots: one comes and never a second (a flare instead); small it eats supplies and wrecks, leaves guns, robots and people alone and runs when shot at; hungry it bends the floor and gives up what it cannot reach; fed it eats robots, one that hovers too, but no boss, bounty, hijacked or driven one; at `COPY_AT` there are two, never more than three; large it bites and takes a fifth of the spare rounds; it stops growing at `MOST` and a sprint outruns it; it pays by mass and goes after `LIFE`, its clips too | suite |
 | maximizer_playtest | Puts one down in real levels where the event would and leaves it alone for 100 s: every 20 s what they weigh, then when they first went for players and what they ate. Fails if none came or if they ate nothing for 20 s: `-- levels=gpt,desert seed=1`, with `--fixed-fps 60` | headless |
 | maximizer_shot | The PAPERCLIP MAXIMIZER in a real level, new, at a meal, large, three of them, deleted: `-- out=<dir> level=gpt only=hello,meal,large,three,burst` | windowed |

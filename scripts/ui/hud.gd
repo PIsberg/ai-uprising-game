@@ -1928,6 +1928,7 @@ func _render_objective() -> void:
 ## Per-killer coaching for the death screen: the lesson that would have saved
 ## you, matched to what actually got you. Falls back to rotating general tips.
 const DEATH_TIPS := {
+	"GAME OF LIFE": "Amber is where a cell is born next: be somewhere else by then. It counts you too, so every step you take moves the amber.",
 	"SYCOPHANT": "It never hurt you. It only told you that you were fine.",
 	"MAXIMIZER": "It is harmless while it is small. Every pickup and wreck you leave lying makes it larger.",
 	"CHAT": "Crates, slabs, ramps and towers are not the floor. Or outvote it: shoot the half of the screen you want.",
