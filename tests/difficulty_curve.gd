@@ -53,6 +53,9 @@ const THREAT := {
 	# The drone's 17.7 at 10 damage, rescaled to 9 damage and 140 HP, plus a hand
 	# guess of +2 for the faster fire once wounded, less the worse aim.
 	"quantizer": 19.5,
+	# Hand-derived: no damage of its own; 120 HP / 40 plus a guess of +6 for a player
+	# who does not know how hurt they are.
+	"sycophant": 9.0,
 }
 
 func _ready() -> void:

@@ -2036,6 +2036,7 @@ const MECHANIC_HINTS := {
 	"cascade": "✸ CASCADE — robots the CX-4 kills detonate and set off their neighbours. Shoot into the thick of a pack.",
 	"meltdown": "♨ MELTDOWN — a robot knocked into molten ground or deep water is finished. Melee, grenades and OVERLOAD throw robots.",
 	"scrapped": "⚙ SCRAPPED — a thrown robot takes the wall, the robot or the drop it lands on. Throw them hard, and off things.",
+	"sycophant": "✦ SYCOPHANT: while it can see you, your display says what you would like to read. The counter on your gun does not lie. Every hit shuts it up for a moment.",
 	"hardened": "⛨ HARDENED — a boss that has just rebooted shrugs off the next stun. Wait until the amber strip under its health bar has run out.",
 	"manus_grab": "✊ STUCK FAST — MANUS's hand shuts on the ring. Leave it in time and the hand jams in the deck, its core wide open. Pour it on.",
 	"matador": "▣ MATADOR — a BRUTE's rush bowls over its own squad and smashes cover. Line them up behind you, then step aside.",

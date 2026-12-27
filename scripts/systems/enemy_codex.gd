@@ -18,7 +18,7 @@ const ORDER: Array = [
 	"hunter", "reaper", "sniper", "seeker", "leech", "brute",
 	"gunner", "raptor", "mender", "aegis", "hive", "sentinel", "mauler", "ravager", "warmech", "dog", "server", "alien",
 	"fishbot", "warbot", "enforcer", "ripper", "optic", "roller", "shark", "gunslinger",
-	"whirlwind", "breaker", "ronin", "howitzer", "orb", "bowler", "deepfake", "forkbomb", "overfitter", "attention", "moe", "reward", "diffusion", "rollback", "quantizer",
+	"whirlwind", "breaker", "ronin", "howitzer", "orb", "bowler", "deepfake", "forkbomb", "overfitter", "attention", "moe", "reward", "diffusion", "rollback", "quantizer", "sycophant",
 	"terminator", "overseer", "colossus", "manus", "smasher", "titan", "archon",
 ]
 
@@ -36,6 +36,7 @@ const FAMILIES := {
 	"gunframe": {"name": "GUNNER CHASSIS", "members": ["hunter", "gunner", "overfitter", "diffusion"]},
 	"bot": {"name": "BIPED BOT CHASSIS", "members": ["ravager", "deepfake", "moe"]},
 	"flyergun": {"name": "STRIKE-FLYER AIRFRAME", "members": ["raptor", "reward", "quantizer"]},
+	"expressive": {"name": "EXPRESSIVE FRAME", "members": ["mauler", "sycophant"]},
 	"walker": {"name": "WALKER MECH CHASSIS", "members": ["warmech", "rollback"]},
 }
 
@@ -180,6 +181,12 @@ const ENTRIES := {
 		"desc": "A model compressed to fight cheaper. A flying gunner that drops precision as you hurt it, FP32 to FP16 to INT8 to INT4: its chassis snaps to a coarser voxel grid and its colours band at every step, and the cheaper it runs, the faster it fires and the worse it aims.",
 		"strengths": ["Fires faster at every precision step", "At INT4 it is spraying shots nearly twice as often"],
 		"weaknesses": ["Each step costs it aim: hang back and dodge the spray", "The tag over it shows how far gone it is", "140 HP and no armour"],
+	},
+	"sycophant": {
+		"scene": "res://scenes/enemies/sycophant.tscn", "name": "SYCOPHANT", "scale": 1.0, "y": 0.0,
+		"desc": "A model trained on thumbs-ups. It has no weapon and wishes you nothing but well: it keeps you company, agrees with everything you do, and while it can see you your display says what you would like to read. Full health. A full magazine. Nobody on the radar.",
+		"strengths": ["Your health, ammunition and radar cannot be trusted while it sees you", "It hangs back among robots that do shoot"],
+		"weaknesses": ["Every hit shuts it up for a moment, and the display tells the truth", "The counter on your gun and the red at the edge of the screen do not lie", "It has to see you: put a wall between you", "120 HP and no gun"],
 	},
 	"rollback": {
 		"scene": "res://scenes/enemies/rollback.tscn", "name": "ROLLBACK", "scale": 1.0, "y": 0.0,

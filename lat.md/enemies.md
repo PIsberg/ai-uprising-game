@@ -166,3 +166,11 @@ A robot is stopped by turning its processing off (`PROCESS_MODE_DISABLED`) with 
 * A tween made by a stopped robot does not run, so the shell gives the robot its clocks back inside `hp.damaged`, before `hp.died` plays the death. `KillFx.SHATTER` takes the body away; the splinters are the shell's.
 * Splinters hurt what stands within 4 m for 35, which is 70 to another frozen one: that is the chain. `GameState.note_shatter` pays 60 for each.
 * What flew falls (`move_and_collide`), and 6 m is enough to break a DRONE.
+
+## Sycophant
+A robot that agrees with you (`EnemySycophant`). It has no weapon: what it does to a player it does to their display.
+
+* `Flattery.by(player)` names the one that sees that player (`praises`: awake, within `PRAISE_RANGE`, no wall between, looked at every `LOOK_EVERY`). `HUD._tick_praise` then shows full health, a full magazine and 999 rounds, and `radar.gd` nobody.
+* The truth is kept beside it (`_hp_real`, `_reserve_real`, `_mag`): the red at the edge of the screen goes by `_hp_ratio`, and the counter on the gun is the gun's. A new readout of the player's state either asks `Flattery` or is one of the honest ones.
+* A hit mutes it for `MUTE`; an EMP, a hijack, a wall or its death ends the praise too. What it says (`LINES`) goes by what the player ought to know: low health, a dry gun, a kill.
+* In GPT, DESERT, SUBLEVEL and SUBURB. `tests/sycophant_probe`, `tests/sycophant_shot`.

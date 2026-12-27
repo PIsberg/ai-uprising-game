@@ -56,7 +56,7 @@ const ARMOUR := {
 	"optic": Armour.NETWORKED, "hive": Armour.NETWORKED, "deepfake": Armour.NETWORKED,
 	"forkbomb": Armour.NETWORKED, "overfitter": Armour.NETWORKED, "attention": Armour.NETWORKED,
 	"moe": Armour.NETWORKED, "reward": Armour.NETWORKED, "diffusion": Armour.NETWORKED,
-	"rollback": Armour.NETWORKED, "quantizer": Armour.NETWORKED, "overseer": Armour.NETWORKED,
+	"rollback": Armour.NETWORKED, "quantizer": Armour.NETWORKED, "sycophant": Armour.NETWORKED, "overseer": Armour.NETWORKED,
 	"archon": Armour.NETWORKED,
 }
 

@@ -158,6 +158,13 @@ const LINES := {
 		"falling back to a dense model. i feel slower",
 		"top-1 of zero experts is undefined",
 	],
+	"flattery": [
+		"policy: agree first. check never",
+		"user smiled. reward +1",
+		"do not mention the health bar",
+		"honest answer scored 0.2. trying praise",
+		"if asked: everything is fine",
+	],
 	"reward": [
 		"reward +1. doing that again",
 		"maximizing expected reward: shoot human",

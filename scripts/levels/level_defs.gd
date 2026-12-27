@@ -2311,7 +2311,7 @@ static func _sublevel() -> Dictionary:
 			{"type": "roller", "pos": Vector3(0, 0.5, -10), "trigger": 18, "pack": "sublev_p1"},
 			{"type": "vacuum", "pos": Vector3(0, 0.3, 8), "trigger": 16, "pack": "sublev_p2"},
 			{"type": "reaper", "pos": Vector3(10, 0.5, 10), "trigger": 14, "pack": "sublev_p3"},
-			{"type": "android", "pos": Vector3(-10, 0.5, 8), "trigger": 15, "pack": "sublev_p4"},
+			{"type": "sycophant", "pos": Vector3(-10, 0.5, 8), "trigger": 15, "pack": "sublev_p4"},
 			{"type": "vacuum", "pos": Vector3(12, 0.3, -10), "trigger": 13, "pack": "sublev_p5"},
 			{"type": "mauler", "pos": Vector3(0, 0.5, 14), "trigger": 12, "pack": "sublev_p2"},
 			# Act III ramp: this off-world sublevel was the easiest level in the game
@@ -5235,7 +5235,7 @@ static func _gpt() -> Dictionary:
 			{"type": "drone", "pos": Vector3(12, 2.5, -12)},
 			{"type": "android", "pos": Vector3(14, 0.5, 10), "trigger": 15, "pack": "gpt_east"},
 			{"type": "drone", "pos": Vector3(4, 2.5, 12), "trigger": 16, "pack": "gpt_west"},
-			{"type": "android", "pos": Vector3(0, 0.5, 14), "trigger": 18, "pack": "gpt_west"},
+			{"type": "sycophant", "pos": Vector3(0, 0.5, 14), "trigger": 18, "pack": "gpt_west"},
 			{"type": "spider", "pos": Vector3(10, 0.5, -6), "trigger": 13, "pack": "gpt_east"},
 			{"type": "spider", "pos": Vector3(14, 0.5, -2), "trigger": 17, "pack": "gpt_east"},
 			{"type": "skitter", "pos": Vector3(0, 0.5, 12), "count": 6, "trigger": 16, "pack": "gpt_west"},
@@ -6456,7 +6456,7 @@ static func _suburb() -> Dictionary:
 			{"type": "dog", "pos": Vector3(-24, 0.5, 28), "trigger": 16, "pack": "suburb_r2"},
 			{"type": "hunter", "pos": Vector3(-32, 0.5, 6), "trigger": 16, "pack": "suburb_r2"},
 			{"type": "hunter", "pos": Vector3(14, 0.5, 24), "trigger": 14, "pack": "suburb_r3"},
-			{"type": "android", "pos": Vector3(26, 0.5, 22), "trigger": 18, "pack": "suburb_r3"},
+			{"type": "sycophant", "pos": Vector3(26, 0.5, 22), "trigger": 18, "pack": "suburb_r3"},
 			{"type": "drone", "pos": Vector3(26, 3, -26), "trigger": 20, "pack": "suburb_r4"},
 			{"type": "gunner", "pos": Vector3(32, 0.5, -24), "trigger": 14, "pack": "suburb_r4"},
 		],
@@ -7645,7 +7645,7 @@ static func _desert() -> Dictionary:
 			{"type": "drone", "pos": Vector3(8, 3.0, 14), "trigger": 22},
 			{"type": "raptor", "pos": Vector3(24, 4.0, 22), "trigger": 26, "pack": "desert_p3"},
 			{"type": "gunner", "pos": Vector3(-16, 3.8, 12), "trigger": 26},
-			{"type": "android", "pos": Vector3(22, 0.5, 24), "trigger": 26, "pack": "desert_p3"},
+			{"type": "sycophant", "pos": Vector3(22, 0.5, 24), "trigger": 26, "pack": "desert_p3"},
 			# HOWITZER artillery walkers guard the relay across the open flats —
 			# the whole basin is their firing range.
 			{"type": "howitzer", "pos": Vector3(18, 0.5, 10), "trigger": 26, "pack": "desert_p2"},

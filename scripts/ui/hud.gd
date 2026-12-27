@@ -1687,6 +1687,7 @@ func _process(delta: float) -> void:
 	pause_menu.visible = GameState.current_state == GameState.State.PAUSED and not (field_manual_overlay and field_manual_overlay.visible) \
 		and not (photo_mode and photo_mode.active)
 	_update_crosshair(delta)
+	_tick_praise()
 	# Low-health danger vignette: red edges pulse harder the closer to death.
 	if _low_vig:
 		_vig_time += delta
@@ -1927,6 +1928,7 @@ func _render_objective() -> void:
 ## Per-killer coaching for the death screen: the lesson that would have saved
 ## you, matched to what actually got you. Falls back to rotating general tips.
 const DEATH_TIPS := {
+	"SYCOPHANT": "It never hurt you. It only told you that you were fine.",
 	"MAXIMIZER": "It is harmless while it is small. Every pickup and wreck you leave lying makes it larger.",
 	"CHAT": "Crates, slabs, ramps and towers are not the floor. Or outvote it: shoot the half of the screen you want.",
 	"ATTENTION HEAD": "It burns what moves in its light. Stand still, or be in the shade before the clock runs out.",
@@ -2109,9 +2111,14 @@ func _style_caption(cap: Label, col: Color) -> void:
 	cap.add_theme_constant_override("outline_size", 5)
 
 func _on_health_changed(cur: float, max_: float) -> void:
+	_hp_real = Vector2(cur, max_)
+	_hp_ratio = cur / maxf(1.0, max_) # the red at the edge goes by this, whoever flatters
+	if _praised:
+		cur = max_
 	health_bar.max_value = max_
 	health_bar.value = cur
-	health_label.text = "%d / %d" % [int(cur), int(max_)]
+	health_label.text = "%d / %d" % [int(cur), int(max_)] + ("  " + tr("PERFECT!") if _praised else "")
+	health_label.modulate = Color(1.0, 0.86, 0.4) if _praised else Color.WHITE
 	if _hp_fill:
 		var r := clampf(cur / maxf(max_, 1.0), 0.0, 1.0)
 		# Green (full) -> amber (~40%) -> red (empty).
@@ -2121,7 +2128,18 @@ func _on_health_changed(cur: float, max_: float) -> void:
 		else:
 			col = Color(1.0, 0.2, 0.16).lerp(Color(0.95, 0.75, 0.2), r / 0.4)
 		_hp_fill.bg_color = col
-	_hp_ratio = cur / maxf(1.0, max_)
+
+var _praised := false          ## a SYCOPHANT sees this player: the display flatters (Flattery)
+var _hp_real := Vector2(100, 100)
+var _reserve_real := 0
+
+func _tick_praise() -> void:
+	var now := Flattery.by(_player_ref) != null
+	if now == _praised:
+		return
+	_praised = now
+	_on_health_changed(_hp_real.x, _hp_real.y)
+	_refresh_ammo_visual(_reserve_real)
 
 var _stam_fill: StyleBoxFlat
 var _sta_prev: float = -1.0  ## last stamina value, to detect draining
@@ -2312,15 +2330,20 @@ func _build_ammo_block() -> void:
 	_refresh_ammo_visual(0)
 
 func _refresh_ammo_visual(reserve: int) -> void:
+	_reserve_real = reserve
 	if _ammo_big == null:
 		return
-	var ratio := float(_mag) / float(maxi(1, _mag_size))
+	var mag := _mag
+	if _praised:
+		mag = _mag_size
+		reserve = maxi(reserve, 999)
+	var ratio := float(mag) / float(maxi(1, _mag_size))
 	var col := _reticle_base
-	if _mag <= 0:
+	if mag <= 0:
 		col = Color(1.0, 0.25, 0.2)
 	elif ratio <= 0.3:
 		col = Color(1.0, 0.7, 0.25)
-	_ammo_big.text = str(_mag)
+	_ammo_big.text = str(mag)
 	_ammo_big.modulate = col
 	_ammo_small.text = "/ %d" % reserve
 	var lit := ceili(ratio * AMMO_SEGS)

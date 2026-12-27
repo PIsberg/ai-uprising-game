@@ -657,3 +657,5 @@ res://tests/scripts_compile_probe.tscn
 res://tests/maximizer_probe.tscn
 # Skirmish events put things inside the level, also for a player in its corner.
 res://tests/event_place_probe.tscn
+# The SYCOPHANT: a display that says what you would like to read, and what shuts it up.
+res://tests/sycophant_probe.tscn
