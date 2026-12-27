@@ -9,6 +9,7 @@ extends Node
 ##     in the right half, whose crosshair is on the middle of that half (where the
 ##     gun shoots), with the same ring round it as player one's (GunClock), bound
 ##     to player two's own gun, and whose status line is centred under it;
+##     the bottom of player one's half can be read with 3, 9 and 14 guns (#597);
 ## (4) routes each player's own CanvasLayers (post FX, uplink and breach HUDs) to
 ##     that player's half, re-checked as new ones appear;
 ## (5) puts each player's gun viewmodel on that player's render layer, which the
@@ -147,6 +148,7 @@ func _run() -> void:
 			"objectives %s score %s radar %s" % [obj.get_global_rect(), score.get_global_rect(), radar.get_global_rect() if radar else "none"])
 		_check("player one's health bar is inside the half", hb.get_global_rect().position.x >= 0.0 and hb.get_global_rect().end.x <= half.size.x,
 			str(hb.get_global_rect()))
+		await _bottom_of_the_hud(hud, half)
 
 	# 4. Per-player canvas layers.
 	var postfx := p2.get_node_or_null("PostFX") as CanvasLayer
@@ -186,6 +188,50 @@ func _run() -> void:
 	await _frames(5)
 	_check("leaving the level turns the root's 3D render back on", not get_viewport().disable_3d)
 	_finish()
+
+## Everything at the bottom of player one's half is there to be read: nothing lies on
+## anything else and nothing leaves the half, with 3, 9 and 14 guns in the rack and the
+## first, the middle and the last of them in hand (#597: the OVERLOAD gauge lay over the
+## health number, and from 9 guns on the weapon strip ran over the ammo).
+func _bottom_of_the_hud(hud: Control, half: Rect2) -> void:
+	var wm: WeaponManager = hud._wm
+	hud._on_ultimate_changed(1.0) # READY: its longest text
+	var paths: Array = GameState.ALL_WEAPONS + ["res://scenes/weapons/sniper.tscn", "res://scenes/weapons/magnum.tscn"]
+	var taunt := "" # the longest thing the overlord opens a level with
+	for pool: Array in StoryArc.OVERLORD_LINES:
+		for l: String in pool:
+			if l.length() > taunt.length():
+				taunt = l
+	for guns: int in [3, 9, 14]:
+		for p: String in paths:
+			if wm.weapons.size() < guns:
+				wm.add_weapon(load(p), false)
+		for hand: int in [0, guns / 2, guns - 1]:
+			wm._equip(hand)
+			hud._overlord_label.text = "▌ " + taunt
+			await _frames(4)
+			var parts := {} # name -> [rect, ...]: what belongs together may touch
+			parts["health row"] = [(hud.get_node("Margin/Layout/BottomLeft/HealthRow") as Control).get_global_rect()]
+			parts["OVERLOAD"] = hud._ult_root.get_children().map(func(c: Control) -> Rect2: return c.get_global_rect())
+			parts["ammo"] = [(hud.weapon_label.get_parent() as Control).get_global_rect()]
+			parts["overlord"] = [hud._overlord_label.get_global_rect()]
+			parts["strip"] = []
+			var armed := false
+			for i in hud._carousel_cells.size():
+				var cell: Control = hud._carousel_cells[i]["panel"]
+				if cell.visible:
+					parts["strip"].append(cell.get_global_rect())
+					armed = armed or i == hand
+			var bad := PackedStringArray()
+			for a: String in parts:
+				for r: Rect2 in parts[a]:
+					if r.position.x < 0.0 or r.end.x > half.size.x:
+						bad.append("%s leaves the half %s" % [a, r])
+					for b: String in parts:
+						if b > a and (parts[b] as Array).any(func(q: Rect2) -> bool: return q.intersects(r)):
+							bad.append("%s on %s" % [b, a])
+			_check("%d guns, number %d in hand: every part of the bottom row can be read" % [guns, hand + 1], bad.is_empty(), ", ".join(bad).left(220))
+			_check("  and the strip shows the gun in hand", armed, "%d cells" % parts["strip"].size())
 
 func _finish() -> void:
 	PlayerInput.reset_coop()

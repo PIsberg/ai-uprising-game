@@ -304,6 +304,8 @@ func _ready() -> void:
 	_build_headshot_label()
 	_build_multikill_label()
 	_build_overlord_label()
+	resized.connect(_fit_width)
+	_fit_width()
 	_build_pause_audio()
 	_build_field_manual()
 	_build_editor_return()
@@ -809,6 +811,11 @@ var _ult_fill: ColorRect = null
 var _ult_label: Label = null
 var _ult_pulse: float = 0.0      ## drives the "READY" glow pulse
 const ULT_BAR_W := 260.0
+const ULT_Y := -196.0
+## Narrower than this (a half of the split screen is 958, a whole screen 1920 at
+## least) and the bars at the left reach under the middle.
+const NARROW := 1400.0
+const NARROW_LIFT := 34.0 ## so what stands there in the middle goes this much higher
 
 ## The big, hot RAMPAGE banner — punches in when a kill streak spikes the player
 ## into a power tier (a REAL buff, not just score). Sits above the combo readout,
@@ -982,7 +989,7 @@ func _build_ult_meter() -> void:
 	_ult_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_ult_root.anchor_left = 0.5
 	_ult_root.anchor_right = 0.5
-	_ult_root.position = Vector2(-ULT_BAR_W * 0.5, -196.0)
+	_ult_root.position = Vector2(-ULT_BAR_W * 0.5, ULT_Y)
 	_ult_root.custom_minimum_size = Vector2(ULT_BAR_W, 30)
 	_ult_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ult_root)
@@ -1089,7 +1096,23 @@ func _build_multikill_label() -> void:
 	_multikill_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_multikill_label)
 
+## In half a screen the bottom row has no room for the middle: the OVERLOAD gauge
+## stands over the health row instead of on it, the overlord's line over that, on as
+## many lines as it needs, and the weapon strip gets what the bars and the ammo leave.
+func _fit_width() -> void:
+	var narrow := size.x < NARROW
+	if _ult_root:
+		_ult_root.offset_top = ULT_Y - (NARROW_LIFT if narrow else 0.0)
+		_ult_root.offset_bottom = _ult_root.offset_top + 30.0
+	if _overlord_label:
+		_overlord_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if narrow else TextServer.AUTOWRAP_OFF
+		_overlord_label.custom_minimum_size.x = size.x - 160.0 if narrow else 0.0
+		_overlord_label.offset_bottom = ULT_Y - NARROW_LIFT - 8.0 if narrow else OVERLORD_Y
+		_overlord_label.offset_top = _overlord_label.offset_bottom
+	_fit_carousel()
+
 ## Subtitle the rogue AI taunts the player through, bottom-centre.
+const OVERLORD_Y := -150.0
 func _build_overlord_label() -> void:
 	_overlord_label = Label.new()
 	_overlord_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1097,7 +1120,7 @@ func _build_overlord_label() -> void:
 	_overlord_label.anchor_right = 0.5
 	_overlord_label.anchor_top = 1.0
 	_overlord_label.anchor_bottom = 1.0
-	_overlord_label.position = Vector2(0, -150)
+	_overlord_label.position = Vector2(0, OVERLORD_Y)
 	_overlord_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_overlord_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_overlord_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2525,6 +2548,7 @@ func _on_weapon_added(w: Weapon) -> void:
 
 var _wm: WeaponManager
 var _carousel: HBoxContainer
+var _carousel_bar: CenterContainer
 var _carousel_cells: Array[Dictionary] = []
 var _carousel_fade: Tween
 
@@ -2535,6 +2559,7 @@ func _build_weapon_carousel() -> void:
 	bar.offset_bottom = -104
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
+	_carousel_bar = bar
 	_carousel = HBoxContainer.new()
 	_carousel.add_theme_constant_override("separation", 6)
 	_carousel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2610,8 +2635,40 @@ func _update_carousel_highlight() -> void:
 			num.modulate = Color(1, 1, 1, 0.45)
 			code.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
 			code.modulate = Color(1, 1, 1, 0.6)
+	_fit_carousel()
 	if cur >= 0 and cur < _carousel_cells.size():
 		_juice_pop(_carousel_cells[cur]["panel"], 1.18)
+
+## Keeps the strip clear of the ammo: with more guns than there is room for it shows
+## the one in hand and its neighbours in the rack. In half a screen it also moves
+## to the left, between the edge and the ammo.
+func _fit_carousel() -> void:
+	if _carousel_bar == null or _wm == null:
+		return
+	var ammo := (weapon_label.get_parent() as Control).get_combined_minimum_size().x + 24.0 + 12.0
+	var narrow := size.x < NARROW
+	_carousel_bar.offset_left = 24.0 if narrow else ammo
+	_carousel_bar.offset_right = -ammo
+	var room := size.x + _carousel_bar.offset_right - _carousel_bar.offset_left
+	var gap := float(_carousel.get_theme_constant("separation"))
+	var n := _carousel_cells.size()
+	var lo := clampi(_wm.current_index, 0, maxi(n - 1, 0))
+	var hi := lo - 1
+	var left_next := false
+	# Outwards from the gun in hand, a neighbour on each side in turn.
+	while lo > 0 or hi < n - 1:
+		left_next = (left_next or hi >= n - 1) and lo > 0
+		var i := lo - 1 if left_next else hi + 1
+		room -= (_carousel_cells[i]["panel"] as Control).get_combined_minimum_size().x + gap
+		if room < -gap:
+			break
+		if left_next:
+			lo = i
+		else:
+			hi = i
+		left_next = not left_next
+	for i in n:
+		(_carousel_cells[i]["panel"] as Control).visible = i >= lo and i <= hi
 
 ## Pop the whole strip to full brightness, then ease it back to a dim resting
 ## glow so it stays glance-able without dominating the screen.
