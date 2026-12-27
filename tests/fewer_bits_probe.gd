@@ -96,7 +96,6 @@ func _ways() -> void:
 	var who := Dummy.new()
 	who.add_to_group("player")
 	add_child(who)
-	GameState.register_player(who) if GameState.has_method("register_player") else null
 	await _ticks(2)
 	var b := _boss(who)
 	await _ticks(2)
@@ -132,7 +131,6 @@ func _ways() -> void:
 			_check(hit > 0 and share <= most, "  %d %% of the floor round it" % roundi(share * 100.0))
 	b.queue_free()
 	who.remove_from_group("player")
-	GameState.unregister_player(who) if GameState.has_method("unregister_player") else null
 	who.queue_free()
 	await _ticks(2)
 
