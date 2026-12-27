@@ -185,7 +185,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_desert.tscn",
 	"res://scenes/levels/level_neon.tscn",
 	"res://scenes/levels/level_guardrails.tscn", # The Construct: a world a model dreams only while you look at it
-	"res://scenes/levels/level_hivemind.tscn",   # Geofenced Signal Jamming: jam beacons strip shields off the hive-mind flankers
+	"res://scenes/levels/level_hivemind.tscn",   # Relay Node 9: ants that follow your trail, and jam beacons that strip the shields off the hive
 	"res://scenes/levels/level_airgap.tscn",     # The Air Gap: 1.8 cm tall on a night-shift desk, type the password by jumping on the keys
 	"res://scenes/levels/level_crucible.tscn",
 	"res://scenes/levels/level_lava_world.tscn",
@@ -846,6 +846,18 @@ func note_forgotten(world_pos: Vector3) -> void:
 	if stat_forgotten == OBJECT_PERMANENCE:
 		object_permanence.emit()
 
+## An ant of Relay Node 9 has walked round a ring until it fell over (AntColony).
+const WALKED_BONUS := 60
+func note_walked(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(WALKED_BONUS)
+	environmental_kill.emit("mill", world_pos)
+
+func note_circular() -> void:
+	if current_state == State.PLAYING:
+		circular_reasoning.emit()
+
 ## A car of Route 7 went up (RoboCar), the `n`th in its lane within three seconds: each pays more than the last.
 const PILEUP_BONUS := 60
 const PHANTOM_BRAKING := 4 ## cars in one
@@ -1012,7 +1024,7 @@ func _try_mark_bounty() -> void:
 		# Never a robot on the player's side (hijacked, or an escorted ALIGNED
 		# unit, which is so for good): the player's fire passes through it.
 		if e is EnemyBase and e.score_value < 1000 and e.state != EnemyBase.State.DEAD \
-				and not e.is_bounty and not e.hijacked and e.hp != null and e.hp.is_alive():
+				and not e.is_bounty and not e.hijacked and not e.is_in_group("no_bounty") and e.hp != null and e.hp.is_alive():
 			candidates.append(e)
 	if candidates.size() < BOUNTY_MIN_ENEMIES:
 		_bounty_cd = 4.0 # not enough of a fight yet — check back soon
@@ -3172,6 +3184,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal circular_reasoning ## ten ants of Relay Node 9 went round in one ring at once (AntColony, Achievements)
 signal object_permanence ## three robots of one level looked away from until they were sheep (ForgetfulWorld, Achievements)
 signal phantom_braking ## four self-driving cars in one pile-up (RoboCar, Achievements)
 signal garbage_out ## a player has blown weights up under five robots of one level (ModelMerge, Achievements)

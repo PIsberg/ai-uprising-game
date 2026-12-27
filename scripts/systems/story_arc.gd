@@ -155,7 +155,7 @@ const BEATS := {
 	"hivemind": {
 		"act": 4,
 		"trace": "Half a key. The other half lives in Relay Node 9, the hive network every shielded flanker answers to.",
-		"tagline": "Relay Node 9. The hive shields its own. Jam the network, purge the node, and the key is whole.",
+		"tagline": "Relay Node 9. The hive shields its own, and its ants are blind: they follow your trail wherever it goes, and a ring goes nowhere. Purge the node, and the key is whole.",
 		"lead": "The key is whole. What it opens is not on any network.",
 	},
 	"airgap": {

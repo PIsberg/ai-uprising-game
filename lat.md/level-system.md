@@ -363,7 +363,7 @@ A `destroy_core` task with `jam_shielded` is immune until one of the player's ja
 
 * A JamZone only detects the enemy layer and a core sits on the world layer, so the core measures its own distance to live `jam_zone` nodes each frame and toggles `Damageable.invulnerable`.
 * A hit on the closed shield flares the bubble and teaches the move once ("plant a jam beacon on it").
-* Only author it on a level with a `jammer` def, or the core can never die. Relay Node 9 (hivemind) stages the HIVE PRIME behind two of them.
+* Only author it on a level with a `jammer` def, or the core can never die. Relay Node 9 (hivemind) stages the HIVE PRIME behind two of them and [[level-system#The Colony]].
 * `tests/jam_relay_probe` covers the shield rules against an unshielded control, the jammer invariant, and the staged PRIME on the built level.
 
 ## Time Slip
@@ -631,6 +631,22 @@ Level `guardrails` is a sheet of 11 x 15 cells that a model makes up while someb
 * **GROUND TRUTH** is the landmark past the skyline, the one thing there that nobody dreams: it shows which way is on, and whether a gate has moved.
 * **Flicker**: a new cell comes out of 25 cm squares that change colour 12 times a second. Both shaders take `flash` from `GraphicsSettings.flash_intensity`, and at 0 the squares stand still.
 * **How hard** it is for the bot (`tests/forgetful_playtest`): on NORMAL 6 of 6 seeds got through in 71 to 110 s with 1 to 4 deaths, on HARD 1 of 2 within its limit of 6 deaths (5 and 9). Drones, seekers and the noise share the kills.
+
+## The Colony
+
+The ants of level `hivemind` are blind: they follow the trail a player's feet leave, and a player who runs a ring back onto that trail and walks off has them go round in it until they drop.
+
+`AntTrail` (`scripts/systems/ant_trail.gd`) is the trail as geometry; `AntColony` (`scripts/systems/ant_colony.gd`, def key `colony`, task type `colony`) has the nests, the ants and what is drawn on the floor (`ant_trail.gdshader`).
+
+* **The trail** is a step every 0.6 m on whatever floor the feet touch, for 26 s. A sprint and a jump leave gaps that ants look across (5 m); a longer one they take for the end of it. Who stands still is smelled for as long as they stand.
+* **A ring** closes where the trail comes within 1 m of itself after 14 to 70 m on the same floor. In 40 minutes of a random fight one that nobody meant closed about once a minute.
+* **A nest** has 8 ants times the difficulty's count (7 on NORMAL, 10 on HARD) and sends one scout, two when a nest is gone, three when two are. A scout within 2.6 m of a trail runs home, laying a line; there the rest come out and go back along it. Shot on its way home it tells nobody.
+* **An ant** bites whoever is within 3.2 m, a scout within 1.3. For that it has its own mind (`EnemyBase.driver` null) for 1.8 s, and then it has to smell for the trail again. Otherwise the colony puts it on its line itself: no path, no push of the physics.
+* **Shot** it is printed again after 9 s, and pays 10 instead of 35 the second time. **In a ring** it tires after 10 to 14 s, falls on its back (+60) and is one less for its nest. A nest with none left falls, which is the task; three of them, and the two mesh relays, bring the HIVE PRIME.
+* **The DEBUGGER** is a MENDER with the colony for its `driver`. Once a nest has fallen it flies to the ring with the most ants in it, if there are two or more, and opens it after 4 s over it. Shot down, the next comes after 20 s.
+* **Jam beacons** wipe the trail within their radius and open a ring they touch. An EMP stops an ant and it walks on after; a hijacked, thrown or rogue one is let go, and printed again.
+* **The robots** are made while the level loads and used again (`phase_out`), since one takes 5 ms to make. They are in group `no_bounty`: a BOUNTY on a robot that may be back in its nest cannot be claimed.
+* **How hard** it is for the bot (`tests/jamming_playtest`, `--fixed-fps 60`): 4 of 4 seeds on NORMAL in 125 to 243 s, 2 of 2 on HARD in 155 and 236 s, with 4 to 8 rings. Before the colony it took 52 to 78 s.
 
 ## Route 7
 

@@ -55,6 +55,9 @@ res://tests/convoy_probe.tscn
 # The Construct: what is out of sight is made anew; the rule, and the level as built.
 res://tests/forgetful_field_probe.tscn
 res://tests/forgetful_world_probe.tscn
+# Relay Node 9's ants: the trail and the rings in it, and the colony that walks them
+res://tests/ant_trail_probe.tscn
+res://tests/ant_colony_probe.tscn
 # Route 7: what the cars read on a sign that was shot at, and what they do about it
 res://tests/route7_probe.tscn
 # Route 7's toll: a CAPTCHA answered with a gun, and the hauler that waits for it

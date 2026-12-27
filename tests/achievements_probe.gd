@@ -182,6 +182,9 @@ func _run() -> void:
 	_check("four rules are not TRANSFER LEARNING yet", not _has("transfer_learning"))
 	GameState.transferred.emit(5)
 	_check("TRANSFER LEARNING comes with the fifth", _has("transfer_learning"))
+	_check("CIRCULAR REASONING not before ten ants walk in one ring", not _has("circular_reasoning"))
+	GameState.note_circular()
+	_check("CIRCULAR REASONING comes with them", _has("circular_reasoning"))
 	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))

@@ -22,7 +22,7 @@ const RANGE := 32.0
 const HOLD := 2.0
 const COLOR := Color(0.55, 1.0, 0.72)
 ## EMP and hijack are the player's doing: show them even inside the global gap.
-const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "perplexed", "creative", "erased", "merge", "jailbreak", "collapse", "motion", "objection", "adjourned"]
+const PRIORITY := ["emp", "hardened", "hijack", "overfit", "ood", "perplexed", "creative", "erased", "merge", "mill", "jailbreak", "collapse", "motion", "objection", "adjourned"]
 
 const LINES := {
 	"alert": [
@@ -106,6 +106,25 @@ const LINES := {
 		"merging without reading the diff",
 		"loading checkpoint, still warm",
 		"0.5 me, 0.5 him, 1.0 problem",
+	],
+	"mill": [
+		"following the one ahead",
+		"the one ahead is following me",
+		"i have seen this screw before",
+		"everybody goes this way. it must be right",
+		"while true: march()",
+		"nearly there. nearly there. nearly",
+	],
+	"scent": [
+		"smells of human. telling everyone",
+		"found something. nobody step on me",
+		"new gradient. following it home",
+	],
+	"debug": [
+		"infinite loop found. setting a breakpoint",
+		"who wrote this. oh. a human",
+		"step over. step over. step over",
+		"it works on my machine",
 	],
 	"perplexed": [
 		"p = 0.04. it did it anyway",

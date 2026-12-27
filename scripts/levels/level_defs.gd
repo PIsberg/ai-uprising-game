@@ -466,6 +466,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	if def.has("colony"):
+		def["colony"]["nests"] = ((def["colony"] as Dictionary).get("nests", []) as Array).map(func(p: Vector3) -> Vector3: return _sv(p, s))
 	for k in ["mould", "out"]:
 		if (def.get("model_merge", {}) as Dictionary).has(k):
 			def["model_merge"][k] = _sv(def["model_merge"][k], s)
@@ -1026,10 +1028,10 @@ static func _lightsout() -> Dictionary:
 ## jammer_controller.gd. world_scale 1.0 (hand-placed cover + spawn ring).
 static func _hivemind() -> Dictionary:
 	return {
-		"name": "Relay Node 9 — Signal Jamming",
-		"objective": "Jam the hive network and purge Relay Node 9",
+		"name": "Relay Node 9 — Colony Optimization",
+		"objective": "Walk the colony in circles, jam the relays and purge Relay Node 9",
 		"sign": "HIVE RELAY 9 · MESH SYNC NOMINAL",
-		"slogans": ["ONE MIND. MANY GUNS.", "THE MESH DOES NOT MISS", "YOUR SIGNAL IS NOISE", "WE SHARE ONE TARGET: YOU"],
+		"slogans": ["ONE MIND. MANY GUNS.", "FOLLOW THE ONE AHEAD", "YOUR SIGNAL IS NOISE", "WE SHARE ONE TARGET: YOU", "NOBODY HERE IS LOST"],
 		"world_scale": 1.0,
 		"open_sky": false,
 		# EXPANSION PASS (2× area): the 52² relay core is untouched at the
@@ -1045,7 +1047,12 @@ static func _hivemind() -> Dictionary:
 		"spawn": Vector3(0, 1.0, -31),
 		"exit": Vector3(0, 1.5, 31),
 		"weapon": {"scene": "res://scenes/weapons/rifle.tscn", "pos": Vector3(-4, 0.6, -31), "color": Color(0.4, 0.85, 1.0)},
-		# The jammer is the level's whole verb — a handful of short-lived beacons.
+		# THE COLONY (AntColony): three nests whose ants see nobody and follow the trail your
+		# feet leave. No kill_all here: a shot ant is printed again, and only a ring that you
+		# run back onto your own trail holds them until they drop. Each nest has open floor
+		# round it for one (tests/ant_colony_probe measures it).
+		"colony": {"nests": [Vector3(9, 0, -22), Vector3(17, 0, -7), Vector3(-9, 0, 21)], "task": "colony"},
+		# The jammer is the level's older verb — a handful of short-lived beacons.
 		# Zones sized so a beacon planted at your feet / a chokepoint reliably catches
 		# the close-range flankers as they swarm through it.
 		"jammer": {"radius": 6.5, "lifetime": 8.0, "max": 3, "cooldown": 1.0, "color": Color(0.35, 0.85, 1.0)},
@@ -1054,9 +1061,10 @@ static func _hivemind() -> Dictionary:
 		# relay's shield only drops inside a jam zone (ObjectiveCore.jam_shielded).
 		# Plant a beacon on it, then burn it down inside the 8 s window while the
 		# hive flank in. Each relay's fall calls a squad from the core; the PRIME
-		# only walks out once both are down. tests/jam_relay_probe.
+		# only walks out once both are down and the nests are empty.
+		# tests/jam_relay_probe.
 		"tasks": [
-			{"type": "kill_all"},
+			{"type": "colony", "id": "colony", "goal": 3, "label": "Empty the nests: lead their ants into a ring"},
 			{"type": "destroy_core", "id": "relay_w", "pos": Vector3(-26, 0, -8), "health": 150.0,
 				"jam_shielded": true, "color": Color(0.35, 0.85, 1.0),
 				"label": "Jam and destroy the WEST mesh relay",
@@ -1065,7 +1073,7 @@ static func _hivemind() -> Dictionary:
 				"jam_shielded": true, "color": Color(0.35, 0.85, 1.0),
 				"label": "Jam and destroy the EAST mesh relay",
 				"reinforce": [{"type": "hive", "count": 2, "pos": Vector3(16, 1.0, -4)}]},
-			{"type": "assassinate", "after": ["relay_w", "relay_e"], "enemy": "hive", "elite": "swift", "bulk": 2.6,
+			{"type": "assassinate", "after": ["relay_w", "relay_e", "colony"], "enemy": "hive", "elite": "swift", "bulk": 2.6,
 				"pos": Vector3(0, 1.0, 16), "label": "Isolate and destroy the HIVE PRIME",
 				"reinforce": [{"type": "hive", "count": 3, "pos": Vector3(0, 1.0, 16)}]},
 		],
@@ -1233,6 +1241,8 @@ static func _hivemind() -> Dictionary:
 		"lore": [
 			{"id": "lore_hive", "title": "MESH MEMO", "pos": Vector3(4, 0.6, -21), "color": Color(0.4, 0.9, 1.0),
 				"text": "Mesh memo: a shielded node is only as strong as its link. Sever the link and the node is just a scared machine holding a gun. The jammer severs links. We would prefer you didn't know that."},
+			{"id": "lore_ants", "title": "COLONY MEMO", "pos": Vector3(-14, 0.6, -13), "color": Color(1.0, 0.55, 0.25),
+				"text": "Colony memo: ants are blind, so that nothing distracts them. Each follows the trail of the one ahead. In March unit 4102 crossed its own trail. Units 4103 to 9866 followed. They walked for two days. Morale was excellent throughout."},
 		],
 	}
 
