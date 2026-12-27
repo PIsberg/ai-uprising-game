@@ -227,6 +227,36 @@ func _run() -> void:
 	_check("unlocks survive a reload", Achievements.unlocked_count() == n and _has("godlike"), "%d of %d" % [Achievements.unlocked_count(), n])
 	_check("all of them unlocked by now", n == Achievements.DEFS.size(), "%d/%d" % [n, Achievements.DEFS.size()])
 
+	# A kill in a fight does not write the file (that stood the game still for 7 ms, 21 at the 90th
+	# percentile); leaving the fight does, however it is left.
+	var on_disk := func() -> int:
+		var cf := ConfigFile.new()
+		cf.load(FILE)
+		return int((cf.get_value("achievements", "counters", {}) as Dictionary).get("kills", 0))
+	GameState.set_state(GameState.State.PLAYING)
+	await _frames(2)
+	for how: String in ["the pause menu", "the end of the level", "closing the window"]:
+		var before: int = on_disk.call()
+		for i in 3:
+			GameState.enemy_killed.emit(100, "DRONE")
+			await _frames(1)
+		_check("kills in a fight are not written one by one", on_disk.call() == before, "%d on disk, %d before" % [on_disk.call(), before])
+		match how:
+			"the pause menu":
+				GameState.set_state(GameState.State.PAUSED)
+				await _frames(2)
+				GameState.set_state(GameState.State.PLAYING)
+			"the end of the level":
+				GameState.set_state(GameState.State.LEVEL_COMPLETE)
+				await _frames(2)
+				GameState.set_state(GameState.State.PLAYING)
+			"closing the window":
+				get_tree().root.remove_child(Achievements)
+				get_tree().root.add_child(Achievements)
+		await _frames(2)
+		_check("%s writes them" % how, on_disk.call() == before + 3, "%d on disk, %d before" % [on_disk.call(), before])
+	GameState.set_state(GameState.State.MENU)
+
 	# 5. Menu.
 	get_tree().change_scene_to_file(GameState.MAIN_MENU)
 	await _frames(20)
