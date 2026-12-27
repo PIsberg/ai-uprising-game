@@ -5,8 +5,9 @@ extends Node3D
 ##   - armed and open while the player is outside;
 ##   - stepping inside raises the door and announces it;
 ##   - wave 1 warps in inside the room; killing it brings wave 2; the door
-##     holds until the last wave robot is down, then drops, pays BONUS and
+##     holds until the last wave robot is gone, then drops, pays BONUS and
 ##     pops the safe's supplies; a cleared zone never re-seals;
+##   - a robot that is taken out of the level alive counts as gone;
 ##   - a death mid-lockdown drops the door and re-arms the zone;
 ##   - MAX_LOCK seconds sealed releases it whatever is left (no soft-lock).
 ## Campaign pass: on every level whose open building authors a lockdown, the
@@ -151,9 +152,9 @@ func _unit() -> void:
 	_check(await _wait_wave(z, 1, 1, 6.0), "killing it brings wave 2 (wave %d)" % z.wave)
 	_check(not z.doors[0].is_open, "the door holds through the waves")
 	var s0 := GameState.score
-	_kill_wave(z)
+	z.live[0].queue_free() # nobody shot it: the array still holds what is left of it
 	await _seconds(LockdownZone.WAVE_GAP + 0.6)
-	_check(z.doors[0].is_open and z.phase == LockdownZone.Phase.CLEARED, "the last kill drops the door (phase %d)" % z.phase)
+	_check(z.doors[0].is_open and z.phase == LockdownZone.Phase.CLEARED, "the last one gone, by whatever took it, drops the door (phase %d)" % z.phase)
 	_check(GameState.score - s0 >= LockdownZone.BONUS, "and pays the bonus (+%d)" % (GameState.score - s0))
 	_check(_pickups_near(z.global_position, 4.0) >= 2, "and pops the safe (%d pickups)" % _pickups_near(z.global_position, 4.0))
 	await _seconds(2.0)

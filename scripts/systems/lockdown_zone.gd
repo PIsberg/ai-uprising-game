@@ -128,7 +128,8 @@ func _physics_process(delta: float) -> void:
 				GameState.skirmish_event.emit("LOCKDOWN TIMEOUT", "Security lost the feed. The doors are open.")
 				release(false)
 				return
-			live = live.filter(func(r: EnemyBase) -> bool:
+			# untyped: a freed robot cannot be passed as an EnemyBase, and the door never opened
+			live = live.filter(func(r: Variant) -> bool:
 				return is_instance_valid(r) and r.state != EnemyBase.State.DEAD and r.hp != null and r.hp.is_alive())
 			if spawned_this_wave >= _wave_size and live.is_empty():
 				_t += delta
