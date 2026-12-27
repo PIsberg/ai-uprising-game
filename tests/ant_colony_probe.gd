@@ -398,6 +398,7 @@ func _cost() -> void:
 	await _run_to(_circle(Vector3(6, 0, -10), 4.0))
 	var ring: AntTrail.Ring = (_c.trails.values()[0] as AntTrail).rings.back()
 	_c.most_round = 0
+	said["n"] = 0 # ten of the 18 may have been round one by themselves meanwhile
 	for a: AntColony.Ant in _c.ants.filter(func(x: AntColony.Ant) -> bool: return x.does != AntColony.Does.BACK).slice(0, 12):
 		a.ring = ring
 		ring.ants += 1
