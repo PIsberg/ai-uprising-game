@@ -883,6 +883,15 @@ func note_rounding_error(world_pos: Vector3) -> void:
 	environmental_kill.emit("rounded", world_pos)
 	rounding_error.emit()
 
+## APEX ENDOFRAME called a gun with nothing in it (ToolUse).
+const BAD_CALL_BONUS := 250
+func note_bad_call(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(BAD_CALL_BONUS)
+	environmental_kill.emit("bad_call", world_pos)
+	bad_call.emit()
+
 func note_circular() -> void:
 	if current_state == State.PLAYING:
 		circular_reasoning.emit()
@@ -3214,6 +3223,7 @@ signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
 signal rounding_error ## BEHEMOTH-X was brought down at one bit (FewerBits, Achievements)
+signal bad_call ## APEX ENDOFRAME got a gun without a magazine (ToolUse, Achievements)
 signal one_stone ## DAVID brought GOLIATH down himself (Distillation, Achievements)
 signal corrupt_save ## a target came out of a save that a player had spoilt (SaveState, Achievements)
 signal circular_reasoning ## ten ants of Relay Node 9 went round in one ring at once (AntColony, Achievements)

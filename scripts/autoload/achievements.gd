@@ -42,6 +42,7 @@ const DEFS := {
 	"ground_truth": {"title": "GROUND TRUTH", "desc": "In one level, bring down 5 robots that had been taken out of the picture."},
 	"circular_reasoning": {"title": "CIRCULAR REASONING", "desc": "Have 10 ants go round in one ring at once."},
 	"rounding_error": {"title": "ROUNDING ERROR", "desc": "Have BEHEMOTH-X cast down to one bit, and bring it down."},
+	"bad_call": {"title": "INVALID ARGUMENTS", "desc": "Let APEX ENDOFRAME take a gun with nothing in it."},
 	"one_stone": {"title": "ONE STONE", "desc": "Teach DAVID all three moves of GOLIATH-IX and let him end it."},
 	"corrupt_save": {"title": "DO NOT SWITCH OFF", "desc": "Hurt a target while it is saving, then bring it down: it is put back from a corrupt save."},
 	"object_permanence": {"title": "OBJECT PERMANENCE", "desc": "In one level, look away from 3 robots until they are something else."},
@@ -119,6 +120,7 @@ func _ready() -> void:
 	GameState.garbage_out.connect(func(): unlock("garbage_out"))
 	GameState.circular_reasoning.connect(func(): unlock("circular_reasoning"))
 	GameState.rounding_error.connect(func(): unlock("rounding_error"))
+	GameState.bad_call.connect(func(): unlock("bad_call"))
 	GameState.one_stone.connect(func(): unlock("one_stone"))
 	GameState.corrupt_save.connect(func(): unlock("corrupt_save"))
 	GameState.object_permanence.connect(func(): unlock("object_permanence"))

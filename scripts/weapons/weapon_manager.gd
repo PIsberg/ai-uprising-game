@@ -8,6 +8,8 @@ signal weapon_changed(weapon: Weapon)
 signal ammo_changed(mag: int, reserve: int)
 signal weapon_added(weapon: Weapon) ## A new weapon was picked up at runtime.
 signal weapon_removed(weapon: Weapon) ## A salvage gun ran dry and was tossed out of the rack.
+signal weapon_lent(weapon: Weapon) ## Something took it out of the rack for a while (lend).
+signal weapon_back(weapon: Weapon) ## And here it is again (give_back).
 
 @export var weapon_scenes: Array[PackedScene] = []
 @export var start_index: int = 0
@@ -68,6 +70,7 @@ const KICK_MAX_DAMPING := 80.0
 
 var _thermal: ThermalScope ## the Longshot's view through walls
 var external_kick_pos: Vector3 = Vector3.ZERO
+var pull: Vector3 = Vector3.ZERO ## something draws the gun in hand away from you (ToolUse)
 var block_ads: bool = false
 
 
@@ -224,7 +227,7 @@ func _sort_by_power() -> void:
 
 ## True if a weapon spawned from this scene path is already in the rack.
 func _owns_scene_path(path: String) -> bool:
-	for w in weapons:
+	for w in weapons + lent:
 		if w.scene_file_path == path:
 			return true
 	return false
@@ -234,7 +237,7 @@ func add_weapon(scene: PackedScene, equip: bool = true) -> bool:
 	if scene == null:
 		return false
 	# Already owned? Just top up its reserve.
-	for w in weapons:
+	for w in weapons + lent:
 		if w.scene_file_path == scene.resource_path:
 			if w.data:
 				w.reserve = w.data.reserve_max
@@ -250,6 +253,46 @@ func add_weapon(scene: PackedScene, equip: bool = true) -> bool:
 	if equip or current == null:
 		_equip(weapons.find(nw))
 	return true
+
+# ---------- LENT: a gun that something else has for a while (ToolUse) ----------
+var lent: Array[Weapon] = [] ## out of the rack, but still this player's
+
+## Out of the rack, and the next best loaded gun into your hands. Returns the rounds that were in
+## it, or -1 if it stays: nobody is left without a gun.
+func lend(w: Weapon) -> int:
+	if w == null or not weapons.has(w) or weapons.size() < 2:
+		return -1
+	var held := current
+	var slot := weapons.find(w)
+	var rounds := w.hand_over()
+	weapons.erase(w)
+	lent.append(w)
+	_watch_rack = weapons.size() # an intended removal, not a lost weapon
+	current_index = weapons.find(held) if held != w else -1
+	weapon_lent.emit(w)
+	if current_index < 0:
+		var next := maxi(0, slot - 1)
+		for i in weapons.size(): # down from the one that went, then round
+			var at := wrapi(slot - 1 - i, 0, weapons.size())
+			if weapons[at].mag + weapons[at].reserve > 0:
+				next = at
+				break
+		_equip(next)
+	return rounds
+
+## Back into its slot, stowed. `full`: with every round in it, or it fills up as a holstered gun does.
+func give_back(w: Weapon, full := false) -> void:
+	lent.erase(w)
+	if not is_instance_valid(w) or weapons.has(w):
+		return
+	if full:
+		w.mag = w.eff_mag_size()
+	weapons.append(w)
+	_sort_by_power()
+	_watch_rack = weapons.size()
+	weapon_back.emit(w)
+	if not full:
+		w.start_reload()
 
 # ---------- SALVAGE: a heavy robot's own gun, for one magazine (Salvage) ----------
 var _pre_salvage: Weapon = null ## what you held before the salvage, re-armed when it's tossed
@@ -571,7 +614,7 @@ func _process(delta: float) -> void:
 	br *= 1.0 - _current_ads_lerp
 
 	# Apply final position and rotation (sway + bob + breath + recoil kick + poses + external punch)
-	position = target_pos + (_sway_offset + _bob_offset) * steady + breath_pos + _kick_pos + SPRINT_POSE_POS * sp + BRACE_POSE_POS * br + external_kick_pos
+	position = target_pos + (_sway_offset + _bob_offset) * steady + breath_pos + _kick_pos + SPRINT_POSE_POS * sp + BRACE_POSE_POS * br + external_kick_pos + pull
 	rotation.x = _sway_rotation.x * steady + _kick_rot.x + breath_rot.x + SPRINT_POSE_ROT.x * sp + BRACE_POSE_ROT.x * br
 	rotation.y = _sway_rotation.y * steady + _kick_rot.y + SPRINT_POSE_ROT.y * sp
 	rotation.z = _sway_rotation.z * steady + _kick_rot.z + breath_rot.z + external_roll + SPRINT_POSE_ROT.z * sp + BRACE_POSE_ROT.z * br

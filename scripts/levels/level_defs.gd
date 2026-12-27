@@ -5925,6 +5925,9 @@ static func _grok() -> Dictionary:
 		# Every hit on half of it is a vote. Its roof can be reached from the watchtower
 		# while LOW GRAVITY holds. tests/crowd_vote_probe.
 		"crowd_vote": {"pos": Vector3(0, 5.6, 0), "until": "core"},
+		# APEX ENDOFRAME takes the gun in your hand and fires what is in it, until a call hangs
+		# on an empty one. It has "bulk" times its health here. tests/tool_use_probe.
+		"tool_use": {"bulk": 5.0},
 		# Spilled reactor plasma carves the black-site floor into a forced path.
 		"lava": [
 			{"pos": Vector3(-9,0,-8), "size": Vector2(34,3.5), "color": Color(1.0,0.3,0.22), "dmg": 18.0},

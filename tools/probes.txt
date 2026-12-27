@@ -186,6 +186,8 @@ res://tests/floor_mark_probe.tscn
 res://tests/smasher_tell_probe.tscn
 # BEHEMOTH-X is cast again with fewer bits and fewer ways to strike: what is lit is what is hit.
 res://tests/fewer_bits_probe.tscn
+# APEX ENDOFRAME calls the gun in the player's hand; a lent gun always comes back.
+res://tests/tool_use_probe.tscn
 # A first-time hint fits the screen, is held long enough to read and survives other toasts.
 res://tests/hint_read_probe.tscn
 # Revived 2026-10-08: had gone stale outside the suite (firewall layer, callout text, retunes).

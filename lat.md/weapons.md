@@ -8,6 +8,7 @@ The `WeaponManager` resides under the player's camera:
 * Resolves the list of active weapons from player inventories.
 * Automatically sorts weapon instances from weakest to strongest.
 * Spawns projectile nodes and handles hitscan raycasting.
+* `lend(w)` takes a gun out of the rack for a while (into `lent`) and returns the rounds in it, 0 in the middle of a reload, -1 for the last gun, which stays. `give_back(w, full)` puts it back into its slot, stowed. `weapon_lent` and `weapon_back` tell the HUD. A lent gun still counts as owned: another of its kind on the floor is ammo for it, and a box of ammo fills its reserve. Used by [[level-system#Tool Use]].
 
 ## Weapon Resources
 Defines the custom resource configuration files that govern weapon attributes.

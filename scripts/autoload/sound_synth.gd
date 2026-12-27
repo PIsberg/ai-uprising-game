@@ -182,6 +182,10 @@ func _register_jobs() -> void:
 	_job("ladle_hit", _ladle_hit.bind(1.5))
 	_job("quant_cast", _quant_cast.bind(1.7))
 	_job("quant_step", _quant_step.bind(0.16))
+	_job("tool_call", _tool_call.bind(1.7))
+	_job("tool_take", _tool_take.bind(0.5))
+	_job("tool_hang", _tool_hang.bind(1.3))
+	_job("tool_back", _tool_back.bind(0.45))
 	_job("weights_land", _weights_land.bind(1.1))
 	_job("weights_merge", _weights_merge.bind(1.0))
 	_job("weights_up", _weights_up.bind(0.5))
@@ -2860,6 +2864,70 @@ func _quant_cast(duration: float) -> AudioStreamWAV:
 			if t > hit:
 				s += sin(TAU * (300.0 + 90.0 * hit) * (t - hit)) * exp(-(t - hit) * 34.0) * 0.35
 		_write(bytes, i, s * minf(1.0, (duration - t) * 7.0))
+	return _to_stream(bytes)
+
+## A magnet that finds your gun: a hum that climbs an octave and a half and beats faster and faster.
+func _tool_call(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var a := 0.0
+	var b := 0.0
+	var beat := 0.0
+	for i in n:
+		var u := float(i) / n
+		var f := 74.0 * pow(2.0, 1.5 * u)
+		a += TAU * f / SR
+		b += TAU * f * 2.01 / SR
+		beat += TAU * lerpf(5.0, 24.0, u * u) / SR
+		var s := (sin(a) * 0.5 + sin(b + 1.4 * sin(a)) * 0.32) * (0.6 + 0.4 * sin(beat))
+		_write(bytes, i, s * minf(1.0, u * 9.0) * (0.45 + 0.55 * u) * minf(1.0, (1.0 - u) * 30.0))
+	return _to_stream(bytes)
+
+## And has it: steel on steel, and the click of something that locks.
+func _tool_take(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 90.0) * 0.7
+		for k: Vector3 in [Vector3(1170.0, 16.0, 0.3), Vector3(1823.0, 21.0, 0.22), Vector3(2710.0, 28.0, 0.14)]:
+			s += sin(TAU * k.x * t) * exp(-t * k.y) * k.z
+		if t > 0.13:
+			s += rng.randf_range(-1.0, 1.0) * exp(-(t - 0.13) * 200.0) * 0.5 + sin(TAU * 640.0 * (t - 0.13)) * exp(-(t - 0.13) * 40.0) * 0.3
+		_write(bytes, i, s * minf(1.0, (duration - t) * 20.0))
+	return _to_stream(bytes)
+
+## It waits for an answer that does not come: two falling tones, and a fan that runs down.
+func _tool_hang(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var fan := 0.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: Vector2 in [Vector2(0.0, 466.0), Vector2(0.19, 311.0)]:
+			if t > k.x:
+				s += signf(sin(TAU * k.y * (t - k.x))) * exp(-(t - k.x) * 11.0) * 0.26
+		fan += TAU * 210.0 * exp(-t * 1.9) / SR
+		low = lerpf(low, rng.randf_range(-1.0, 1.0), 0.2)
+		s += (sin(fan) * 0.3 + low * 0.5 * absf(sin(fan * 0.5))) * exp(-t * 1.6)
+		_write(bytes, i, s * minf(1.0, t * 200.0) * minf(1.0, (duration - t) * 8.0))
+	return _to_stream(bytes)
+
+## A gun slaps back into its holster.
+func _tool_back(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 60.0) * 0.45 + sin(TAU * 170.0 * t) * exp(-t * 26.0) * 0.5
+		if t > 0.09:
+			s += sin(TAU * 880.0 * (t - 0.09)) * exp(-(t - 0.09) * 18.0) * 0.22 + sin(TAU * 1320.0 * (t - 0.09)) * exp(-(t - 0.09) * 22.0) * 0.14
+		_write(bytes, i, s * minf(1.0, (duration - t) * 20.0))
 	return _to_stream(bytes)
 
 ## It snaps round: a relay the size of a door.

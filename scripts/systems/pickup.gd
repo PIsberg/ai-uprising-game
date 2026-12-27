@@ -136,8 +136,8 @@ func _on_body_entered(body: Node) -> void:
 		Kind.AMMO:
 			var wm := body.get_node_or_null("Head/Camera3D/WeaponHolder")
 			if wm:
-				# Top up every weapon's reserve, not just the equipped one.
-				for w in wm.weapons:
+				# Top up every weapon's reserve, not just the equipped one, and those a robot has (ToolUse).
+				for w in wm.weapons + wm.lent:
 					if w and w.has_method("add_ammo"):
 						w.add_ammo(amount)
 			var got_grenade := false

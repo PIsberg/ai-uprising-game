@@ -659,6 +659,20 @@ BEHEMOTH-X, the boss of level `crucible`, is cast again with fewer bits whenever
 * **The cubes** are the cells of 0.36, 0.85 and 1.9 m that its surface goes through, taken from the mesh when the level loads (`take_cells`, about 60 ms), a `MultiMesh` per limb and cast on the limb itself: 1762, 321 and 92 of them. `shaders/voxel_robot.gdshader` colours each from its place in the robot's own picture.
 * **How hard** it is for the bot (`tests/fewer_bits_playtest`, `--fixed-fps 60`), 5 seeds each on NORMAL: 37 to 100 s and hit by 29 of 159 blows of the last three casts when it steps between the lanes, 36 to 62 s and 42 of 124 when it does not. 7 of the 10 came to one bit. Without the rule 35 to 45 s. HARD: 54 and 109 s, EASY: 26 and 31 s.
 
+## Tool Use
+
+APEX ENDOFRAME, the boss of level `grok`, calls the gun in a player's hand as a tool and fires it at them until it is empty (def key `tool_use`).
+
+`ToolUse` (`scripts/systems/tool_use.gd`) waits for the `EnemyTerminator` to rise, multiplies its health by `bulk` and then calls: rest 7 s, a cord of 1.6 s (2.2 on EASY, 1.25 on HARD) to whatever is in the hand at the end of it, and at most 12 s with it.
+
+* **A lent gun** is out of the player's rack but still theirs: [[weapons#Weapon Manager]] keeps it in `lent`. It comes back when its rounds are spent, and full when ENDOFRAME falls or the rule goes. The last gun is never taken.
+* **It fires with that gun's data** (`does`): 6 + 0.12 of a shot's damage, by the gun's own rate, spread, pellets and falloff, at most 30 a second (18 on EASY, 40 on HARD). Its aim travels at 5.8 m/s, so 19 % of a pistol's rounds hit somebody who runs and 68 % somebody who stands (9 runs of the probe, 14 m). The optic lance rests meanwhile, the cannons do not.
+* **Four ways out:** hold a weak gun; be out of its sight for 0.35 s, and the call times out; shoot the gun loose (150 HP); or be reloading at the end of the cord. Then the gun has no magazine and the call hangs: 4.5 s, 3 times the damage, `GameState.note_bad_call`. A salvage gun is a tool it does not know: 2 s, twice the damage.
+* **It does not hang by accident:** it only calls guns that are 0.6 full and not reloading, so an empty one is the player's doing in those 1.6 s.
+* **Past half its health** it holds two guns and rests 4.5 s.
+* **Armour by share:** `_armour` multiplies `Damageable.soak` by the change, since VERIFIED ROBOTS of [[level-system#The Crowd Vote]] may be on the same robot.
+* **How hard** it is for the bot (`tests/tool_use_playtest`, `--fixed-fps 60`), NORMAL, 6 seeds each: 23 to 64 s and 852 damage from ENDOFRAME on average when it answers the calls, 41 to 65 s and 1210 when it does not; the stolen guns did 118 and 290 of it. Without the rule 8 to 25 s (5 seeds). HARD: 58 and 67 s, EASY: 27 and 37 s.
+
 ## The Colony
 
 The ants of level `hivemind` are blind: they follow the trail a player's feet leave, and a player who runs a ring back onto that trail and walks off has them go round in it until they drop.
@@ -845,7 +859,7 @@ A stadium screen over the yard on which the robots' chat votes on the next rule 
 * The chat votes 8 to 20 at a time, 0.75 of it for the bad rule: left alone it wins 200 polls of 200. A hit adds 0.5 votes per damage; about 550 damage wins nine polls in ten.
 * Good: LOW GRAVITY (players and robots at a quarter), SLOW NEWS DAY (`pace` 0.5, cooldowns too), CIVIL DISCOURSE (the four nearest are hijacked), CHAIN REACTION.
 * Bad: THE FLOOR IS LAVA (feet under 0.5 m burn after 3 s; robots' do not), DOXXED (six idle robots hear where you are), VERIFIED ROBOTS (`Damageable.soak` 0.5), GOING VIRAL (`pace` 1.5).
-* `_lift` undoes a rule; anything a rule sets has to be put back there.
+* `_lift` undoes a rule; anything a rule sets has to be put back there. `soak` is halved and doubled, never set: [[level-system#Tool Use]] changes the same number.
 * The screen's roof is out of reach but for LOW GRAVITY and a run off the watchtower.
 * It is in `holds_events` until the task in `until` is done, so it never overlaps a CHAT POLL.
 

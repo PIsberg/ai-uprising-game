@@ -335,6 +335,7 @@ func _ready() -> void:
 	_build_watermark(def)
 	_build_model_merge(def)
 	_build_fewer_bits(def)
+	_build_tool_use(def)
 	_build_colony(def)
 	_build_transfer(def)
 	_build_lifts(def)
@@ -1707,6 +1708,16 @@ func _build_fewer_bits(def: Dictionary) -> void:
 	q.name = "FewerBits"
 	q.tough = float(c.get("tough", q.tough))
 	add_child(q)
+
+## APEX ENDOFRAME calls the gun in the player's hand (ToolUse).
+func _build_tool_use(def: Dictionary) -> void:
+	var c: Dictionary = def.get("tool_use", {})
+	if c.is_empty():
+		return
+	var u := ToolUse.new()
+	u.name = "ToolUse"
+	u.bulk = float(c.get("bulk", u.bulk))
+	add_child(u)
 
 ## DAVID in his box, who learns from GOLIATH (Distillation).
 func _build_distill(def: Dictionary) -> void:

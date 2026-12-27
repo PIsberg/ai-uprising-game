@@ -226,6 +226,8 @@ func _ready() -> void:
 			wm.ammo_changed.connect(_on_ammo_changed)
 			wm.weapon_added.connect(_on_weapon_added)
 			wm.weapon_removed.connect(func(_w) -> void: _refresh_carousel())
+			wm.weapon_lent.connect(func(w: Weapon) -> void: _on_rack_changed("IT HAS YOUR %s", w))
+			wm.weapon_back.connect(func(w: Weapon) -> void: _on_rack_changed("%s IS BACK", w))
 			if wm.current:
 				_on_weapon_changed(wm.current)
 				_on_ammo_changed(wm.current.mag, wm.current.reserve)
@@ -974,7 +976,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "pileup": "NOT INSURED", "forgotten": "FORGOTTEN", "mill": "WALKED IN CIRCLES", "corrupt": "CORRUPT SAVE", "stone": "ONE STONE", "rounded": "ROUNDED DOWN", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "pileup": "NOT INSURED", "forgotten": "FORGOTTEN", "mill": "WALKED IN CIRCLES", "corrupt": "CORRUPT SAVE", "stone": "ONE STONE", "rounded": "ROUNDED DOWN", "bad_call": "BAD TOOL CALL", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -2538,6 +2540,12 @@ func _on_weapon_added(w: Weapon) -> void:
 	elif w and w.salvage and machine_feed:
 		machine_feed.on_salvage()
 	_refresh_carousel() # a new slot joined the rack — rebuild the strip
+	_flash_carousel()
+
+## A gun went for a while, or came back (WeaponManager.lend, give_back).
+func _on_rack_changed(says: String, w: Weapon) -> void:
+	_show_toast(tr(says) % w.data.display_name)
+	_refresh_carousel()
 	_flash_carousel()
 
 # ---------- weapon carousel: a compact bottom-centre hotbar ----------
