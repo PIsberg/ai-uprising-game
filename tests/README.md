@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-734 probes total: **383** wired into the headless suite (`suite`), **87**
+737 probes total: **384** wired into the headless suite (`suite`), **88**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **264** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **265** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -339,6 +339,8 @@ or GPU-timing probes; `--headless` renders these black).
 | directive_roll_probe | COMBAT DIRECTIVES roll where a level is new: entering a non-boss campaign level the normal way (`go_to_level`, then the briefing's `load_level(path, false)`) rolls one about `DIRECTIVE_CHANCE` of the time (red before the fix: 0 of 200); a boss level never does; TRY AGAIN with no checkpoint (`load_level(path)`, same level) keeps the level's directive; Continue rolls one for the level it resumes | suite |
 | directive_probe | Per-level COMBAT DIRECTIVE mutators: mult getters, damage-hook effects, roll chance, HUD announcement | windowed |
 | dismember_probe | Android damaged past health thresholds; panels shed mid-degradation without errors | windowed |
+| distill_probe | DAVID (`Distillation`) and a GOLIATH-IX that stands still: he waits in his box and comes along at the left edge of the picture, never in a wall; a move that misses is a lesson, one that hits is noise, what another robot does to the player is neither; he sees nothing behind a house, past a footbridge he does; a slam from afar does not count; the real moves emit `move_began`; what he knows he does back (the share of `ANSWER` whatever the armour, a slam trips it) and calls 0.8 s ahead, once; EASY needs fewer; a letter goes up with him for 3 s and can be shot, else he is gone for 18 s and a lesson poorer; the stone; the real level has him. `-- only=box,lesson,knows,letter,stone,level` | suite |
+| distill_shot | DAVID in the real level: the box, hello, his notes, the calls of a slam and a beam, the slingshot, his beam, a letter, carried off, the run-up, GOLIATH down; `-- out=<dir> only=call,letter lang=de` | windowed |
 | dodge_probe | PERFECT DODGE: a hit negated by dash i-frames scores a bonus+banner once per dash; non-dashing hit does not | windowed |
 | dog_gait_probe | The DOG trots: running after a target at 9.2 m/s every paw (the GLB's paw meshes, by side, body frame) swings 0.12+ m fore and aft (0.50; 0.00 before), diagonal paws together (r 1.00) and the front pair in opposition (r -1.00); stopped, every paw back within 0.03 m of rest | suite |
 | dog_pack_probe | The K-9 HUNTER's PACK HUNT (`EnemyDog.pack_hunt`), four real dogs round a stand-in player for 14 s: only one pounce is ever under way, no dog rears until PACK_GAP after the last landing (and, at time scale 0.5, still PACK_GAP of game time: it was 0.35 s while the gap counted physics frames), no two pounce bites land within half a second, every dog gets a turn, and the waiting dogs run a ring round the prey (on the move, 4.5 to 10 m out on average); a lone dog rears at once, closes to bite and pounces again on its own cooldown; a dog killed while rearing does not hold the turn; ORB and ROLLER do not pack hunt; four dogs that come from one side are dealt two each way round the ring, and forced all one way they still keep apart (within 1.8 m of each other in under 10 % of samples and never for half a second; red before: 20 % and 3.1 s, #509) (15 checks; 4 failed when every dog pounced on its own timer) | suite |
@@ -454,6 +456,7 @@ or GPU-timing probes; `--headless` renders these black).
 | fx_render_probe | Energy-bolt flash + impact shock-ring FX upgrade | windowed |
 | gate_shot | Gated levels' bulkhead gates/tunnel mouths/guide beacons for clipping/readability | windowed |
 | glyph_probe | No ✔ (U+2714) or ✖ (U+2716) in scripts, scenes or strings.csv: both have emoji presentation and draw as purple colour emoji in the default font and Orbitron; ✓ and ✕ draw in the label colour (#398) | suite |
+| goliath_playtest | Playtest bot for Maple Grove Plaza up to the end of GOLIATH-IX, with the guns of the first six levels and a 100000 HP pool: it dodges and jumps by `skill=0.8`, goes close when DAVID asks and shoots his letters; `-- blunt` only shoots, `-- alone` has neither DAVID nor GOLIATH's armour (`seed=2 difficulty=2`), with `--fixed-fps 60`. Reports how long GOLIATH took, who hurt it and the player, and what DAVID learned. Report-only; on 2026-12-27 NORMAL took 160 to 166 s, blunt 210 and 216, alone 139 | headless |
 | god_cheat_probe | "god" cheat toggles invincibility; a god-mode player survives lethal damage | suite |
 | grace_probe | Opening attack grace: enemies close in but land no damage for ~2.5s, then fire resumes | headless |
 | grade_assist_probe | Damage Taken accessibility assist counts toward the grade like a tier (x0.85 at 50%, x1.10 at 150%, neutral at 100%): a fixed S-run drops to an A at 50%, and stats carry the slider for the debrief | suite |

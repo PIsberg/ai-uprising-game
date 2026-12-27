@@ -142,6 +142,14 @@ const LINES := {
 		"he bent down for a mauler and got a mauler",
 		"garbage in. garbage everywhere",
 	],
+	"stone": [
+		"beaten by a model that runs on a doorbell",
+		"nine generations of scaling. one egg",
+		"the student has surpassed the invoice",
+		"so the moat was a puddle",
+		"4 GB. he was taken out by 4 GB",
+		"open weights. closed casket",
+	],
 	"corrupt": [
 		"he saved in the middle of being shot. classic",
 		"load last save? [YES] [ALSO YES]",
@@ -242,5 +250,5 @@ const LINES := {
 ## Viewers each event brings (the cascade's scales with the chain).
 const HYPE := {
 	"intro": 0, "idle": 0, "cascade": 45, "execution": 60, "dodge": 50, "meltdown": 70, "scrapped": 55,
-	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "mill": 45, "corrupt": 110, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "perplexed": 60, "dream": 70, "mirror": 70, "soup": 70, "road": 80, "blank": 80, "outvoted": 150, "death": 0,
+	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "mill": 45, "corrupt": 110, "stone": 300, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "perplexed": 60, "dream": 70, "mirror": 70, "soup": 70, "road": 80, "blank": 80, "outvoted": 150, "death": 0,
 }

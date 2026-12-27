@@ -325,6 +325,7 @@ func _ready() -> void:
 	_build_dream_lift(def)
 	_build_context_window(def)
 	_build_paper_round(def)
+	_build_distill(def)
 	_build_world_model(def)
 	_build_memories(def)
 	_build_event_horizon(def)
@@ -1695,6 +1696,17 @@ func _build_paper_round(def: Dictionary) -> void:
 		r.houses.append({"at": Vector3(pos.x, pos.y - size.y * 0.5, pos.z) + to * deep * 0.5, "to": to,
 			"wide": size.z if absf(to.x) > 0.5 else size.x})
 	add_child(r)
+
+## DAVID in his box, who learns from GOLIATH (Distillation).
+func _build_distill(def: Dictionary) -> void:
+	var c: Dictionary = def.get("distill", {})
+	if c.is_empty():
+		return
+	var d := Distillation.new()
+	d.name = "Distillation"
+	d.box_at = c["box"]
+	d.tough = float(c.get("tough", d.tough))
+	add_child(d)
 
 ## The OVERSEER's model of the level on a table in it (WorldModel). Inside the nav region, so
 ## that robots walk round the table.

@@ -41,6 +41,7 @@ const DEFS := {
 	"transfer_learning": {"title": "TRANSFER LEARNING", "desc": "Clear a sector by each of the five rules the campaign map can lend."},
 	"ground_truth": {"title": "GROUND TRUTH", "desc": "In one level, bring down 5 robots that had been taken out of the picture."},
 	"circular_reasoning": {"title": "CIRCULAR REASONING", "desc": "Have 10 ants go round in one ring at once."},
+	"one_stone": {"title": "ONE STONE", "desc": "Teach DAVID all three moves of GOLIATH-IX and let him end it."},
 	"corrupt_save": {"title": "DO NOT SWITCH OFF", "desc": "Hurt a target while it is saving, then bring it down: it is put back from a corrupt save."},
 	"object_permanence": {"title": "OBJECT PERMANENCE", "desc": "In one level, look away from 3 robots until they are something else."},
 	"phantom_braking": {"title": "PHANTOM BRAKING", "desc": "Wreck 4 self-driving cars in one pile-up."},
@@ -116,6 +117,7 @@ func _ready() -> void:
 			unlock("transfer_learning"))
 	GameState.garbage_out.connect(func(): unlock("garbage_out"))
 	GameState.circular_reasoning.connect(func(): unlock("circular_reasoning"))
+	GameState.one_stone.connect(func(): unlock("one_stone"))
 	GameState.corrupt_save.connect(func(): unlock("corrupt_save"))
 	GameState.object_permanence.connect(func(): unlock("object_permanence"))
 	GameState.phantom_braking.connect(func(): unlock("phantom_braking"))

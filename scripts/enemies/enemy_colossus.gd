@@ -12,6 +12,10 @@ extends EnemyBase
 ## markers that ride the rig's Body bone, and each seismic footfall fires as a
 ## foot plants (_follow_rig).
 
+## A move of its own begins ("rockets", "slam", "beam"), and for so many seconds it can still
+## hit somebody. DAVID learns from these (Distillation).
+signal move_began(kind: String, seconds: float)
+
 @export var boss_name: String = "GOLIATH-IX"   ## Shown on the HUD boss bar.
 @export var boss_epithet: String = "WALKING SIEGE ENGINE" ## Under the name on the intro card (BossPresence).
 @export var preview: bool = false ## Codex/briefing showcase: idle on the spot, skip the sky-drop entrance, thrusters, boss bar + AI.
@@ -513,6 +517,7 @@ func _fire_artillery() -> void:
 		dir = scatter_aim(dir, 3.0 + i * 2.0)  # fan the volley + difficulty spread
 		if proj.has_method("launch"):
 			proj.launch(dir * rocket_speed, self, rocket_damage, rocket_splash_radius, rocket_splash_damage)
+	move_began.emit("rockets", origin.distance_to(aim) / rocket_speed + 0.5)
 
 # ---------- sweeping beam ----------
 
@@ -528,6 +533,7 @@ func _begin_beam() -> void:
 		GameState.teach_once("boss_beam", TEACH_BEAM)
 	_play_clip("Shoot", beam_duration) # braced, gun arm out, through the sweep
 	AudioBus.play_synth_at("plasma_fire", global_position, 3.0, 0.4)
+	move_began.emit("beam", beam_duration)
 
 ## Across the arc, at the height and the distance of its target: whoever stands still is hit
 ## once or twice as it passes, whoever jumps, dashes or has a wall before them is not
@@ -626,6 +632,7 @@ func _begin_slam() -> void:
 	AudioBus.play_synth_at("mech_step", global_position, 3.0, 0.45)
 	# Paint the kill zone on the ground so the slam is dodgeable, not a surprise.
 	spawn_ground_warning(global_position, slam_radius, _slam_windup)
+	move_began.emit("slam", _slam_windup)
 
 func _do_slam() -> void:
 	AudioBus.play_synth_at("explosion", global_position, 4.0, 0.55)

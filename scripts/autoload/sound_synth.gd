@@ -172,6 +172,13 @@ func _register_jobs() -> void:
 	_job("save_done", _save_done.bind(0.7))
 	_job("save_corrupt", _save_corrupt.bind(0.9))
 	_job("save_gone", _save_gone.bind(0.8))
+	_job("david_note", _david_note.bind(0.2))
+	_job("david_know", _david_know.bind(0.8))
+	_job("david_call", _david_call.bind(0.3))
+	_job("david_sling", _david_sling.bind(0.6))
+	_job("letter", _letter.bind(0.5))
+	_job("letter_rip", _letter_rip.bind(0.55))
+	_job("stone", _stone.bind(1.6))
 	_job("weights_land", _weights_land.bind(1.1))
 	_job("weights_merge", _weights_merge.bind(1.0))
 	_job("weights_up", _weights_up.bind(0.5))
@@ -2729,6 +2736,104 @@ func _debugger(duration: float) -> AudioStreamWAV:
 				s += tanh(sin(TAU * k.y * u) * 1.8) * exp(-u * 9.0) * minf(1.0, u * 300.0)
 		s = s * 0.3 + sin(TAU * 98.0 * t) * 0.12 * minf(1.0, t * 6.0)
 		_write(bytes, i, s * minf(1.0, (duration - t) * 5.0))
+	return _to_stream(bytes)
+
+## DAVID (Distillation) is a small speaker: a sine and a little of its octave, nothing under 400 Hz.
+func _small_voice(u: float, hz: float, fall: float) -> float:
+	if u < 0.0:
+		return 0.0
+	return (sin(TAU * hz * u) + 0.25 * sin(TAU * hz * 2.0 * u)) * exp(-u * fall) * minf(1.0, u * 250.0)
+
+## He writes something down: one short note that turns up at the end.
+func _david_note(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		_write(bytes, i, _small_voice(t, 880.0 + 500.0 * t, 14.0) * 0.4 * minf(1.0, (duration - t) * 25.0))
+	return _to_stream(bytes)
+
+## He knows it: up a chord, one step for each move there is.
+func _david_know(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: Vector2 in [Vector2(0.0, 587.3), Vector2(0.09, 740.0), Vector2(0.18, 880.0), Vector2(0.27, 1174.7)]:
+			s += _small_voice(t - k.x, k.y, 5.0)
+		_write(bytes, i, s * 0.26 * minf(1.0, (duration - t) * 8.0))
+	return _to_stream(bytes)
+
+## Look out: the same high note twice, close together.
+func _david_call(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := tanh(2.2 * (_small_voice(t, 1480.0, 16.0) + _small_voice(t - 0.12, 1480.0, 12.0)))
+		_write(bytes, i, s * 0.42 * minf(1.0, (duration - t) * 25.0))
+	return _to_stream(bytes)
+
+## A rubber band is drawn, creaks, and lets go.
+func _david_sling(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var a := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		if t < 0.22: # drawn
+			a += TAU * (180.0 + 900.0 * t) / SR
+			s = signf(sin(a)) * 0.07 * t / 0.22 + rng.randf_range(-0.05, 0.05)
+		else:
+			var u := t - 0.22
+			s = sin(TAU * (240.0 * u + 26.0 * exp(-u * 9.0) * sin(TAU * 31.0 * u) / 31.0)) * exp(-u * 9.0) * 0.6
+			s += rng.randf_range(-1.0, 1.0) * exp(-u * 60.0) * 0.5
+		_write(bytes, i, s * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## Paper under two rotors: a flutter at 24 beats a second over a small whine.
+func _letter(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		low = lerpf(low, rng.randf_range(-1.0, 1.0), 0.22)
+		var beat := pow(maxf(0.0, sin(TAU * 24.0 * t)), 3.0)
+		var s := low * beat * 0.9 + sin(TAU * 310.0 * t + 2.0 * sin(TAU * 48.0 * t)) * 0.09
+		_write(bytes, i, s * minf(1.0, t * 14.0) * minf(1.0, (duration - t) * 9.0))
+	return _to_stream(bytes)
+
+## The letter in two halves, and the halves in more.
+func _letter_rip(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var was := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var x := rng.randf_range(-1.0, 1.0)
+		var high := x - was # no body, only fibre
+		was = x
+		var tear := 0.55 + 0.45 * signf(sin(TAU * (38.0 + 60.0 * t) * t))
+		_write(bytes, i, high * tear * 0.42 * exp(-t * 4.5) * minf(1.0, t * 200.0) * minf(1.0, (duration - t) * 10.0))
+	return _to_stream(bytes)
+
+## Four gigabytes against a forehead: a small hard knock, and then all of the giant rings.
+func _stone(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 90.0) * 0.8 + sin(TAU * 1850.0 * t) * exp(-t * 40.0) * 0.5
+		for k: Vector2 in [Vector2(61.0, 2.2), Vector2(97.0, 2.8), Vector2(163.0, 3.4), Vector2(271.0, 4.2)]:
+			s += sin(TAU * k.x * t) * exp(-t * k.y) * 0.34 * minf(1.0, t * 90.0)
+		_write(bytes, i, tanh(s * 1.3) * 0.75 * minf(1.0, (duration - t) * 5.0))
 	return _to_stream(bytes)
 
 ## A target writes itself down (SaveState): an old disk's head, four seeks and a hum under them.

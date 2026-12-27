@@ -466,6 +466,8 @@ static func _scaled(def: Dictionary, s: float) -> Dictionary:
 			e["pos"] = _sv(e["pos"], s)
 		if e.has("size"):
 			e["size"] = (e["size"] as Vector2) * s
+	if def.has("distill"):
+		def["distill"]["box"] = _sv(def["distill"]["box"], s)
 	if def.has("colony"):
 		def["colony"]["nests"] = ((def["colony"] as Dictionary).get("nests", []) as Array).map(func(p: Vector3) -> Vector3: return _sv(p, s))
 	for k in ["mould", "out"]:
@@ -6408,7 +6410,10 @@ static func _suburb_boss() -> Dictionary:
 		"name": "Maple Grove Plaza — GOLIATH-IX",
 		# Optional challenge (BonusObjective): beat the boss level without dying once.
 		"bonus": {"kind": "deathless", "label": "Finish without dying", "score": 750},
-		"objective": "Destroy the colossus GOLIATH-IX and extract",
+		"objective": "Let DAVID learn from GOLIATH-IX, bring it down and extract",
+		# DAVID waits in a box by the start (Distillation). Its armour was trained on guns: they
+		# do 0.6 of what they say, his answers all of it.
+		"distill": {"box": Vector3(-48.6, 0, -48.4), "tough": 0.6},
 		"tasks": [
 			{"type": "kill_all"},
 			# Same as TITAN's hold (#113): 40 s with GOLIATH as the only

@@ -632,6 +632,19 @@ Level `guardrails` is a sheet of 11 x 15 cells that a model makes up while someb
 * **Flicker**: a new cell comes out of 25 cm squares that change colour 12 times a second. Both shaders take `flash` from `GraphicsSettings.flash_intensity`, and at 0 the squares stand still.
 * **How hard** it is for the bot (`tests/forgetful_playtest`): on NORMAL 6 of 6 seeds got through in 71 to 110 s with 1 to 4 deaths, on HARD 1 of 2 within its limit of 6 deaths (5 and 9). Drones, seekers and the noise share the kills.
 
+## One Stone
+
+DAVID, a very small open model in a cardboard box (def key `distill`, level `suburb_boss`), learns GOLIATH-IX's moves from whatever GOLIATH does at the player and misses with, and does them back to it.
+
+`Distillation` (`scripts/systems/distillation.gd`) hears of a move from `EnemyColossus.move_began` and judges it when it can no longer hit: hurt by GOLIATH meanwhile is noise, unhurt is a lesson, if DAVID saw GOLIATH.
+
+* **He sees** with three rays, to GOLIATH's chest and 45 % of its height above and below, every quarter second. A slam counts only for a player within its radius, so he asks for that after 9 s without one.
+* **Lessons:** 4 volleys, 2 slams, 2 beams (3, 1 and 1 on EASY, where GOLIATH's rests are longer). After that each one that misses is answered: rockets for 1.2 % of GOLIATH's health, beam 5 %, slam 6 % and a second in which it trips. He calls the slam and the beam 1.1 / 0.9 / 0.7 s ahead, with the `StrikeZone` they will have. Rockets he does not call: they come every two seconds.
+* **The letter** (CEASE AND DESIST, 90 HP, group `shot_panel`) comes 20 / 15 / 12 s after he has learned or come back. It goes up with him for 3 s, so there is time to shoot beside GOLIATH too, then to GOLIATH. There he is gone for 18 s and knows one lesson less.
+* **The stone:** with all three known and GOLIATH under 15 % he takes a run-up of 1.4 s and goes through it. He is in `holds_events` for that long. He gets up again.
+* **GOLIATH's armour** (`tough`, a `soak` of 0.6) is what makes him worth it: 0.6 of a gun's hit goes through, all of his.
+* **How hard** it is for the bot (`tests/goliath_playtest`, `--fixed-fps 60`), from GOLIATH's landing to its end on NORMAL: 160 to 166 s in 3 of 3 seeds for one that dodges and shoots letters, 210 and 216 s for one that only shoots, 139 s without DAVID and the armour. HARD: 142 and 187 s, EASY: 165 and 188 s. In all seven of the first kind DAVID was the stone.
+
 ## The Colony
 
 The ants of level `hivemind` are blind: they follow the trail a player's feet leave, and a player who runs a ring back onto that trail and walks off has them go round in it until they drop.

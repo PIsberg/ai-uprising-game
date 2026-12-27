@@ -863,6 +863,15 @@ func note_corrupt_save(world_pos: Vector3) -> void:
 	environmental_kill.emit("corrupt", world_pos)
 	corrupt_save.emit()
 
+## DAVID was the stone (Distillation).
+const STONE_BONUS := 500
+func note_one_stone(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(STONE_BONUS)
+	environmental_kill.emit("stone", world_pos)
+	one_stone.emit()
+
 func note_circular() -> void:
 	if current_state == State.PLAYING:
 		circular_reasoning.emit()
@@ -3193,6 +3202,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal one_stone ## DAVID brought GOLIATH down himself (Distillation, Achievements)
 signal corrupt_save ## a target came out of a save that a player had spoilt (SaveState, Achievements)
 signal circular_reasoning ## ten ants of Relay Node 9 went round in one ring at once (AntColony, Achievements)
 signal object_permanence ## three robots of one level looked away from until they were sheep (ForgetfulWorld, Achievements)
