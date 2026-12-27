@@ -2436,3 +2436,24 @@ DAVID learns GOLIATH's moves by watching you dodge them. What hits you teaches h
 "That beam sweeps in at knee height. Jump it, or get behind something.","That beam sweeps in at knee height. Jump it, or get behind something.",Ese rayo barre a la altura de las rodillas. Sáltalo o ponte a cubierto.,Ce rayon balaie à hauteur de genou. Saute par-dessus ou mets-toi à l'abri.,Der Strahl kommt in Kniehöhe. Spring darüber oder geh in Deckung.,Esse raio varre na altura dos joelhos. Pule por cima ou se proteja.
 it does something when you stand close. could you stand close?,it does something when you stand close. could you stand close?,hace algo cuando estás cerca. ¿podrías ponerte cerca?,il fait quelque chose quand tu es tout près. tu pourrais t'approcher ?,"er macht etwas, wenn du nah dran bist. könntest du nah rangehen?",ele faz alguma coisa quando você está perto. você poderia chegar perto?
 "closer, please. for science.","closer, please. for science.","más cerca, por favor. por la ciencia.","plus près, s'il te plaît. pour la science.","näher, bitte. für die wissenschaft.","mais perto, por favor. pela ciência."
+OBJECTIVE,OBJECTIVE,OBJETIVO,OBJECTIF,ZIEL,OBJETIVO
+◂ Return to Editor (F2),◂ Return to Editor (F2),◂ Volver al editor (F2),◂ Retour à l'éditeur (F2),◂ Zurück zum Editor (F2),◂ Voltar ao editor (F2)
+%d damage,%d damage,%d de daño,%d dégâts,%d Schaden,%d de dano
+OVERFIT: %s,OVERFIT: %s,SOBREAJUSTADO: %s,SURAPPRIS : %s,ÜBERANGEPASST: %s,SOBREAJUSTADO: %s
+TRAINING: %s,TRAINING: %s,ENTRENANDO: %s,ENTRAÎNEMENT : %s,TRAINIERT: %s,TREINANDO: %s
+RESTORING  %d%%,RESTORING  %d%%,RESTAURANDO  %d%%,RESTAURATION  %d%%,WIRD WIEDERHERGESTELLT  %d%%,RESTAURANDO  %d%%
+REWARD +%d,REWARD +%d,RECOMPENSA +%d,RÉCOMPENSE +%d,BELOHNUNG +%d,RECOMPENSA +%d
+SELECT ALL SQUARES WITH,SELECT ALL SQUARES WITH,SELECCIONA TODOS LOS CUADROS CON,SÉLECTIONNEZ TOUTES LES CASES AVEC,WÄHLE ALLE FELDER MIT,SELECIONE TODOS OS QUADRADOS COM
+VERIFIED (probably),VERIFIED (probably),VERIFICADO (probablemente),VÉRIFIÉ (sans doute),BESTÄTIGT (vermutlich),VERIFICADO (provavelmente)
+PRESS ENTER,PRESS ENTER,PULSA ENTER,APPUIE SUR ENTER,DRÜCK ENTER,APERTE ENTER
+PASSWORD,PASSWORD,CONTRASEÑA,MOT DE PASSE,PASSWORT,SENHA
+%s?  NO. ONE LETTER LOST.,%s?  NO. ONE LETTER LOST.,¿%s?  NO. UNA LETRA MENOS.,%s ?  NON. UNE LETTRE EN MOINS.,%s?  NEIN. EIN BUCHSTABE WEG.,%s?  NÃO. UMA LETRA A MENOS.
+Waiting for a key in the USB header,Waiting for a key in the USB header,Esperando una llave en el conector USB,En attente d'une clé dans la prise USB,Warte auf einen Stick im USB-Anschluss,Aguardando um pen drive no conector USB
+CHASSIS %d%%,CHASSIS %d%%,CHASIS %d%%,CHÂSSIS %d%%,CHASSIS %d%%,CHASSI %d%%
+WAIT,WAIT,ESPERA,ATTENDS,WARTE,ESPERE
+STAIRS,STAIRS,ESCALERAS,ESCALIERS,TREPPEN,ESCADAS
+BOATS,BOATS,BARCOS,BATEAUX,BOOTEN,BARCOS
+MOTORCYCLES,MOTORCYCLES,MOTOS,MOTOS,MOTORRÄDERN,MOTOS
+VERIFIED ACCOUNT,VERIFIED ACCOUNT,CUENTA VERIFICADA,COMPTE VÉRIFIÉ,BESTÄTIGTES KONTO,CONTA VERIFICADA
+[  ] I'm not a robot,[  ] I'm not a robot,[  ] No soy un robot,[  ] Je ne suis pas un robot,[  ] Ich bin kein Roboter,[  ] Não sou um robô
+[x] I'm not a robot,[x] I'm not a robot,[x] No soy un robot,[x] Je ne suis pas un robot,[x] Ich bin kein Roboter,[x] Não sou um robô

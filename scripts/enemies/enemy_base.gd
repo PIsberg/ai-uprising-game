@@ -3626,7 +3626,7 @@ func mark_bounty() -> void:
 		return
 	is_bounty = true
 	var lbl := Label3D.new()
-	lbl.text = "◆ BOUNTY"
+	lbl.text = "◆ " + tr("BOUNTY")
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.no_depth_test = true # visible through geometry — it's a tracking beacon
 	lbl.fixed_size = true

@@ -204,7 +204,7 @@ func begin_restore(cp: Dictionary) -> bool:
 	_burst_remaining = 0
 	velocity = Vector3.ZERO
 	_face_spot()
-	_status.text = "RESTORING  0%"
+	_status.text = tr("RESTORING  %d%%") % 0
 	_build_channel_fx()
 	AudioBus.play_synth_at("tape_rewind", cp["pos"] + Vector3.UP, -2.0)
 	_think("rollback")
@@ -215,7 +215,7 @@ func _tick_channel(delta: float) -> void:
 	velocity = Vector3.ZERO
 	_face_spot()
 	var k := minf(_channel_t / CHANNEL_TIME, 1.0)
-	_status.text = "RESTORING  %d%%" % int(k * 100.0)
+	_status.text = tr("RESTORING  %d%%") % int(k * 100.0)
 	var since := float(int(_cp["at_ms"]) - GameState.game_ms()) / 1000.0
 	if is_instance_valid(_timecode):
 		# The clock runs back from "now" to the second it died.

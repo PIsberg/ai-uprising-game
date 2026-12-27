@@ -130,16 +130,16 @@ func _refresh_status() -> void:
 		return
 	_status.position.x = 0.0
 	if _ood_t > 0.0:
-		_status.text = "OUT OF DISTRIBUTION\nloss NaN"
+		_status.text = tr("OUT OF DISTRIBUTION") + "\nloss NaN"
 		_status.modulate = OOD_COLOR * 2.2
 	elif overfit:
-		_status.text = "OVERFIT: %s\nloss 0.0001" % fit_weapon.display_name.to_upper()
+		_status.text = tr("OVERFIT: %s") % fit_weapon.display_name.to_upper() + "\nloss 0.0001"
 		var c := _gun_color(fit_weapon) * 2.2
 		_status.modulate = Color(c.r, c.g, c.b, 1.0)
 	elif fit_weapon != null:
 		var k := clampf(fit_damage / FIT_DAMAGE, 0.0, 1.0)
 		var bars := int(round(k * 8.0))
-		_status.text = "TRAINING: %s\n[%s%s] loss %.2f" % [fit_weapon.display_name.to_upper(),
+		_status.text = tr("TRAINING: %s") % fit_weapon.display_name.to_upper() + "\n[%s%s] loss %.2f" % [
 				"#".repeat(bars), ".".repeat(8 - bars), lerpf(2.3, 0.05, k)]
 		_status.modulate = TRAIN_COLOR * 1.8
 	else:

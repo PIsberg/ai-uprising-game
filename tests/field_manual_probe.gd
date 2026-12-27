@@ -119,9 +119,9 @@ func _ready() -> void:
 		_check(_any_label(hud._fm_content, func(t: String): return t.begins_with("UNIDENTIFIED SIGNATURE")),
 			"undiscovered type %s is redacted to UNIDENTIFIED SIGNATURE" % k)
 
-	# Arsenal: one "... dmg ..." stat row per weapon in the rack, equipped one
+	# Arsenal: one "N damage . ..." stat row per weapon in the rack, equipped one
 	# marked with the leading "> ".
-	var arsenal_rows := _count_labels(hud._fm_content, func(t: String): return t.contains(" dmg "))
+	var arsenal_rows := _count_labels(hud._fm_content, func(t: String): return t.contains(tr("%d damage").get_slice("%d", 1) + " . "))
 	_check(hud._wm != null, "HUD has a WeaponManager reference")
 	if hud._wm:
 		_check(arsenal_rows == hud._wm.weapons.size(), "arsenal rows (%d) == rack size (%d)" % [arsenal_rows, hud._wm.weapons.size()])

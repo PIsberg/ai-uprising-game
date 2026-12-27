@@ -9,6 +9,11 @@ extends Node
 ##   godot --headless --path . --audio-driver Dummy res://tests/i18n_coverage_probe.tscn
 
 const MIN_KEYS := 60 ## fewer than this and the scanner itself is broken
+## What stays as it is: names, what machines print for each other, arcade words.
+const ENGLISH := ["AI UPRISING", "DAVID-1B\n", "GROK", "HERALD", "LINE 04\n", "OCCUPIED ZONE", "◎ HEADSHOT!",
+	"ADDING NOISE  t=%d", "DENOISING  step %d/%d", "ROUTER > EXPERT %d: %s\ngate p=0.%02d", "ROUTER COLLAPSED\nfalling back to dense",
+	"\nloss NaN", "\nloss 0.0001", "\n[%s%s] loss %.2f", "<< REWIND  -00:%05.2f", "HUMAN? p=%.2f", "PATCHED v2.%d.%d",
+	"REWARD MODEL PATCHED v%d.%d", "outbox_0313.eml     %d%%", "%d FPS", "[color=#%s]%s[/color]: %s"]
 var _fail: Array[String] = []
 
 func _check(cond: bool, label: String) -> void:
@@ -32,6 +37,38 @@ func _scan_dir(path: String, out: Array[String]) -> void:
 			out.append(path.path_join(name))
 		name = d.get_next()
 	d.list_dir_end()
+
+## Text a script puts on a label or draws. A label translates a plain text by itself, if there is a
+## row for it; one put together with % or drawn by hand it does not, so that has to go through tr().
+func _labels(files: Array[String]) -> void:
+	var puts := RegEx.create_from_string("\\.(?:tooltip_)?text \\+?= |draw_string\\(")
+	var done := RegEx.create_from_string("(?:\\btr|translate)\\(\\s*\"[^\"]*\"\\s*\\)")
+	var not_text := RegEx.create_from_string("(?:get\\(|has\\(|\\[|== |!= |begins_with\\(|contains\\()&?\"[^\"]*\"")
+	var said := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"(\\s*%)?")
+	var word := RegEx.create_from_string("\\p{L}{3,}")
+	var de := TranslationServer.get_translation_object("de")
+	var seen := 0
+	var raw: Array[String] = []
+	for f in files:
+		if f.contains("/editor/"):
+			continue
+		var n := 0
+		for line in FileAccess.get_file_as_string(f).split("\n"):
+			n += 1
+			var at := puts.search(line)
+			if at == null:
+				continue
+			seen += 1
+			var rest := not_text.sub(done.sub(line.substr(at.get_end()).get_slice(" # ", 0), "X", true), "X", true)
+			for m in said.search_all(rest):
+				var t := m.get_string(1).c_unescape()
+				if word.search(t) == null or ENGLISH.has(t):
+					continue
+				if m.get_string(2) != "" or String(de.get_message(t)).is_empty():
+					raw.append("%s:%d  %s" % [f.trim_prefix("res://scripts/"), n, m.get_string(1)])
+	for r in raw:
+		print("    English in every language: ", r)
+	_check(seen > 300 and raw.is_empty(), "no label says something no language can translate (%d of %d places)" % [raw.size(), seen])
 
 func _ready() -> void:
 	var files: Array[String] = []
@@ -67,5 +104,6 @@ func _ready() -> void:
 			print("    %s: missing  %s   (%s)" % [loc, k, String(keys[k]).trim_prefix("res://scripts/")])
 		_check(missing.is_empty(), "locale %s translates every tr() literal (%d missing)" % [loc, missing.size()])
 
+	_labels(files)
 	print("RESULT ", "FAIL" if _fail.size() > 0 else "PASS")
 	get_tree().quit()

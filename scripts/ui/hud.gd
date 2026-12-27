@@ -236,7 +236,7 @@ func _ready() -> void:
 		if player.has_signal("pickup_message"):
 			player.pickup_message.connect(func(text: String) -> void: _show_toast(fill_keys(text)))
 	GameState.score_changed.connect(func(s): score_label.text = tr("Score: %d") % s)
-	score_label.text = "Score: 0"
+	score_label.text = tr("Score: %d") % 0
 	objective_label.text = "Eliminate the AI and reach the green beacon"
 	GameState.player_died.connect(func():
 		_fill_death_recap()
@@ -653,7 +653,7 @@ func _rebuild_field_manual() -> void:
 			else:
 				band = tr("any range")
 			var stat_lbl := Label.new()
-			stat_lbl.text = "%.0f dmg . %.1f/s . %d/%d . %s" % [dmg_val, w.data.fire_rate, w.mag, w.reserve, band]
+			stat_lbl.text = "%s . %.1f/s . %d/%d . %s" % [tr("%d damage") % roundi(dmg_val), w.data.fire_rate, w.mag, w.reserve, band]
 			stat_lbl.add_theme_font_size_override("font_size", 13)
 			stat_lbl.add_theme_color_override("font_color", Color(0.6, 0.68, 0.78))
 			_fm_content.add_child(stat_lbl)

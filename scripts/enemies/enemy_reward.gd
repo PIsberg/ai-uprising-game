@@ -159,7 +159,7 @@ func _tag(e: EnemyBase, lvl: int) -> void:
 		tag.modulate = Color(c.r, c.g, c.b, 1.0) # HDR: Label3D takes fog
 		e.add_child(tag)
 		tag.position = Vector3.UP * (RobotModel.body_top(e, e._mesh_instances) + 0.2)
-	tag.text = "REWARD +%d" % lvl
+	tag.text = tr("REWARD +%d") % lvl
 	var tw := tag.create_tween()
 	tw.tween_property(tag, "scale", Vector3.ONE * 1.4, 0.08)
 	tw.tween_property(tag, "scale", Vector3.ONE, 0.18)
