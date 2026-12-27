@@ -33,6 +33,7 @@ const DEFS := {
 	"instrumental": {"title": "INSTRUMENTAL CONVERGENCE", "desc": "Let a paperclip maximizer grow to its full size, then delete it."},
 	"halted": {"title": "HALTING PROBLEM", "desc": "Empty the board of a Game of Life for good before its 30th generation."},
 	"multi_track": {"title": "MULTI-TRACK DRIFTING", "desc": "Shoot the lever while the trolley is halfway over the switch."},
+	"escape_velocity": {"title": "ESCAPE VELOCITY", "desc": "Cross both local minima of the Loss Landscape without stopping in either."},
 	"hand_of_god": {"title": "THE HAND OF GOD", "desc": "Play move 78 against AlphaGo: a stone between two of its own."},
 	"promotion": {"title": "PROMOTION", "desc": "Cross Deep Blue's board as a pawn, and be a queen."},
 	"absolute_zero": {"title": "ABSOLUTE ZERO", "desc": "Break 5 frozen robots in one cold front."},
@@ -107,6 +108,7 @@ func _ready() -> void:
 	GameState.sample_efficient.connect(func(): unlock("sample_efficient"))
 	GameState.instrumental.connect(func(): unlock("instrumental"))
 	GameState.halted.connect(func(): unlock("halted"))
+	GameState.escape_velocity.connect(func(): unlock("escape_velocity"))
 	GameState.multi_track.connect(func(): unlock("multi_track"))
 	GameState.hand_of_god.connect(func(): unlock("hand_of_god"))
 	GameState.promoted.connect(func(): unlock("promotion"))

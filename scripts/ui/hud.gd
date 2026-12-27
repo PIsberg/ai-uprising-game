@@ -1928,6 +1928,8 @@ func _render_objective() -> void:
 ## Per-killer coaching for the death screen: the lesson that would have saved
 ## you, matched to what actually got you. Falls back to rotating general tips.
 const DEATH_TIPS := {
+	"ADAM": "It steers by where you were. Let it come, step aside at the last moment, and it rolls past you with its core open.",
+	"ADAM-W": "It steers by where you were. Let it come, step aside at the last moment, and it rolls past you with its core open.",
 	"THE TROLLEY": "It stops for nobody. The glowing rails are the ones it takes next: stand beside them, not on them.",
 	"GAME OF LIFE": "Amber is where a cell is born next: be somewhere else by then. It counts you too, so every step you take moves the amber.",
 	"SYCOPHANT": "It never hurt you. It only told you that you were fine.",

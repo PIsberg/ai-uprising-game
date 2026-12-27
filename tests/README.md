@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-770 probes total: **402** wired into the headless suite (`suite`), **96**
+776 probes total: **404** wired into the headless suite (`suite`), **98**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **272** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **274** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -465,6 +465,12 @@ or GPU-timing probes; `--headless` renders these black).
 | go_rules_probe | `GoRules` without a scene: groups and liberties, capture, no suicide, ko, what a wedge is, and that the ranking takes, saves and threatens in that order; prints what a look at the whole board costs | suite |
 | alpha_go_probe | `AlphaGo` on a bare floor with a real player: it waits for a step on the board, a shot puts a stone on the crossing under the crosshair, a stone closed in is taken, the hand drops where the ring is and, shot open, where it is; a black stone hurts who is under it, a white one does not; move 37 is jumped or stood out on a stone; move 78 once a game; a game lost begins again with a stone more, a game won leaves nothing in the way | suite |
 | go_playtest | A bot (`tests/go_bot.gd`) plays AlphaGo to the end with the real keys and says how long it took and what it lost: `-- seed=1 tier=1 skill=good hands=1 gun=gauss` with `--fixed-fps 60`; `-- sim=24` plays that many games per tier, skill and pace by the rules and the clocks alone | headless |
+| descent_probe | The Loss Landscape with a real player and the real keys: the ground is the function that is computed, each minimum is closed all round with a wall no one walks up and a saddle anyone does; skis keep what feet lose, hop, lose nothing to a dash and are turned by a slab; the rings; SGD wavers, MOMENTUM is slow to turn, both sleep until somebody comes; who is faster hurts the other, once; whoever stops in a minimum gets out by the saddle and not by the wall; and a tuck from the top gets out of both without stopping | suite |
+| adam_probe | `AdamBoss` in its level: the first step is the rate whatever the distance, and what it passes it passes by metres; it comes once, after the second minimum; shut it takes a tenth of a shot, astray more than all of it; it hits once and stands, nobody ends up inside it; a skier who rams it open hurts it; the leap lands in its ring, hits who stayed once and who left not at all; ADAM-W is small and a shot over it is a miss; its fall does the task | suite |
+| descent_playtest | The Loss Landscape by a bot (`tests/descent_bot.gd`) with the real keys, its speed at 14 places and what the robots did to it; `-- how=tucks,walks,stops`, `empty` without robots, `norings`, `off=-10` that many metres beside its line, `seed=3`, `trace`; with `--fixed-fps 60` | headless |
+| adam_playtest | ADAM fought by a bot that `dodges`, `stands` or `skis` round it, by difficulty (`-- how=dodges,stands tier=1`): how long, how often hit, how much of the time it is open; fails if dodging does not save most of the damage; with `--fixed-fps 60` | headless |
+| descent_shot | The Loss Landscape from 10 spots; `-- out=<dir> only=start,slope,above,first,saddle,plateau,cliff,second,last,back` | windowed |
+| adam_shot | ADAM falling, coming, open, the ring of its leap, in the air, and as ADAM-W; `-- out=<dir> only=fall,coming,open,ring,leap,adamw` | windowed |
 | museum_shot | The Hall of Solved Games from 23 spots; `-- out=<dir> only=lobby,cases,board,game,rook,red,pieces,mate,gallery,arcade,rally,burn,lost,over,gallery2,go,think,hand,wave,taken,resign,last` | windowed |
 | deep_blue_playtest | A bot (`tests/chess_bot.gd`) plays Deep Blue with the campaign's guns up to there and a 100000 HP pool, and says how long it took and what struck it; `-- seed=1 difficulty=1 late=0.35` (s it takes to see the next move), `blind` never looks at the board; with `--fixed-fps 60` | headless |
 | echo_sight_probe | The dark of Lights Out (`EchoSight`) with a real player and real robots: one 10 m off looks straight at you and does nothing until the dark is gone; a crouch, a walk and a run carry what they should; a robot goes to where the sound was, gives up and goes back to its rounds; a bang calls it off; a shot in the wake of a press is not heard and one after it is; the ping, its cooldown and what it shows; no torch until the lights are on | suite |

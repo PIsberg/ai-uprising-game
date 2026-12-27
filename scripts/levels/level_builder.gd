@@ -282,7 +282,7 @@ func _ready() -> void:
 	_dress(_build_sky_traffic, def)
 	_dress(_build_stars, def)
 	_dress(_build_landmark, def)
-	if def.has("forgetful"):
+	if def.has("forgetful") or def.has("descent"):
 		Landmark.build_for(self, def, _theme_color(def), false) # nothing in reach of the dream: it stays where it is
 	_optimize_small_decor()
 	_build_tasks(def)
@@ -371,9 +371,10 @@ func _ready() -> void:
 ## hall of Lights Out (def "dark_hall", DarkHall): these passes hang things at 6 m.
 ## And the school (def "school", SchoolHall) has its own chairs and tables, as has the Hall of
 ## Solved Games (def "museum", MuseumHall). The Construct (def
-## "forgetful", ForgetfulWorld) is a sheet of cells that change.
+## "forgetful", ForgetfulWorld) is a sheet of cells that change, and The Loss Landscape (def
+## "descent", LossLandscape) has no flat floor at all.
 func _dress(step: Callable, def: Dictionary) -> void:
-	if not (def.has("desk") or def.has("dark_hall") or def.has("school") or def.has("museum") or def.has("forgetful")):
+	if not (def.has("desk") or def.has("dark_hall") or def.has("school") or def.has("museum") or def.has("forgetful") or def.has("descent")):
 		_now_only(step, def)
 
 var _desk: DeskSet
@@ -1277,6 +1278,12 @@ func _build_geometry(def: Dictionary) -> void:
 		museum.name = "MuseumHall"
 		add_child(museum)
 		museum.build(self, _nav_region, def)
+		return
+	if def.has("descent"):
+		var range_of := LossLandscape.new()
+		range_of.name = "LossLandscape"
+		add_child(range_of)
+		range_of.build(self, _nav_region, def)
 		return
 	if def.has("forgetful"):
 		var dream := ForgetfulWorld.new()

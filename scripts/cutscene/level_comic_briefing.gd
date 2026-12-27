@@ -166,6 +166,14 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "none"
 	},
+	"descent": {
+		"image": "res://assets/comics/level_descent.png",
+		"fx": [
+			{"kind": "glow", "u": 0.69, "v": 0.66, "size": 70, "color": C_WARM}, # The optimizer's core
+			{"kind": "glow", "u": 0.36, "v": 0.57, "size": 46, "color": C_BLUE} # A learning rate
+		],
+		"weather": "none"
+	},
 	"crucible": {
 		"image": "res://assets/comics/level_crucible.png",
 		"fx": [

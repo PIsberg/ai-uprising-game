@@ -441,6 +441,29 @@ The third hall: capture-Go on 9 by 9 crossings 4.4 m apart, against a machine th
 * **Move 37** is every sixth stone and sends a wave four crossings along the lines, which only hurts below 0.55 m. **Move 78**, once a game, shuffles its next three moves and fires `GameState.hand_of_god`.
 * `tests/go_rules_probe` and `tests/alpha_go_probe` cover it, `tests/go_playtest` measures a game or, with `-- sim=24`, thousands of moves by the rules and clocks alone.
 
+## The Loss Landscape
+<!-- lat: { "require-code-mention": true } -->
+A level with a `descent` def (level `descent`) is a function of two numbers whose height is how wrong you are. `LossLandscape` builds it, and has the legs of whoever skis down it.
+
+* **The ground** (`LossSurface`): static functions of `s`, the metres down the way, and `x`. `height` is the function, `ground` the sheet of triangles built from it at 2 m a cell. Two minima (`MINIMA`), each with a wall behind it too steep to walk (1.25 against the 1.03 feet do) and a saddle beside that (0.27); a plateau, a cliff, the global minimum in a bowl of 44 m. `loss` gives 10.8 = ln(50257) at the top.
+* **Skis:** the player asks `legs.carry` each tick. Crouch held and nothing else moving them, `_steer` works out the slope, drag, turns and hops, and `glide` moves them; the height is asked of the function and never bumped into. A dash keeps the speed it began with (`Skier.kept`); a slab or a hard landing leaves `GLANCE` of it.
+* **Rings** are learning rates: 3e-4 adds `RATE`, 1.0 throws the skier 19 m/s upwards.
+* **Optimizers:** every `EnemyOrb` without a driver gets one and a name. SGD takes a noisy direction every 0.5 s, MOMENTUM a running mean of them. Both sleep until a player is within 46 m. When one meets a player, whoever brought more of the speed hurts the other (`_meet`).
+* **Out of a minimum:** `out`, `left_minimum`, the `lesson` tasks, and `stopped` once somebody stood in one, which costs `GameState.escape_velocity`. `LossPlot` draws the first player's loss as a training log.
+* `_map` lays the navmesh by hand, 4 m a cell where a walker can stand, with links down the cliff: the baker looks under `_nav_region`, where this floor does not hang. It is in group `holds_events` for good, since no floor there is flat.
+* `tests/descent_probe` covers the rules and one run from the top; `tests/descent_playtest` measures runs by tuck, on foot and through a stop, also beside the best line (`off=`); `tests/descent_shot` (windowed) films it.
+
+## ADAM
+<!-- lat: { "require-code-mention": true } -->
+The boss at the global minimum: `AdamBoss` runs the Adam optimizer on its distance to the nearest player and drives a MOLTEN ORB 2.6 times the size by it.
+
+* `step` is the algorithm: means of the gradient and of its square, both corrected for their start, a step of `rate` on each axis. The first step is therefore the rate however far the goal is, and the diagonal is the fastest way.
+* **Open or shut:** while its way and the way to the player are more than 60 degrees apart (`ASTRAY`) it is open and takes `OPEN` of a shot, otherwise `SHUT`. That is its overshoot, so dodging late is what opens it. A hit on a player sets the means to nothing: it stands.
+* **Phases:** at 2/3 it leaps every 13 s to where the player will be in 0.5 s, shows the ring 0.9 s ahead and is open for 1.8 s after; two SGDs roll in. At 1/3 it is ADAM-W: its size goes from 2.6 to 1.35 in 14 s (`HitShell.grow` with it), its rate up by a quarter, its shell lets 0.3 through.
+* A skier over 12 m/s who meets it open does 11 a m/s.
+* It carries its own `Damageable` for the boss bar and copies its body's into it, as `TwinDebate` does. Its fall completes the task `adam`.
+* `tests/adam_probe` covers it, `tests/adam_playtest` fights it by dodging, standing and skiing round, `tests/adam_shot` (windowed) films it.
+
 ## Lights Out
 <!-- lat: { "require-code-mention": true } -->
 A level with a `dark_hall` def (level `lightsout`) has no lamps: the player sees by sound (`EchoSight`) and the robots, who were never given eyes, hunt by it.

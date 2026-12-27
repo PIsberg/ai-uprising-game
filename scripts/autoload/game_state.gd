@@ -190,6 +190,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_guardrails.tscn", # The Construct: a world a model dreams only while you look at it
 	"res://scenes/levels/level_hivemind.tscn",   # Relay Node 9: ants that follow your trail, and jam beacons that strip the shields off the hive
 	"res://scenes/levels/level_airgap.tscn",     # The Air Gap: 1.8 cm tall on a night-shift desk, type the password by jumping on the keys
+	"res://scenes/levels/level_descent.tscn",    # The Loss Landscape: ski down a function; ADAM is at the bottom of it
 	"res://scenes/levels/level_crucible.tscn",
 	"res://scenes/levels/level_lava_world.tscn",
 	"res://scenes/levels/level_lightsout.tscn",  # Lights Out: a factory with no lamps, robots that hunt by ear, and columns that are not columns
@@ -3295,6 +3296,7 @@ signal paradox          ## the last sleeper of a Time Slip level was unmade (Ach
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal sample_efficient           ## DQN beaten at Breakout before its 13th ball (Breakout)
 signal instrumental              ## a paperclip maximizer deleted at its full size (Maximizer)
+signal escape_velocity           ## down The Loss Landscape without stopping in either minimum (LossLandscape)
 signal multi_track               ## the points thrown under a tram: it went down both lines (TrolleyProblem)
 signal halted                    ## a Game of Life emptied for good before its 30th generation (GameOfLife)
 signal hand_of_god               ## a wedge between two black stones: move 78 (AlphaGo)

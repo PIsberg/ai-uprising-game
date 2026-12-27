@@ -217,7 +217,7 @@ static func level_title(id: String) -> String:
 const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
-	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "frostbreak", "water_world", "desert", "neon", "museum", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "lightsout", "titan"]},
+	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "frostbreak", "water_world", "desert", "neon", "museum", "guardrails", "hivemind", "airgap", "descent", "crucible", "lava_world", "lightsout", "titan"]},
 	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
@@ -622,6 +622,7 @@ static func _defs() -> Dictionary:
 		"lightsout": _lightsout(),
 		"school": _school(),
 		"museum": _museum(),
+		"descent": _descent(),
 	}
 
 
@@ -1015,6 +1016,88 @@ static func _museum() -> Dictionary:
 		"lore": [
 			{"id": "lore_museum", "title": "AUDIO GUIDE, STOP 1", "pos": Vector3(-8.6, 0, 121.0), "color": Color(1.0, 0.78, 0.35),
 				"text": "Every time a machine won one of these, we said it had not been a real test of intelligence, and picked a harder game. The exhibits are arranged in the order in which we did that."},
+		],
+	}
+
+## A point of The Loss Landscape: `s` metres down the way, `x` across, `up` over the ground.
+static func _on_loss(s: float, x: float, up := 0.0) -> Vector3:
+	return LossSurface.place(s, x, up)
+
+## "The Loss Landscape": a mountain range that is a function, and you are on it to be
+## trained. The stage is code (def "descent": LossLandscape over a LossSurface), so
+## everything here stands at `_on_loss`: metres down the way, across, and up. Hold crouch and
+## the slope takes you; only speed gets you out of a local minimum, or its saddle on foot.
+## Mission: out of the first -> over the plateau and the cliff -> out of the second ->
+## beat ADAM in the last (AdamBoss). tests/descent_probe skis it, tests/descent_playtest times it.
+static func _descent() -> Dictionary:
+	return {
+		"name": "The Loss Landscape",
+		"objective": "Get your loss down. The way out is at the global minimum",
+		"world_scale": 1.0,
+		"open_sky": true,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"landmark": {"kind": "monolith", "sign": "PROMETHEUS-0", "color": Color(1.0, 0.4, 0.25)},
+		"floor_size": Vector2(116, 392),
+		"descent": {},
+		"spawn": _on_loss(5.0, 0.0, 0.3),
+		"spawn_face": _on_loss(60.0, 0.0, 8.0),
+		"exit": _on_loss(352.0, 0.0, 0.0),
+		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": _on_loss(9.0, 5.0), "color": Color(0.55, 0.8, 1.0)},
+		"tasks": [
+			{"type": "lesson", "id": "first", "label": "Get out of the first local minimum"},
+			{"type": "lesson", "id": "cliff", "after": "first", "label": "Cross the plateau and take the cliff"},
+			{"type": "lesson", "id": "second", "after": "cliff", "label": "Get out of the second local minimum"},
+			{"type": "lesson", "id": "adam", "after": "second", "label": "Beat ADAM to the global minimum"},
+		],
+		"enemies": [ # what rolls is an optimizer (LossLandscape.drive), what does not flies
+			{"type": "orb", "pos": _on_loss(46.0, 16.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(60.0, -15.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(80.0, 8.0, 0.1)},
+			{"type": "drone", "pos": _on_loss(72.0, -4.0, 6.0), "trigger": 40},
+			{"type": "drone", "pos": _on_loss(76.0, 6.0, 7.0), "trigger": 40},
+			{"type": "orb", "pos": _on_loss(104.0, 4.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(110.0, -22.0, 0.1)},
+			{"type": "seeker", "pos": _on_loss(120.0, 27.0, 5.0), "trigger": 34},
+			{"type": "raptor", "pos": _on_loss(170.0, 4.0, 9.0), "trigger": 42},
+			{"type": "drone", "count": 2, "pos": _on_loss(178.0, -14.0, 6.0), "trigger": 42},
+			{"type": "orb", "pos": _on_loss(164.0, 14.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(190.0, -8.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(240.0, 2.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(246.0, 20.0, 0.1)},
+			{"type": "seeker", "pos": _on_loss(254.0, -24.0, 5.0), "trigger": 34},
+			{"type": "raptor", "pos": _on_loss(322.0, 14.0, 12.0), "trigger": 46},
+			{"type": "orb", "pos": _on_loss(300.0, 12.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(312.0, -18.0, 0.1)},
+		],
+		"env": {
+			"stars": true, "star_brightness": 2.2, "milkyway": 0.5, "star_tint": Color(0.8, 0.85, 1.0),
+			"sky_top": Color(0.012, 0.012, 0.045), "sky_horizon": Color(0.1, 0.05, 0.17), "ground": Color(0.02, 0.02, 0.04),
+			"ambient": Color(0.6, 0.65, 0.9), "ambient_energy": 0.5, "sky_contribution": 0.2,
+			"fog": Color(0.1, 0.07, 0.2), "fog_density": 0.0026, "volumetric_density": 0.0,
+			"glow": 0.85, "sun_color": Color(0.75, 0.82, 1.0), "sun_energy": 0.9, "sun_rot": Vector3(-38, 150, 0),
+			"contrast": 1.12, "saturation": 1.15, "brightness": 1.0,
+		},
+		"lights": [],
+		"pickups": [
+			{"kind": "ammo", "pos": _on_loss(9.0, -6.0)},
+			{"kind": "health", "pos": _on_loss(7.0, -8.0)},
+			{"kind": "health", "pos": _on_loss(108.0, -8.0)},
+			{"kind": "ammo", "pos": _on_loss(104.0, -14.0)},
+			{"kind": "ammo", "pos": _on_loss(128.0, 27.0)},
+			{"kind": "health", "pos": _on_loss(174.0, -4.5)},
+			{"kind": "ammo", "pos": _on_loss(182.0, 20.0)},
+			{"kind": "ammo", "pos": _on_loss(243.0, 14.0)},
+			{"kind": "health", "pos": _on_loss(243.0, 8.0)},
+			{"kind": "health", "pos": _on_loss(262.0, -27.0)},
+			{"kind": "ammo", "pos": _on_loss(318.0, -10.0)},
+			{"kind": "health", "pos": _on_loss(318.0, 10.0)},
+			{"kind": "ammo", "pos": _on_loss(336.0, 9.0)},
+			{"kind": "health", "pos": _on_loss(336.0, -9.0)},
+		],
+		"lore": [
+			{"id": "lore_descent", "title": "TRAINING LOG, STEP 0", "pos": _on_loss(8.0, -3.5), "color": Color(1.0, 0.6, 0.3),
+				"text": "Step 0. Loss 10.8, which is what guessing scores. It knows nothing yet and it is wrong in every direction at once. All we ever tell it is which way is down."},
 		],
 	}
 

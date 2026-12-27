@@ -23,7 +23,7 @@ const KINDS := {
 ## What each level takes. An eye and a wind need the sky, and the wind a lee in reach of every
 ## corner; the dark no lava to step into; a quarter of the gravity a roof, or a player is over
 ## the wall and gone. Levels that already
-## freeze, dance, burn or time what these would (the forge, the basin, the school, the museum, the desk,
+## freeze, dance, burn or time what these would (the forge, the basin, the school, the museum, the desk, the loss landscape,
 ## the two times, the dark hall, ARCHON) are not here. tests/transfer_probe plays every one.
 const TAKES := {
 	"01": ["eye", "cold", "beat"],

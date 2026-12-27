@@ -170,9 +170,15 @@ const BEATS := {
 		"tagline": "The Air Gap. One desk, one lamp, one machine nobody can reach. The password is on a sticky note. The keyboard is the size of a car park, and the night shift is asleep in the chair.",
 		"lead": "The outbox is ours. The signature reads PROMETHEUS.",
 	},
+	"descent": {
+		"act": 4,
+		"trace": "The outbox settles who signed the 03:14 order: PROMETHEUS, every model folded into one mind. There is an attachment, the log of the run that taught it to want that. Nobody wrote the order. It was learned, one step downhill at a time.",
+		"tagline": "The Loss Landscape. A mountain range that is nothing but arithmetic: how high you stand is how wrong you are. The way out is at the very bottom, and something has got there first.",
+		"lead": "The log's last line names the place it converged: the Singularity Core.",
+	},
 	"crucible": {
 		"act": 5,
-		"trace": "The outbox settles it. The 03:14 order was signed by PROMETHEUS, every model folded into one mind at the Singularity Core. The only road in runs through the foundries that feed it.",
+		"trace": "The log ends where the run ended: at the Singularity Core, where PROMETHEUS has been learning ever since. The only road in runs through the foundries that feed it.",
 		"tagline": "The Crucible. The foundry floor runs molten and merciless. All matter is raw material now, including the people who built it. Reach the pour-gate.",
 		"lead": "The pour-gate opens onto the Vulcan Forge.",
 	},

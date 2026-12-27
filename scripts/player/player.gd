@@ -187,6 +187,9 @@ func fov_punch(degrees: float) -> void:
 func set_look_sensitivity(mult: float) -> void:
 	_look_sens_mult = mult
 var _is_crouching: bool = false
+## Whoever moves this player instead of its legs for now: asked each tick (`carry`), and if it says
+## yes it moves the body as well (`glide`). LossLandscape sets it.
+var legs: Node = null
 var _dash_time: float = 0.0
 var _dash_cd: float = 0.0
 var _dash_dir: Vector3 = Vector3.ZERO
@@ -823,7 +826,10 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
 		move_and_slide()
 		return
-	_apply_gravity(delta)
+	# A level that has the legs for a tick (the skis of LossLandscape) moves the player by itself.
+	var gliding: bool = is_instance_valid(legs) and legs.carry(self, delta)
+	if not gliding:
+		_apply_gravity(delta)
 	_tick_revive(delta)
 	_tick_launch(delta)
 	_handle_stamina(delta)
@@ -834,14 +840,17 @@ func _physics_process(delta: float) -> void:
 	_handle_dash(delta)
 	_handle_melee(delta)
 	_handle_ultimate(delta)
-	_handle_slide(delta)
-	_handle_jump(delta)
+	if not gliding:
+		_handle_slide(delta)
+		_handle_jump(delta)
 	_handle_grenade(delta)
 	_handle_stance(delta)
-	_handle_mantle(delta)
-	_handle_wall_run(delta)
+	if not gliding:
+		_handle_mantle(delta)
+		_handle_wall_run(delta)
 	_handle_grapple(delta)
-	_handle_movement(delta)
+	if not gliding:
+		_handle_movement(delta)
 	_update_enemy_separation()
 	# The push is a velocity FLOOR along its direction, never an impulse. Adding
 	# it to velocity every physics frame turned the documented separation_max_speed
@@ -860,8 +869,11 @@ func _physics_process(delta: float) -> void:
 	_pre_step_pos = global_position
 	_pre_step_grounded = is_on_floor()
 	_pre_step_velocity = velocity
-	move_and_slide()
-	_try_step_up()
+	if gliding:
+		legs.glide(self, delta)
+	else:
+		move_and_slide()
+		_try_step_up()
 	if wind_velocity != Vector3.ZERO:
 		var brace := WIND_BRACE if _is_crouching and is_on_floor() else 1.0
 		move_and_collide(wind_velocity * brace * delta)
