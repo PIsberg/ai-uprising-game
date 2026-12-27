@@ -60,7 +60,12 @@ var _stuck_t := 0.0
 var _unstick_t := 0.0
 var _unstick_dir := Vector3.ZERO
 var _unsticks := 0
+var _same_spot := 0
+var _stuck_at := Vector3.INF
 var _held := PackedStringArray()  ## what it touched when it last got stuck
+var _prime: SaveState = null       ## the PRIME's saves
+var _prime_t := 0.0               ## s it has been out
+var _prime_log := PackedStringArray()
 # The nests: which one it works on, the middle of the ring and how far round it is.
 const RING := 3.0
 var _colony: AntColony
@@ -207,6 +212,13 @@ func _move_to(goal: Vector3, speed := 6.0) -> float:
 			if _unstick_dir == Vector3.ZERO:
 				_unstick_dir = Vector3(side, 0.0, 0.0)
 			_unstick_t = 0.6
+			# For the third time at one place: a niche. Out the way it came in, or it stays there.
+			_same_spot = _same_spot + 1 if pos.distance_to(_stuck_at) < 1.2 else 0
+			_stuck_at = pos
+			if _same_spot >= 2:
+				_unstick_dir = -v.normalized().rotated(Vector3.UP, 0.5 * side)
+				_unstick_t = 1.4
+				_same_spot = 0
 			_held = PackedStringArray()
 			for i in _player.get_slide_collision_count():
 				var c := _player.get_slide_collision(i)
@@ -251,6 +263,15 @@ func _physics_process(delta: float) -> void:
 	_beacon_t = maxf(0.0, _beacon_t - delta)
 	_strafe_t += delta
 	if _dmg: _min_hp = minf(_min_hp, _dmg.current_health)
+	if _prime != null:
+		_prime_t += delta
+	elif not get_tree().get_nodes_in_group("hvt").is_empty():
+		for n in get_tree().get_nodes_in_group("hvt")[0].get_parent().get_children():
+			if n is SaveState:
+				_prime = n
+				_prime.saved.connect(func(spoilt: bool) -> void: _prime_log.append("%s at %.1f" % ["spoilt save" if spoilt else "saved", _prime_t]))
+				_prime.put_back.connect(func(spoilt: bool) -> void: _prime_log.append("%s at %.1f" % ["fell apart" if spoilt else "put back", _prime_t]))
+				_prime.save_lost.connect(func() -> void: _prime_log.append("save shot at %.1f" % _prime_t))
 
 	if _objective_done():
 		_finish("COMPLETE")
@@ -539,6 +560,7 @@ func _finish(how: String) -> void:
 		"" if _mortal else " (pool)"])
 	print("  nests: %d of 3 down, rings=%d spent=%d printed=%d bites=%d  (%s)" % [
 		_colony.nests.filter(func(n) -> bool: return n.fallen).size(), _rings, _spent, _colony.printed, _bites, ", ".join(_nest_log)])
+	print("  the PRIME was out %.1f s: %s" % [_prime_t, ", ".join(_prime_log)])
 	print("  last stuck on: %s" % ", ".join(_held))
 	print("  hurt by: %s" % ", ".join(_by.keys().map(func(k): return "%s %d" % [k, _by[k]])))
 	print("  tasks: colony=%s hvt=%s  unsticks=%d  bot=%v" % [GameState.is_task_done("colony"),

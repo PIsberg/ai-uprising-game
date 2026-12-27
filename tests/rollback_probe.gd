@@ -6,8 +6,8 @@ extends Node
 ##     and when CHANNEL_TIME is up the same chassis is back where it fell:
 ##     marked restored, worth RESTORED_SCORE, off the enemy layer while it
 ##     rebuilds, then whole (its own materials, no dissolve) and on the layer;
-## (3) no checkpoint for a disintegrated robot, a boss-sized one, one out of
-##     range, or a restored robot killed again;
+## (3) no checkpoint for a disintegrated robot, a boss-sized one, a task's
+##     target, one out of range, or a restored robot killed again;
 ## (4) INTERRUPT_DMG on the ROLLBACK mid-channel corrupts the checkpoint: the
 ##     channel ends and nothing comes back; an EMP does the same;
 ## (5) checkpoints older than CHECKPOINT_TTL are dropped;
@@ -142,14 +142,17 @@ func _run() -> void:
 	var d := _robot(Vector3(-6, 0, 0))
 	var boss := _robot(Vector3(0, 0, 6))
 	boss.score_value = 1000
+	var target := _robot(Vector3(-4, 0, 6))
+	target.add_to_group("hvt") # its task is done when it falls, and it has saves of its own (SaveState)
 	var far := _robot(Vector3(0, 0, -(EnemyRollback.WATCH_RANGE + 8.0)))
 	await _frames(int(EnemyRollback.WATCH_EVERY * 60.0) + 4)
 	_kill(d, KillFx.DISINTEGRATE)
 	_kill(boss)
+	_kill(target)
 	_kill(far)
 	if r:
 		_kill(r)
-	_check("no checkpoint for disintegrated, boss-sized, out of range or already restored",
+	_check("no checkpoint for disintegrated, boss-sized, a task's target, out of range or already restored",
 			rb.checkpoints.is_empty(), str(rb.checkpoints.size()))
 
 	# 4. Interrupted.

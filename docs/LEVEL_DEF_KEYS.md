@@ -230,6 +230,7 @@ no `tasks` key defaults to a single `kill_all` task.
 | `enemy` | String | `assassinate` — the HVT's enemy type (default `"brute"`); `escort`/`intercept` — the unit's or courier's type (default `"android"`) | `_spawn_hvt` | n/a | — |
 | `elite` | String | `assassinate` — elite affix applied to the HVT (default `"warden"`) | `_spawn_hvt` | n/a | — |
 | `bulk` | float | `assassinate` — extra HP multiplier on top of the elite affix (default 2.2) | `_spawn_hvt` | n/a | — |
+| `saves` | int | `assassinate`: how many saves of itself the HVT has room for, with the one it comes with (default 3, 0 for none). It is put back from its save when it is brought down, unless the save was shot or spoilt first (`SaveState`). Keep `bulk` low enough that its health stays under 500, or it counts as a boss and no HIJACK takes it | `_spawn_hvt` | n/a | `save_state_probe` |
 | `overload` | {trigger_label,core} | Climactic red-alert set-piece (`OverloadDirector`): when the task whose `label` matches `trigger_label` completes, every static light bleeds red/strobes and the `core` point erupts with periodic blasts | `_build_overload` | No | — |
 | `objective` | String | HUD objective text and the exit Portal's on-screen prompt | `_build_exit`, `_apply_objective_text` | n/a | — |
 | `weapon` | {scene,pos,color?} | The level's starting weapon pickup | `_build_weapon_pickup` → `_spawn_weapon_pickup` | pos | `tests/weapon_order_probe` |

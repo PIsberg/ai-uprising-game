@@ -6181,6 +6181,12 @@ func _spawn_hvt(t: Dictionary) -> void:
 	add_child(hvt)
 	if hvt.hp:
 		hvt.hp.died.connect(func(_src): GameState.complete_task(id))
+	var saves := int(t.get("saves", SaveState.SAVES))
+	if saves > 0:
+		var r := SaveState.new() # it keeps a save of itself
+		r.robot = hvt
+		r.room = saves
+		add_child(r)
 
 func _build_exit(def: Dictionary) -> void:
 	if def.get("no_exit", false):

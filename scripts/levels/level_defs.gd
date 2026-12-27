@@ -1073,7 +1073,7 @@ static func _hivemind() -> Dictionary:
 				"jam_shielded": true, "color": Color(0.35, 0.85, 1.0),
 				"label": "Jam and destroy the EAST mesh relay",
 				"reinforce": [{"type": "hive", "count": 2, "pos": Vector3(16, 1.0, -4)}]},
-			{"type": "assassinate", "after": ["relay_w", "relay_e", "colony"], "enemy": "hive", "elite": "swift", "bulk": 2.6,
+			{"type": "assassinate", "after": ["relay_w", "relay_e", "colony"], "enemy": "hive", "elite": "swift", "bulk": 6.0,
 				"pos": Vector3(0, 1.0, 16), "label": "Isolate and destroy the HIVE PRIME",
 				"reinforce": [{"type": "hive", "count": 3, "pos": Vector3(0, 1.0, 16)}]},
 		],
@@ -1779,7 +1779,7 @@ static func _neon() -> Dictionary:
 				"to": Vector3(18, 0, -17), "upload": 10.0,
 				"penalty": [{"type": "reaper", "count": 2, "pos": Vector3(14, 0, -12)}]},
 			# Your pirate broadcast drew out the arcade's undefeated champion.
-			{"type": "assassinate", "after": "trace", "enemy": "raptor", "elite": "swift", "bulk": 2.0,
+			{"type": "assassinate", "after": "trace", "enemy": "raptor", "elite": "swift", "bulk": 4.5,
 				"pos": Vector3(0, 0, -12), "label": "Take down the ARCADE CHAMPION"},
 		],
 		"open_sky": false,
@@ -5788,7 +5788,7 @@ static func _grok() -> Dictionary:
 		"tasks": [
 			# The mainframe's handler prowls the site; drop it to expose the racks —
 			# and brace for the hounds it whistles up on its way down.
-			{"type": "assassinate", "enemy": "hunter", "elite": "warden", "bulk": 2.2,
+			{"type": "assassinate", "enemy": "hunter", "elite": "warden", "bulk": 4.0,
 				"pos": Vector3(8, 0, -8), "label": "Eliminate the GROK enforcer",
 				"reinforce": [{"type": "dog", "count": 3, "pos": Vector3(0, 0, 8)}]},
 			{"type": "destroy_core", "after": "hvt", "label": "Destroy the GROK mainframe", "pos": Vector3(0, 0, 16), "color": Color(1.0, 0.3, 0.2), "health": 300.0,
@@ -6688,7 +6688,7 @@ static func _lava_world() -> Dictionary:
 			{"type": "sabotage", "id": "gen3", "label": "Spike recycler GEN-3 with its own slag", "seconds": 4.0,
 				"pos": Vector3(31, 1.6, 6), "color": Color(1.0, 0.45, 0.15),
 				"reinforce": [{"type": "seeker", "count": 2, "pos": Vector3(24, 3, 6)}]},
-			{"type": "assassinate", "enemy": "raptor", "elite": "shielded", "bulk": 2.6,
+			{"type": "assassinate", "enemy": "raptor", "elite": "shielded", "bulk": 3.0,
 				"pos": Vector3(0, 3, 0), "label": "Destroy the FORGE WARDEN",
 				"reinforce": [{"type": "raptor", "count": 3, "pos": Vector3(0, 3, 0)}]},
 			# The warden's death vents the forge — the floor answers in fire.
@@ -7027,7 +7027,7 @@ static func _water_world() -> Dictionary:
 				"window": 40.0,
 				"points": [Vector3(0, 1.6, -31), Vector3(31, 1.6, 0), Vector3(-20, 1.6, 31)],
 				"reinforce": [{"type": "shark", "count": 2, "pos": Vector3(-6, 0, 16)}, {"type": "fishbot", "count": 3, "pos": Vector3(14, 3, 14)}]},
-			{"type": "assassinate", "enemy": "fishbot", "elite": "swift", "bulk": 2.2,
+			{"type": "assassinate", "enemy": "fishbot", "elite": "swift", "bulk": 6.0,
 				# West basin, over open water: (0,3,0) is now inside the reactor cap deck.
 				"pos": Vector3(-8, 3, -6), "label": "Harpoon the ANGLER LEVIATHAN",
 				"reinforce": [{"type": "fishbot", "count": 4, "pos": Vector3(8, 3, -6)}]},

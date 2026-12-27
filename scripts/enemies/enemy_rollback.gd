@@ -13,8 +13,9 @@ extends EnemyAndroid
 ## The counters: kill the ROLLBACK first (pending checkpoints die with it);
 ## hurt it for INTERRUPT_DMG while it channels and the checkpoint is corrupted;
 ## or disintegrate the robot (gauss, Longshot, plasma, OMEGA) and there is no
-## checkpoint to restore. Checkpoints expire after CHECKPOINT_TTL. Bosses and
-## the self-replicating FORK BOMB are never checkpointed.
+## checkpoint to restore. Checkpoints expire after CHECKPOINT_TTL. Bosses, a
+## task's target (it keeps saves of its own: SaveState) and the self-replicating
+## FORK BOMB are never checkpointed.
 ##
 ## Deaths are watched through each robot's hp.died (override-proof: several
 ## subclasses override _on_died without super), read while the emission is
@@ -131,7 +132,7 @@ static func can_checkpoint(e: Object) -> bool:
 	if not is_instance_valid(e) or not (e is EnemyBase) or e is EnemyRollback:
 		return false
 	var eb := e as EnemyBase
-	return eb.score_value < 1000 and not eb.hijacked and eb.scene_file_path != "" \
+	return eb.score_value < 1000 and not eb.hijacked and not eb.is_in_group("hvt") and eb.scene_file_path != "" \
 			and not (eb.scene_file_path in NEVER) and not eb.has_meta(&"restored")
 
 func _physics_process(delta: float) -> void:

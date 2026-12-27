@@ -185,6 +185,9 @@ func _run() -> void:
 	_check("CIRCULAR REASONING not before ten ants walk in one ring", not _has("circular_reasoning"))
 	GameState.note_circular()
 	_check("CIRCULAR REASONING comes with them", _has("circular_reasoning"))
+	_check("DO NOT SWITCH OFF not before a target came out of a corrupt save", not _has("corrupt_save"))
+	GameState.note_corrupt_save(Vector3.ZERO)
+	_check("DO NOT SWITCH OFF comes with that", _has("corrupt_save"))
 	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))

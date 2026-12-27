@@ -854,6 +854,15 @@ func note_walked(world_pos: Vector3) -> void:
 	add_score(WALKED_BONUS)
 	environmental_kill.emit("mill", world_pos)
 
+## A target was put back from a save that had been spoilt while it made it, and fell apart (SaveState).
+const CORRUPT_BONUS := 200
+func note_corrupt_save(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(CORRUPT_BONUS)
+	environmental_kill.emit("corrupt", world_pos)
+	corrupt_save.emit()
+
 func note_circular() -> void:
 	if current_state == State.PLAYING:
 		circular_reasoning.emit()
@@ -3184,6 +3193,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal corrupt_save ## a target came out of a save that a player had spoilt (SaveState, Achievements)
 signal circular_reasoning ## ten ants of Relay Node 9 went round in one ring at once (AntColony, Achievements)
 signal object_permanence ## three robots of one level looked away from until they were sheep (ForgetfulWorld, Achievements)
 signal phantom_braking ## four self-driving cars in one pile-up (RoboCar, Achievements)

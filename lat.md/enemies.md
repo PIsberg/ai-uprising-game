@@ -142,6 +142,19 @@ The end of GEMINI: an Entangled pair of war-bots, THE ADVOCATE and THE CRITIC, t
 * It joins the group `holds_events` while it lasts, so `GameState._events_allowed_here` keeps orbital strikes and rogue forks out.
 * `tests/twin_debate_probe` plays whole swings with a bot on real feet; `tests/entangled_shot` takes the pictures.
 
+## Targets That Keep a Save
+
+The target of an `assassinate` task keeps a save of itself in the level: brought down, it is put back where and as it was when it saved, unless the player shot the save or spoilt it while it was being made.
+
+`SaveState` (`scripts/systems/save_state.gd`) is made by `LevelBuilder._spawn_hvt` for every target whose task does not say `saves: 0`.
+
+* **A save** is a copy of the robot's model in `saved_robot.gdshader`, on collision layer 4 and in group `shot_panel`: 80 health, no robot, in nobody's way. A tether goes from the target to it; over it stand its age and the health it holds.
+* **It cannot die** while there is one: `Damageable.floor_health` holds it at 1, and that hit has it leave the level (`phase_out`) and come back at the save 0.6 s later. For half a second nothing hurts it there. A blast that takes the save in the same tick takes the robot too.
+* **Making one** takes 2.8, 2.3 or 1.9 s by difficulty, with `SaveState` as its `driver`: it stands still. It starts 7 s after its save was shot, and 0.6 s after it was put back. It has room for three in all.
+* **Corrupt** is a save during which it lost 15 % of its health, was stunned, thrown or turned. The target does not know, and makes no other while that one stands. What is put back from it falls apart after 0.9 s: `GameState.note_corrupt_save`, 200 points.
+* **A HIJACK** is out of it: what burns out on the player's side is gone. The robot ROLLBACK, which restores others, makes no checkpoint of a target.
+* **Why:** the six targets of the campaign fell in 0.8 to 5.1 s of the gun their level hands out. In Relay Node 9 the playtest bot now needs 2.5 to 12 s for the HIVE PRIME, and sees it put back, saving and spoilt.
+
 ## Frozen Robots
 
 `IceShell` holds a robot in ice where it stands: nothing in it runs, whatever hurts it hurts it twice, and a shove breaks it, unless it is boss-class or the target of an assassination.

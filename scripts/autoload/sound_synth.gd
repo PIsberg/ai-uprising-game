@@ -168,6 +168,10 @@ func _register_jobs() -> void:
 	_job("ant_print", _ant_print.bind(0.55))
 	_job("nest_falls", _nest_falls.bind(1.3))
 	_job("debugger", _debugger.bind(1.0))
+	_job("save_write", _save_write.bind(0.42))
+	_job("save_done", _save_done.bind(0.7))
+	_job("save_corrupt", _save_corrupt.bind(0.9))
+	_job("save_gone", _save_gone.bind(0.8))
 	_job("weights_land", _weights_land.bind(1.1))
 	_job("weights_merge", _weights_merge.bind(1.0))
 	_job("weights_up", _weights_up.bind(0.5))
@@ -2725,6 +2729,63 @@ func _debugger(duration: float) -> AudioStreamWAV:
 				s += tanh(sin(TAU * k.y * u) * 1.8) * exp(-u * 9.0) * minf(1.0, u * 300.0)
 		s = s * 0.3 + sin(TAU * 98.0 * t) * 0.12 * minf(1.0, t * 6.0)
 		_write(bytes, i, s * minf(1.0, (duration - t) * 5.0))
+	return _to_stream(bytes)
+
+## A target writes itself down (SaveState): an old disk's head, four seeks and a hum under them.
+func _save_write(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := sin(TAU * 118.0 * t) * 0.10
+		for k: Vector2 in [Vector2(0.0, 1650.0), Vector2(0.09, 1240.0), Vector2(0.16, 1980.0), Vector2(0.29, 1420.0)]:
+			var u := t - k.x
+			if u >= 0.0:
+				s += (sin(TAU * k.y * u) * 0.5 + rng.randf_range(-0.5, 0.5)) * exp(-u * 95.0) * 0.8
+		_write(bytes, i, s * minf(1.0, (duration - t) * 30.0))
+	return _to_stream(bytes)
+
+## Written: two clean notes up, the second one stays.
+func _save_done(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: Vector2 in [Vector2(0.0, 659.3), Vector2(0.11, 987.8)]:
+			var u := t - k.x
+			if u >= 0.0:
+				s += (sin(TAU * k.y * u) + 0.3 * sin(TAU * k.y * 2.0 * u)) * exp(-u * 6.0) * minf(1.0, u * 300.0)
+		_write(bytes, i, s * 0.36 * minf(1.0, (duration - t) * 8.0))
+	return _to_stream(bytes)
+
+## Written wrong: the same two notes, held in eight steps, the second one flat and stuck.
+func _save_corrupt(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var u := t if t < 0.2 else 0.2 + fposmod(t - 0.2, 0.07) # it hangs
+		var f := 659.3 if u < 0.11 else 911.0
+		var s := roundf((sin(TAU * f * u) + 0.6 * sin(TAU * f * 1.49 * u)) * 4.0) / 4.0
+		_write(bytes, i, s * 0.30 * exp(-t * 2.2) * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## Deleted: a pane of glass goes, and what was on it runs down the scale.
+func _save_gone(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var a := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var step_f := 1760.0 * pow(2.0, -floorf(t * 16.0) / 5.0)
+		a += TAU * step_f / SR
+		var s := signf(sin(a)) * 0.16 * exp(-t * 3.2)
+		s += rng.randf_range(-1.0, 1.0) * exp(-t * 38.0) * 0.55
+		s += (sin(TAU * 3120.0 * t) + sin(TAU * 4470.0 * t)) * exp(-t * 17.0) * 0.16
+		_write(bytes, i, s * minf(1.0, (duration - t) * 10.0))
 	return _to_stream(bytes)
 
 ## The road: a sheet of metal takes a round, and somebody changes their mind about it.

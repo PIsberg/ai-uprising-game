@@ -601,6 +601,8 @@ res://tests/airgap_level_probe.tscn
 res://tests/portal_probe.tscn
 # The epochs of The Training Loop: what a pupil copies, what its rounds hit, how an epoch ends, the exam.
 res://tests/entangled_probe.tscn
+# A target of an assassinate task and the save it is put back from
+res://tests/save_state_probe.tscn
 res://tests/twin_debate_probe.tscn
 res://tests/cold_front_probe.tscn
 res://tests/groove_probe.tscn
