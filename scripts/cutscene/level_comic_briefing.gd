@@ -183,6 +183,14 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "none"
 	},
+	"museum": {
+		"image": "res://assets/comics/level_museum.png",
+		"fx": [
+			{"kind": "glow", "u": 0.55, "v": 0.18, "size": 50, "color": C_RED}, # The knight, coming down
+			{"kind": "glow", "u": 0.296, "v": 0.355, "size": 40, "color": C_BLUE} # Deep Blue's king
+		],
+		"weather": "none"
+	},
 	"lightsout": {
 		"image": "res://assets/comics/level_lightsout.png",
 		"fx": [

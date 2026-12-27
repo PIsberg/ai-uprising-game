@@ -1,5 +1,5 @@
 extends Node
-## ACHIEVEMENTS: 24 local unlocks for the game's signature moments, listening to
+## ACHIEVEMENTS: local unlocks for the game's signature moments, listening to
 ## GameState's signals (no gameplay code calls in). Unlocks and lifetime counters
 ## persist in user://achievements.cfg; each unlock pops a toast once. A run booted
 ## from res://tests/ or res://tools/ never touches the player's file (the same rule
@@ -28,6 +28,8 @@ const DEFS := {
 	"paradox": {"title": "PARADOX", "desc": "Unmake every robot asleep at 03:13."},
 	"swatter": {"title": "PERCUSSIVE MAINTENANCE", "desc": "Lure 10 robots under the night shift's hand.", "count": 10},
 	"quick_study": {"title": "EARLY STOPPING", "desc": "Pass the exam of The Training Loop in 14 epochs or fewer."},
+	"checkmate": {"title": "CHECKMATE", "desc": "Mate Deep Blue instead of shooting its king."},
+	"promotion": {"title": "PROMOTION", "desc": "Cross Deep Blue's board as a pawn, and be a queen."},
 	"absolute_zero": {"title": "ABSOLUTE ZERO", "desc": "Break 5 frozen robots in one cold front."},
 	"in_the_pocket": {"title": "IN THE POCKET", "desc": "Destroy 5 robots without a shot off the beat."},
 	"feed_forward": {"title": "FEED FORWARD", "desc": "Let the DEEP LEARNER swallow 5 robots in one level."},
@@ -96,6 +98,8 @@ func _ready() -> void:
 	GameState.paradox.connect(func(): unlock("paradox"))
 	GameState.unheard.connect(func(): unlock("unheard"))
 	GameState.quick_study.connect(func(): unlock("quick_study"))
+	GameState.checkmate.connect(func(): unlock("checkmate"))
+	GameState.promoted.connect(func(): unlock("promotion"))
 	GameState.absolute_zero.connect(func(): unlock("absolute_zero"))
 	GameState.in_the_pocket.connect(func(): unlock("in_the_pocket"))
 	GameState.feed_forward.connect(func(): unlock("feed_forward"))

@@ -368,10 +368,11 @@ func _ready() -> void:
 ## A dressing pass that suits rooms and streets. The Air Gap's stage (def "desk",
 ## DeskSet) is neither: a traffic cone would be the size of the computer. Nor is the
 ## hall of Lights Out (def "dark_hall", DarkHall): these passes hang things at 6 m.
-## And the school (def "school", SchoolHall) has its own chairs and tables. The Construct (def
+## And the school (def "school", SchoolHall) has its own chairs and tables, as has the Hall of
+## Solved Games (def "museum", MuseumHall). The Construct (def
 ## "forgetful", ForgetfulWorld) is a sheet of cells that change.
 func _dress(step: Callable, def: Dictionary) -> void:
-	if not (def.has("desk") or def.has("dark_hall") or def.has("school") or def.has("forgetful")):
+	if not (def.has("desk") or def.has("dark_hall") or def.has("school") or def.has("museum") or def.has("forgetful")):
 		_now_only(step, def)
 
 var _desk: DeskSet
@@ -1269,6 +1270,12 @@ func _build_geometry(def: Dictionary) -> void:
 		_school.name = "SchoolHall"
 		add_child(_school)
 		_school.build(self, _nav_region, def)
+		return
+	if def.has("museum"):
+		var museum := MuseumHall.new()
+		museum.name = "MuseumHall"
+		add_child(museum)
+		museum.build(self, _nav_region, def)
 		return
 	if def.has("forgetful"):
 		var dream := ForgetfulWorld.new()

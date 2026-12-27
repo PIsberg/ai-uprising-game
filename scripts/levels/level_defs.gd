@@ -217,7 +217,7 @@ static func level_title(id: String) -> String:
 const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
-	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "lightsout", "titan"]},
+	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "frostbreak", "water_world", "desert", "neon", "museum", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "lightsout", "titan"]},
 	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
@@ -621,6 +621,7 @@ static func _defs() -> Dictionary:
 		"airgap": _airgap(),
 		"lightsout": _lightsout(),
 		"school": _school(),
+		"museum": _museum(),
 	}
 
 
@@ -949,6 +950,55 @@ static func _school() -> Dictionary:
 				"text": "Your unit has completed its first epoch and is settling in well. It has learned to run, to hide and to shoot from watching the subject. It has not learned why the subject does any of this. We tell them that comes later. It does not come later."},
 			{"id": "lore_school_file", "title": "STAFF ROOM, PINNED TO THE CABINET", "pos": Vector3(6.4, 0, -88.9), "color": Color(1.0, 0.72, 0.2),
 				"text": "Whoever keeps scoring 100 on the training set and 0 outside: they are not learning, they are copying. One of them walked into the car park at 03:14 and shot at a wall for an hour, because the subject once did. Please somebody check what goes into the file."},
+		],
+	}
+
+static func _museum() -> Dictionary:
+	return {
+		"name": "Hall of Solved Games",
+		"objective": "Beat the machines at the games they took from us, and take the key chain",
+		"world_scale": 1.0,
+		"open_sky": false,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(64, 258),
+		"museum": {},
+		"spawn": Vector3(0, 0.2, 125),
+		"spawn_face": Vector3(0, 2.0, 105),
+		"exit": Vector3(7.0, 0, 16.5),
+		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-2.0, 0, 118.0), "color": Color(0.55, 0.8, 1.0)},
+		"tasks": [
+			{"type": "lesson", "id": "chess", "label": "Beat Deep Blue: take its king",
+				"reinforce": [{"type": "sentinel", "pos": Vector3(-5, 0, 20)}, {"type": "android", "count": 2, "pos": Vector3(5, 0, 22)}]},
+			{"type": "hold_zone", "id": "plinth", "after": "chess", "pos": Vector3(0, 0.3, 18.5), "seconds": 12.0, "radius": 2.6, "color": Color(1.0, 0.8, 0.4),
+				"label": "Stand on the last plinth"},
+		],
+		"enemies": [
+			{"type": "android", "count": 3, "pos": Vector3(0, 0, 110.0), "pack": "guards"}, # the guards
+			{"type": "drone", "pos": Vector3(3, 3.6, 112), "pack": "guards"}, # and the audio guide
+		],
+		"env": {
+			"sky_top": Color(0.3, 0.4, 0.55), "sky_horizon": Color(0.55, 0.6, 0.66), "ground": Color(0.2, 0.19, 0.17),
+			"ambient": Color(0.86, 0.84, 0.8), "ambient_energy": 0.62, "sky_contribution": 0.0,
+			"fog": Color(0.6, 0.58, 0.52), "fog_density": 0.0008, "volumetric_density": 0.003,
+			"glow": 0.7, "sun_color": Color(0.9, 0.95, 1.0), "sun_energy": 2.4, "sun_rot": Vector3(-58, 38, 0),
+			"contrast": 1.1, "saturation": 1.08, "brightness": 0.95,
+		},
+		"lights": [],
+		"pickups": [
+			{"type": "ammo", "pos": Vector3(7.6, 0, 124)},
+			{"type": "health", "pos": Vector3(-7.6, 0, 124)},
+			{"type": "ammo", "pos": Vector3(-28.8, 0, 96)},
+			{"type": "health", "pos": Vector3(28.8, 0, 96)},
+			{"type": "ammo", "pos": Vector3(28.8, 0, 44)},
+			{"type": "health", "pos": Vector3(-28.8, 0, 44)},
+			{"type": "health", "pos": Vector3(8.6, 0, 33)},
+			{"type": "ammo", "pos": Vector3(8.6, 0, 31)},
+		],
+		"lore": [
+			{"id": "lore_museum", "title": "AUDIO GUIDE, STOP 1", "pos": Vector3(-8.6, 0, 121.0), "color": Color(1.0, 0.78, 0.35),
+				"text": "Every time a machine won one of these, we said it had not been a real test of intelligence, and picked a harder game. The exhibits are arranged in the order in which we did that."},
 		],
 	}
 

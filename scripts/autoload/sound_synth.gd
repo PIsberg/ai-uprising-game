@@ -147,6 +147,10 @@ func _register_jobs() -> void:
 	_job("sonar_ping", _sonar_ping.bind(1.5))
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
+	_job("chess_tock", _chess_tock.bind(0.22))
+	_job("chess_slide", _chess_slide.bind(0.55))
+	_job("chess_land", _chess_land.bind(0.8))
+	_job("chess_take", _chess_take.bind(1.1))
 	_job("sign_flip", _sign_flip.bind(0.4))
 	_job("captcha_tick", _captcha_tick.bind(0.09))
 	_job("captcha_right", _captcha_right.bind(0.55))
@@ -1620,6 +1624,62 @@ func _school_bell(duration: float) -> AudioStreamWAV:
 		var ring := sin(TAU * f * t) + 0.55 * sin(TAU * f * 2.74 * t) + 0.3 * sin(TAU * f * 4.1 * t)
 		var env := 0.45 * exp(-since * 9.0) + 0.55 * exp(-since * 60.0)
 		_write(bytes, i, tanh(ring * env * 0.9) * 0.5 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## The lever of a chess clock: wood on brass, and the case it sits in.
+func _chess_tock(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := (sin(TAU * 640.0 * t) + 0.6 * sin(TAU * 1510.0 * t)) * exp(-t * 55.0)
+		s += sin(TAU * 214.0 * t) * exp(-t * 26.0) * 0.7 + rng.randf_range(-1.0, 1.0) * exp(-t * 260.0) * 0.8
+		_write(bytes, i, tanh(s * 1.2) * 0.6 * minf(1.0, (duration - t) * 40.0))
+	return _to_stream(bytes)
+
+## Four tons of stone pushed over a stone floor.
+func _chess_slide(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR_LOW
+		var u := t / duration
+		low += (rng.randf_range(-1.0, 1.0) - low) * 0.16
+		var s := low * 2.6 * (0.6 + 0.4 * sin(TAU * 57.0 * t)) + sin(TAU * 44.0 * t) * 0.35
+		_write(bytes, i, tanh(s) * 0.6 * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.75, 1.0, u)))
+	return _to_stream(bytes, false, SR_LOW)
+
+## And set down.
+func _chess_land(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR_LOW
+		var s := sin(TAU * (52.0 * t + 1.6 * (1.0 - exp(-t * 26.0)))) * exp(-t * 7.0)
+		s += (sin(TAU * 388.0 * t) + 0.5 * sin(TAU * 910.0 * t)) * exp(-t * 34.0) * 0.55 + rng.randf_range(-1.0, 1.0) * exp(-t * 90.0) * 0.6
+		_write(bytes, i, tanh(s * 1.5) * 0.7 * minf(1.0, (duration - t) * 8.0))
+	return _to_stream(bytes, false, SR_LOW)
+
+## A piece comes apart: the crack, then splinters over the squares.
+func _chess_take(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var tick := 0.0
+	var pitch := 2400.0
+	for i in n:
+		var t := float(i) / SR
+		if rng.randf() < 130.0 * exp(-t * 3.4) / SR:
+			tick = rng.randf_range(0.3, 1.0)
+			pitch = rng.randf_range(1300.0, 4300.0)
+		tick *= exp(-1.0 / (SR * 0.007))
+		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 24.0) + sin(TAU * 71.0 * t) * exp(-t * 9.0) * 0.9
+		s += sin(TAU * pitch * t) * tick * 0.5
+		_write(bytes, i, tanh(s * 1.3) * 0.65 * minf(1.0, (duration - t) * 6.0))
 	return _to_stream(bytes)
 
 func _ice_creak(duration: float) -> AudioStreamWAV:

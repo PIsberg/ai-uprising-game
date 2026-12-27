@@ -625,6 +625,10 @@ res://tests/assembly_line_probe.tscn
 res://tests/epoch_loop_probe.tscn
 # The Training Loop played on foot: four rooms that take two of you, the burned file, the portal.
 res://tests/school_level_probe.tscn
+# The chess of the Hall of Solved Games: the rules and the engine, the game with a real player, the level on foot.
+res://tests/chess_rules_probe.tscn
+res://tests/deep_blue_probe.tscn
+res://tests/museum_level_probe.tscn
 # The dark of Lights Out: what each step and shot carries, where a robot goes, the beat of a press, the ping, the lights.
 res://tests/echo_sight_probe.tscn
 # The giants of Lights Out: reach, ring, spike, the way out of it, robots under it, the march.

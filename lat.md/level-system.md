@@ -409,6 +409,18 @@ A level with a `school` def (level `school`) is played with who you were an epoc
 * `BoxSet` is the box stage it shares with `DarkHall`, `SplitClock` the clock and wipe it shares with `TimeSlip`. Skirmish events are off.
 * `tests/epoch_loop_probe` covers the rules on a bare floor, `tests/school_level_probe` plays the school on foot, `tests/school_shot` (windowed) films it.
 
+## The Hall of Solved Games
+<!-- lat: { "require-code-mention": true } -->
+A level with a `museum` def (level `museum`) is a museum of the games machines have won, built by `MuseumHall`; in each hall the machine plays the player at its own game.
+
+* **The rules** (`ChessRules`): static, no nodes. Squares are (file, rank); white is the player, who goes up the ranks. `men` holds the black pieces only, `people` the square and form of every player on the board. `ranked` weighs every black move one deep: a capture of a person first, then the king's safety, what hangs, and how near it gets to them. It costs about 1 ms.
+* **The board** (`DeepBlue`): 8 x 8 squares of 5 m, 13 pieces. A game begins with a step on the board. Every 4.6 / 3.5 / 2.9 s by difficulty it moves, and shows where 1.7 / 1.35 / 1.1 s ahead; both times 0.72 once the king is under half or five are left. A piece strikes whoever it passes through or lands on, once.
+* **Yours:** `forms` is what each player moves like (a pawn first), `reach` the squares they attack. A `ChessPiece` asks `may_take(piece, source)` about every hit, so whatever hurts it has to name the player as its source. A captured officer hands on its form; the last rank makes a pawn a queen, on both sides.
+* **One to a square:** beside a black piece a player attacks nothing and is shoved off after 0.7 s, or its square would be the one place no black move goes to.
+* **The end:** the king's health or a mate. `GameState.checkmate` and `promoted` feed the achievements. While a game is on, `DeepBlue` is in group `holds_events`.
+* The pieces are turned from outlines (`ChessPiece.TURNED`), which the HUD draws too (`outline_of`). They are bodies on layer 1 in group `shot_panel`, and no robots.
+* `tests/chess_rules_probe`, `tests/deep_blue_probe` and `tests/museum_level_probe` cover it, `tests/deep_blue_playtest` measures a game, `tests/museum_shot` (windowed) films it.
+
 ## Lights Out
 <!-- lat: { "require-code-mention": true } -->
 A level with a `dark_hall` def (level `lightsout`) has no lamps: the player sees by sound (`EchoSight`) and the robots, who were never given eyes, hunt by it.

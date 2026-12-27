@@ -6,6 +6,7 @@ extends Node3D
 
 var nav: Node3D
 var _batches := {} ## material -> Array of [size, transform]
+var _no_shadow := {} ## materials whose boxes the sun shines through (a museum with a glass roof)
 
 static var _mats := {}
 
@@ -70,5 +71,7 @@ func _flush() -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = (cells[c] as SurfaceTool).commit()
 			mi.material_override = m
+			if _no_shadow.has(m):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
 	_batches.clear()

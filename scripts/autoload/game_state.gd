@@ -186,6 +186,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_water_world.tscn",
 	"res://scenes/levels/level_desert.tscn",
 	"res://scenes/levels/level_neon.tscn",
+	"res://scenes/levels/level_museum.tscn",     # Hall of Solved Games: Deep Blue moves when the clock strikes
 	"res://scenes/levels/level_guardrails.tscn", # The Construct: a world a model dreams only while you look at it
 	"res://scenes/levels/level_hivemind.tscn",   # Relay Node 9: ants that follow your trail, and jam beacons that strip the shields off the hive
 	"res://scenes/levels/level_airgap.tscn",     # The Air Gap: 1.8 cm tall on a night-shift desk, type the password by jumping on the keys
@@ -1209,8 +1210,9 @@ func _events_allowed_here() -> bool:
 	# restore: an event's robots would land in whichever of its two times you stand in.
 	# airgap: the ring they come from is over the edge of the desk half the time.
 	# lightsout: they come down in a pillar of light, in a hall that has none.
-	# school: an epoch starts over, and an event would not.
-	if lid in ["convoy", "horde", "restore", "airgap", "lightsout", "school"]:
+	# school: an epoch starts over, and an event would not. museum: whoever plays there plays
+	# one game at a time, and the rooms between them are 22 m wide.
+	if lid in ["convoy", "horde", "restore", "airgap", "lightsout", "school", "museum"]:
 		return false
 	return get_tree().get_first_node_in_group("player") is Node3D
 
@@ -3204,6 +3206,8 @@ var run_breaches: int = 0
 
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
+signal checkmate        ## DeepBlue's king had nowhere to go (Achievements)
+signal promoted         ## a player crossed DeepBlue's board as a pawn (Achievements)
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
 signal home_won(yours: int) ## a smart home of Maple Grove has read the paper; how many are the player's now
 signal street_won         ## the homeowners' association voted for the player (PaperRound; Achievements)

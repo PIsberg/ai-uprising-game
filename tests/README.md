@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-747 probes total: **390** wired into the headless suite (`suite`), **90**
+752 probes total: **393** wired into the headless suite (`suite`), **91**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **267** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **268** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -444,6 +444,11 @@ or GPU-timing probes; `--headless` renders these black).
 | epoch_loop_probe | The training loop (`EpochLoop`, `LifeTape`, `Pupil`) with a real player on a bare floor: a pupil stands, ducks and fires where you did tick for tick, finds a robot 5 degrees off its line and not one 15 off, draws a robot's fire and takes a third of it; the bell, the clock and going down end an epoch and put you back on the pad whole; in the exam the same tape hurts, says so half a second before, can be broken, and dying asks the same question again | suite |
 | school_level_probe | The Training Loop played by one real player on foot at up to 6x the clock: the door shuts before a sprint gets there from the plate, no round crosses the glass and one hand is down before you are round it, the gun puts you down in the open and is passed while it is busy with a pupil (whoever is caught draws it for the next one; if five tries fail somebody else takes the plate at another time, checked with five different starts), nobody can run from that plate to its door before it shuts, five questions with one more pupil each, one death in between, then the file burned and the portal | suite |
 | school_shot | The Training Loop from 12 spots; `-- out=<dir> only=spawn,corridor,gym,plate,hands,lane,yard,gun,exam,question,lines,staff` | windowed |
+| chess_rules_probe | `ChessRules` without a scene: what each piece attacks (a line ends on the first man), where a black one may go, that it takes a person when it can and with the least it can, does not leave its king attacked, sees a mate and nothing that only looks like one, and what one think costs in ms | suite |
+| deep_blue_probe | `DeepBlue` on a bare floor with a real player, real rounds and a real grenade: it waits for a step on the board; a pawn hurts what is to the side and not what is ahead, nor from another square; whoever takes a knight attacks like one; the move it shows is the one it makes, who stays is hit once and thrown off, who goes is not; taking the piece that winds up costs it the move; its own squares are no shelter; the last rank makes a queen on both sides; the king shot or mated ends it (red with any of three rules taken out) | suite |
+| museum_level_probe | The Hall of Solved Games played from the lobby to the portal by one real player on foot: a way round the board that starts no game, the gate shut until the king is down, a bot (`tests/chess_bot.gd`) that wins from a pawn on with the real keys against pieces with a third of their health, the plinth, the portal | suite |
+| museum_shot | The Hall of Solved Games from 9 spots; `-- out=<dir> only=lobby,cases,board,game,rook,red,pieces,mate,last` | windowed |
+| deep_blue_playtest | A bot (`tests/chess_bot.gd`) plays Deep Blue with the campaign's guns up to there and a 100000 HP pool, and says how long it took and what struck it; `-- seed=1 difficulty=1 late=0.35` (s it takes to see the next move), `blind` never looks at the board; with `--fixed-fps 60` | headless |
 | echo_sight_probe | The dark of Lights Out (`EchoSight`) with a real player and real robots: one 10 m off looks straight at you and does nothing until the dark is gone; a crouch, a walk and a run carry what they should; a robot goes to where the sound was, gives up and goes back to its rounds; a bang calls it off; a shot in the wake of a press is not heard and one after it is; the ping, its cooldown and what it shows; no torch until the lights are on | suite |
 | war_frame_probe | A giant of Lights Out (`WarFrame`): asleep until woken, reach 5 to 15.5 m, the ring stops before the spike lands on it, standing still costs 34, a walk from its middle is enough, running straight on is not and turning is, home afterwards, a robot under it is scrap with credit, a marcher treads on whoever it catches | suite |
 | lightsout_level_probe | Lights Out played by the real player on foot at 6x the clock: nobody hears you stand in the airlock, a ping and a shot are heard as far as they say, three fuses with one press crossed on its beat, the breaker, the lights, and the run back past ten swings with at most 2 hits and two frames behind, to the portal | suite |
