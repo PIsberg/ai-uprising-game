@@ -162,6 +162,14 @@ func _on_boss_phase_changed(boss: Node, phase: int, final: bool) -> void:
 	_banner_t = 0.0
 	_tick_banner(0.0)
 
+## The boss's card has the lower half of the screen: what else is said there waits.
+func card_up() -> bool:
+	return _card_t >= 0.0
+
+## Where the phase banner ends, 0 when none is up: other words start under it.
+func banner_end() -> float:
+	return _banner_sub.position.y + _banner_sub.size.y if _banner_t >= 0.0 else 0.0
+
 func _process(delta: float) -> void:
 	var step := minf(delta / maxf(Engine.time_scale, 0.01), STEP_MAX)
 	if _card_t >= 0.0:

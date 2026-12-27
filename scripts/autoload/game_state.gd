@@ -3431,6 +3431,7 @@ func incomplete_task_labels() -> Array:
 # ---------------------------------------------------------------------
 
 signal checkpoint_set ## HUD pops a small "CHECKPOINT" toast.
+signal log_found(title: String, text: String, accent: Color) ## A level's log was found (LoreTerminal): the HUD types it out (LogPanel).
 
 ## Opaque blob built by Player.checkpoint_snapshot(); {} means "none yet" — a
 ## death before the first checkpoint falls back to the old full level reload.

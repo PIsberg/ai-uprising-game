@@ -45,7 +45,7 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-746 probes total: **389** wired into the headless suite (`suite`), **90**
+747 probes total: **390** wired into the headless suite (`suite`), **90**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
@@ -781,6 +781,7 @@ or GPU-timing probes; `--headless` renders these black).
 | waypoint_probe | The marker on the objective: in 5 languages and at 8, 88 and 188 m its words fit in the width they are drawn in, and stay on the screen at both edges (red before: 92 px for 106 to 123, so 201 m read as OBJECTIVE 2) | suite |
 | weapon_codex_probe | Weapon Codex layout/stats screenshotted | windowed |
 | floor_gun_probe | A gun on the floor is a gun (`Pickup._show_weapon_model`): the real model of all 14 and of the two salvage guns, without hands and round counter, its middle within 3 cm of the middle of the glowing ring and no corner through it (red before: arms on all 16, up to 26 cm off, the Arc Coil through the ring) | suite |
+| hud_words_probe | No word of the display is printed on another: the real HUD, whole, tall, half a screen wide and in German with large subtitles, is told many things in one moment (a fifth kill in the head, a boss, a dash, a chain, everything at once, a log, a boss's card, a phase banner), and the letters of every text and the gauges are measured; none where you aim, the words worth least give way, a log is typed to its end and waits for the card (red before in 14 of the first 15 moments) | suite |
 | weapon_codex_frame_probe | The weapon codex shows the gun the player holds (Weapon.REAL_MODELS), without the hands, and each of the 14 stays inside the preview box through a whole turn (red before: grey stand-in boxes for all 14, and 6 of them taller than the box, the M9 by a third) | suite |
 | weapon_fx_probe | Laser-beam-into-wall and rocket-in-flight FX, mid-flight and post-detonation | windowed |
 | weapon_lineup | Every player weapon scene with real models, rendered in a grid | windowed |

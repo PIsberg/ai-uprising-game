@@ -166,6 +166,8 @@ res://tests/codex_i18n_probe.tscn
 res://tests/weapon_codex_frame_probe.tscn
 # A gun on the floor has nobody's arms on it and hangs in the middle of its ring.
 res://tests/floor_gun_probe.tscn
+# No word of the display is printed on another, however much is said at once.
+res://tests/hud_words_probe.tscn
 # The HDRI skies ship VRAM-compressed (2 MB, not 8) without losing their HDR sun.
 res://tests/sky_hdri_probe.tscn
 # No imported model stores the same texture twice: the importer copies one per material without the post-import script (#56).
