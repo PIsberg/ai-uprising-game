@@ -1,5 +1,5 @@
 class_name GoRules
-# @lat: [[level-system#AlphaGo, 2016]]
+# @lat: [[level-system#The Hall of Solved Games#AlphaGo, 2016]]
 extends RefCounted
 ## Go on 9 x 9 crossings, without a scene. A position is a PackedInt32Array of 81: 0 empty,
 ## 1 black (the machine), 2 white (the player). A stone, or a group of stones of one colour

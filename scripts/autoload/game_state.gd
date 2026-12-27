@@ -1224,16 +1224,27 @@ func _event_point_near_player(dist: float) -> Vector3:
 	if p == null:
 		return Vector3.ZERO
 	var space := p.get_world_3d().direct_space_state
+	var map := p.get_world_3d().navigation_map
 	var start := randf() * TAU
-	for i in 10:
-		var ang := start + TAU * float(i) / 10.0
-		var at := p.global_position + Vector3(cos(ang), 0.0, sin(ang)) * dist
-		var q := PhysicsPointQueryParameters3D.new()
-		q.position = at + Vector3(0, 1.0, 0)
-		q.collision_mask = 1
-		if space.intersect_point(q, 1).is_empty():
-			return at
-	return p.global_position + Vector3(dist * 0.5, 0.0, 0.0)
+	for k: float in [1.0, 0.75, 0.5]: # nearer, where the level is smaller than that
+		for i in 10:
+			var ang := start + TAU * float(i) / 10.0
+			var at := p.global_position + Vector3(cos(ang), 0.0, sin(ang)) * dist * k
+			var q := PhysicsPointQueryParameters3D.new()
+			q.position = at + Vector3(0, 1.0, 0)
+			q.collision_mask = 1
+			if space.intersect_point(q, 1).is_empty() and _on_floor(map, at):
+				return at
+	var last := p.global_position + Vector3(dist * 0.5, 0.0, 0.0)
+	return last if _on_floor(map, last) else NavigationServer3D.map_get_closest_point(map, last)
+
+## Is there floor a robot can walk on at `at`? Beyond the outer wall nothing is in the way
+## either. A world without a navmesh (some probes) has no say in it.
+func _on_floor(map: RID, at: Vector3) -> bool:
+	if NavigationServer3D.map_get_regions(map).is_empty():
+		return true
+	var on := NavigationServer3D.map_get_closest_point(map, at)
+	return Vector2(on.x - at.x, on.z - at.z).length() < 1.0 and absf(on.y - at.y) < 2.5
 
 ## ASSASSIN: one dangerous skirmisher warps in close, pre-marked as a bounty —
 ## an instant duel with the payoff already on its head.
@@ -1271,6 +1282,8 @@ func _event_rogue_fork(at_override: Variant = null) -> Array[EnemyBase]:
 	if scene == null:
 		return squad
 	var at: Vector3 = at_override if at_override is Vector3 else _event_point_near_player(ROGUE_SPAWN_DIST)
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	var map := p.get_world_3d().navigation_map if p else RID()
 	for i in ROGUE_SQUAD.size():
 		var ps := load(LevelBuilder.ENEMY_SCENES[ROGUE_SQUAD[i]]) as PackedScene
 		if ps == null:
@@ -1279,7 +1292,8 @@ func _event_rogue_fork(at_override: Variant = null) -> Array[EnemyBase]:
 		if e == null:
 			continue
 		var ang := TAU * float(i) / float(ROGUE_SQUAD.size())
-		e.position = at + Vector3(cos(ang), 0.0, sin(ang)) * 1.8
+		var spot := at + Vector3(cos(ang), 0.0, sin(ang)) * 1.8
+		e.position = spot if map == RID() or _on_floor(map, spot) else at
 		scene.add_child(e)
 		if not e.go_rogue():
 			e.queue_free()

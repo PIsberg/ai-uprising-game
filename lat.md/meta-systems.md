@@ -131,3 +131,8 @@ A skirmish event (`GameState._event_behaviour_clone`) that turns the player's ow
 * REPLAY: for `LIFE` it plays that recording `TRAIN_TIME` behind the player: same path, same aim (a red laser sight shows it), and a world + player hitscan bolt (`SHOT_DAMAGE`, at most one per `SHOT_GAP`) for each recorded shot. `hit_from_inside` makes a player standing where they fired get hit. Robots are never hurt and never block it.
 * `HEALTH` damage deletes it (`BONUS`, CLONE DELETED); otherwise it fades after `LIFE`. One at a time: a second roll becomes a SUPPLY FLARE.
 * `tests/behaviour_clone_probe`, `tests/behaviour_clone_shot`.
+
+## Event Places
+Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).
+
+Beyond the outer wall nothing is in the way either, so for a player near a corner two rolls of three used to land outside the level. `tests/event_place_probe`.
