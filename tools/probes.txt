@@ -661,3 +661,4 @@ res://tests/event_place_probe.tscn
 res://tests/sycophant_probe.tscn
 # Conway's cells on the floor: the rules, what is shown, what burns, what a shot does, how it ends.
 res://tests/game_of_life_probe.tscn
+res://tests/trolley_probe.tscn

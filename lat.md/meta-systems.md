@@ -146,13 +146,26 @@ A skirmish event (`GameState._event_maximizer`) with one goal and no side (`Maxi
 <!-- lat: { "require-code-mention": true } -->
 A skirmish event (`GameState._event_life`): Conway's cells live by their own four rules on a board of the floor round the player (`GameOfLife`, the rules in `LifeRules`).
 
-* `N` x `N` squares of `CELL` metres. `_lay` asks each one whether it is floor: navmesh at the height it has in the middle, nothing solid above (the baker lays navmesh inside crates too), a ray down for the height. What is no floor stays dead; under `ENOUGH` of it (`fits`) the event is a SUPPLY FLARE.
+* `N` x `N` squares of `CELL` metres. `_lay` asks each one whether it is floor (`FloorRoom`, see [[meta-systems#Event Places]]). What is no floor stays dead; under `ENOUGH` of it (`fits`) the event is a SUPPLY FLARE.
 * `next` is always worked out and shown (amber, closing in until the generation is over). It counts players as living neighbours (`_stand`), so a step moves it, and robots not. A living cell burns a player whose feet are within `HOP` of it, robots never.
 * A shot kills the living cell it is aimed at (`aimed`, off `Weapon.fired` and the look a tick before), a blast all in a radius that goes by its loudness (`_on_sound`).
 * It is sown `SOWINGS` times, one seed more each time: once the board is empty, or after `SOW_EVERY` generations on top of what lives. Empty after the last it pays (`PAY` + `QUICK` for each generation left; before `HALTED` it fires `GameState.halted`), after `LAST` it stands still and pays nothing.
 * `tests/game_of_life_probe`, `tests/game_of_life_playtest` (four ways to play it in eight real levels), `tests/game_of_life_shot`.
 
+## Trolley Problem
+<!-- lat: { "require-code-mention": true } -->
+A skirmish event (`GameState._event_trolley`): a tram, a fork and a lever, three times over (`TrolleyProblem`).
+
+* `find` looks for 34 x 9 m of clear floor beside the player, in 16 directions and both ways round; without it the event is a SUPPLY FLARE.
+* The tram has two axles `BASE` apart, and each takes the line that is set when it passes `FORK` (`front_side`, `rear_side`). Different ones are a drift: it stands across both lines, hits both and fires `GameState.multi_track`.
+* A hit on the `Lever` throws the points (`throw_points`). In case 3 it is locked, and the points are over while a player stands on the plate (`_feet`).
+* `_sweep` hits whoever is in its box once a run: robots fall (bosses lose `BOSS_HIT`), supplies are gone, players lose `HIT` and are thrown aside.
+* What it is about is held until it has passed: robots by `driver`, supplies out of group `pickup`. `_let_go` gives back what is left; those of case 3 are hijacked for the player for `ALLY` s.
+* `tests/trolley_probe`, `tests/trolley_playtest` (12 real levels, three ways to play it), `tests/trolley_shot`.
+
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).
 
 Beyond the outer wall nothing is in the way either, so for a player near a corner two rolls of three used to land outside the level. `tests/event_place_probe`.
+
+An event that covers more than a point asks `FloorRoom`: navmesh at the height it has in the middle, nothing solid above (the baker lays navmesh inside crates too), a ray down for the height.

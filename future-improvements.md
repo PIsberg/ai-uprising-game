@@ -105,7 +105,9 @@ fired where you aimed; delete it for +250, `tests/behaviour_clone_probe`),
 PAPERCLIP MAXIMIZER (a polite robot that eats supplies, wrecks, robots and then you, and copies itself;
 `tests/maximizer_probe`, `tests/maximizer_playtest`),
 GAME OF LIFE (Conway's cells on a board round you: green burns, amber is born next, you count as a cell;
-`tests/game_of_life_probe`, `tests/game_of_life_playtest`).
+`tests/game_of_life_probe`, `tests/game_of_life_playtest`),
+TROLLEY PROBLEM (a tram, a fork and a lever to shoot: five or one, three times over;
+`tests/trolley_probe`, `tests/trolley_playtest`).
 Gated off boss/convoy/horde levels,
 max 2/level. 🎮 Needs playtest: frequency (75s first / ~90s interval) and
 whether more event types are wanted (jammer, double-bounty hour; ✅ ROGUE FORK shipped 2026-10-23: a

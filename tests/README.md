@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-767 probes total: **401** wired into the headless suite (`suite`), **95**
+770 probes total: **402** wired into the headless suite (`suite`), **96**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **271** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **272** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -455,6 +455,9 @@ or GPU-timing probes; `--headless` renders these black).
 | game_of_life_probe | GAME OF LIFE event (`GameOfLife`, `LifeRules`): blinker, block, glider, walls, the edge, a neighbour that is no cell; then with a real player, gun and robot on a baked floor: the board leaves out crates and walls, seeds keep 4 squares off, 12 generations come as shown, a player's step moves the next one and a robot's does not, cells burn who stands in them (not above, not robots), shots and blasts kill cells unless something is in the way, three sowings, pay, and its three ways to end | suite |
 | game_of_life_playtest | GAME OF LIFE by the rules alone in eight real levels: how many places have room for a board, and what comes of standing, stepping aside, shooting the nearest cell and shooting the right one. Fails if a level has no room, or if stepping or shooting well does not help; `-- levels=gpt,desert games=6` | headless |
 | game_of_life_shot | The GAME OF LIFE event in a real level: laid, sown, early, grown, from above; `-- out=<dir> level=gpt only=sown,grown` | windowed |
+| trolley_probe | TROLLEY PROBLEM event (`TrolleyProblem`, `FloorRoom`) with a real player and robots on a baked floor: room on a clear floor, none on a small or a littered one, never a second; supplies nobody can take before the tram has passed; robots that stand still, take a quarter of a shot and are let go as they were; the lever until both axles are past the switch, a drift that takes both lines; a stray hit, one beside the rails not, a boss hurt; case 3's locked lever, plate, 1.4 s to step off and four allies; the pay; and nobody left tied when it is taken away early | suite |
+| trolley_playtest | TROLLEY PROBLEM in 12 real levels: how many of 60 places have room for the rails, what the search costs at worst, and the three cases played by somebody who never touches the lever, one who always does and one who drifts and stands on the plate, with who hurt them. Fails over 25 ms more than twice in a level, if half the levels lack room, or if a robot stays tied; `-- levels=gpt,desert` | headless |
+| trolley_shot | The TROLLEY PROBLEM event in a real level: the bell, under way, a drift, the plate, coming at you; `-- out=<dir> level=desert only=bell,drift` | windowed |
 | maximizer_probe | PAPERCLIP MAXIMIZER event (`Maximizer`) with a real player and robots: one comes and never a second (a flare instead); small it eats supplies and wrecks, leaves guns, robots and people alone and runs when shot at; hungry it bends the floor and gives up what it cannot reach; fed it eats robots, one that hovers too, but no boss, bounty, hijacked or driven one; at `COPY_AT` there are two, never more than three; large it bites and takes a fifth of the spare rounds; it stops growing at `MOST` and a sprint outruns it; it pays by mass and goes after `LIFE`, its clips too | suite |
 | maximizer_playtest | Puts one down in real levels where the event would and leaves it alone for 100 s: every 20 s what they weigh, then when they first went for players and what they ate. Fails if none came or if they ate nothing for 20 s: `-- levels=gpt,desert seed=1`, with `--fixed-fps 60` | headless |
 | maximizer_shot | The PAPERCLIP MAXIMIZER in a real level, new, at a meal, large, three of them, deleted: `-- out=<dir> level=gpt only=hello,meal,large,three,burst` | windowed |

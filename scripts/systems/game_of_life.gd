@@ -75,25 +75,11 @@ var _signs: Array[Label3D] = []
 ## Is there room for a board round `at`? Asked at 25 places of it.
 static func fits(world: World3D, at: Vector3) -> bool:
 	var got := 0
-	var y := _nav_height(world, at)
+	var y := FloorRoom.nav_height(world, at)
 	for v in 5:
 		for u in 5:
-			got += int(_floor_near(world, at + Vector3(u - 2, 0, v - 2) * CELL * N * 0.22, y))
+			got += int(FloorRoom.level_with(world, at + Vector3(u - 2, 0, v - 2) * CELL * N * 0.22, y))
 	return got >= 25 * ENOUGH
-
-## How high the navmesh lies there: up to half a metre above the floor it was baked from.
-static func _nav_height(world: World3D, at: Vector3) -> float:
-	if NavigationServer3D.map_get_regions(world.navigation_map).is_empty():
-		return at.y
-	return NavigationServer3D.map_get_closest_point(world.navigation_map, at).y
-
-## Navmesh at the height of `y`. A world without one (some probes) has no say.
-static func _floor_near(world: World3D, at: Vector3, y: float) -> bool:
-	var map := world.navigation_map
-	if NavigationServer3D.map_get_regions(map).is_empty():
-		return true
-	var on := NavigationServer3D.map_get_closest_point(map, at)
-	return Vector2(on.x - at.x, on.z - at.z).length() < 0.5 and absf(on.y - y) < 0.3
 
 func _ready() -> void:
 	add_to_group("game_of_life")
@@ -109,7 +95,7 @@ func _ready() -> void:
 	for i in N * N:
 		_order.append(i)
 	_order.sort_custom(func(i: int, j: int) -> bool: return _off(i).length_squared() < _off(j).length_squared())
-	_nav_y = _nav_height(get_world_3d(), global_position)
+	_nav_y = FloorRoom.nav_height(get_world_3d(), global_position)
 	_build()
 	AudioBus.sounded.connect(_on_sound)
 
@@ -222,12 +208,7 @@ func _physics_process(delta: float) -> void:
 
 ## Asks the floor, a few squares a tick and from the middle outwards.
 func _lay() -> void:
-	var space := get_world_3d().direct_space_state
-	var room := PhysicsShapeQueryParameters3D.new()
-	var air := BoxShape3D.new()
-	air.size = Vector3(CELL * 0.6, 1.0, CELL * 0.6)
-	room.shape = air
-	room.collision_mask = 1
+	var world := get_world_3d()
 	for k in 9:
 		if _laid >= N * N:
 			_sow()
@@ -236,18 +217,13 @@ func _lay() -> void:
 		_laid += 1
 		_heights[i] = global_position.y
 		var at := place(i)
-		if not _floor_near(get_world_3d(), at, _nav_y):
+		if not FloorRoom.level_with(world, at, _nav_y):
 			continue
-		# The baker lays navmesh inside a crate as well: there has to be room above, too.
-		room.transform.origin = at + Vector3.UP * 0.95
-		if not space.intersect_shape(room, 1).is_empty():
-			continue
-		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, at + Vector3.DOWN * 1.0, 1)
-		var hit := space.intersect_ray(q)
-		if hit.is_empty() or absf(hit["position"].y - global_position.y) > 0.4:
+		var y := FloorRoom.floor_at(world, at, CELL * 0.6)
+		if is_nan(y):
 			continue
 		ground[i] = 1
-		_heights[i] = hit["position"].y
+		_heights[i] = y
 		var here := to_local(place(i))
 		_pads.set_instance_transform(i, Transform3D(Basis.IDENTITY, here + Vector3.UP * 0.03))
 		_cells.set_instance_transform(i, Transform3D(Basis.IDENTITY, here + Vector3.UP * 0.01))
