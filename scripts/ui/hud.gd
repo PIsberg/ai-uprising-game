@@ -2049,6 +2049,7 @@ func _show_toast(text: String) -> void:
 	_shelve_hint()
 	_put_toast(text, TOAST_TIME, 30)
 
+const TOAST_H := 40.0 ## px of one line; more lines make it higher
 const TOAST_TIME := 2.4 ## s: 1.4 held + 1 of fade
 const HINT_CPS := 20.0 ## characters a second a hint is held for: the pace of subtitles
 var _hint := "" ## the hint on the toast line, "" while news is
@@ -2069,6 +2070,10 @@ func _shelve_hint() -> void:
 func _put_toast(text: String, seconds: float, font_size: int) -> void:
 	toast.add_theme_font_size_override("font_size", font_size)
 	toast.text = text
+	# The engine grows a Label when its least height has changed since the last frame. News and a
+	# hint in one frame over another hint leave it as it was, and the box as low as the news: half
+	# the hint was not drawn (tests/hint_read_probe).
+	toast.size = Vector2(toast.size.x, TOAST_H)
 	_toast_time = seconds
 
 var _hp_fill: StyleBoxFlat

@@ -52,6 +52,13 @@ func _quiet() -> void:
 		if still > 5:
 			return
 
+func longest_of(texts: Array) -> String:
+	var out := ""
+	for t: String in texts:
+		if t.length() > out.length():
+			out = t
+	return out
+
 func _run() -> void:
 	GameState.reset_run()
 	GameState.set_state(GameState.State.PLAYING)
@@ -83,6 +90,27 @@ func _run() -> void:
 		var need := shown.length() / READ_CPS
 		_check("%s: it stands long enough to be read" % lang, float(bright.get(shown, 0.0)) >= need - late, "%.1f s bright for %d characters (needs %.1f)" % [float(bright.get(shown, 0.0)), shown.length(), need])
 	TranslationServer.set_locale(was)
+
+	# Every line of it is drawn: a Label leaves out those that do not fit its height.
+	for t: String in [longest_of(texts)]:
+		for after in ["A LONG LINE OF NEWS", "A LONG LINE OF NEWS — that runs on for a good deal more than the width of the screen it is shown on, and so has a second line itself."]:
+			if after != "":
+				hud._show_toast(after)
+				await _wait(0.6)
+			GameState.teach_hint.emit(t)
+			await _wait(0.4)
+			_check("all of it is drawn, after '%s'" % after.left(24), toast.get_visible_line_count() == toast.get_line_count(), "%d of %d lines, %s (needs %s)" % [toast.get_visible_line_count(), toast.get_line_count(), toast.size, toast.get_minimum_size()])
+			await _quiet()
+
+	# News and a hint in one frame, over a hint that is still up (a hall of the museum opens so).
+	for first: String in [GameState.MECHANIC_HINTS["grapple"], GameState.MECHANIC_HINTS["tackle"]]:
+		GameState.teach_hint.emit(first)
+		await _wait(0.6)
+		GameState.skirmish_event.emit("BREAKOUT, 2013", "Nobody told it the rules. It was given the picture and the score.")
+		GameState.teach_hint.emit(Breakout.TEACH)
+		await _wait(0.6)
+		_check("all of it is drawn when both come at once", toast.text == tr(Breakout.TEACH) and toast.get_visible_line_count() == toast.get_line_count(), "%d of %d lines, %s (needs %s) %s" % [toast.get_visible_line_count(), toast.get_line_count(), toast.size, toast.get_minimum_size(), toast.text.left(30)])
+		await _quiet()
 
 	var t0 := clock
 	hud._show_toast("DOOR OPEN")
