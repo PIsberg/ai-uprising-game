@@ -30,6 +30,7 @@ const DEFS := {
 	"quick_study": {"title": "EARLY STOPPING", "desc": "Pass the exam of The Training Loop in 14 epochs or fewer."},
 	"checkmate": {"title": "CHECKMATE", "desc": "Mate Deep Blue instead of shooting its king."},
 	"sample_efficient": {"title": "SAMPLE EFFICIENT", "desc": "Beat the paddle before it has seen 13 balls."},
+	"hand_of_god": {"title": "THE HAND OF GOD", "desc": "Play move 78 against AlphaGo: a stone between two of its own."},
 	"promotion": {"title": "PROMOTION", "desc": "Cross Deep Blue's board as a pawn, and be a queen."},
 	"absolute_zero": {"title": "ABSOLUTE ZERO", "desc": "Break 5 frozen robots in one cold front."},
 	"in_the_pocket": {"title": "IN THE POCKET", "desc": "Destroy 5 robots without a shot off the beat."},
@@ -101,6 +102,7 @@ func _ready() -> void:
 	GameState.quick_study.connect(func(): unlock("quick_study"))
 	GameState.checkmate.connect(func(): unlock("checkmate"))
 	GameState.sample_efficient.connect(func(): unlock("sample_efficient"))
+	GameState.hand_of_god.connect(func(): unlock("hand_of_god"))
 	GameState.promoted.connect(func(): unlock("promotion"))
 	GameState.absolute_zero.connect(func(): unlock("absolute_zero"))
 	GameState.in_the_pocket.connect(func(): unlock("in_the_pocket"))

@@ -3,24 +3,28 @@ class_name MuseumHall
 extends BoxSet
 ## The Hall of Solved Games (def key `museum`): a museum of every game a machine has taken
 ## from us, switched back on. From the south, in a line: the lobby, the board room where
-## DeepBlue plays, a gallery, the arcade where Breakout runs, and the last room, with a
-## plinth that is still empty. Built in code instead of the def's walls. Winning a game completes its task and opens the way on.
+## DeepBlue plays, a gallery, the arcade where Breakout runs, another gallery, the hall
+## where AlphaGo sits, and the last room, with a plinth that is still empty. Built in code instead of the def's walls. Winning a game completes its task and opens the way on.
 ## tests/museum_level_probe plays it, tests/museum_shot (windowed) films it.
 
 const LOBBY := Vector2(127.0, 105.0)     ## its south and its north wall
 const BOARD := Vector2(101.0, 39.0)
 const GALLERY := Vector2(35.0, 21.0)
 const ARCADE := Vector2(17.0, -37.0)     ## Breakout.SOUTH and NORTH from its middle
-const LAST := Vector2(-41.0, -63.0)
+const GALLERY2 := Vector2(-41.0, -53.0)
+const GO := Vector2(-57.0, -105.0)
+const LAST := Vector2(-109.0, -127.0)
 const LOBBY_HALF := 11.0
 const BOARD_HALF := 31.0
 const GALLERY_HALF := 11.0
 const ARCADE_HALF := 20.0
+const GO_HALF := 25.0
 const LAST_HALF := 11.0
 const LOBBY_H := 7.0
 const BOARD_H := 15.0
 const GALLERY_H := 8.0
 const ARCADE_H := 14.0
+const GO_H := 13.0
 const LAST_H := 8.0
 const WAY := 3.0                         ## half a doorway
 const WAY_H := 5.0
@@ -32,10 +36,15 @@ const VELVET := Color(0.34, 0.02, 0.04)
 const WALNUT := Color(0.2, 0.11, 0.06)
 const IVORY := Color(0.86, 0.83, 0.76)
 const SKY := Color(0.72, 0.84, 1.0)
+const KAYA := Color(0.62, 0.42, 0.2)
+const PAPER := Color(1.0, 0.87, 0.66)
+const CEDAR := Color(0.1, 0.055, 0.03)
+const TATAMI := Color(0.42, 0.42, 0.24)
 const NIGHT := Color(0.018, 0.02, 0.034)
 
 var chess: DeepBlue
 var breakout: Breakout
+var go: AlphaGo
 var gates: Array[Gate] = []
 var _sheet: Label3D
 var _lines: Array[String] = []
@@ -50,6 +59,8 @@ func build(_b: LevelBuilder, region: Node3D, _def: Dictionary) -> void:
 	_board_room()
 	_gallery()
 	_arcade()
+	_gallery2()
+	_go_hall()
 	_last_room()
 	_flush()
 
@@ -62,20 +73,23 @@ func _shell() -> void:
 	_block(Vector3(0, -0.5, 0), Vector3(BOARD_HALF * 2.0 + 4.0, 1.0, 260.0))
 	var stone := ShaderMaterial.new()
 	stone.shader = preload("res://shaders/museum_floor.gdshader")
-	for r: Array in [[LOBBY, LOBBY_HALF], [BOARD, BOARD_HALF], [GALLERY, GALLERY_HALF], [LAST, LAST_HALF]]:
+	for r: Array in [[LOBBY, LOBBY_HALF], [BOARD, BOARD_HALF], [GALLERY, GALLERY_HALF], [GALLERY2, GALLERY_HALF], [LAST, LAST_HALF]]:
 		var z: Vector2 = r[0]
 		_draw_box(Vector3(0, -0.05, (z.x + z.y) * 0.5), Vector3(float(r[1]) * 2.0, 0.1, z.x - z.y), stone)
-	for z: Vector2 in [Vector2(BOARD.x, LOBBY.y), Vector2(GALLERY.x, BOARD.y), Vector2(ARCADE.x, GALLERY.y), Vector2(LAST.x, ARCADE.y)]:
+	for z: Vector2 in [Vector2(BOARD.x, LOBBY.y), Vector2(GALLERY.x, BOARD.y), Vector2(ARCADE.x, GALLERY.y), Vector2(GALLERY2.x, ARCADE.y), Vector2(GO.x, GALLERY2.y), Vector2(LAST.x, GO.y)]:
 		_draw_box(Vector3(0, -0.05, (z.x + z.y) * 0.5), Vector3(WAY * 2.0, 0.1, z.y - z.x), stone)
 	_room(LOBBY, LOBBY_HALF, LOBBY_H)
 	_room(BOARD, BOARD_HALF, BOARD_H)
 	_room(GALLERY, GALLERY_HALF, GALLERY_H)
+	_room(GALLERY2, GALLERY_HALF, GALLERY_H)
 	_room(LAST, LAST_HALF, LAST_H)
 	_end(LOBBY.x + 0.4, LOBBY_HALF, LOBBY_H)
 	_cross(BOARD.x, LOBBY.y, BOARD_HALF, BOARD_H)
 	_cross(GALLERY.x, BOARD.y, BOARD_HALF, BOARD_H)
 	_cross(ARCADE.x, GALLERY.y, ARCADE_HALF, ARCADE_H)
-	_cross(LAST.x, ARCADE.y, ARCADE_HALF, ARCADE_H)
+	_cross(GALLERY2.x, ARCADE.y, ARCADE_HALF, ARCADE_H)
+	_cross(GO.x, GALLERY2.y, GO_HALF, GO_H)
+	_cross(LAST.x, GO.y, GO_HALF, GO_H)
 	_end(LAST.y - 0.4, LAST_HALF, LAST_H)
 
 ## Two long walls, panelled to the height of a door, and a roof with glass in it.
@@ -438,7 +452,90 @@ func _arcade() -> void:
 func _on_breakout() -> void:
 	GameState.complete_task("breakout")
 	gates[3].open = true
+	gates[4].open = true
 	GameState.skirmish_event.emit("GAME OVER", "It would like another million games. The next room is open.")
+
+## Between the arcade and the board: one that said it was a boy, and one that cannot lose.
+func _gallery2() -> void:
+	var mid := (GALLERY2.x + GALLERY2.y) * 0.5
+	_lamp(Vector3(0, 6.4, mid), 2.0, 13.0)
+	var t := _case(Vector3(-6.6, 0, mid), PI * 0.5, "GOOSTMAN, 2014", "It told the judges it was a boy of thirteen. A third of them believed it.")
+	var at := Vector3(-6.6, 0.97, mid)
+	_draw_box(at + t * Vector3(0, 0.38, 0.05), Vector3(0.9, 0.7, 0.5), mat(LIME.darkened(0.15), 0.6), t)
+	_draw_box(at + t * Vector3(0, 0.42, 0.31), Vector3(0.72, 0.5, 0.02), mat(Color(0.02, 0.06, 0.04), 0.3), t)
+	_sign("> hi im 13", at + t * Vector3(0, 0.45, 0.325), PI * 0.5, 0.0011, Color(0.4, 1.0, 0.6))
+	_draw_box(at + t * Vector3(0, 0.03, 0.55), Vector3(0.8, 0.05, 0.26), mat(LIME.darkened(0.3), 0.7), t)
+	t = _case(Vector3(6.6, 0, mid), -PI * 0.5, "CEPHEUS, 2015", "It has solved a game of poker. In the long run nobody beats it. It is no fun.")
+	at = Vector3(6.6, 0.97, mid)
+	for k in 5:
+		var lean := t * Basis(Vector3.UP, (k - 2) * -0.16)
+		_draw_box(at + t * Vector3((k - 2) * 0.2, 0.36 - absf(k - 2) * 0.02, 0.1), Vector3(0.3, 0.44, 0.012), mat(IVORY, 0.4), lean)
+		_draw_box(at + t * Vector3((k - 2) * 0.2, 0.38, 0.1) + lean * Vector3(0, 0, 0.009), Vector3(0.1, 0.1, 0.004), mat(VELVET.lightened(0.25), 0.4) if k % 2 else mat(DARK, 0.4), lean * Basis(Vector3.BACK, PI * 0.25))
+	for k in 9:
+		_disc(at + t * Vector3(0.5 - 0.13 * (k % 3), 0.03 + 0.03 * (k / 3), 0.55), 0.055, mat(VELVET.lightened(0.2), 0.4) if k % 2 else mat(BRASS, 0.4))
+	_sign("2016", Vector3(0, 6.35, GALLERY2.y + 0.12), 0.0, 0.011, IVORY.lightened(0.1))
+
+## Wood, straw and paper, and a board of 40 m to walk on.
+func _go_hall() -> void:
+	var mid := (GO.x + GO.y) * 0.5
+	var long := GO.x - GO.y
+	var wood := mat(CEDAR, 0.45)
+	var paper := mat(PAPER, 0.9, 0.0, 0.55)
+	_draw_box(Vector3(0, -0.055, mid), Vector3(GO_HALF * 2.0, 0.11, long), mat(TATAMI, 0.95))
+	_draw_box(Vector3(0, -0.05, mid), Vector3(40.4, 0.104, 40.4), mat(KAYA, 0.38))
+	for s: float in [-1.0, 1.0]:
+		_solid(Vector3(s * (GO_HALF + 0.4), GO_H * 0.5, mid), Vector3(0.8, GO_H, long), wood)
+		_draw_box(Vector3(s * (GO_HALF - 0.03), 5.4, mid), Vector3(0.06, 7.4, long), paper)
+		for i in 25: # the frames of the screens
+			_draw_box(Vector3(s * (GO_HALF - 0.1), 5.4, GO.y + i * 2.0), Vector3(0.12, 7.4, 0.26 if i % 4 == 0 else 0.08), wood)
+		for k in 7:
+			_draw_box(Vector3(s * (GO_HALF - 0.1), 1.7 + k * 1.235, mid), Vector3(0.12, 0.08, long), wood)
+		_draw_box(Vector3(s * (GO_HALF - 0.12), 0.85, mid), Vector3(0.26, 1.7, long), wood)
+		# The bowls: yours on this side, its on that.
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		ChessPiece._lathe(st, [Vector2(0.9, 0), Vector2(1.7, 0.5), Vector2(1.95, 1.2), Vector2(1.7, 1.8), Vector2(1.45, 1.8), Vector2(1.5, 1.45), Vector2(0.0, 1.45)])
+		var yours := s > 0.0
+		var at := Vector3(23.0 * s, 0, mid + (22.0 if yours else -22.0))
+		_shape(st.commit(), Transform3D(Basis(), at), mat(WALNUT.lightened(0.06), 0.35))
+		_round(at + Vector3(0, 0.9, 0), 1.8, 1.8)
+		for k in 7:
+			var stone := SphereMesh.new()
+			stone.radius = 0.42
+			stone.height = 0.34
+			_shape(stone, Transform3D(Basis(), at + Vector3(cos(k * 1.05), 0, sin(k * 1.05)) * (0.85 if k else 0.0) + Vector3(0, 1.6 + 0.1 * (k % 2), 0)), mat(Color(0.9, 0.88, 0.82), 0.22) if yours else mat(Color(0.035, 0.037, 0.045), 0.28))
+	_solid(Vector3(0, GO_H + 0.3, mid), Vector3(GO_HALF * 2.0 + 1.6, 0.6, long), wood)
+	for i in 7:
+		_draw_box(Vector3(0, GO_H - 0.45, GO.y + 3.0 + i * 7.0), Vector3(GO_HALF * 2.0, 0.9, 0.6), wood)
+	# The rails its hand runs on.
+	for s: float in [-1.0, 1.0]:
+		_draw_box(Vector3(s * 21.6, AlphaGo.RAIL + 1.5, mid), Vector3(0.4, 0.4, long), mat(STEEL, 0.35, 0.8))
+	# The two ends.
+	for e: Array in [[GO.x - 0.03, PI], [GO.y + 0.03, 0.0]]:
+		for s: float in [-1.0, 1.0]:
+			var w := GO_HALF - WAY - 0.62
+			var x := s * (WAY + 0.62 + w * 0.5)
+			_draw_box(Vector3(x, GO_H * 0.5, e[0]), Vector3(w, GO_H, 0.06), wood)
+			_draw_box(Vector3(x, 5.4, e[0]), Vector3(w - 0.6, 7.2, 0.12), paper)
+			for k in 11:
+				_draw_box(Vector3(x + (k - 5) * (w - 0.6) * 0.1, 5.4, e[0]), Vector3(0.08, 7.2, 0.2), wood)
+			for k in 7:
+				_draw_box(Vector3(x, 1.8 + k * 1.2, e[0]), Vector3(w - 0.6, 0.08, 0.2), wood)
+		_draw_box(Vector3(0, (GO_H + WAY_H + 0.72) * 0.5, e[0]), Vector3((WAY + 0.62) * 2.0, GO_H - WAY_H - 0.72, 0.06), mat(PAPER.darkened(0.12), 0.9, 0.0, 0.35))
+	for z: float in [14.0, -14.0]:
+		for x: float in [-14.0, 14.0]:
+			_lamp(Vector3(x, 9.6, mid + z), 2.1, 21.0, Color(1.0, 0.83, 0.6))
+	_sign("4 : 1", Vector3(0, 8.6, GO.x - 0.1), PI, 0.016, Color(0.14, 0.09, 0.05))
+	go = AlphaGo.new()
+	go.name = "AlphaGo"
+	go.position = Vector3(0, 0, mid)
+	add_child(go)
+	go.beaten.connect(_on_go)
+
+func _on_go() -> void:
+	GameState.complete_task("go")
+	gates[5].open = true
+	GameState.skirmish_event.emit("ALPHAGO RESIGNS", "That makes it four to two. The last room is open.")
 
 func _last_room() -> void:
 	for z: float in [LAST.x - 5.0, LAST.y + 5.0]:

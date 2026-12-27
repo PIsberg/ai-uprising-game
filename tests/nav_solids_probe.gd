@@ -19,6 +19,7 @@ const FREE := {
 	"SchoolDoor": "it opens",
 	"MuseumGate": "it opens",
 	"ChessPiece": "it goes from square to square",
+	"AlphaGo": "its stones come and go, and no robot plays",
 	"Breakout": "its bricks go, and no robot is behind them",
 	"ForgetfulWorld": "its cells come and go, and every robot there flies",
 }

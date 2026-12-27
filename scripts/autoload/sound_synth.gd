@@ -151,6 +151,9 @@ func _register_jobs() -> void:
 	_job("chess_slide", _chess_slide.bind(0.55))
 	_job("chess_land", _chess_land.bind(0.8))
 	_job("chess_take", _chess_take.bind(1.1))
+	_job("go_stone", _go_stone.bind(0.5))
+	_job("go_37", _pad_swell.bind(1.6, [220.0, 277.18, 329.63, 415.3]))
+	_job("go_78", _pad_swell.bind(1.8, [261.63, 392.0, 523.25, 783.99]))
 	_job("pong_wall", _pong.bind(0.07, 246.0, 246.0))
 	_job("pong_paddle", _pong.bind(0.11, 492.0, 492.0))
 	_job("pong_brick", _pong.bind(0.16, 988.0, 1976.0))
@@ -1685,6 +1688,32 @@ func _chess_take(duration: float) -> AudioStreamWAV:
 		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 24.0) + sin(TAU * 71.0 * t) * exp(-t * 9.0) * 0.9
 		s += sin(TAU * pitch * t) * tick * 0.5
 		_write(bytes, i, tanh(s * 1.3) * 0.65 * minf(1.0, (duration - t) * 6.0))
+	return _to_stream(bytes)
+
+## Slate on a board of hollow wood: the clack, and the board under it.
+func _go_stone(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := (sin(TAU * 1180.0 * t) + 0.7 * sin(TAU * 2630.0 * t)) * exp(-t * 70.0)
+		s += (sin(TAU * 146.0 * t) + 0.5 * sin(TAU * 221.0 * t)) * exp(-t * 13.0) * 0.9 + rng.randf_range(-1.0, 1.0) * exp(-t * 320.0)
+		_write(bytes, i, tanh(s * 1.2) * 0.65 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## A chord that opens: one voice after the other.
+func _pad_swell(duration: float, notes: Array) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in notes.size():
+			var t0: float = k * 0.11
+			if t > t0:
+				s += (sin(TAU * notes[k] * t) + 0.35 * sin(TAU * notes[k] * 2.003 * t)) * (1.0 - exp(-(t - t0) * 9.0)) * exp(-(t - t0) * 2.1)
+		_write(bytes, i, tanh(s * 0.42) * 0.6 * minf(1.0, (duration - t) * 5.0))
 	return _to_stream(bytes)
 
 ## One square wave and nothing else, from a pitch to a pitch in steps of a semitone: what a

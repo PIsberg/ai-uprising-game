@@ -2,7 +2,7 @@ extends Node3D
 ## The Hall of Solved Games played from the lobby to the portal by one real player on
 ## foot: the gate behind the board stays shut until the king is down, a bot
 ## (tests/chess_bot.gd) wins the game with the real keys from a pawn on, the task is done
-## and the gate opens, the last plinth is held and the portal takes you out. The men have a
+## and the gate opens; two more do the same with Breakout and AlphaGo; the last plinth is held and the portal takes you out. The men have a
 ## third of their health and the player a lot of his own: what a game costs is measured by
 ## tests/deep_blue_playtest, and the rules by tests/deep_blue_probe.
 ##   godot --headless --path . --audio-driver Dummy res://tests/museum_level_probe.tscn
@@ -184,10 +184,48 @@ func _ready() -> void:
 	await _until(func() -> bool: return _hall.gates[3].share == 1.0 and not g.paddle.visible, 8.0)
 	await _frames(150)
 
-	print("-- the last room")
+	print("-- the second gallery")
 	await _need(await _walk(Vector3(0, 0, -28.0), 12.0, 1.0) and await _walk(Vector3(0, 0, -46.0), 9.0, 1.0), "over where the bricks were, and through the gate")
 	_check(_met.size() >= 2, "where somebody waits (%d)" % _met.size())
-	await _need(await _walk(Vector3(0, 0, -57.5), 6.0), "onto the plinth")
+	var go := _hall.go
+	_check(not go.on and not _hall.gates[5].open, "the next game waits")
+	await _need(await _walk(Vector3(0, 0, -59.5), 8.0, 0.8), "into the hall with the board")
+
+	print("-- AlphaGo, 2016")
+	await _walk(Vector3(-22.6, 0, -59.6), 9.0, 1.0)
+	_check(await _walk(Vector3(-22.6, 0, -99.0), 14.0, 1.0) and await _walk(Vector3(-19.8, 0, -101.6), 5.0) and await _walk(Vector3(0, 0, -102.6), 9.0, 1.0), "there is a way round the board")
+	_check(not go.on, "and nobody has to play to take it")
+	_check(not await _walk(Vector3(0, 0, -112.0), 2.5), "but it ends at a gate")
+	_pace(GUNS)
+	go.rng.seed = 5
+	var white: Node = preload("res://tests/go_bot.gd").new()
+	white.game = go
+	white.p = _p
+	white.skill = "good"
+	white.rng.seed = 5
+	await _walk(Vector3(2.2, 0, -96.0), 6.0, 1.0)
+	add_child(white)
+	_check(go.on, "it begins with a step on it")
+	_met.clear()
+	t = 0.0
+	while not go.done and t < 420.0:
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+		if fmod(t, 10.0) < 0.016:
+			for w: Weapon in (_p.get("weapon_holder") as Node).get("weapons"):
+				w.reserve = maxi(w.reserve, w.data.mag_size)
+	white.stop()
+	white.queue_free()
+	await _need(go.done, "it resigns after %.0f s, in game %d" % [t, go.games])
+	_check(GameState.is_task_done("go") and _hall.gates[5].open, "the task is done and the gate opens")
+	_pace(FAST)
+	await _until(func() -> bool: return _hall.gates[5].share == 1.0, 8.0)
+	await _frames(300)
+
+	print("-- the last room")
+	await _need(await _walk(Vector3(0, 0, -103.0), 16.0, 1.0) and await _walk(Vector3(0, 0, -113.0), 9.0, 1.0), "over the bare board and through the gate")
+	_check(_met.size() >= 2, "where somebody waits (%d)" % _met.size())
+	await _need(await _walk(Vector3(0, 0, -121.5), 6.0), "onto the plinth")
 	await _until(func() -> bool: return GameState.is_task_done("plinth"), 20.0)
 	await _need(GameState.is_task_done("plinth"), "which is held")
 	_check(GameState.all_tasks_done(), "every task is done: left %s" % [GameState.incomplete_task_labels()])

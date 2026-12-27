@@ -2,7 +2,9 @@ extends Node
 ## Screenshots of the Hall of Solved Games (windowed). Stages: lobby, cases, board (before
 ## the game), game (from white's side), rook (as one, at a file), red (the square under you
 ## is next), pieces (all six), mate, gallery, arcade (before it), rally, burn (a hot ball at
-## the wall), lost (a ball the paddle has never seen), over (it is beaten), last.
+## the wall), lost (a ball the paddle has never seen), over (it is beaten), gallery2, go
+## (before it), think (its three moves), hand (it carries one, your ghost stone), wave (move
+## 37), taken (yours in atari, its about to go), resign, last.
 ##   godot --path . --resolution 1600x900 res://tests/museum_shot.tscn -- out=<dir> [only=game,red]
 
 const LevelIds := preload("res://tests/level_ids.gd")
@@ -114,6 +116,8 @@ func _run() -> void:
 	hall.gates[1].open = true
 	hall.gates[2].open = true
 	hall.gates[3].open = true
+	hall.gates[4].open = true
+	hall.gates[5].open = true
 	if _wants("gallery"):
 		_stand(Vector3(0, 0.1, 33.6), Vector3(0, 2.0, 21))
 		await _wait(2.0)
@@ -163,9 +167,52 @@ func _run() -> void:
 		await _wait(0.5)
 		_stand(at + Vector3(0, 0.1, 10), at + Vector3(0, 3.0, -20))
 		await _snap("over")
+	g.done = true # it throws back who stands behind its paddle
+	if _wants("gallery2"):
+		_stand(Vector3(0, 0.1, -40.4), Vector3(0, 2.0, -53))
+		await _wait(2.0)
+		await _snap("gallery2")
+	var w := hall.go
+	var o := w.global_position
+	if _wants("go") or _wants("think") or _wants("hand") or _wants("wave") or _wants("taken") or _wants("resign"):
+		w.rng.seed = 4
+		_stand(o + Vector3(5, 0.1, 23), o + Vector3(-1, 3.2, -16))
+		await _wait(0.8)
+		await _snap("go")
+		w._begin()
+		for c: Array in [[40, 1], [31, 2], [41, 1], [50, 2], [22, 1], [47, 1], [38, 2], [30, 1], [57, 2], [58, 1]]:
+			w.b[c[0]] = c[1]
+			w._stone(c[0], c[1], 0.0)
+		w._mark()
+		_stand(o + Vector3(6.5, 0.1, 17), o + Vector3(-1, 1.0, -6))
+		while w.likes.is_empty():
+			await get_tree().physics_frame
+		await _wait(0.4)
+		await _snap("think")
+		while w.ph != AlphaGo.Ph.AIM:
+			await get_tree().physics_frame
+		_stand(w.to_global(AlphaGo.place(w.target)) + Vector3(5.5, 0.1, 7.5), w.to_global(AlphaGo.place(w.target)) + Vector3(-0.5, 4.0, 0))
+		w._t = 1.0
+		await _wait(0.3)
+		await _snap("hand")
+		w.special = true
+		w._drop(w.target)
+		_stand(w.to_global(AlphaGo.place(w.target)) + Vector3(9, 0.1, 11), w.to_global(AlphaGo.place(w.target)) + Vector3(0, 1.0, 0))
+		await _wait(1.05)
+		await _snap("wave")
+		w._t = 100.0
+		w.ph = AlphaGo.Ph.FALL
+		w.have = 2
+		_stand(o + AlphaGo.place(49) + Vector3(2, 0.1, 12), o + AlphaGo.place(32))
+		await _wait(0.5)
+		await _snap("taken")
+		w._won()
+		_stand(o + Vector3(0, 0.1, 12), o + Vector3(0, 5.0, -20))
+		await _wait(0.9)
+		await _snap("resign")
 	if _wants("last"):
 		await _wait(1.0)
-		_stand(Vector3(3, 0.1, -43), Vector3(0, 1.6, -62))
+		_stand(Vector3(3, 0.1, -111), Vector3(0, 1.6, -130))
 		await _wait(1.0)
 		await _snap("last")
 	LevelIds.unload(lvl)

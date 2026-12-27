@@ -430,6 +430,17 @@ The second game of the museum: a hall of 40 x 54 m seen from inside, a ball the 
 * The ball is on the robots' layer in group `shot_panel` with a `Damageable` that never loses health. While a game is on, `Breakout` is in group `holds_events`.
 * `tests/paddle_mind_probe` and `tests/breakout_probe` cover it, `tests/breakout_playtest` measures a game.
 
+### AlphaGo, 2016
+
+The third hall: capture-Go on 9 by 9 crossings 4.4 m apart, against a machine that drops its stones from a hand on a rail.
+
+* **The rules** (`GoRules`, static, no scene): groups and liberties, capture, no suicide, simple ko. `ranked` scores every move by what it does to the groups beside it (about 2.5 ms for the board, spread over nine ticks by `AlphaGo._think`). `last_liberties` gives the gold and red marks, `wedges` recognises move 78.
+* **The clock** (`AlphaGo`): it thinks, carries, aims and drops, one stone at a time; the player gets one every `GETS` seconds and holds two. Both play at once. Four, six or seven black stones win, seven, six or five white ones lose, by difficulty. With half of them taken it is in byo-yomi and thinks for a third of the time (`HURRY`, in the first two games only).
+* **A lost game** clears the board and makes the next easier: a handicap stone more, `SLOWER` seconds more thought, more slips.
+* **The hand** is on the robots' layer in group `shot_panel` with a `Damageable` whose health is its grip on the stone. At zero `shot_open` drops the stone on the crossing below it. The grip grows by `HOLDS_ON` each time.
+* **Move 37** is every sixth stone and sends a wave four crossings along the lines, which only hurts below 0.55 m. **Move 78**, once a game, shuffles its next three moves and fires `GameState.hand_of_god`.
+* `tests/go_rules_probe` and `tests/alpha_go_probe` cover it, `tests/go_playtest` measures a game or, with `-- sim=24`, thousands of moves by the rules and clocks alone.
+
 ## Lights Out
 <!-- lat: { "require-code-mention": true } -->
 A level with a `dark_hall` def (level `lightsout`) has no lamps: the player sees by sound (`EchoSight`) and the robots, who were never given eyes, hunt by it.

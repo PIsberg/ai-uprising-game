@@ -630,6 +630,8 @@ res://tests/chess_rules_probe.tscn
 res://tests/deep_blue_probe.tscn
 res://tests/paddle_mind_probe.tscn
 res://tests/breakout_probe.tscn
+res://tests/go_rules_probe.tscn
+res://tests/alpha_go_probe.tscn
 res://tests/museum_level_probe.tscn
 # The dark of Lights Out: what each step and shot carries, where a robot goes, the beat of a press, the ping, the lights.
 res://tests/echo_sight_probe.tscn
