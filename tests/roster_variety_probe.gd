@@ -6,7 +6,10 @@ extends Node
 ## cameo, not part of the game's vocabulary. Bosses appear once by design, and a
 ## few enemies are tied to one biome (SHARK/FISHBOT are underwater, HIVE is the
 ## hivemind, ALIEN is the alien world), so both are exempted by name.
-##   godot --headless --path . res://tests/roster_variety_probe.tscn
+##
+## Not in the suite until 2026-12-26, and red unseen: DEEPFAKE and LEECH had been in one level each
+## since the day they were made.
+##   godot --headless --path . --audio-driver Dummy res://tests/roster_variety_probe.tscn
 
 const BOSSES := ["archon", "colossus", "manus", "overseer", "smasher", "terminator", "titan"]
 const BIOME_LOCKED := ["shark", "fishbot", "hive", "alien"]
@@ -45,7 +48,7 @@ func _ready() -> void:
 		print("   ", c)
 	var ok := never.is_empty() and cameo.is_empty()
 	print("RESULT ", "PASS" if ok else "FAIL")
-	get_tree().quit()
+	get_tree().quit(0 if ok else 1)
 
 ## Every enemy type a level places: hand-placed, objective reinforcements, survive
 ## waves, and an assassinate target.

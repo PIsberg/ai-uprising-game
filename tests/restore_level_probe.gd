@@ -77,7 +77,9 @@ func _ready() -> void:
 		_check(_near(_all(TimeSlip.PAST), TimeSlip.PAST, tasks[id]["pos"], 1.0), "%s has room to stand at it at 03:13" % id)
 	for sp in lvl.find_children("*", "EnemySpawner", true, false):
 		var at := (sp as Node3D).global_position
-		if _slip.blocked(Vector3(at.x, 0, at.z), TimeSlip.NOW) != "":
+		# At its own height: the drones hover at 3 m, and a "count" scatters them over a 2.2 m wreck
+		# now and then.
+		if _slip.blocked(at, TimeSlip.NOW) != "":
 			_check(false, "robot at %s wakes in something" % at)
 	for c in sleepers:
 		_check(is_instance_valid((c as SleeperCradle).sleeper), "sleeper at %s is there" % (c as Node3D).global_position)

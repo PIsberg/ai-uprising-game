@@ -11,7 +11,7 @@ extends Node3D
 
 const PLAYER := "res://scenes/player/player.tscn"
 const HAZARDS := ["behaviour_clone", "escape_zone", "firewall_barrier", "fire_vent", "floor_saw",
-	"generative_zone", "honeypot_cache", "laser_gate", "laser_sweep", "orbital_strike",
+	"forgetful_world", "honeypot_cache", "laser_gate", "laser_sweep", "orbital_strike",
 	"pendulum_blade", "sentry_turret", "shock_floor", "stamp_press", "destructible"]
 
 var ok := true

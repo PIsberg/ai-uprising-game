@@ -133,6 +133,8 @@ func _step_assist_clears(from_pos: Vector3, move_dir: Vector3) -> Dictionary:
 		return {"ok": false, "lip": up_travel.y, "why": "no_down"}
 	if col.get_angle() > _probe.floor_max_angle:
 		return {"ok": false, "lip": up_travel.y, "why": "steep(%.1fdeg)" % rad_to_deg(col.get_angle())}
+	if col.get_position().y - from_pos.y > STEP_HEIGHT + 0.02 and Vector2(xf.origin.x - from_pos.x, xf.origin.z - from_pos.z).length() < STEP_FORWARD_PROBE * 0.5:
+		return {"ok": false, "lip": col.get_position().y - from_pos.y, "why": "edge"}
 	xf.origin += col.get_travel()
 	var lift: float = xf.origin.y - from_pos.y
 	return {"ok": lift > 0.005, "lip": lift, "why": "no_gain" if lift <= 0.005 else "ok"}

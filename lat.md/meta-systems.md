@@ -70,7 +70,7 @@ A local playtest recorder (`scripts/autoload/telemetry.gd`, autoload `Telemetry`
 
 ## Achievements
 <!-- lat: { "require-code-mention": true } -->
-Forty-seven local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
+Forty-eight local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
 
 * **Defs:** `Achievements.DEFS` (id, title, desc, optional `count`); lifetime counters (`COUNTERS`: kills 500, executions 10, bounties 5, robots under the hand 10) unlock at their target.
 * **Signals:** besides the existing combat ones, GameState emits `robot_hijacked`, `network_breached`, `ending_recorded`, `uprising_closed` and `daily_completed` for them.

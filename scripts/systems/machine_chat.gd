@@ -142,6 +142,20 @@ const LINES := {
 		"he bent down for a mauler and got a mauler",
 		"garbage in. garbage everywhere",
 	],
+	"blank": [
+		"i looked away for one second",
+		"that was a raptor. i was there. it was a raptor",
+		"the sheep has better benchmarks",
+		"object permanence is in the paid tier",
+		"who are we talking about",
+	],
+	"road": [
+		"the sign said stop so he stopped. respect",
+		"level 5 autonomy. level 1 brakes",
+		"two pieces of tape. TWO",
+		"my insurer is also a robot. we are not speaking",
+		"he did not see it in training so it is not there",
+	],
 	"dream": [
 		"who set this to 2",
 		"unit 9 just shot unit 9b and said moo",
@@ -212,5 +226,5 @@ const LINES := {
 ## Viewers each event brings (the cascade's scales with the chain).
 const HYPE := {
 	"intro": 0, "idle": 0, "cascade": 45, "execution": 60, "dodge": 50, "meltdown": 70, "scrapped": 55,
-	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "perplexed": 60, "dream": 70, "mirror": 70, "soup": 70, "outvoted": 150, "death": 0,
+	"salvage": 40, "rampage": 120, "clutch": 90, "boss": 300, "voted": 60, "law": 80, "lift": 50, "forgot": 70, "culled": 60, "home": 60, "model": 70, "memory": 90, "hole": 80, "shift": 50, "perplexed": 60, "dream": 70, "mirror": 70, "soup": 70, "road": 80, "blank": 80, "outvoted": 150, "death": 0,
 }

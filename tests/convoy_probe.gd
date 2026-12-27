@@ -120,10 +120,9 @@ func _run() -> void:
 		t_back += 0.1
 		back = absf(player.global_position.z - truck.global_position.z) < 8.0 and player.global_position.y > 0.9
 	print("zip back: player=%s truck_z=%.1f back=%s" % [player.global_position, truck.global_position.z, back])
-	# Pursuit gun-trucks: at least one spawned by now, with a live crew.
-	var vehicles: Array = ride.get("_vehicles")
-	var veh_ok := vehicles.size() >= 1
-	print("pursuit vehicles=%d" % vehicles.size())
+	# The traffic of Route 7 (tests/route7_probe has what it does): its first car has been sent.
+	var veh_ok: bool = ride.get("_traffic_i") >= 1
+	print("cars sent=%d" % ride.get("_traffic_i"))
 	print("truck moved %.1fm (z %.1f -> %.1f)" % [moved, z0, z1])
 	print("player aboard=%s (p=%s truck_z=%.1f)" % [rides, player.global_position, truck.global_position.z])
 	print("enemies spawned=%d" % enemies)

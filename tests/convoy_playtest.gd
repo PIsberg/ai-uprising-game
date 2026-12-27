@@ -2,24 +2,27 @@ extends Node
 ## Headless convoy PLAYTEST bot — rides Highway Breakout end to end the way a
 ## player would: stays aboard the hauler (repositioning with movement keys when
 ## drifting toward an edge), aim-assists onto the nearest live pursuer, fires in
-## bursts, never manually reloads. After the truck parks it hops the rail and
-## walks to the exit portal.
+## bursts, never manually reloads. At the toll it answers the CAPTCHA with its gun
+## whenever nobody is near. It never thinks of shooting at a road sign unless told to
+## (`-- signs`): then it turns the one before an oncoming car to STOP when it can. After
+## the truck parks it hops the rail and walks to the exit portal.
 ##
 ## Gates (the experience contract):
 ##   A) alive when the truck reaches the terminus
-##   B) the "Survive the ride" task completes
+##   B) the three tasks of the ride complete
 ##   C) the level itself completes at the exit portal (State.LEVEL_COMPLETE)
 ## Telemetry (reported, not gated): kills, min hp, off-deck excursions, peak
 ## simultaneous pursuit, time-to-complete.
-##   godot --headless --path . --audio-driver Dummy res://tests/convoy_playtest.tscn
+##   godot --headless --path . --audio-driver Dummy res://tests/convoy_playtest.tscn [-- signs]
 
-const TIME_LIMIT := 150.0
+const TIME_LIMIT := 260.0
 const TICK := 0.3
 
 var _player: CharacterBody3D
 var _cam: Camera3D
 var _head: Node3D
 var _truck: Node3D
+var _tapped := 0.0
 
 func _ready() -> void:
 	_run.call_deferred()
@@ -48,6 +51,9 @@ func _run() -> void:
 	_truck = lvl.get_node("ConvoyRide").get("_truck")
 	var ride: Node = lvl.get_node("ConvoyRide")
 	GameState.set_state(GameState.State.PLAYING)
+	var clock := [0.0]
+	ride.toll.passed.connect(func(n: int) -> void: print("[%5.1fs] CAPTCHA %d right" % [clock[0], n]))
+	ride.toll.refused.connect(func() -> void: print("[%5.1fs] CAPTCHA refused" % clock[0]))
 
 	var t := 0.0
 	var min_hp := 1e9
@@ -60,7 +66,9 @@ func _run() -> void:
 	var complete_t := -1.0
 	var died_t := -1.0
 	var end_z: float = ride.get("end_z")
-	var exit_pos := Vector3(7.5, 1.5, -174)
+	var exit_pos: Vector3 = LevelDefs.get_def("convoy")["exit"]
+	var toll_t := -1.0
+	var signs := "signs" in OS.get_cmdline_user_args()
 
 	var deaths := 0
 	while t < TIME_LIMIT:
@@ -79,6 +87,7 @@ func _run() -> void:
 			await get_tree().create_timer(0.5).timeout
 			t += 0.5
 			continue
+		clock[0] = t
 		min_hp = minf(min_hp, _player.hp.current_health)
 		var live := 0
 		for e in get_tree().get_nodes_in_group("enemy"):
@@ -107,13 +116,20 @@ func _run() -> void:
 				print("[%5.1fs] back aboard" % t)
 		if task_done_t < 0.0 and GameState.all_tasks_done():
 			task_done_t = t
-			print("[%5.1fs] survive task complete — exit unsealed" % t)
+			print("[%5.1fs] the ride's tasks complete — exit unsealed" % t)
 		if GameState.current_state == GameState.State.LEVEL_COMPLETE:
 			complete_t = t
 			print("[%5.1fs] LEVEL COMPLETE" % t)
 			break
 
-		if not parked:
+		if toll_t < 0.0 and not ride.is_rolling():
+			toll_t = t
+			print("[%5.1fs] at the toll, hp=%.0f" % [t, _player.hp.current_health])
+		if not parked and not ride.is_rolling() and _alone():
+			_toll_tick(ride.toll, rel)
+		elif not parked and signs and _sign_tick(ride):
+			pass
+		elif not parked:
 			_fight_tick(rel)
 		else:
 			# Ride over: hop the rail and walk to the exit portal, still shooting
@@ -161,10 +177,51 @@ func _run() -> void:
 	if died_t >= 0.0:
 		print("     run ended dead at %.1fs killer=%s" % [died_t, GameState.last_killer])
 	print(("ok   ride survived (parked %.1fs)" % arrived_t) if gate_a else "BAD  did not survive the ride")
-	print(("ok   survive task done at %.1fs" % task_done_t) if gate_b else "BAD  survive task never completed")
+	print(("ok   ride's tasks done at %.1fs (toll reached at %.1fs)" % [task_done_t, toll_t]) if gate_b else "BAD  the ride's tasks never completed")
 	print(("ok   level complete at %.1fs" % complete_t) if gate_c else "BAD  exit never completed the level")
 	print("RESULT ", "PASS" if gate_a and gate_b and gate_c else "FAIL")
 	get_tree().quit()
+
+## A car comes, and the sign it will meet does not say STOP yet: one shot, if there is a line.
+func _sign_tick(ride: ConvoyRide) -> bool:
+	if _player.hp.current_health < 45.0:
+		return false
+	for c in ride.cars:
+		if c.state != RoboCar.Is.COMING or c.crew.is_empty():
+			continue
+		for s in ride.signs:
+			var ahead: float = c.at.z - s.global_position.z
+			if s.side != c.side or ahead < 6.0 or ahead > 50.0 or s.key() == "stop" \
+					or _player.global_position.distance_to(s.global_position) > 55.0:
+				continue
+			var hit := HitShell.ray(_player.get_world_3d().direct_space_state, PhysicsRayQueryParameters3D.create(_cam.global_position, s.global_position, 1 | 4))
+			if hit.get("collider") != s:
+				continue
+			_aim_at(s.global_position)
+			Input.action_press("fire")
+			return true
+	return false
+
+func _alone() -> bool:
+	var e := _nearest_enemy()
+	return e == null or _player.global_position.distance_to(e.global_position) > 16.0 or not _clear_shot(e)
+
+## A CAPTCHA by gun: from the open half of the deck, one square a beat, then VERIFY.
+func _toll_tick(toll: TollGate, rel: Vector3) -> void:
+	for a in ["move_forward", "move_left", "move_right", "move_back"]:
+		Input.action_release(a)
+	if Vector2(rel.x - 1.2, rel.z - 0.5).length() > 1.4:
+		_aim_at(_truck.global_position + Vector3(1.2, 1.8, 0.5))
+		Input.action_press("move_forward")
+		return
+	var next: TollGate.Tile = toll.verify
+	for q in toll.tiles:
+		if q.picked != q.right and not q.either:
+			next = q
+	_aim_at(next.global_position)
+	if GameState.game_time() - _tapped > 0.5:
+		_tapped = GameState.game_time()
+		Input.action_press("fire")
 
 ## One combat beat while riding: grab the deck medkit when hurt, keep near the
 ## deck centre, burst-fire at the highest-priority pursuer. Movement is a
@@ -229,7 +286,18 @@ func _pick_target() -> Node3D:
 				if d < sd:
 					sd = d
 					seeker = e
-	return seeker if seeker else _nearest_enemy()
+	if seeker:
+		return seeker
+	# The nearest it can hit: it used to stare at one behind the cab while the rest shot it.
+	var best: Node3D = null
+	var bd := 1e9
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is EnemyBase and (e as EnemyBase).hp and (e as EnemyBase).hp.is_alive():
+			var d: float = _player.global_position.distance_to((e as Node3D).global_position)
+			if d < bd and _clear_shot(e):
+				bd = d
+				best = e
+	return best if best else _nearest_enemy()
 
 func _deck_health() -> Node3D:
 	for p in get_tree().get_nodes_in_group("pickup"):

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/route7_toll_probe.gd" id="1"]
+
+[node name="Route7TollProbe" type="Node3D"]
+script = ExtResource("1")

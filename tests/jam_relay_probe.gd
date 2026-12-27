@@ -30,9 +30,13 @@ func _ready() -> void:
 		print("  - " + f)
 	get_tree().quit(0 if _fails.is_empty() else 1)
 
+## Ticks, and then a whole frame: a core looks for its jam zone in _process, and a busy machine
+## runs up to 8 ticks before the next one.
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+	for i in 2:
+		await get_tree().process_frame
 
 func _wait(secs: float) -> void:
 	await _frames(int(ceil(secs * Engine.physics_ticks_per_second)) + 2)

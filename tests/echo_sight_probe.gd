@@ -7,7 +7,9 @@ extends Node3D
 ## shot in the wake of a press is not heard and one after it is; the ping key pings
 ## and the patch stays off; each sound leaves its pulse and its place on the radar;
 ## the torch is refused until the lights are on.
-## Runs FAST times faster than the clock, with ticks as long as ever.
+## Runs FAST times faster than the clock, with ticks as long as ever, and never more than FAST of
+## them to a frame: the echo keeps its time on frames, and a slow machine that caught up with 64
+## ticks in one of them jumped a second past what was to be looked at.
 ##   godot --headless --path . --audio-driver Dummy res://tests/echo_sight_probe.tscn
 
 const FAST := 6
@@ -33,6 +35,8 @@ func _secs(s: float) -> void:
 
 func _physics_process(_delta: float) -> void:
 	Engine.time_scale = FAST # a hit-stop hands back 1.0
+	if is_instance_valid(_bot):
+		_bot._see_cache.clear() # it goes by the wall's clock, 85 ms: here that is half a second or five
 
 func _put(at: Vector3) -> void:
 	_p.global_position = at
@@ -72,7 +76,7 @@ func _pass_by(held: String, s: float) -> int:
 
 func _ready() -> void:
 	Engine.physics_ticks_per_second = 60 * FAST
-	Engine.max_physics_steps_per_frame = 64
+	Engine.max_physics_steps_per_frame = FAST
 	await get_tree().process_frame
 	seed(11)
 	GameState.set_state(GameState.State.PLAYING)
@@ -132,8 +136,7 @@ func _ready() -> void:
 	_echo.noise(Vector3(0, 0, 0), 20.0, _p, 0.1)
 	await _frames(2)
 	_check(_bot.state in [EnemyBase.State.CHASE, EnemyBase.State.ATTACK] and _bot._last_known_target_pos.length() < 0.1, "a noise 16 m off sets it walking there")
-	await _secs(1.0) # its eyes are read ten times a second of the wall's clock
-	OS.delay_msec(100) # and what they read last is older than that, however fast the ticks came
+	await _secs(1.0)
 	_put(Vector3(26, 0.1, 14)) # and gone, without a sound
 	await _secs(2.0)
 	_check(_bot._last_known_target_pos.distance_to(Vector3.ZERO) < 1.0, "it does not know you left")
@@ -145,8 +148,13 @@ func _ready() -> void:
 	await _secs(6.0)
 	_check(_bot.state == EnemyBase.State.IDLE, "hears nothing more and gives up")
 	var from := _bot.global_position
-	await _secs(9.0)
-	_check(_bot.global_position.distance_to(from) > 2.0, "then it walks its round again (%.1f m)" % _bot.global_position.distance_to(from))
+	var walked := 0.0 # the farthest it got: where it is when the time is up can be on its way back
+	for i in 15 * 60: # it may stand for 5 s before it sets off
+		await get_tree().physics_frame
+		walked = maxf(walked, _bot.global_position.distance_to(from))
+		if walked > 2.0 and i > 9 * 60:
+			break
+	_check(walked > 2.0, "then it walks its round again (%.1f m)" % walked)
 	_check(_bot.state == EnemyBase.State.IDLE, "without having noticed anything")
 
 	print("-- a bang somewhere else")
@@ -182,14 +190,15 @@ func _ready() -> void:
 	await _spawn("android", Vector3(0, 0, -20), Vector3(0, 0, -60))
 	_check(_echo.shown(_bot.global_position) == 0.0, "nothing shows it")
 	Input.action_press(EchoSight.ACTION)
-	await _frames(3)
+	for i in 2: # held over a whole frame
+		await get_tree().process_frame
 	Input.action_release(EchoSight.ACTION)
 	for i in 30: # a drawn frame sends it, and several ticks can go by between two
 		if _heard > 0:
 			break
 		await get_tree().physics_frame
 	var last: Array = _echo._loud.back()
-	_check(last[1] == EchoSight.PING_REACH and _echo._clock - last[2] < 0.3, "the key sends one out")
+	_check(last[1] == EchoSight.PING_REACH and _echo._clock - last[2] < 0.5, "the key sends one out")
 	_check((_p.get_node("AdversarialPatch") as AdversarialPatch).active == false, "and puts no patch on")
 	_check(_heard == 1, "20 m away it is heard")
 	_check(not _echo.ping(_p), "the next one has to wait")

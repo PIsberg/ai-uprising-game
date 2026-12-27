@@ -1,6 +1,6 @@
 class_name BoxSet
 extends Node3D
-## A stage built from boxes in code (DarkHall, SchoolHall): every drawn box of one
+## A stage built from boxes in code (DarkHall, SchoolHall, ForgetfulWorld): every drawn box of one
 ## colour ends up in one mesh per 40 m, and what is solid stands under the
 ## navigation region, so robots walk round it.
 

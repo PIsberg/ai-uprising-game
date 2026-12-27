@@ -17,12 +17,10 @@ extends Node3D
 ##     baked navmesh with a path to the player spawn
 ##   godot --headless --path . --audio-driver Dummy res://tests/survive_waves_probe.tscn
 
-## Holds that are deliberately bare, with the reason. Anything not listed here
-## must author waves.
+## Holds that are deliberately bare, level id -> the reason (none now: the convoy's hold became
+## the three legs of Route 7). Anything not listed here must author waves.
 const LevelIds := preload("res://tests/level_ids.gd")
-const EXEMPT := {
-	"convoy": "the ride's own boarder/flyer director is the escalation (convoy_ride.gd)",
-}
+const EXEMPT := {}
 
 const AIR_Y := 2.5
 ## Units that live IN the flood: these must spawn inside a `"water": true` bed.

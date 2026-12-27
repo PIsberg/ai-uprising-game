@@ -168,6 +168,11 @@ func _run() -> void:
 	_check("four robots found in the water are not GROUND TRUTH yet", not _has("ground_truth"))
 	GameState.note_unpictured(Vector3.ZERO)
 	_check("GROUND TRUTH comes with the fifth", _has("ground_truth"))
+	for i in 3:
+		GameState.note_pileup(i + 1, Vector3.ZERO)
+	_check("three cars in a pile are not PHANTOM BRAKING yet", not _has("phantom_braking"))
+	GameState.note_pileup(4, Vector3.ZERO)
+	_check("PHANTOM BRAKING comes with the fourth", _has("phantom_braking"))
 	for i in 4:
 		GameState.note_garbage(Vector3.ZERO)
 	_check("four robots over weights that went up are not GARBAGE OUT yet", not _has("garbage_out"))
@@ -180,6 +185,8 @@ func _run() -> void:
 	GameState.current_state = was
 	GameState.unsubscribed.emit()
 	_check("UNSUBSCRIBED comes when not one robot at work has heard the order", _has("unsubscribed"))
+	GameState.object_permanence.emit()
+	_check("OBJECT PERMANENCE comes with the third robot forgotten", _has("object_permanence"))
 	GameState.nothing_made_up.emit()
 	_check("HALLUCINATION RATE: 0 % comes with a ride without a mistake", _has("nothing_made_up"))
 	GameState.constitutional.emit()
