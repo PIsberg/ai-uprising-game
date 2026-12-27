@@ -3474,7 +3474,8 @@ func _collect_spawners(n: Node, out: Array) -> void:
 			out.append(c)
 		_collect_spawners(c, out)
 
-const BOSS_SCENES := ["terminator", "colossus", "overseer", "archon"]
+## Every robot with a `boss_name`: EASY leaves them in and HARD adds none (tests/boss_scaling_probe).
+const BOSS_SCENES := ["terminator", "colossus", "overseer", "archon", "smasher", "titan", "manus"]
 
 ## Plentiful grunt types — thinned first on lower difficulties so rarer special
 ## enemies (spider, brute, gunner, mender, …) stay in the mix.
