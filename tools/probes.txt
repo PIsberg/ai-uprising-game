@@ -184,6 +184,8 @@ res://tests/boss_scaling_probe.tscn
 res://tests/floor_mark_probe.tscn
 # A boss's close swing lights the floor it will hit, and an EMP puts the light out.
 res://tests/smasher_tell_probe.tscn
+# BEHEMOTH-X is cast again with fewer bits and fewer ways to strike: what is lit is what is hit.
+res://tests/fewer_bits_probe.tscn
 # A first-time hint fits the screen, is held long enough to read and survives other toasts.
 res://tests/hint_read_probe.tscn
 # Revived 2026-10-08: had gone stale outside the suite (firewall layer, callout text, retunes).

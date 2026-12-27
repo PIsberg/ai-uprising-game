@@ -334,6 +334,7 @@ func _ready() -> void:
 	_build_temperature(def)
 	_build_watermark(def)
 	_build_model_merge(def)
+	_build_fewer_bits(def)
 	_build_colony(def)
 	_build_transfer(def)
 	_build_lifts(def)
@@ -1696,6 +1697,16 @@ func _build_paper_round(def: Dictionary) -> void:
 		r.houses.append({"at": Vector3(pos.x, pos.y - size.y * 0.5, pos.z) + to * deep * 0.5, "to": to,
 			"wide": size.z if absf(to.x) > 0.5 else size.x})
 	add_child(r)
+
+## BEHEMOTH-X loses bits in what the ladle pours (FewerBits).
+func _build_fewer_bits(def: Dictionary) -> void:
+	var c: Dictionary = def.get("fewer_bits", {})
+	if c.is_empty():
+		return
+	var q := FewerBits.new()
+	q.name = "FewerBits"
+	q.tough = float(c.get("tough", q.tough))
+	add_child(q)
 
 ## DAVID in his box, who learns from GOLIATH (Distillation).
 func _build_distill(def: Dictionary) -> void:

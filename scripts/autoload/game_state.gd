@@ -872,6 +872,15 @@ func note_one_stone(world_pos: Vector3) -> void:
 	environmental_kill.emit("stone", world_pos)
 	one_stone.emit()
 
+## BEHEMOTH-X fell with one bit left (FewerBits).
+const ROUNDING_BONUS := 500
+func note_rounding_error(world_pos: Vector3) -> void:
+	if current_state != State.PLAYING:
+		return
+	add_score(ROUNDING_BONUS)
+	environmental_kill.emit("rounded", world_pos)
+	rounding_error.emit()
+
 func note_circular() -> void:
 	if current_state == State.PLAYING:
 		circular_reasoning.emit()
@@ -3202,6 +3211,7 @@ const SPAGHETTI := 8      ## robots of one level a singularity has to have had
 signal spaghetti_code     ## ... and now it has (EventHorizon, Achievements)
 signal memory_broken(how_many: int) ## a snow globe of ARCHON's was shot, the so-manieth (ArchonMemory, Achievements, MachineFeed)
 signal model_bomb       ## a grenade was thrown onto the WorldModel (MachineFeed)
+signal rounding_error ## BEHEMOTH-X was brought down at one bit (FewerBits, Achievements)
 signal one_stone ## DAVID brought GOLIATH down himself (Distillation, Achievements)
 signal corrupt_save ## a target came out of a save that a player had spoilt (SaveState, Achievements)
 signal circular_reasoning ## ten ants of Relay Node 9 went round in one ring at once (AntColony, Achievements)

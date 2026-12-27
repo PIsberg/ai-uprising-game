@@ -2390,7 +2390,10 @@ static func _crucible() -> Dictionary:
 		# burns for 6 s. Its coverage is the east half of the floor, from the
 		# second forge ring to the pour-gate (the meltdown run is under it); it
 		# stops east of the hero monolith and south of the towers' sky-bridges.
-		"ladle_crane": {"span_x": Vector2(4, 29), "span_z": Vector2(-13, 28), "height": 10.0, "period": 8.0},
+		"ladle_crane": {"span_x": Vector2(4, 29), "span_z": Vector2(-13, 28), "height": 10.9, "period": 8.0},
+		# BEHEMOTH-X loses half of its bits with every pool of it that it walks into (FewerBits):
+		# quicker each time, and with fewer ways to strike. tests/fewer_bits_probe.
+		"fewer_bits": {"tough": 0.22},
 		"disco": [
 			{"pos": Vector3(0, 0, 4), "height": 5.6, "radius": 16.0, "speed": 0.8,
 				"colors": [Color(1, 0.5, 0.15), Color(1, 0.35, 0.1), Color(1, 0.65, 0.2), Color(0.9, 0.25, 0.08)]},

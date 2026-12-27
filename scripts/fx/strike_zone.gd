@@ -26,13 +26,20 @@ var _shape := Shape.DISC
 var _follow := false
 var _reach := 0.0 ## a sector's radius, a lane's length (m)
 var _half := 0.0  ## a sector's half angle (rad), a lane's half width (m)
+var ahead := false ## a lane that goes where the robot faces, not at its target
+var _turn := 0.0
 var _t := 0.0
 var _dur := 1.0
 var _fill: MeshInstance3D
 var _fill_mat: StandardMaterial3D
 
-static func sector(on: EnemyBase, reach: float, arc_deg: float, dur: float, col: Color = Color(1.0, 0.22, 0.15)) -> StrikeZone:
-	return _front(on, Shape.SECTOR, reach, deg_to_rad(arc_deg) * 0.5, dur, col)
+## `turn` (rad) puts it that far round from where the robot faces.
+static func sector(on: EnemyBase, reach: float, arc_deg: float, dur: float, col: Color = Color(1.0, 0.22, 0.15), turn := 0.0) -> StrikeZone:
+	var z := _front(on, Shape.SECTOR, reach, deg_to_rad(arc_deg) * 0.5, dur, col)
+	if z and turn != 0.0:
+		z._turn = turn
+		z._place()
+	return z
 
 static func lane(on: EnemyBase, length: float, half_width: float, dur: float, col: Color = Color(1.0, 0.22, 0.15)) -> StrikeZone:
 	return _front(on, Shape.LANE, length, half_width, dur, col)
@@ -125,8 +132,8 @@ func _physics_process(delta: float) -> void:
 ## Under the robot, pointing where the blow will go.
 func _place() -> void:
 	var at := robot.global_position
-	var yaw := robot.global_rotation.y
-	if _shape == Shape.LANE and is_instance_valid(robot.target):
+	var yaw := robot.global_rotation.y + _turn
+	if _shape == Shape.LANE and not ahead and is_instance_valid(robot.target):
 		var to: Vector3 = robot.target.global_position - at
 		if Vector2(to.x, to.z).length() > 0.05:
 			yaw = atan2(-to.x, -to.z)

@@ -974,7 +974,7 @@ func _on_execution(_world_pos: Vector3) -> void:
 
 ## The level finished a robot (GameState.environmental_kill): the same takedown
 ## flash as an execution, worded for how it went.
-const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "pileup": "NOT INSURED", "forgotten": "FORGOTTEN", "mill": "WALKED IN CIRCLES", "corrupt": "CORRUPT SAVE", "stone": "ONE STONE", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
+const ENV_KILL_WORDS := {"lava": "MELTDOWN", "water": "SHORT CIRCUIT", "impact": "SCRAPPED", "fall": "SCRAPPED", "rush": "MATADOR", "hand": "SWATTED", "collapse": "COLLAPSED", "shatter": "SHATTERED", "swallow": "SWALLOWED", "kept": "STILL AT WORK", "perplexed": "PERPLEXED", "hallucinated": "HALLUCINATED", "unpictured": "SEEN IN THE WATER", "garbage": "GARBAGE IN", "pileup": "NOT INSURED", "forgotten": "FORGOTTEN", "mill": "WALKED IN CIRCLES", "corrupt": "CORRUPT SAVE", "stone": "ONE STONE", "rounded": "ROUNDED DOWN", "attention": "NOTICED", "singularity": "SPAGHETTIFIED", "assist": "GRAVITY ASSIST"}
 
 func _on_environmental_kill(kind: String, _world_pos: Vector3) -> void:
 	if _exec_label:
@@ -2695,6 +2695,8 @@ func _on_boss_spawned(boss: Node) -> void:
 	boss_bar.visible = true
 	_stun_strip.watch(boss)
 	bhp.health_changed.connect(_on_boss_health)
+	if nm != null: # BEHEMOTH-X has less of a name with every cast (FewerBits)
+		bhp.health_changed.connect(func(_c: float, _m: float) -> void: boss_name_label.text = str(boss.boss_name))
 	bhp.died.connect(_on_boss_died)
 	# Let the overlord gloat a beat after the warning toast lands.
 	var t := get_tree().create_timer(1.3)

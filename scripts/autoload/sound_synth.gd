@@ -179,6 +179,9 @@ func _register_jobs() -> void:
 	_job("letter", _letter.bind(0.5))
 	_job("letter_rip", _letter_rip.bind(0.55))
 	_job("stone", _stone.bind(1.6))
+	_job("ladle_hit", _ladle_hit.bind(1.5))
+	_job("quant_cast", _quant_cast.bind(1.7))
+	_job("quant_step", _quant_step.bind(0.16))
 	_job("weights_land", _weights_land.bind(1.1))
 	_job("weights_merge", _weights_merge.bind(1.0))
 	_job("weights_up", _weights_up.bind(0.5))
@@ -2821,6 +2824,53 @@ func _letter_rip(duration: float) -> AudioStreamWAV:
 		was = x
 		var tear := 0.55 + 0.45 * signf(sin(TAU * (38.0 + 60.0 * t) * t))
 		_write(bytes, i, high * tear * 0.42 * exp(-t * 4.5) * minf(1.0, t * 200.0) * minf(1.0, (duration - t) * 10.0))
+	return _to_stream(bytes)
+
+## A shot against a bucket of molten iron: a bell with something thick in it.
+func _ladle_hit(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 70.0) * 0.5
+		for k: Vector3 in [Vector3(208.0, 2.6, 0.3), Vector3(431.0, 3.6, 0.22), Vector3(587.0, 5.0, 0.16), Vector3(1013.0, 8.0, 0.1)]:
+			s += sin(TAU * k.x * t + 0.5 * sin(TAU * 5.5 * t)) * exp(-t * k.y) * k.z
+		_write(bytes, i, s * minf(1.0, t * 900.0) * minf(1.0, (duration - t) * 8.0))
+	return _to_stream(bytes)
+
+## Something heavy melts and sets again, coarser: a hiss that falls, held for longer and longer
+## between two samples, and the clank of the cubes at the end.
+func _quant_cast(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var held := 0.0
+	var next := 0.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR
+		if i >= next:
+			next = i + 1.0 + 46.0 * t * t # fewer samples as it goes
+			low = lerpf(low, rng.randf_range(-1.0, 1.0), 0.55 - 0.25 * t)
+			held = low * 0.55 + sin(TAU * (92.0 - 34.0 * t) * t) * 0.5
+			held = roundf(held * lerpf(24.0, 3.0, minf(1.0, t / 1.2))) / lerpf(24.0, 3.0, minf(1.0, t / 1.2))
+		var s := held * minf(1.0, t * 14.0) * 0.6
+		for hit: float in [1.12, 1.21, 1.29, 1.36]:
+			if t > hit:
+				s += sin(TAU * (300.0 + 90.0 * hit) * (t - hit)) * exp(-(t - hit) * 34.0) * 0.35
+		_write(bytes, i, s * minf(1.0, (duration - t) * 7.0))
+	return _to_stream(bytes)
+
+## It snaps round: a relay the size of a door.
+func _quant_step(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := signf(sin(TAU * 118.0 * t)) * exp(-t * 32.0) * 0.4 + rng.randf_range(-1.0, 1.0) * exp(-t * 110.0) * 0.55
+		_write(bytes, i, s * minf(1.0, (duration - t) * 30.0))
 	return _to_stream(bytes)
 
 ## Four gigabytes against a forehead: a small hard knock, and then all of the giant rings.

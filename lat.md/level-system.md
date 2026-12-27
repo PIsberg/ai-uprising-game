@@ -273,6 +273,7 @@ The `ladle_crane` def key builds an overhead bridge crane that hunts the player 
 * It rides two runway rails under the roof across its coverage (`span_x` by `span_z`, scaled with the world; rail `height` authored). A player inside the coverage (or within 3 m of it) is followed; outside it the crane waits.
 * Each pour is telegraphed: the ladle stops over the player, a red ring pulses on the floor and the ladle tilts for 1.4 s. Then a molten pool (a recoloured `LavaHazard` with the amber hazard border, burns the player only) lies there for 6 s. One pour every `period` s.
 * Keep the coverage clear of towers, sky-bridges and tall hero pieces: the ladle hangs 4.2 m under the rails.
+* A player's shot tips it (`LadleCrane.tip`; the ladle is a `shot_panel` on layer 4): it pours 0.28 s later where it hangs, 130 damage to each robot under it, and is full again after 4 s. A pour that no player tipped hurts no robot. `hoist` pulls the ladle up to the rails, out of the way of something tall.
 * The Crucible's crane covers the east half of the foundry floor, from the second forge ring to the pour-gate.
 * `tests/ladle_crane_probe` checks it hunts, telegraphs 1.0+ s, pours on the player, the pool burns the player but not a robot in it (the pour sets `melts_robots = false`: a trap set for the player, unlike a level's beds, see [[level-system#Hazards and Objectives]]) and cools away, it never pours outside its coverage, and that the Crucible coverage holds ring 2 and the escape while the ladle clears both towers by 2 m.
 
@@ -644,6 +645,19 @@ DAVID, a very small open model in a cardboard box (def key `distill`, level `sub
 * **The stone:** with all three known and GOLIATH under 15 % he takes a run-up of 1.4 s and goes through it. He is in `holds_events` for that long. He gets up again.
 * **GOLIATH's armour** (`tough`, a `soak` of 0.6) is what makes him worth it: 0.6 of a gun's hit goes through, all of his.
 * **How hard** it is for the bot (`tests/goliath_playtest`, `--fixed-fps 60`), from GOLIATH's landing to its end on NORMAL: 160 to 166 s in 3 of 3 seeds for one that dodges and shoots letters, 210 and 216 s for one that only shoots, 139 s without DAVID and the armour. HARD: 142 and 187 s, EASY: 165 and 188 s. In all seven of the first kind DAVID was the stone.
+
+## Fewer Bits
+
+BEHEMOTH-X, the boss of level `crucible`, is cast again with fewer bits whenever it walks into metal that the crane's ladle poured: FP32, INT8, INT4, 1 BIT (def key `fewer_bits`).
+
+`FewerBits` (`scripts/systems/fewer_bits.gd`) finds the `EnemySmasher` and the [[level-system#Ladle Cranes]] of the level by itself. Both hunt the same player, so whoever keeps moving leads one through what the other leaves.
+
+* **A cast** takes 1.5 s: 0.4 s to a puddle, 0.35 s there, 0.75 s up again. `FewerBits` is its `driver` for that long. It costs a tenth of its health, takes the pool away, and pools do nothing to it for 3.5 s after.
+* **Fewer ways:** `EnemySmasher.ways` is 0 (any), 8, 4, 2. It snaps from one to the next, never during a blow, and holds still for somebody on the border of two. Smash, slam and rake go along them, 30, 44 and 64 degrees wide; the slam reaches 13 m along them, not 10 m all round. Two ways are one line, and it turns by 90 degrees after each blow (`axis`).
+* **What is lit is what is hit:** `_light_lanes` and `_meets` take their lanes from the same `lanes()`. The lanes also lie on the floor the whole time, in blue.
+* **Quicker:** cooldowns x 0.85, 0.7, 0.55 (`haste`), and it charges as a rook goes, up to 1.45 times as fast. **Softer:** 0.22, 0.28, 0.36 and 0.5 of a hit goes through, 1.2 while it is molten.
+* **The cubes** are the cells of 0.36, 0.85 and 1.9 m that its surface goes through, taken from the mesh when the level loads (`take_cells`, about 60 ms), a `MultiMesh` per limb and cast on the limb itself: 1762, 321 and 92 of them. `shaders/voxel_robot.gdshader` colours each from its place in the robot's own picture.
+* **How hard** it is for the bot (`tests/fewer_bits_playtest`, `--fixed-fps 60`), 5 seeds each on NORMAL: 37 to 100 s and hit by 29 of 159 blows of the last three casts when it steps between the lanes, 36 to 62 s and 42 of 124 when it does not. 7 of the 10 came to one bit. Without the rule 35 to 45 s. HARD: 54 and 109 s, EASY: 26 and 31 s.
 
 ## The Colony
 
