@@ -421,6 +421,15 @@ A level with a `museum` def (level `museum`) is a museum of the games machines h
 * The pieces are turned from outlines (`ChessPiece.TURNED`), which the HUD draws too (`outline_of`). They are bodies on layer 1 in group `shot_panel`, and no robots.
 * `tests/chess_rules_probe`, `tests/deep_blue_probe` and `tests/museum_level_probe` cover it, `tests/deep_blue_playtest` measures a game, `tests/museum_shot` (windowed) films it.
 
+### Breakout, 2013
+The second game of the museum: a hall of 40 x 54 m seen from inside, a ball the player pushes with shots, and a paddle that learns.
+
+* **The mind** (`PaddleMind`): static-size table, no nodes: 11 x 5 x 6 states (where the ball is from the paddle, how it drifts, how soon it is there) by 3 moves. `watch` keeps the last 7 balls, `dream` replays them from other places, 260 times between two balls (about 25 ms, spread over ticks). Chance starts at 100 % and goes down with each ball. `lost` is a state it was never in: it moves at random and shows a question mark.
+* **The game** (`Breakout`, local -z is the far end): paddle line at -14, three rows of ten bricks from -19, the score at -27. A hit pushes the ball along the shot and off to the side of where it was hit. Past the paddle nothing pushes it. From 21 m/s it burns and goes through a brick instead of off it. It gets 2 % faster with every ball, so a game ends.
+* **What it costs:** the ball hurts whom it hits; one that reaches the south wall gives a brick back. Two, three or four goals win, by difficulty; `GameState.sample_efficient` fires for 12 balls or fewer.
+* The ball is on the robots' layer in group `shot_panel` with a `Damageable` that never loses health. While a game is on, `Breakout` is in group `holds_events`.
+* `tests/paddle_mind_probe` and `tests/breakout_probe` cover it, `tests/breakout_playtest` measures a game.
+
 ## Lights Out
 <!-- lat: { "require-code-mention": true } -->
 A level with a `dark_hall` def (level `lightsout`) has no lamps: the player sees by sound (`EchoSight`) and the robots, who were never given eyes, hunt by it.

@@ -19,6 +19,7 @@ const FREE := {
 	"SchoolDoor": "it opens",
 	"MuseumGate": "it opens",
 	"ChessPiece": "it goes from square to square",
+	"Breakout": "its bricks go, and no robot is behind them",
 	"ForgetfulWorld": "its cells come and go, and every robot there flies",
 }
 ## The past is on 03:13's side of TimeSlip, and the navmesh is NOW's on purpose.

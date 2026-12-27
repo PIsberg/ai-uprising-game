@@ -3206,6 +3206,7 @@ var run_breaches: int = 0
 
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
+signal sample_efficient           ## DQN beaten at Breakout before its 13th ball (Breakout)
 signal checkmate        ## DeepBlue's king had nowhere to go (Achievements)
 signal promoted         ## a player crossed DeepBlue's board as a pawn (Achievements)
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)

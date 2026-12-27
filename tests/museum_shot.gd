@@ -1,7 +1,8 @@
 extends Node
 ## Screenshots of the Hall of Solved Games (windowed). Stages: lobby, cases, board (before
 ## the game), game (from white's side), rook (as one, at a file), red (the square under you
-## is next), pieces (all six), mate, last.
+## is next), pieces (all six), mate, gallery, arcade (before it), rally, burn (a hot ball at
+## the wall), lost (a ball the paddle has never seen), over (it is beaten), last.
 ##   godot --path . --resolution 1600x900 res://tests/museum_shot.tscn -- out=<dir> [only=game,red]
 
 const LevelIds := preload("res://tests/level_ids.gd")
@@ -100,7 +101,7 @@ func _run() -> void:
 		_stand(mid + Vector3(0, 0.1, 18.5), mid + Vector3(0, 2.4, 6))
 		await _wait(0.8)
 		await _snap("pieces")
-	if _wants("last"):
+	if _wants("mate"):
 		b.set_physics_process(true)
 		b._where()
 		b.on = true
@@ -108,7 +109,63 @@ func _run() -> void:
 		_stand(mid + Vector3(3, 0.1, 2), b.king().global_position if b.king() else mid + DeepBlue.place(Vector2i(6, 7)) + Vector3.UP * 2)
 		await _wait(1.2)
 		await _snap("mate")
-		_stand(Vector3(3, 0.1, 33), Vector3(0, 1.6, 14))
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.queue_free()
+	hall.gates[1].open = true
+	hall.gates[2].open = true
+	hall.gates[3].open = true
+	if _wants("gallery"):
+		_stand(Vector3(0, 0.1, 33.6), Vector3(0, 2.0, 21))
+		await _wait(2.0)
+		await _snap("gallery")
+	var g := hall.breakout
+	var at := g.global_position
+	if _wants("arcade") or _wants("rally") or _wants("burn") or _wants("lost") or _wants("over"):
+		_stand(at + Vector3(4, 0.1, 23), at + Vector3(0, 3.4, -20))
+		await _wait(0.6)
+		await _snap("arcade")
+		g._begin()
+		await _wait(4.5)
+		g._wait = 0.0
+		g.ball.visible = true
+		# What it would know after a few balls.
+		for i in 5:
+			var ball := PackedVector3Array()
+			for k in 21:
+				ball.append(Vector3(-8.0 + i * 4.0 + k * 0.2, 2.0, (20 - k) * 0.1))
+			g.mind.watch(ball)
+			g.mind.dream(260)
+			g.history.append(i % 3 > 0)
+		g._panel.learned(g.history)
+		g.ball.position = Vector3(3, 1.5, 6)
+		g.ball.v = Vector3(-3, 0, 12)
+		await _wait(0.25)
+		await _snap("rally")
+		for s in [Vector2i(5, 0), Vector2i(5, 1), Vector2i(4, 0), Vector2i(7, 0)]:
+			if g.bricks.has(s):
+				g._break(s)
+		g.mind.speed = 0.0
+		g.paddle.position.x = -9.0
+		g._behind = true
+		g.ball.position = Vector3(2.0, 1.5, -11.0)
+		g.ball.v = Vector3(0, 0, -25.0)
+		_stand(at + Vector3(5, 0.1, 4), at + Vector3(2, 2.2, -20))
+		await _wait(0.22)
+		await _snap("burn")
+		g.ball.position = Vector3(-14, 1.5, 0)
+		g.ball.v = Vector3(12, 0, -9)
+		g._behind = false
+		_stand(at + Vector3(-4, 0.1, 6), at + Vector3(-8, 2.0, -14))
+		await _wait(0.4)
+		await _snap("lost")
+		g.goals = 2
+		g._score()
+		await _wait(0.5)
+		_stand(at + Vector3(0, 0.1, 10), at + Vector3(0, 3.0, -20))
+		await _snap("over")
+	if _wants("last"):
+		await _wait(1.0)
+		_stand(Vector3(3, 0.1, -43), Vector3(0, 1.6, -62))
 		await _wait(1.0)
 		await _snap("last")
 	LevelIds.unload(lvl)

@@ -150,11 +150,44 @@ func _ready() -> void:
 	await _until(func() -> bool: return b.men.is_empty() and _hall.gates[1].share == 1.0, 6.0)
 	await _frames(150)
 
-	print("-- the last room")
+	print("-- the gallery")
 	await _need(await _walk(Vector3(-23.8, 0, _p.global_position.z), 12.0, 1.0) and await _walk(Vector3(-23.8, 0, 45.0), 14.0, 1.0) and await _walk(Vector3(0, 0, 44.6), 9.0, 0.8), "to the gate")
 	await _need(await _walk(Vector3(0, 0, 31.0), 6.0), "and through it")
 	_check(_met.size() >= 2, "where somebody waits (%d)" % _met.size())
-	await _need(await _walk(Vector3(0, 0, 18.5), 6.0), "onto the plinth")
+	var g := _hall.breakout
+	_check(not g.on and not _hall.gates[3].open, "the next game waits")
+	await _need(await _walk(Vector3(0, 0, 12.0), 8.0), "into the arcade")
+
+	print("-- Breakout, 2013")
+	await _frames(30)
+	_check(g.on, "it begins")
+	_pace(GUNS)
+	g.mind.rng.seed = 5
+	var hand: Node = preload("res://tests/breakout_bot.gd").new()
+	hand.game = g
+	hand.p = _p
+	hand.rng.seed = 5
+	add_child(hand)
+	_met.clear()
+	t = 0.0
+	while not g.done and t < 300.0:
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+		if fmod(t, 10.0) < 0.016:
+			for w: Weapon in (_p.get("weapon_holder") as Node).get("weapons"):
+				w.reserve = maxi(w.reserve, w.data.mag_size)
+	hand.stop()
+	hand.queue_free()
+	await _need(g.done, "the paddle is beaten in %.0f s and %d balls, of which it caught %d" % [t, g.mind.episode, g.caught])
+	_check(GameState.is_task_done("breakout") and _hall.gates[3].open, "the task is done and the gate opens")
+	_pace(FAST)
+	await _until(func() -> bool: return _hall.gates[3].share == 1.0 and not g.paddle.visible, 8.0)
+	await _frames(150)
+
+	print("-- the last room")
+	await _need(await _walk(Vector3(0, 0, -28.0), 12.0, 1.0) and await _walk(Vector3(0, 0, -46.0), 9.0, 1.0), "over where the bricks were, and through the gate")
+	_check(_met.size() >= 2, "where somebody waits (%d)" % _met.size())
+	await _need(await _walk(Vector3(0, 0, -57.5), 6.0), "onto the plinth")
 	await _until(func() -> bool: return GameState.is_task_done("plinth"), 20.0)
 	await _need(GameState.is_task_done("plinth"), "which is held")
 	_check(GameState.all_tasks_done(), "every task is done: left %s" % [GameState.incomplete_task_labels()])

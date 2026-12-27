@@ -151,6 +151,11 @@ func _register_jobs() -> void:
 	_job("chess_slide", _chess_slide.bind(0.55))
 	_job("chess_land", _chess_land.bind(0.8))
 	_job("chess_take", _chess_take.bind(1.1))
+	_job("pong_wall", _pong.bind(0.07, 246.0, 246.0))
+	_job("pong_paddle", _pong.bind(0.11, 492.0, 492.0))
+	_job("pong_brick", _pong.bind(0.16, 988.0, 1976.0))
+	_job("pong_paid", _pong.bind(0.3, 330.0, 660.0))
+	_job("pong_score", _pong.bind(0.55, 220.0, 1760.0))
 	_job("sign_flip", _sign_flip.bind(0.4))
 	_job("captcha_tick", _captcha_tick.bind(0.09))
 	_job("captcha_right", _captcha_right.bind(0.55))
@@ -1680,6 +1685,21 @@ func _chess_take(duration: float) -> AudioStreamWAV:
 		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 24.0) + sin(TAU * 71.0 * t) * exp(-t * 9.0) * 0.9
 		s += sin(TAU * pitch * t) * tick * 0.5
 		_write(bytes, i, tanh(s * 1.3) * 0.65 * minf(1.0, (duration - t) * 6.0))
+	return _to_stream(bytes)
+
+## One square wave and nothing else, from a pitch to a pitch in steps of a semitone: what a
+## machine of 1976 had (Breakout).
+func _pong(duration: float, from: float, to: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var phase := 0.0
+	var steps := 12.0 * log(to / from) / log(2.0)
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		phase += from * pow(2.0, floorf(u * steps) / 12.0) / SR
+		var s := 1.0 if fmod(phase, 1.0) < 0.5 else -1.0
+		_write(bytes, i, s * 0.34 * (1.0 - u * 0.5) * minf(1.0, t * 900.0) * minf(1.0, (duration - t) * 160.0))
 	return _to_stream(bytes)
 
 func _ice_creak(duration: float) -> AudioStreamWAV:
