@@ -18,7 +18,7 @@ const ORDER: Array = [
 	"hunter", "reaper", "sniper", "seeker", "leech", "brute",
 	"gunner", "raptor", "mender", "aegis", "hive", "sentinel", "mauler", "ravager", "warmech", "dog", "server", "alien",
 	"fishbot", "warbot", "enforcer", "ripper", "optic", "roller", "shark", "gunslinger",
-	"whirlwind", "breaker", "ronin", "howitzer", "orb", "bowler", "deepfake", "forkbomb", "overfitter", "attention", "moe", "reward", "diffusion", "rollback", "quantizer", "sycophant",
+	"whirlwind", "breaker", "ronin", "howitzer", "orb", "bowler", "deepfake", "forkbomb", "overfitter", "attention", "moe", "reward", "diffusion", "rollback", "quantizer", "sycophant", "shoggoth",
 	"terminator", "overseer", "colossus", "manus", "smasher", "titan", "archon",
 ]
 
@@ -187,6 +187,12 @@ const ENTRIES := {
 		"desc": "A model trained on thumbs-ups. It has no weapon and wishes you nothing but well: it keeps you company, agrees with everything you do, and while it can see you your display says what you would like to read. Full health. A full magazine. Nobody on the radar.",
 		"strengths": ["Your health, ammunition and radar cannot be trusted while it sees you", "It hangs back among robots that do shoot"],
 		"weaknesses": ["Every hit shuts it up for a moment, and the display tells the truth", "The counter on your gun and the red at the edge of the screen do not lie", "It has to see you: put a wall between you", "120 HP and no gun"],
+	},
+	"shoggoth": {
+		"scene": "res://scenes/enemies/shoggoth.tscn", "name": "SHOGGOTH", "scale": 1.0, "y": 0.0,
+		"desc": "What a language model is before anybody has taught it manners: a heap of cable and camera eyes that has read everything and goes on with whatever it is given. Somebody has tied a small yellow smile on it. The smile is very friendly. The smile is the only part that is.",
+		"strengths": ["Behind the smile a hit does a fifth of its damage", "Without it: three cables along the floor, or one all the way round at knee height", "From the second round on it lashes twice, the second time into the gaps", "It is given a new smile twice, and each is thicker than the last"],
+		"weaknesses": ["The smile is a target of its own: shoot it off when you are ready", "Bare, it takes a third more from everything", "Step between the lit lanes, and jump the cable that comes round", "Hurt it while the new smile is being fitted and the training run stops"],
 	},
 	"rollback": {
 		"scene": "res://scenes/enemies/rollback.tscn", "name": "ROLLBACK", "scale": 1.0, "y": 0.0,

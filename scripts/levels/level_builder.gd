@@ -70,6 +70,7 @@ const ENEMY_SCENES := { # type -> scene path; resolved lazily by enemy_scene()
 	"rollback": "res://scenes/enemies/rollback.tscn",
 	"quantizer": "res://scenes/enemies/quantizer.tscn",
 	"sycophant": "res://scenes/enemies/sycophant.tscn",
+	"shoggoth": "res://scenes/enemies/shoggoth.tscn",
 	"forkbomb": "res://scenes/enemies/forkbomb.tscn",
 }
 const NIGHT_SKY_SHADER := preload("res://shaders/night_sky.gdshader")

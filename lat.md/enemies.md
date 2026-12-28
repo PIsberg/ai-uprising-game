@@ -174,3 +174,16 @@ A robot that agrees with you (`EnemySycophant`). It has no weapon: what it does 
 * The truth is kept beside it (`_hp_real`, `_reserve_real`, `_mag`): the red at the edge of the screen goes by `_hp_ratio`, and the counter on the gun is the gun's. A new readout of the player's state either asks `Flattery` or is one of the honest ones.
 * A hit mutes it for `MUTE`; an EMP, a hijack, a wall or its death ends the praise too. What it says (`LINES`) goes by what the player ought to know: low health, a dry gun, a kill.
 * In GPT, DESERT, SUBLEVEL and SUBURB. `tests/sycophant_probe`, `tests/sycophant_shot`.
+
+## Shoggoth
+A language model as it is before anybody has taught it manners, with a smile tied on in front (`EnemyShoggoth`), after the drawing of December 2022.
+
+Its health is one fight in rounds: the smile first, then what is under it, for as long as it takes to be given the next one.
+
+* The smile is a body of its own on layer 4 (`_mask`, with its own `Damageable`), so a shot at the front meets it and one from the side meets the heap, which takes `SOFT` of it. The health bar is the heap's.
+* `Phase.BARE` lasts `BASE_TIME`, takes `BARE_TAKES`, and has two moves it does by turns when somebody is close: `LASH` (three lanes, `StrikeZone.lane` with a `turn`) and `SWEEP` (one cable round it in `SWEEP_TIME`, from behind it to its left; whoever is `SWEEP_OVER` off the floor is over it). It turns after its mark until the last `LOCK` of a tell, and clicks when it stops.
+* From `stage` 2 on it lashes twice. The second lash (`_again`) does not turn and lies on four `_lanes` in the gaps of the first, so whoever stepped into a gap has `LASH_AGAIN` s to step out of it.
+* A round costs it a third of its health at most (`_mark`), and there it is taken in for training at once: without that a late gun ended it before its second smile. A hit as large as all of its health goes through.
+* `Phase.TRAINING` is `TRAIN` s of standing still, the first `SHUT` of them with its eyes shut, when nothing gets through. `INTERRUPT` of damage in it stops the round, and that round does not count; after `MASKS` there is no other smile. Each is `THICKER` than the last.
+* All of it is drawn by three shaders on two meshes baked once (`_bake_heap`, `_bake_arm`); the arms' places are worked out in `shaders/shoggoth_arm.gdshader` from `raise` and `slam`, and `_look` turns the arm that lies on a lane to where `_in_lane` counts it.
+* It is no boss and has no `boss_name`, but with its health it counts as `boss_class`: no hijack, and events that switch robots off leave it alone. It has the meta `speaks`. In GROK, OVERSEER, SUBLEVEL and TITAN, one each in an outer ring. `tests/shoggoth_probe`, `tests/shoggoth_shot`, `tests/shoggoth_playtest`.

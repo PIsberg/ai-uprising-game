@@ -26,6 +26,7 @@ const BOXES := {
 		[Vector3(0.82, 0.61, -0.32), Vector3(0.87, 1.3, 0.91)],
 		[Vector3(-0.91, 0.74, -0.3), Vector3(0.61, 1.21, 0.87)]],
 	"sycophant": [[Vector3(0, 1.83, 0), Vector3(1.25, 0.85, 1.25)]],
+	"shoggoth": [[Vector3(0, 0.95, 0), Vector3(1.75, 1.7, 1.75)]],
 	"optic": [[Vector3(0, 1.27, 0.23), Vector3(1.04, 0.84, 1.15)]],
 	"overfitter": [[Vector3(0, 1.92, 0.75), Vector3(1.34, 0.31, 1.18)]],
 	"overseer": [[Vector3(0, 6.33, 0.16), Vector3(3.86, 3.44, 3.33)]],

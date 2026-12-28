@@ -2480,7 +2480,7 @@ static func _sublevel() -> Dictionary:
 			{"type": "optic", "pos": Vector3(4, 0.5, -26), "trigger": 17, "pack": "sublev_a3"},
 			{"type": "sentinel", "pos": Vector3(24, 0.5, 20), "trigger": 20, "pack": "sublev_a4"},
 			{"type": "gunner", "pos": Vector3(14, 0.5, 25), "trigger": 18, "pack": "sublev_a4"},
-			{"type": "brute", "pos": Vector3(20, 0.5, 25), "trigger": 20, "pack": "sublev_a4"},
+			{"type": "shoggoth", "pos": Vector3(20, 0.5, 25), "trigger": 20, "pack": "sublev_a4"},
 			# Annex garrison: a pair guarding each camera dump. The north pair is
 			# the first contact off the new spawn.
 			{"type": "vacuum", "pos": Vector3(-16, 0.3, -33), "trigger": 14, "pack": "sublev_b1"},
@@ -3213,7 +3213,7 @@ static func _overseer() -> Dictionary:
 			{"type": "android", "pos": Vector3(-22, 0.5, 36), "trigger": 18, "pack": "overse_a3"},
 			{"type": "drone", "pos": Vector3(12, 2.5, 36), "trigger": 18, "pack": "overse_a4"},
 			{"type": "raptor", "pos": Vector3(34, 3.5, 26), "trigger": 20, "pack": "overse_a4"},
-			{"type": "brute", "pos": Vector3(34, 0.5, 34), "trigger": 18, "pack": "overse_a4"},
+			{"type": "shoggoth", "pos": Vector3(34, 0.5, 34), "trigger": 18, "pack": "overse_a4"},
 		],
 		"pickups": [
 			{"type": "health", "pos": Vector3(-22, 0, -18)},
@@ -4010,7 +4010,7 @@ static func _titan() -> Dictionary:
 			{"type": "spider", "pos": Vector3(-44, 0.5, 28), "trigger": 18, "pack": "titan_a3"},
 			{"type": "skitter", "pos": Vector3(-30, 0.5, 46), "count": 4, "trigger": 18, "pack": "titan_a3"},
 			{"type": "drone", "pos": Vector3(12, 2.5, 48), "trigger": 18, "pack": "titan_a4"},
-			{"type": "brute", "pos": Vector3(44, 0.5, 34), "trigger": 18, "pack": "titan_a4"},
+			{"type": "shoggoth", "pos": Vector3(44, 0.5, 34), "trigger": 18, "pack": "titan_a4"},
 			{"type": "warmech", "pos": Vector3(46, 0.5, 46), "trigger": 22, "pack": "titan_a4"},
 		],
 		"pickups": [
@@ -6273,7 +6273,7 @@ static func _grok() -> Dictionary:
 			{"type": "sniper", "pos": Vector3(0, 3.8, -36), "trigger": 20},
 			{"type": "deepfake", "pos": Vector3(33, 0.5, -16), "trigger": 18, "pack": "grok_a3"},
 			{"type": "drone", "pos": Vector3(34, 2.5, 0), "trigger": 18, "pack": "grok_a3"},
-			{"type": "brute", "pos": Vector3(34, 0.5, 20), "trigger": 20, "pack": "grok_a4"},
+			{"type": "shoggoth", "pos": Vector3(34, 0.5, 20), "trigger": 20, "pack": "grok_a4"},
 			{"type": "android", "pos": Vector3(22, 0.5, 34), "trigger": 17, "pack": "grok_a4"},
 			{"type": "mech", "pos": Vector3(30, 0.5, 32), "trigger": 22, "pack": "grok_a4"},
 		],

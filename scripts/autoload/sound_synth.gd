@@ -162,6 +162,9 @@ func _register_jobs() -> void:
 	_job("cell_told", _cell_told.bind(0.22))
 	_job("cell_talks", _cell_talks.bind(0.3))
 	_job("cell_open", _cell_open.bind(0.9))
+	_job("shog_unmask", _shog_unmask.bind(1.25))
+	_job("shog_lash", _shog_lash.bind(0.42))
+	_job("shog_train", _shog_train.bind(2.4))
 	_job("law_order", _law_order.bind(0.75))
 	_job("law_first", _law_first.bind(1.2))
 	_job("law_shield", _law_shield.bind(0.32))
@@ -1774,6 +1777,58 @@ func _cell_talks(duration: float) -> AudioStreamWAV:
 		ph += TAU * (1500.0 * exp(-t * 11.0) + 160.0) / SR
 		var s := sin(ph) * exp(-t * 9.0) + (rng.randf() * 2.0 - 1.0) * exp(-t * 48.0) * 0.9
 		_write(bytes, i, tanh(s * 1.4) * 0.55)
+	return _to_stream(bytes)
+
+## Everything it has read, all at once: a choir that slides apart, over a growl.
+func _shog_unmask(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := [0.0, 0.0, 0.0, 0.0, 0.0]
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var k := t / duration
+		var s := 0.0
+		for v in 5:
+			var f: float = [196.0, 207.0, 293.0, 311.0, 587.0][v] * (1.0 + (float(v) - 2.0) * 0.22 * k * k) * (1.0 + 0.02 * sin(TAU * (5.0 + v) * t))
+			ph[v] = fmod(ph[v] + f / SR, 1.0)
+			s += (ph[v] * 2.0 - 1.0) * 0.2
+		lp += (s - lp) * (0.12 + 0.3 * k)
+		var growl := sin(TAU * 47.0 * t) * (0.6 + 0.4 * sin(TAU * 23.0 * t))
+		var env := minf(1.0, t * 14.0) * pow(1.0 - k, 0.8)
+		_write(bytes, i, tanh((lp * 1.5 + growl * 0.6 + (rng.randf() - 0.5) * 0.5 * exp(-t * 18.0)) * 1.4) * env * 0.6)
+	return _to_stream(bytes)
+
+## A cable that comes down flat on a floor.
+func _shog_lash(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var w := rng.randf() * 2.0 - 1.0
+		lp += (w - lp) * 0.2
+		var crack := (w - lp) * exp(-t * 55.0)
+		var thump := sin(TAU * (92.0 - 80.0 * t) * t) * exp(-t * 11.0)
+		var buzz := signf(sin(TAU * 61.0 * t)) * 0.25 * exp(-t * 14.0)
+		_write(bytes, i, tanh(crack * 1.5 + thump * 1.3 + buzz + lp * exp(-t * 16.0)) * 0.62)
+	return _to_stream(bytes)
+
+## Good. Good. Very good: three friendly notes, and each is a little flat.
+func _shog_train(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 4:
+			var at := t - k * duration * 0.22
+			if at > 0.0:
+				var f: float = [523.25, 659.25, 783.99, 1046.5][k] * (1.0 - 0.012 * k)
+				s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.01 * at)) * exp(-at * 4.2) * minf(1.0, at * 200.0)
+		_write(bytes, i, tanh(s * 0.8) * 0.4 * minf(1.0, (duration - t) * 8.0))
 	return _to_stream(bytes)
 
 ## An order through a horn: three syllables of a voice without words, all of it through the nose.

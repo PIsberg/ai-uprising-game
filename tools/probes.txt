@@ -659,6 +659,8 @@ res://tests/maximizer_probe.tscn
 res://tests/event_place_probe.tscn
 # The SYCOPHANT: a display that says what you would like to read, and what shuts it up.
 res://tests/sycophant_probe.tscn
+# The SHOGGOTH: a smile that takes the blame, what is under it, and the training between the two.
+res://tests/shoggoth_probe.tscn
 # Conway's cells on the floor: the rules, what is shown, what burns, what a shot does, how it ends.
 res://tests/game_of_life_probe.tscn
 res://tests/trolley_probe.tscn
