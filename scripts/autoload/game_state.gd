@@ -2190,6 +2190,7 @@ const ELITE_HINTS := {
 	"warden": "◆ ELITE · WARDEN — can't be staggered. Dodge it, don't trade.",
 	"splitter": "◆ ELITE · SPLITTER — splits into skitters on death. Watch the spawn.",
 	"returner": "◆ ELITE · RETURNER — catches your grenades and throws them back. Shoot it while it winds up.",
+	"grokking": "◆ ELITE · GROKKING — it misses until the curve above it jumps, then hardly ever. It learns while it sees you, faster while you shoot. An EMP wipes it.",
 }
 
 ## First-time coaching for the engagement systems — each fires once per run the

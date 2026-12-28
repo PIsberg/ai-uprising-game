@@ -14,12 +14,18 @@ extends Object
 ##              (GrenadeReturner); shoot it during the wind-up and it fumbles
 ##              the charge at its own feet. Magenta tint. The director's
 ##              counter to a frag habit.
+##   GROKKING — misses while it knows you by heart, and hardly ever once it has
+##              understood you (GrokCurve): the plot above it shows how
+##              far along it is. White tint. The director's counter to somebody
+##              who never stands still, and at home in the GROK Black-Site.
 ## Call `maybe_apply` on a freshly instantiated enemy BEFORE add_child: export
 ## tweaks land before _ready wiring, visuals/death-hooks attach on ready.
 
 const SKITTER := preload("res://scenes/enemies/skitter.tscn")
 
-const KINDS := ["shielded", "volatile", "swift", "warden", "splitter", "returner"]
+const KINDS := ["shielded", "volatile", "swift", "warden", "splitter", "returner", "grokking"]
+## The affix half of the elites of a level have.
+const HOME := {"grok": "grokking"}
 const TINTS := {
 	"shielded": Color(0.55, 0.75, 1.45),
 	"volatile": Color(1.5, 0.65, 0.35),
@@ -27,6 +33,7 @@ const TINTS := {
 	"warden": Color(0.85, 0.6, 1.35),
 	"splitter": Color(0.55, 1.35, 0.45),
 	"returner": Color(1.45, 0.5, 1.15),
+	"grokking": Color(1.35, 1.35, 1.4),
 }
 const LIGHTS := {
 	"shielded": Color(0.4, 0.65, 1.0),
@@ -35,6 +42,7 @@ const LIGHTS := {
 	"warden": Color(0.7, 0.4, 1.0),
 	"splitter": Color(0.4, 1.0, 0.3),
 	"returner": Color(1.0, 0.3, 0.8),
+	"grokking": Color(0.9, 0.95, 1.0),
 }
 ## Persistent on-body marker colours (a floating spinning gem, separate from the
 ## LIGHTS glow above and the TINTS material recolor). Kept distinct from both so
@@ -51,10 +59,11 @@ const AFFIX_COLORS := {
 	"warden": Color(0.7, 0.4, 1.0),
 	"splitter": Color(1.0, 0.9, 0.25),
 	"returner": Color(1.0, 0.25, 0.75),  # catcher's magenta
+	"grokking": Color(0.95, 0.97, 1.0),  # chalk
 }
 ## One silhouette per affix: a shield bubble, a warning spike, a double-cone
-## diamond, a guard pillar, a block broken in two (stacked with a gap), and an
-## upright catcher's ring. The
+## diamond, a guard pillar, a block broken in two (stacked with a gap), an
+## upright catcher's ring, and a low disc with a needle on it, its curve. The
 ## marker spins about Y, so all but the spike keep their outline at every angle.
 const MARKER_SHAPES := {
 	"shielded": "sphere",
@@ -63,6 +72,7 @@ const MARKER_SHAPES := {
 	"warden": "pillar",
 	"splitter": "split",
 	"returner": "ring",
+	"grokking": "step",
 }
 
 ## Per-difficulty elite share (EASY, NORMAL, HARD).
@@ -91,6 +101,9 @@ static func maybe_apply(enemy: Node3D, chance: float = -1.0) -> void:
 	var c: String = AIDirector.counter_affix()
 	if c != "" and c in KINDS and randf() < 0.7:
 		kind = c
+	var home: String = HOME.get(GameState.level_id_from_path(GameState.current_level_path), "")
+	if home != "" and randf() < 0.5:
+		kind = home
 	apply(enemy, kind)
 
 # ---------- nemesis (the promoted elite that came back for you) ----------
@@ -137,6 +150,8 @@ static func apply(enemy: Node3D, kind: String) -> void:
 	var eb := enemy as EnemyBase
 	if eb == null or eb.is_inside_tree():
 		return # must be applied pre-add so _ready reads the boosted exports
+	if kind == "grokking" and not GrokCurve.fits(eb):
+		kind = "swift" # the other answer to somebody who never stands still
 	eb.elite = kind
 	eb.score_value *= 2
 	# Health boosts stack a multiplier (applied after the subclass sets its base),
@@ -160,6 +175,8 @@ static func apply(enemy: Node3D, kind: String) -> void:
 			eb._health_mult *= 1.2 # the death-fork is the twist (see _finalize)
 		"returner":
 			eb._health_mult *= 1.15 # the catch is the twist (see _finalize)
+		"grokking":
+			eb._health_mult *= 1.3 # there is time to do something about it
 	# Recolor the imported model: tint is read by RobotModel._ready, so setting
 	# the export now (pre-add) is enough.
 	var model := eb.get_node_or_null("Model")
@@ -179,6 +196,10 @@ static func _finalize(eb: EnemyBase, kind: String) -> void:
 		var r := GrenadeReturner.new()
 		r.name = "GrenadeReturner"
 		eb.add_child(r)
+	if kind == "grokking":
+		var c := GrokCurve.new()
+		c.name = "GrokCurve"
+		eb.add_child(c)
 	# Identity glow so an elite reads at a distance.
 	var light := OmniLight3D.new()
 	light.light_color = LIGHTS.get(kind, Color.WHITE)
@@ -224,6 +245,8 @@ static func _add_marker(eb: EnemyBase, kind: String) -> void:
 	pivot.name = "EliteMarker"
 	pivot.position = Vector3(0, top + 0.45, 0)
 	eb.add_child(pivot)
+	if eb.curve != null:
+		eb.curve.position.y = top + 1.1 # over the marker
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # reads the same colour from every angle
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -278,6 +301,18 @@ static func _marker_meshes(shape: String) -> Array[MeshInstance3D]:
 			tm.outer_radius = 0.15
 			mi.mesh = tm
 			mi.rotation.x = PI * 0.5 # upright, so it reads from eye level
+		"step":
+			for w: Vector2 in [Vector2(0.15, 0.05), Vector2(0.035, 0.26)]:
+				var part := MeshInstance3D.new()
+				var pc := CylinderMesh.new()
+				pc.top_radius = w.x
+				pc.bottom_radius = w.x
+				pc.height = w.y
+				part.mesh = pc
+				part.position.y = w.y * 0.5 - 0.12
+				out.append(part)
+			mi.free() # the disc and the needle replace the single gem
+			return out
 		"split":
 			for up in [1.0, -1.0]:
 				var half := MeshInstance3D.new()

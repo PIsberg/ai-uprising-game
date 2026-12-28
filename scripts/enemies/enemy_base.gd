@@ -1354,6 +1354,12 @@ var pace: float = 1.0
 ## What its hits on a player count for (Player.modify_incoming_damage). Whoever sets it puts it
 ## back (Dropout).
 var gain: float = 1.0
+## A GROKKING elite's: how far it has understood you (Elite).
+var curve: GrokCurve = null
+
+## What a hit of this robot on a player counts for.
+func harm() -> float:
+	return gain * (curve.harm() if curve != null else 1.0)
 
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
@@ -2560,11 +2566,14 @@ func aim_mark(up: float, from: Vector3, speed := 0.0) -> Vector3:
 ## An ATTENTION HEAD's gaze on the player tightens the whole cone (Attention).
 func scatter_aim(dir: Vector3, extra_deg: float = 0.0) -> Vector3:
 	var spread := (aim_spread_deg() + extra_deg) * Attention.spread_mult()
-	if NextToken.now: # the Foundry knows where they will be, or thinks so
+	if NextToken.now and not (curve != null and curve.got): # the Foundry knows where they will be, or thinks so
 		dir = NextToken.now.aim(self, dir)
 		spread *= NextToken.now.spread(self)
 	if Temperature.now:
 		spread *= Temperature.now.spread()
+	if curve != null:
+		dir = curve.lead(dir)
+		spread = curve.spread(spread)
 	if spread <= 0.0:
 		return dir
 	var axis := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5)

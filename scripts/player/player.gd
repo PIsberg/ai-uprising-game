@@ -2202,7 +2202,7 @@ func _on_health_changed(cur: float, max_: float) -> void:
 ## level, ×1.0 by ~25% depth) so the first levels teach instead of execute.
 func modify_incoming_damage(amount: float, source, _origin = null) -> float:
 	if is_instance_valid(source) and source is EnemyBase:
-		amount *= (source as EnemyBase).gain
+		amount *= (source as EnemyBase).harm()
 	# ...times the accessibility Damage Taken slider (0.5..1.5, default 1.0).
 	return amount * GameState.campaign_incoming_mult() * GameState.directive_incoming_mult() * GraphicsSettings.damage_taken
 

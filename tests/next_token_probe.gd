@@ -206,6 +206,25 @@ func _others() -> void:
 	r.miss = NextToken.LOST
 	_check(absf(_thrown_at(s).x - 8.0) < 0.5, "and perplexed at who they would have been", "(%.1f m)" % _thrown_at(s).x)
 	s.free()
+	# A GROKKING elite that has understood them reads no predictions: it leads once, not twice.
+	var g := (load("res://scenes/enemies/gunner.tscn") as PackedScene).instantiate() as EnemyGunner
+	Elite.apply(g, "grokking")
+	g.position = Vector3(0, 0.05, -14)
+	add_child(g)
+	g.set_physics_process(false)
+	g.target = player
+	await _ticks(3)
+	g.curve.got = true
+	for lost: float in [0.0, NextToken.LOST]:
+		r.sure = true
+		r.miss = lost
+		player.velocity = Vector3(6, 0, 0)
+		var from := g.muzzle.global_position
+		var dir := g.scatter_aim((player.global_position + Vector3.UP - from).normalized())
+		var x := from.x + dir.x * (player.global_position.z - from.z) / dir.z
+		var there := 6.0 * from.distance_to(player.global_position) / g.proj_speed
+		_check(absf(x - there) < 0.4, "a robot that has grokked goes by itself, not by the Foundry", "(%.1f m ahead, %.1f to go)" % [x, there])
+	g.free()
 	var o := (load("res://scenes/enemies/optic.tscn") as PackedScene).instantiate() as EnemyOptic
 	o.position = Vector3(0, 0.05, -10)
 	add_child(o)

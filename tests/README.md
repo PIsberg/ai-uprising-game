@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-800 probes total: **414** wired into the headless suite (`suite`), **105**
+802 probes total: **415** wired into the headless suite (`suite`), **105**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **281** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **282** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -730,6 +730,8 @@ or GPU-timing probes; `--headless` renders these black).
 | reasoning_trace_probe | Leaked robot reasoning: first contact floats a typed-out `<think>` alert line over a robot in view and it clears itself; a second contact inside the global gap, a robot behind the camera and one past RANGE stay quiet; an EMP over a pack inside the gap shows exactly one line; Combat Callouts off shows none | suite |
 | reasoning_trace_shot | An android spotting the camera at 9 m with its `<think>` line typed out; `-- --out=<dir>` | windowed |
 | returner_probe | RETURNER elite on a flat floor (real android, AI frozen): a player frag 3 m away in its sight is caught and held, the first catch teaches the rule; after the 0.7 s wind-up it lobs back a world + player charge that sticks where it lands, 0.7 m from a player 12 m away (41.6 damage, at most 50), robot unhurt; stepping 5.5 m aside after the throw takes nothing; a hit during the wind-up fumbles the player's own charge at its feet (the elite drops from 125 to 18 hp, the far player unhurt, +100, FUMBLED); no catch out of range, near the end of the fuse, of a hostile charge, while EMP-stunned, or by a plain android; the director answers 3 frags in 24 shots with returner, not in 54. Red-checked: with the fumble unhooked 3 checks fail, with the return keeping the enemy mask 2 fail | suite |
+| grokking_probe | GROKKING elite (`GrokCurve`) on a bare floor with a player stand-in: a kind with a hint in five languages, only on robots that aim, half the elites of level `grok`, the director's answer to somebody who never stands still; its steps go one a second in sight of a player and three while one shoots, none behind a wall, phased out or hijacked; until then its shots go wide and count for half, after that they meet somebody who walks on at 0, 6 or 9 m/s and miss one who turns round; an EMP wipes it before and after; the plot goes with it; a real player takes 5 and 13 of 10; last a real android fires for 48 s before, without and after, shots and hits counted | suite |
+| grokking_shot | Four GROKKING androids in level `grok` at the start, half way, about to and understood, from 9, 4.5 and 25 m (`-- out=<dir>`) | windowed |
 | returner_shot | A RETURNER android elite in a lit room: idle with its upright magenta ring marker, then mid-wind-up holding a caught frag as a glowing magenta charge at chest height (`--out=<dir>`) | windowed |
 | river_view | Themed rivers: the serpentine shape + the gap | windowed |
 | robot_models_check | Every RobotModel-carrying enemy scene resolves its AnimationPlayer + configured clips and has visible meshes | headless |
