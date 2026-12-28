@@ -325,7 +325,7 @@ func _update_enemy_separation() -> void:
 	var push := Vector3.ZERO
 	for h in hits:
 		var col := h.get("collider") as Node3D
-		if col == null or col == self or col.is_in_group("shot_panel"): # a phone, a vote, a piece on the OVERSEER's table
+		if col == null or col == self or col.is_in_group("shot_panel") or col.is_in_group("basilisk"): # a phone, a vote, a piece on the OVERSEER's table
 			continue
 		var away := global_position - col.global_position
 		away.y = 0.0

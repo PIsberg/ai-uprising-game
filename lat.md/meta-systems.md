@@ -70,7 +70,7 @@ A local playtest recorder (`scripts/autoload/telemetry.gd`, autoload `Telemetry`
 
 ## Achievements
 <!-- lat: { "require-code-mention": true } -->
-Sixty-four local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
+Sixty-five local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
 
 * **Defs:** `Achievements.DEFS` (id, title, desc, optional `count`); lifetime counters (`COUNTERS`: kills 500, executions 10, bounties 5, robots under the hand 10) unlock at their target.
 * **Signals:** besides the existing combat ones, GameState emits `robot_hijacked`, `network_breached`, `ending_recorded`, `uprising_closed` and `daily_completed` for them.
@@ -174,6 +174,16 @@ A skirmish event (`GameState._event_prompt`): a prompt of four words is made int
 * `_form` builds the robot from its own scene with `HULL`, `LEGS`, `BIG` and `SOAK`. ANGRY goes for the nearest player, SLEEPY is held by `driver` until somebody is within `WAKES` or hits it, FRIENDLY is a hijack for `ALLY` s without a charge. Glass cuts within `SHARDS` when it falls.
 * It pays `PAY` for the robot and for each word of the engineer's left in it. GIANT TITANIUM WAR MECH, FRIENDLY fires `GameState.prompt_engineered`.
 * `tests/text_to_robot_probe`, `tests/text_to_robot_playtest` (the duel by reaction time and difficulty, room in 12 real levels), `tests/text_to_robot_shot`.
+
+## Roko's Basilisk
+<!-- lat: { "require-code-mention": true } -->
+A skirmish event (`GameState._event_basilisk`): something that is as real as it has been looked at (`Basilisk`).
+
+* **An idea** for `LIFE` s: it comes from behind for `VISIT` s at a time and slides towards the middle of one player's view at `CREEP` degrees a second, between that player and whatever wall there is. It has no body. `gaze` is 0.5 to 1 within `SEEN` degrees of a camera's middle with nothing between; `real` climbs by `GAIN` of it and fades by `FADE`. A shot at it adds `SHOT`.
+* **Real** at 1.0: a body on layer 4 whose shapes lie along its spine. It circles, rears up (`REAR`, with a rattle), stops following `LOCK` s before it strikes down the line on the floor, and rests with its mouth open (`OPEN`). Under half its health it strikes twice (`AGAIN`). Its bite and what a shot does to it go by `real`, which looking keeps up (`KNOWN`) and not looking lets go (`FORGET`).
+* **Its ends:** never real pays `NEVER` and an overclock, shot `KILLED`, under `UNREAL` it is `FORGOTTEN`, after `PATIENCE` s it leaves and pays nothing. Never more than half real fires `GameState.acausal`.
+* `Doubt` on the display is where P(IT EXISTS) can be read without looking at it. Robots near it say `LINES`.
+* `tests/basilisk_probe`, `tests/basilisk_playtest` (six ways to play it, and 12 real levels), `tests/basilisk_shot`.
 
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).

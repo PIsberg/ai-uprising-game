@@ -154,6 +154,9 @@ func _register_jobs() -> void:
 	_job("go_stone", _go_stone.bind(0.5))
 	_job("clip_bend", _clip_bend.bind(0.42))
 	_job("clip_burst", _clip_burst.bind(1.1))
+	_job("basilisk_hiss", _basilisk_hiss.bind(1.3))
+	_job("basilisk_rattle", _basilisk_rattle.bind(0.95))
+	_job("basilisk_bite", _basilisk_bite.bind(0.45))
 	_job("go_37", _pad_swell.bind(1.6, [220.0, 277.18, 329.63, 415.3]))
 	_job("go_78", _pad_swell.bind(1.8, [261.63, 392.0, 523.25, 783.99]))
 	_job("pong_wall", _pong.bind(0.07, 246.0, 246.0))
@@ -1702,6 +1705,57 @@ func _clip_bend(duration: float) -> AudioStreamWAV:
 		var f := 900.0 + 1500.0 * k / (duration / 3.0)
 		var s := sin(TAU * f * k) * 0.35 * sin(PI * k / (duration / 3.0)) + sin(TAU * 4100.0 * k) * exp(-k * 160.0)
 		_write(bytes, i, tanh(s) * 0.5 * minf(1.0, (duration - t) * 30.0))
+	return _to_stream(bytes)
+
+## Breath through a mouth that is nearly closed, as a word begins (Basilisk).
+func _basilisk_hiss(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	var hp := 0.0
+	var band := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var white := rng.randf() * 2.0 - 1.0
+		lp += (white - lp) * (0.62 - 0.3 * u)
+		hp += (lp - hp) * 0.14
+		band = (lp - hp) * (0.75 + 0.25 * sin(TAU * (23.0 - 9.0 * u) * t))
+		var env := pow(sin(PI * pow(u, 0.6)), 1.4)
+		_write(bytes, i, tanh((band * 1.5 + 0.12 * sin(TAU * 58.0 * t)) * env) * 0.6)
+	return _to_stream(bytes)
+
+## Dry clicks, closer and closer together: about to strike.
+func _basilisk_rattle(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var mix := PackedFloat32Array()
+	mix.resize(n)
+	var t0 := 0.0
+	while t0 < duration - 0.03:
+		var u := t0 / duration
+		var at := int(t0 * SR)
+		var f := lerpf(1500.0, 2700.0, u)
+		for i in int(0.022 * SR):
+			if at + i < n:
+				mix[at + i] += (sin(TAU * f * i / SR) * 0.6 + (rng.randf() - 0.5) * 0.9) * exp(-i / (SR * 0.0045)) * lerpf(0.45, 1.0, u)
+		t0 += lerpf(0.062, 0.02, u)
+	for i in n:
+		_write(bytes, i, tanh(mix[i] * 1.3) * 0.62)
+	return _to_stream(bytes)
+
+## A jaw that shuts.
+func _basilisk_bite(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var snap := (rng.randf() * 2.0 - 1.0) * exp(-t * 60.0) + sin(TAU * 1900.0 * t) * exp(-t * 90.0) * 0.7
+		var thud := sin(TAU * (96.0 - 70.0 * t) * t) * exp(-t * 11.0)
+		_write(bytes, i, tanh(snap * 0.9 + thud * 1.1) * 0.68)
 	return _to_stream(bytes)
 
 ## A drawer of paperclips on a stone floor.

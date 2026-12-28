@@ -109,7 +109,9 @@ GAME OF LIFE (Conway's cells on a board round you: green burns, amber is born ne
 TROLLEY PROBLEM (a tram, a fork and a lever to shoot: five or one, three times over;
 `tests/trolley_probe`, `tests/trolley_playtest`),
 TEXT TO ROBOT (a prompt of four words becomes a robot in 50 steps; shoot a word to change it, the PROMPT
-ENGINEER types it back; `tests/text_to_robot_probe`, `tests/text_to_robot_playtest`).
+ENGINEER types it back; `tests/text_to_robot_probe`, `tests/text_to_robot_playtest`),
+ROKO'S BASILISK (it slides into your view and gets real by being looked at; `tests/basilisk_probe`,
+`tests/basilisk_playtest`).
 Gated off boss/convoy/horde levels,
 max 2/level. 🎮 Needs playtest: frequency (75s first / ~90s interval) and
 whether more event types are wanted (jammer, double-bounty hour; ✅ ROGUE FORK shipped 2026-10-23: a

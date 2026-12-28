@@ -1133,13 +1133,13 @@ var _surge_t: float = 0.0 ## grid surge seconds left (double ultimate gain)
 ## between two different events for POLL_TIME (votes tick in every POLL_TICK, the
 ## feed draws the tally) and the leader runs. The poll clock only runs while
 ## PLAYING. tests/chat_poll_probe.
-const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt"]
+const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt", "basilisk"]
 const EVENT_TITLES := {
 	"assassin": "ASSASSIN CONTRACT", "supply": "SUPPLY FLARE", "surge": "GRID SURGE",
 	"hallucination": "MODEL HALLUCINATION", "leak": "DATA LEAK",
 	"orbital": "ORBITAL STRIKE", "clone": "BEHAVIOUR CLONE", "rogue": "ROGUE FORK",
 	"maximizer": "PAPERCLIP MAXIMIZER", "life": "GAME OF LIFE",
-	"trolley": "TROLLEY PROBLEM", "prompt": "TEXT TO ROBOT",
+	"trolley": "TROLLEY PROBLEM", "prompt": "TEXT TO ROBOT", "basilisk": "ROKO'S BASILISK",
 }
 const POLL_TIME := 8.0
 const POLL_TICK := 0.5
@@ -1205,6 +1205,7 @@ func _run_event(id: String) -> void:
 		"life": _event_life()
 		"trolley": _event_trolley()
 		"prompt": _event_prompt()
+		"basilisk": _event_basilisk()
 
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
@@ -1504,6 +1505,19 @@ func _event_prompt() -> TextToRobot:
 	skirmish_event.emit("TEXT TO ROBOT", "A prompt is turning noise into a robot. Shoot its words and it becomes something else.")
 	AudioBus.play_synth_at("eas_alert", t.position, -4.0, 1.7)
 	return t
+
+## ROKO'S BASILISK: something that is only as real as you think it is slides into your view, and
+## is real once it has been looked at for long enough. It needs no room: it has no body before that.
+func _event_basilisk() -> Basilisk:
+	var scene := get_tree().current_scene
+	if scene == null or living_players().is_empty() or get_tree().has_group("basilisk"):
+		_event_supply_flare()
+		return null
+	var b := Basilisk.new()
+	scene.add_child(b)
+	skirmish_event.emit("ROKO'S BASILISK", "It is not real yet. Looking at it is what makes it real. So do not look at it.")
+	AudioBus.play_synth_ui("basilisk_hiss", -4.0, 0.7)
+	return b
 
 ## DATA LEAK: a robot already in the fight, mid-range and on foot, grabs a
 ## data shard and runs for an uplink LEAK_RUN away on the far side from the
@@ -3324,6 +3338,7 @@ signal sample_efficient           ## DQN beaten at Breakout before its 13th ball
 signal instrumental              ## a paperclip maximizer deleted at its full size (Maximizer)
 signal employee_of_the_month    ## through The Imitation Game in the first box (OfficeHall)
 signal escape_velocity           ## down The Loss Landscape without stopping in either minimum (LossLandscape)
+signal acausal                  ## Roko's Basilisk gone without ever having been more than half real (Basilisk)
 signal prompt_engineered         ## a giant titanium war mech that came out of the noise friendly (TextToRobot)
 signal multi_track               ## the points thrown under a tram: it went down both lines (TrolleyProblem)
 signal halted                    ## a Game of Life emptied for good before its 30th generation (GameOfLife)

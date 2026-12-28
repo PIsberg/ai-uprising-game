@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-783 probes total: **407** wired into the headless suite (`suite`), **100**
+786 probes total: **408** wired into the headless suite (`suite`), **101**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **276** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **277** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -461,6 +461,9 @@ or GPU-timing probes; `--headless` renders these black).
 | text_to_robot_probe | TEXT TO ROBOT event (`TextToRobot`) with a real player on a baked floor: room under the sky and none under a roof at 5 m, and beside a wall the whole prompt stays out of it; 1500 specks on the skin of each kind; a burst turns a word once, the engineer types it back after its tell, falls silent when shot, tries each word once more at the last moment and leaves time to answer; words are set size, kind, stuff, mood and take no more shots; health, armour, size and target of what comes out, a sleeper that wakes when somebody comes near or hits it, a friend that is a hijack, glass that cuts at 2 m and not at 12, what it pays; nothing stays held when the event is taken away | suite |
 | text_to_robot_playtest | TEXT TO ROBOT measured: a bot that sees the prompt 0.2, 0.3 or 0.45 s late turns each word once, answers the engineer, or silences it, on each difficulty (`-- duel` for that alone); and 12 real levels: how many of 60 places a player can walk to have room, what search and specks cost, and one giant of each mood made there. Fails if looking away wins half the words on NORMAL, if answering in 0.3 s gets fewer than 8 of 10, or if fewer than half the levels have room (run with `--fixed-fps 60`) | headless |
 | text_to_robot_shot | The TEXT TO ROBOT event in a real level: early, typed over, late, the desk, and what comes out of it; `-- out=<dir> level=desert only=late,giant` | windowed |
+| basilisk_probe | ROKO'S BASILISK event (`Basilisk`) with a real player on a bare floor: one comes and never a second, from out of sight towards the middle of the view, and a turn gets away from it; looking makes it more real, the corner of an eye, a wall between or an ended visit does not, a shot at it does, once a burst; nothing hits it; at 1.0 it has a body a shot hits, strikes where the player stood when the line lit, misses who steps aside, stops at a wall, strikes twice under half its health; bite and wounds go by how real it is; what each of its four ends pays, and that nothing is left. `-- only=idea,real,ends` | suite |
+| basilisk_playtest | ROKO'S BASILISK played six ways on every difficulty by a bot that has something else to shoot at (ignores it, turns away after 0.2 or 0.4 s, stares and shoots, forgets, freezes), and in 12 real levels: whether it is seen, whether it reaches somebody, what it costs. Fails on NORMAL if ignoring it is safe, if turning away in 0.2 s is not, or if it can be neither shot nor forgotten; `-- runs=4 tier=1 bots`, with `--fixed-fps 60` | headless |
+| basilisk_shot | The ROKO'S BASILISK event in a real level: from the side, a third real, nearly, real, reared up, striking, resting; `-- out=<dir> level=gpt only=rear,strike` | windowed |
 | maximizer_probe | PAPERCLIP MAXIMIZER event (`Maximizer`) with a real player and robots: one comes and never a second (a flare instead); small it eats supplies and wrecks, leaves guns, robots and people alone and runs when shot at; hungry it bends the floor and gives up what it cannot reach; fed it eats robots, one that hovers too, but no boss, bounty, hijacked or driven one; at `COPY_AT` there are two, never more than three; large it bites and takes a fifth of the spare rounds; it stops growing at `MOST` and a sprint outruns it; it pays by mass and goes after `LIFE`, its clips too | suite |
 | maximizer_playtest | Puts one down in real levels where the event would and leaves it alone for 100 s: every 20 s what they weigh, then when they first went for players and what they ate. Fails if none came or if they ate nothing for 20 s: `-- levels=gpt,desert seed=1`, with `--fixed-fps 60` | headless |
 | maximizer_shot | The PAPERCLIP MAXIMIZER in a real level, new, at a meal, large, three of them, deleted: `-- out=<dir> level=gpt only=hello,meal,large,three,burst` | windowed |
