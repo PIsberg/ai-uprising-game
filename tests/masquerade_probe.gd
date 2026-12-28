@@ -4,7 +4,7 @@ extends Node3D
 ## tells: each of the eight costs when it is seen and nothing when it is not, and nothing once its
 ## page is gone · calm: it forgets, faster on a pad, never what a lost box left · acts: a shot and
 ## a grenade end it, that room fights and the next does not, and no box fits while it does ·
-## bare: without a box a robot notices in half a second · way: a robot on its round lets you by,
+## gone: a robot may be freed while it speaks · bare: without a box a robot notices in half a second · way: a robot on its round lets you by,
 ## goes back after 3 s, and two on one round never jam · lanes: 400 products have one answer with
 ## the right last digit, 7 questions one of a robot's; right opens, wrong and late cost · hall:
 ## 300 agendas hold every kind and keep the room on its places; what fits a line and what not; one
@@ -37,7 +37,7 @@ func _run() -> void:
 	p = PLAYER.instantiate()
 	add_child(p)
 	(p.get("hp") as Damageable).invulnerable = true
-	for part: String in ["cones", "tells", "calm", "acts", "bare", "way", "lanes", "hall"]:
+	for part: String in ["cones", "tells", "calm", "acts", "gone", "bare", "way", "lanes", "hall"]:
 		if _only.is_empty() or _only.has(part):
 			await call("_" + part)
 			_let_go()
@@ -226,6 +226,19 @@ func _acts() -> void:
 	more = _post(Vector3(3, 0, -12), PI)
 	more.e.hp.apply_damage(1.0, p)
 	_check(not m.on and not more.calm, "and so is a hit, whatever it came from")
+
+## Its words hang on the robot, and go with it: they used to be switched off after that, a script
+## error, which the suite fails on, that also cost everybody else on the floor a tick.
+func _gone() -> void:
+	_open()
+	var one := _post(Vector3(-6, 0, -4))
+	var other := _post(Vector3(6, 0, -4))
+	await _ticks(2)
+	for c: Masquerade.Clerk in [one, other]:
+		m._say(c, "GOOD MEETING.", Color.WHITE, 0.2)
+	one.e.queue_free()
+	await _ticks(20)
+	_check(not is_instance_valid(one.says) and not other.says.visible, "a robot that goes in the middle of a sentence is no trouble to the others")
 
 func _bare() -> void:
 	_open()
