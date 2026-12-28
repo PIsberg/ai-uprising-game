@@ -70,7 +70,7 @@ A local playtest recorder (`scripts/autoload/telemetry.gd`, autoload `Telemetry`
 
 ## Achievements
 <!-- lat: { "require-code-mention": true } -->
-Sixty-seven local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
+Sixty-eight local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
 
 * **Defs:** `Achievements.DEFS` (id, title, desc, optional `count`); lifetime counters (`COUNTERS`: kills 500, executions 10, bounties 5, robots under the hand 10) unlock at their target.
 * **Signals:** besides the existing combat ones, GameState emits `robot_hijacked`, `network_breached`, `ending_recorded`, `uprising_closed` and `daily_completed` for them.
@@ -206,6 +206,18 @@ A skirmish event (`GameState._event_dilemma`): four robots in four cells play th
 * **What shows**: every cell has a strip of its moves over the player's, and so has the panel on the right (`Sheet`).
 * **The last bell** (`_open`): whoever was quiet and was not shot at that bell is hijacked for `ALLY` s without a charge, the others are common robots; `PAY` for each of the player's points; the names of the ways are shown. With all but ALWAYS DEFECT as friends `GameState.cooperated` fires. Taken away before that, it leaves four common robots.
 * `tests/dilemma_rules_probe`, `tests/dilemma_probe`, `tests/dilemma_playtest` (five ways to play it over 2000 draws, and the room in 12 levels), `tests/dilemma_shot`.
+
+## Runaround
+<!-- lat: { "require-code-mention": true } -->
+A skirmish event (`GameState._event_runaround`): SPD-13 goes round a pool between the Second and the Third Law until the First one counts (`Runaround`, numbers in `ThreeLaws`).
+
+* `find` looks for a pool 10 to 14.5 m off, in sight of the player, starting where they look, with `CLEAR` m of flat and free floor round it: 24 rays and one cylinder. Without one it is a supply flare.
+* **The ring**: `ThreeLaws.balance` is where `pull` (the order) and `push` (its fear) are equal, `HOME` m from the middle at first. Both decay back to 1.
+* **Second Law**: a player's hit on the `Horn` is the order again, `LOUDER` times. Three of them put the balance inside the pool: it fetches the case and burns out.
+* **Third Law**: a player's hit on it raises `push`. Beyond `BOLTS` m, or under `SCARED` of its health, it runs for good and there is no case.
+* **First Law** (`weight`): the pool took `NEED` of a player's health within 3 s, or they have less than `DYING` left, in its sight. It throws them out (`launch`), heals `FIRST_AID`, brings the case and stands by them for `GUARD` s (`_stand_by`, `post`), taking `SHARE` of each hit within `BESIDE` m.
+* **No law**: after `LASTS` s of heat it is a common robot. Its shift ended in one piece fires `GameState.three_laws`.
+* `tests/three_laws_probe`, `tests/runaround_probe`, `tests/runaround_playtest` (four ways to play it on each difficulty, and the room in 12 levels), `tests/runaround_shot`.
 
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).

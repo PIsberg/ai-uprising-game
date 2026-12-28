@@ -14,7 +14,7 @@ const MIN_KEYS := 60 ## fewer than this and the scanner itself is broken
 const ENGLISH := ["AI UPRISING", "DAVID-1B\n", "GROK", "tool_call: %s (%d)", "HERALD", "LINE 04\n", "OCCUPIED ZONE", "◎ HEADSHOT!",
 	"ADDING NOISE  t=%d", "DENOISING  step %d/%d", "ROUTER > EXPERT %d: %s\ngate p=0.%02d", "ROUTER COLLAPSED\nfalling back to dense",
 	"\nloss NaN", "\nloss 0.0001", "\n[%s%s] loss %.2f", "<< REWIND  -00:%05.2f", "HUMAN? p=%.2f", "PATCHED v2.%d.%d",
-	"REWARD MODEL PATCHED v%d.%d", "outbox_0313.eml     %d%%", "%d FPS", "[color=#%s]%s[/color]: %s"]
+	"REWARD MODEL PATCHED v%d.%d", "outbox_0313.eml     %d%%", "%d FPS", "[color=#%s]%s[/color]: %s", "SPD-13"]
 var _fail: Array[String] = []
 
 func _check(cond: bool, label: String) -> void:

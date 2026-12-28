@@ -162,6 +162,11 @@ func _register_jobs() -> void:
 	_job("cell_told", _cell_told.bind(0.22))
 	_job("cell_talks", _cell_talks.bind(0.3))
 	_job("cell_open", _cell_open.bind(0.9))
+	_job("law_order", _law_order.bind(0.75))
+	_job("law_first", _law_first.bind(1.2))
+	_job("law_shield", _law_shield.bind(0.32))
+	_job("law_burn", _law_burn.bind(0.3))
+	_job("law_bubble", _law_bubble.bind(0.28))
 	_job("dropout_mask", _dropout_mask.bind(0.75))
 	_job("go_37", _pad_swell.bind(1.6, [220.0, 277.18, 329.63, 415.3]))
 	_job("go_78", _pad_swell.bind(1.8, [261.63, 392.0, 523.25, 783.99]))
@@ -1769,6 +1774,76 @@ func _cell_talks(duration: float) -> AudioStreamWAV:
 		ph += TAU * (1500.0 * exp(-t * 11.0) + 160.0) / SR
 		var s := sin(ph) * exp(-t * 9.0) + (rng.randf() * 2.0 - 1.0) * exp(-t * 48.0) * 0.9
 		_write(bytes, i, tanh(s * 1.4) * 0.55)
+	return _to_stream(bytes)
+
+## An order through a horn: three syllables of a voice without words, all of it through the nose.
+func _law_order(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var k := int(t / duration * 3.0)
+		var u := fmod(t, duration / 3.0)
+		ph += TAU * ([172.0, 205.0, 148.0][mini(k, 2)] * (1.0 - 0.12 * u)) / SR
+		var env := minf(1.0, u * 70.0) * clampf((duration / 3.0 - u) * 24.0, 0.0, 1.0)
+		var s := 0.0
+		for h in range(1, 12): # a mouth: two formants over a buzz, another vowel each time
+			var f := h * 172.0
+			var a := exp(-pow((f - [720.0, 480.0, 610.0][mini(k, 2)]) / 210.0, 2.0)) + 0.7 * exp(-pow((f - [1240.0, 1750.0, 980.0][mini(k, 2)]) / 260.0, 2.0))
+			s += sin(ph * h) * a
+		_write(bytes, i, tanh(s * 1.5) * env * 0.5)
+	return _to_stream(bytes)
+
+## The First Law: a fifth, then the octave, bright and in no hurry to go.
+func _law_first(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for note: Vector2 in [Vector2(0.0, 392.0), Vector2(0.09, 587.3), Vector2(0.18, 784.0)]:
+			var u := t - note.x
+			if u >= 0.0:
+				s += (sin(TAU * note.y * u) + 0.35 * sin(TAU * note.y * 2.0 * u) * exp(-u * 5.0) + 0.2 * sin(TAU * note.y * 3.01 * u) * exp(-u * 9.0)) * exp(-u * 3.2) * minf(1.0, u * 300.0)
+		_write(bytes, i, tanh(s * 0.6) * 0.5)
+	return _to_stream(bytes)
+
+## A hit that met somebody else: a plate, struck once.
+func _law_shield(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := sin(TAU * 523.0 * t) * exp(-t * 15.0) + 0.6 * sin(TAU * 1391.0 * t) * exp(-t * 24.0) \
+				+ 0.5 * sin(TAU * 118.0 * t) * exp(-t * 20.0) + (rng.randf() - 0.5) * 1.4 * exp(-t * 120.0)
+		_write(bytes, i, tanh(s) * 0.5)
+	return _to_stream(bytes)
+
+## What the pool does to a boot.
+func _law_burn(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var w := rng.randf() * 2.0 - 1.0
+		lp += (w - lp) * 0.35
+		var env := minf(1.0, t * 60.0) * exp(-t * 9.0)
+		_write(bytes, i, tanh((w - lp) * 1.3 + (1.0 if rng.randf() < 0.004 else 0.0) * w * 3.0) * env * 0.42)
+	return _to_stream(bytes)
+
+## A bubble that comes up through something thick.
+func _law_bubble(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph += TAU * (95.0 + 420.0 * pow(t / duration, 2.2)) / SR
+		_write(bytes, i, sin(ph) * sin(PI * minf(1.0, t / duration)) * exp(-t * 4.0) * 0.6)
 	return _to_stream(bytes)
 
 ## A bolt, and a heavy door that runs along its rail.

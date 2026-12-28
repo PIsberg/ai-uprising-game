@@ -677,3 +677,6 @@ res://tests/dropout_probe.tscn
 # PRISONER'S DILEMMA: the ways to play it, and the event with its cells, bells and end.
 res://tests/dilemma_rules_probe.tscn
 res://tests/dilemma_probe.tscn
+# RUNAROUND: the three laws as numbers, and the event with its pool, its horn and its guard.
+res://tests/three_laws_probe.tscn
+res://tests/runaround_probe.tscn

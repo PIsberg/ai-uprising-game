@@ -566,6 +566,7 @@ const ESCORT_ENGAGE := 12.0
 ## point (when `escort_go`) instead of hunting robots across the map.
 var escort_goal: Variant = null
 var escort_go: bool = false
+var escort_strides: bool = false ## it does not stand still to fire: a bodyguard (Runaround)
 
 ## InterceptCourier: while set, this hostile robot runs for this point at
 ## `courier_speed` instead of fighting: no perception, no attacks, no stagger.
@@ -675,7 +676,10 @@ func _hijack_process(delta: float) -> void:
 		foe = target as EnemyBase
 	var dist := global_position.distance_to(foe.global_position) if foe else INF
 	if foe and dist <= turned_reach() and _hijack_can_see(foe):
-		_decelerate()
+		if escorting and escort_go and escort_strides:
+			_move_toward(escort_goal, delta)
+		else:
+			_decelerate()
 		_face_target(delta)
 		if _hijack_zap_cd <= 0.0:
 			_hijack_zap_cd = HIJACK_ZAP_INTERVAL

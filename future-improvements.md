@@ -114,7 +114,9 @@ ROKO'S BASILISK (it slides into your view and gets real by being looked at; `tes
 `tests/basilisk_playtest`),
 DROPOUT (every few seconds half the robots and half your guns are off, the rest count double;
 `tests/dropout_probe`, `tests/dropout_playtest`), PRISONER'S DILEMMA (four
-robots in cells answer what you did at the last bell; `tests/dilemma_probe`, `tests/dilemma_playtest`).
+robots in cells answer what you did at the last bell; `tests/dilemma_probe`, `tests/dilemma_playtest`),
+RUNAROUND (a robot between an order and its fear, until a human is in danger; `tests/runaround_probe`,
+`tests/runaround_playtest`).
 Gated off boss/convoy/horde levels,
 max 2/level. 🎮 Needs playtest: frequency (75s first / ~90s interval) and
 whether more event types are wanted (jammer, double-bounty hour; ✅ ROGUE FORK shipped 2026-10-23: a

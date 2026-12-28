@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-793 probes total: **411** wired into the headless suite (`suite`), **103**
+797 probes total: **413** wired into the headless suite (`suite`), **104**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **279** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **280** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -471,6 +471,10 @@ or GPU-timing probes; `--headless` renders these black).
 | dilemma_probe | The PRISONER'S DILEMMA event (`PrisonersDilemma`) with a real player on a bare floor: four places in sight, a supply flare without room; the robots fit behind the bars, are nobody's target and cannot be hurt; a player's hit on a cell is a betrayal, a robot's is not; what each of the four outcomes does; an answer goes by the bells before; a bell without a witness does not count; who leaves as a friend, what the others have left, what it pays, the achievement, and a level left in the middle. `-- only=room,cells,bells,ends` | suite |
 | dilemma_playtest | The PRISONER'S DILEMMA by its rules alone: five ways to play it over 2000 draws on every difficulty (points, health lost and won, friends), then how many places in 12 levels have room and what the search costs. Fails if shooting everybody or never answering is as good as reading them, or if few places have room; `-- rules` without the levels, with `--fixed-fps 60` | headless |
 | dilemma_shot | The PRISONER'S DILEMMA event in a real level: the four cells, one that has been shot, a bell with one that talks, the strips after six bells, the cells open; `-- out=<dir> level=gpt only=cells,strips` | windowed |
+| three_laws_probe | The numbers of the RUNAROUND event (`ThreeLaws`): the balance at rest is where the order and the fear are equal, an order brings it in and a hit sends it out, both die down again, three orders put it into the pool, harm counts by a human's own health and is forgotten after its window | suite |
+| runaround_probe | RUNAROUND event (`Runaround`) with a real player on a bare floor: room for it (a wall, a post thinner than the gap between two rays, a ring of walls gives a supply flare); it goes round where the laws balance; the horn brings it in and the third order sends it into the pool, a robot's hit orders nothing; shot, it goes further out, then for good; whoever burns or is dying in its sight is pulled out, with 30 or 8 health left too, one it cannot see is not; beside a player it takes half of a hit, keeps up with a sprint while it shoots, stays out of their line of fire; how each way ends, what is put back, the achievement. `-- only=room,ring,order,fear,first,guard,alone` | suite |
+| runaround_playtest | RUNAROUND played by a bot between two ANDROIDs on every difficulty: ignoring it, ordering, stepping in, and an ordinary fight; how it ended, what the pool cost, damage a second with and without SPD-13. Then how many places in 12 levels have room and what the search costs. Fails if it comes to somebody who is neither burning nor dying, if an ordinary fight brings it on NORMAL, if stepping in does not, or if SPD-13 is no help; `-- runs=8 tier=1 bots`, with `--fixed-fps 60` | headless |
+| runaround_shot | The RUNAROUND event in a real level: the ring, after an order, after a shot, a rescue, SPD-13 beside the player; `-- out=<dir> level=gpt only=ring,guard` | windowed |
 | maximizer_probe | PAPERCLIP MAXIMIZER event (`Maximizer`) with a real player and robots: one comes and never a second (a flare instead); small it eats supplies and wrecks, leaves guns, robots and people alone and runs when shot at; hungry it bends the floor and gives up what it cannot reach; fed it eats robots, one that hovers too, but no boss, bounty, hijacked or driven one; at `COPY_AT` there are two, never more than three; large it bites and takes a fifth of the spare rounds; it stops growing at `MOST` and a sprint outruns it; it pays by mass and goes after `LIFE`, its clips too | suite |
 | maximizer_playtest | Puts one down in real levels where the event would and leaves it alone for 100 s: every 20 s what they weigh, then when they first went for players and what they ate. Fails if none came or if they ate nothing for 20 s: `-- levels=gpt,desert seed=1`, with `--fixed-fps 60` | headless |
 | maximizer_shot | The PAPERCLIP MAXIMIZER in a real level, new, at a meal, large, three of them, deleted: `-- out=<dir> level=gpt only=hello,meal,large,three,burst` | windowed |
@@ -744,7 +748,7 @@ or GPU-timing probes; `--headless` renders these black).
 | screen_shock_verify | Bins the shock_off↔shock_mid pixel diff by radius and asserts a structured ring at the expected crest — run AFTER screen_shock_shot | headless |
 | screens_probe | Rebuilt computer props (terminal/server rack/lore console): CRT screens + bevels | windowed |
 | sens_probe | Pause-menu mouse-sensitivity slider exists, persists to GraphicsSettings, updates the live player | windowed |
-| separation_push_probe | The player's soft enemy-separation push is a velocity FLOOR capped at separation_max_speed, not a per-frame impulse: an enemy-layer body parked inside the probe moves the player at most a walk (was 10.2 m/s peak and 4.4 m in one second, enough to fling a player off a walkway) | suite |
+| separation_push_probe | The player's soft enemy-separation push is a velocity FLOOR capped at separation_max_speed, not a per-frame impulse: an enemy-layer body parked inside the probe moves the player at most a walk (was 10.2 m/s peak and 4.4 m in one second, enough to fling a player off a walkway); a robot right in front of a launch does not bend its arc | suite |
 | step_lip_probe | The real player walks, sprints and starts from a stand against lips of 5, 15, 26 and 29 cm and is held up by none for more than 0.12 s (0.25 s from a stand); 35, 40 and 60 cm take a jump. Until 2026-12-25 the bump ate the speed at the edge and a 26 cm lip was never climbed at all | suite |
 | shark_breach_probe | RAZORFIN shark acquires a target, breaches above the surface, bites | suite |
 | signature_attack_probe | K-9 pounce, MAITRE-D' cleaver throw, sentinel bomb lob, mauler overload detonation all fire | headless |

@@ -313,6 +313,8 @@ func _update_enemy_separation() -> void:
 	_separation_push = Vector3.ZERO
 	if _dash_time > 0.0:
 		return  # i-frames: the dash phases clean through, no push at all
+	if _launch_t > 0.0:
+		return  # a robot beside a jump pad does not bend the arc it solved
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	var sh := SphereShape3D.new()

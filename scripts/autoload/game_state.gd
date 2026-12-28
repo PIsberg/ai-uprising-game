@@ -1133,14 +1133,14 @@ var _surge_t: float = 0.0 ## grid surge seconds left (double ultimate gain)
 ## between two different events for POLL_TIME (votes tick in every POLL_TICK, the
 ## feed draws the tally) and the leader runs. The poll clock only runs while
 ## PLAYING. tests/chat_poll_probe.
-const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt", "basilisk", "dropout", "dilemma"]
+const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt", "basilisk", "dropout", "dilemma", "runaround"]
 const EVENT_TITLES := {
 	"assassin": "ASSASSIN CONTRACT", "supply": "SUPPLY FLARE", "surge": "GRID SURGE",
 	"hallucination": "MODEL HALLUCINATION", "leak": "DATA LEAK",
 	"orbital": "ORBITAL STRIKE", "clone": "BEHAVIOUR CLONE", "rogue": "ROGUE FORK",
 	"maximizer": "PAPERCLIP MAXIMIZER", "life": "GAME OF LIFE",
 	"trolley": "TROLLEY PROBLEM", "prompt": "TEXT TO ROBOT", "basilisk": "ROKO'S BASILISK",
-	"dropout": "DROPOUT", "dilemma": "PRISONER'S DILEMMA",
+	"dropout": "DROPOUT", "dilemma": "PRISONER'S DILEMMA", "runaround": "RUNAROUND",
 }
 const POLL_TIME := 8.0
 const POLL_TICK := 0.5
@@ -1209,6 +1209,7 @@ func _run_event(id: String) -> void:
 		"basilisk": _event_basilisk()
 		"dropout": _event_dropout()
 		"dilemma": _event_dilemma()
+		"runaround": _event_runaround()
 
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
@@ -1572,6 +1573,30 @@ func _event_dilemma() -> PrisonersDilemma:
 	skirmish_event.emit("PRISONER'S DILEMMA", "Four robots, four cells, one bell. Shoot one and you have betrayed it. Whoever you were both quiet with at the last bell leaves on your side.")
 	AudioBus.play_synth_ui("cell_open", -5.0, 0.8)
 	return d
+
+## RUNAROUND: a robot that goes round a pool, between an order and its fear of it. It needs a
+## place some 11 m wide in sight of the player; with none, or with one already there, it is a
+## SUPPLY FLARE.
+func _event_runaround() -> Runaround:
+	var scene := get_tree().current_scene
+	var ps := living_players()
+	if scene == null or ps.is_empty():
+		return null
+	var p := ps[0]
+	var world := p.get_world_3d()
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			p.global_position + Vector3.UP * 0.5, p.global_position + Vector3.DOWN * 3.0, 1))
+	var where := {} if hit.is_empty() or get_tree().has_group("runaround") else Runaround.find(world, hit["position"], -p.global_basis.z)
+	if where.is_empty():
+		_event_supply_flare()
+		return null
+	var r := Runaround.new()
+	r.position = where["at"]
+	r.reach = where["reach"]
+	scene.add_child(r)
+	skirmish_event.emit("RUNAROUND", "SPD-13 was told to fetch a case out of that pool and is afraid of it, both exactly as much. One law counts for more than either.")
+	AudioBus.play_synth_at("law_order", r.position + Vector3.UP * 2.0, 0.0, 0.8)
+	return r
 
 ## DATA LEAK: a robot already in the fight, mid-range and on foot, grabs a
 ## data shard and runs for an uplink LEAK_RUN away on the far side from the
@@ -3394,6 +3419,7 @@ signal employee_of_the_month    ## through The Imitation Game in the first box (
 signal escape_velocity           ## down The Loss Landscape without stopping in either minimum (LossLandscape)
 signal acausal                  ## Roko's Basilisk gone without ever having been more than half real (Basilisk)
 signal cooperated ## every prisoner that can be trusted left on the player's side (PrisonersDilemma)
+signal three_laws ## SPD-13 pulled a player out, and its guard ended with it in one piece (Runaround)
 signal generalized ## robots destroyed with Dropout.WIDE different guns in one DROPOUT (Achievements)
 signal prompt_engineered         ## a giant titanium war mech that came out of the noise friendly (TextToRobot)
 signal multi_track               ## the points thrown under a tram: it went down both lines (TrolleyProblem)

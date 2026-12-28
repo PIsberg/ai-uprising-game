@@ -81,5 +81,20 @@ func _run() -> void:
 	_check(moved <= MAX_DISPLACEMENT, "one second of pressing moves the player at most %.1f m (%.2f)" % [MAX_DISPLACEMENT, moved])
 	_check(moved > 0.2, "the push still separates them (%.2f m)" % moved)
 
+	# Thrown (a jump pad, SPD-13 of the RUNAROUND event), the arc is the thrower's: with a robot right
+	# in front of it the player came down 3 m short, and on the wrong side.
+	var landed: Array[Vector3] = []
+	for beside: bool in [false, true]:
+		player.global_position = Vector3(40, 0.02, 0)
+		player.velocity = Vector3.ZERO
+		if beside:
+			_build_presser(Vector3(40.9, 0.9, 0.05))
+		await get_tree().physics_frame
+		player.call("launch", Vector3(9, 4.2, 0), 0.5)
+		for i in 24:
+			await get_tree().physics_frame
+		landed.append(player.global_position)
+	_check(landed[0].x > 42.0 and landed[0].distance_to(landed[1]) < 0.1, "a robot in the way does not bend a launch (%s, %s)" % [landed[0].snappedf(0.1), landed[1].snappedf(0.1)])
+
 	print("RESULT ", "FAIL" if _fail.size() > 0 else "PASS")
 	get_tree().quit()

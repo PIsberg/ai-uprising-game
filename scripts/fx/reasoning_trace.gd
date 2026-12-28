@@ -244,7 +244,7 @@ static var _last_ms: int = -100000
 static func think(robot: Node3D, kind: String, height: float) -> Label3D:
 	if not LINES.has(kind) or not is_instance_valid(robot) or not robot.is_inside_tree():
 		return null
-	if not GraphicsSettings.combat_callouts_enabled:
+	if not GraphicsSettings.combat_callouts_enabled or robot.has_meta(&"speaks"): # it has lines of its own (Runaround)
 		return null
 	var now := Time.get_ticks_msec()
 	var gap := PRIORITY_GAP_MS if (kind in PRIORITY) else GLOBAL_GAP_MS
