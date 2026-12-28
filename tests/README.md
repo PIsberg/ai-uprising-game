@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-779 probes total: **405** wired into the headless suite (`suite`), **99**
+783 probes total: **407** wired into the headless suite (`suite`), **100**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **275** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **276** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -474,6 +474,10 @@ or GPU-timing probes; `--headless` renders these black).
 | adam_playtest | ADAM fought by a bot that `dodges`, `stands` or `skis` round it, by difficulty (`-- how=dodges,stands tier=1`): how long, how often hit, how much of the time it is open; fails if dodging does not save most of the damage; with `--fixed-fps 60` | headless |
 | descent_shot | The Loss Landscape from 10 spots; `-- out=<dir> only=start,slope,above,first,saddle,plateau,cliff,second,last,back` | windowed |
 | adam_shot | ADAM falling, coming, open, the ring of its leap, in the air, and as ADAM-W; `-- out=<dir> only=fall,coming,open,ring,leap,adamw` | windowed |
+| masquerade_probe | `Masquerade`, `Turnstile` and `AllHands` on a bare floor with a real player and real keys: a robot sees 15 m ahead, not aside, behind or through a partition; each of 8 tells costs when seen, nothing unseen, nothing once its page is read; it forgets, faster on a pad, never what a lost box left; a shot, a grenade or a hit ends it for that room and no other; a robot lets you by, turns back after 3 s, and two on one round never jam; 400 products have one answer with the right last digit; 300 agendas keep the room on its places; who obeys SYSTEM gets out, who sits still does not. `-- only=cones,tells,calm,acts,bare,way,lanes,hall` | suite |
+| imitation_level_probe | The Imitation Game from the lift to the portal, twice: quietly by `tests/imitation_bot.gd` in one box with no robot in arms, and by force, room by room, which opens the same doors; whoever sits by a page sees it once a round and never while at work, the rounds keep to the yellow lines. `-- only=plan,quiet,force` | suite |
+| imitation_playtest | The Imitation Game by three kinds of player on every tier, and its meeting by five: how human each was read at worst, how long, what gave them away. Fails if the careful is caught or if the hasty, the idle or the gullible is not; `-- runs=3 tier=1 only=walk`, with `--fixed-fps 60` | headless |
+| imitation_shot | The Imitation Game from 16 spots; `-- out=<dir> only=spawn,box,row,talk,office,plan,seen,page,doubt,window,meeting,line,sit,jump,fake,blown` | windowed |
 | museum_shot | The Hall of Solved Games from 23 spots; `-- out=<dir> only=lobby,cases,board,game,rook,red,pieces,mate,gallery,arcade,rally,burn,lost,over,gallery2,go,think,hand,wave,taken,resign,last` | windowed |
 | deep_blue_playtest | A bot (`tests/chess_bot.gd`) plays Deep Blue with the campaign's guns up to there and a 100000 HP pool, and says how long it took and what struck it; `-- seed=1 difficulty=1 late=0.35` (s it takes to see the next move), `blind` never looks at the board; with `--fixed-fps 60` | headless |
 | echo_sight_probe | The dark of Lights Out (`EchoSight`) with a real player and real robots: one 10 m off looks straight at you and does nothing until the dark is gone; a crouch, a walk and a run carry what they should; a robot goes to where the sound was, gives up and goes back to its rounds; a bang calls it off; a shot in the wake of a press is not heard and one after it is; the ping, its cooldown and what it shows; no torch until the lights are on | suite |

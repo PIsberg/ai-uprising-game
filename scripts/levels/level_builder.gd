@@ -372,9 +372,10 @@ func _ready() -> void:
 ## And the school (def "school", SchoolHall) has its own chairs and tables, as has the Hall of
 ## Solved Games (def "museum", MuseumHall). The Construct (def
 ## "forgetful", ForgetfulWorld) is a sheet of cells that change, and The Loss Landscape (def
-## "descent", LossLandscape) has no flat floor at all.
+## "descent", LossLandscape) has no flat floor at all. Floor 42 (def "imitation", OfficeHall) is an
+## office with its own plants and posters.
 func _dress(step: Callable, def: Dictionary) -> void:
-	if not (def.has("desk") or def.has("dark_hall") or def.has("school") or def.has("museum") or def.has("forgetful") or def.has("descent")):
+	if not (def.has("desk") or def.has("dark_hall") or def.has("school") or def.has("museum") or def.has("forgetful") or def.has("descent") or def.has("imitation")):
 		_now_only(step, def)
 
 var _desk: DeskSet
@@ -1278,6 +1279,12 @@ func _build_geometry(def: Dictionary) -> void:
 		museum.name = "MuseumHall"
 		add_child(museum)
 		museum.build(self, _nav_region, def)
+		return
+	if def.has("imitation"):
+		var office := OfficeHall.new()
+		office.name = "OfficeHall"
+		add_child(office)
+		office.build(self, _nav_region, def)
 		return
 	if def.has("descent"):
 		var range_of := LossLandscape.new()

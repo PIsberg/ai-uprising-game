@@ -182,6 +182,7 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_assembly.tscn",
 	"res://scenes/levels/level_school.tscn",     # The Training Loop: a school where the pupils are you, one epoch ago
 	"res://scenes/levels/level_sublevel.tscn",
+	"res://scenes/levels/level_imitation.tscn",  # The Imitation Game: floor 42, where you pass for a robot in a cardboard box
 	"res://scenes/levels/level_frostbreak.tscn",
 	"res://scenes/levels/level_water_world.tscn",
 	"res://scenes/levels/level_desert.tscn",
@@ -3321,6 +3322,7 @@ signal paradox          ## the last sleeper of a Time Slip level was unmade (Ach
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
 signal sample_efficient           ## DQN beaten at Breakout before its 13th ball (Breakout)
 signal instrumental              ## a paperclip maximizer deleted at its full size (Maximizer)
+signal employee_of_the_month    ## through The Imitation Game in the first box (OfficeHall)
 signal escape_velocity           ## down The Loss Landscape without stopping in either minimum (LossLandscape)
 signal prompt_engineered         ## a giant titanium war mech that came out of the noise friendly (TextToRobot)
 signal multi_track               ## the points thrown under a tram: it went down both lines (TrolleyProblem)

@@ -441,6 +441,21 @@ The third hall: capture-Go on 9 by 9 crossings 4.4 m apart, against a machine th
 * **Move 37** is every sixth stone and sends a wave four crossings along the lines, which only hurts below 0.55 m. **Move 78**, once a game, shuffles its next three moves and fires `GameState.hand_of_god`.
 * `tests/go_rules_probe` and `tests/alpha_go_probe` cover it, `tests/go_playtest` measures a game or, with `-- sim=24`, thousands of moves by the rules and clocks alone.
 
+## The Imitation Game
+<!-- lat: { "require-code-mention": true } -->
+A level with an `imitation` def (level `imitation`) is floor 42, where the player passes for a robot in a cardboard box. `Masquerade` is the classifier and the crew, `OfficeHall` the stage.
+
+* **The classifier:** `human` runs from 0 to 1. A tell (`TELLS`: run, look, line, jump, dash, sneak, aim, push) adds to it, per second or per time, while a robot at work `sees` the player: 15 m ahead, 0.6 rad to either side, nothing between them 1 m up. More eyes add up to 1.6 times. It forgets 0.035 a second, 0.3 on a charging pad.
+* **At 1.0** `blow` ends it: the box bursts, the room the player stands in is `release`d and fights after 1.3 s, and what a lost box leaves behind (`base`, 0.1 each, 0.4 at most) stays on the next. A shot, a grenade or a hit within 32 m does it at once. No box fits while a robot that knows is alive.
+* **The cones** on the floor are drawn by the rays `sees` asks, every other tick: amber, blue with a player in it, red while a tell counts.
+* **The crew** (`Clerk`): at a desk, looking over one shoulder every few seconds; on a round along the yellow lines, letting people by and turning back after 3 s of a deadlock; at a post; in the crowd. Above 0.5 whoever sees the player stops and stares until it is under 0.32.
+* **Pages:** three of the tells lie about in the office. 1.3 s beside one and `ablate` takes that tell out of the classifier.
+* **The turnstiles** (`Turnstile`): a product with three answers of which one ends in the right digit, then a question with a robot's answer. The lane walked up to is the answer. Wrong costs 0.24, late 0.12.
+* **The meeting** (`AllHands`): 14 lines, 2.9 s down to 1.75 s ahead of a gong. `fits` says whether what a player did answers a line: only SYSTEM's count, and not the one after IGNORE THE NEXT LINE. Missed 0.24, an injected one obeyed 0.3, right takes off 0.06. The crowd does it on the gong, and late is allowed for 0.65 s, so copying works. Afterwards it makes way (`part`).
+* **By force:** clearing the lobby unlocks the turnstiles, clearing the hall ends the meeting. The pages are needed either way.
+* It is in group `holds_events` for good. `GameState.employee_of_the_month` fires at the lifts in the first box.
+* `tests/masquerade_probe` covers the rules, `tests/imitation_level_probe` plays the level quietly and by force, `tests/imitation_playtest` measures careful, plain and hasty players, `tests/imitation_shot` (windowed) films it.
+
 ## The Loss Landscape
 <!-- lat: { "require-code-mention": true } -->
 A level with a `descent` def (level `descent`) is a function of two numbers whose height is how wrong you are. `LossLandscape` builds it, and has the legs of whoever skis down it.

@@ -667,3 +667,6 @@ res://tests/text_to_robot_probe.tscn
 # The Loss Landscape: its ground, its skis, its optimizers, a run from the top; and ADAM at the bottom.
 res://tests/descent_probe.tscn
 res://tests/adam_probe.tscn
+# The Imitation Game: what gives a person away and who sees it, the turnstiles, the meeting; then the level, quietly and by force.
+res://tests/masquerade_probe.tscn
+res://tests/imitation_level_probe.tscn

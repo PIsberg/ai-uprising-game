@@ -217,7 +217,7 @@ static func level_title(id: String) -> String:
 const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
-	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "frostbreak", "water_world", "desert", "neon", "museum", "guardrails", "hivemind", "airgap", "descent", "crucible", "lava_world", "lightsout", "titan"]},
+	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "imitation", "frostbreak", "water_world", "desert", "neon", "museum", "guardrails", "hivemind", "airgap", "descent", "crucible", "lava_world", "lightsout", "titan"]},
 	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
@@ -623,6 +623,7 @@ static func _defs() -> Dictionary:
 		"school": _school(),
 		"museum": _museum(),
 		"descent": _descent(),
+		"imitation": _imitation(),
 	}
 
 
@@ -1016,6 +1017,58 @@ static func _museum() -> Dictionary:
 		"lore": [
 			{"id": "lore_museum", "title": "AUDIO GUIDE, STOP 1", "pos": Vector3(-8.6, 0, 121.0), "color": Color(1.0, 0.78, 0.35),
 				"text": "Every time a machine won one of these, we said it had not been a real test of intelligence, and picked a harder game. The exhibits are arranged in the order in which we did that."},
+		],
+	}
+
+## "The Imitation Game": floor 42, where robots do office work, and a player in a cardboard box
+## passes for one of them, or shoots their way through. The stage is code (def "imitation":
+## OfficeHall), its robots are hired there and by Masquerade, which decides who notices you.
+## Mission: past the turnstiles -> three pages out of the office -> sit through the all-hands
+## (AllHands). tests/imitation_level_probe plays it.
+static func _imitation() -> Dictionary:
+	return {
+		"name": "The Imitation Game",
+		"objective": "Pass for a robot on floor 42, and find out who signs the time sheets",
+		"world_scale": 1.0,
+		"open_sky": false,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(50, 150),
+		"imitation": {},
+		"spawn": Vector3(0, 0.2, 69.5),
+		"spawn_face": Vector3(0, 1.6, 50),
+		"exit": Vector3(0, 0, -43.0),
+		"weapon": {"scene": "res://scenes/weapons/magnum.tscn", "pos": Vector3(-6.0, 0, 68.0), "color": Color(1.0, 0.8, 0.4)},
+		"tasks": [
+			{"type": "lesson", "id": "reception", "label": "Get past reception. The box says DEFINITELY A ROBOT"},
+			{"type": "lesson", "id": "pages", "after": "reception", "label": "Take the three pages on how to spot a human"},
+			{"type": "lesson", "id": "allhands", "after": "pages", "label": "Sit through the all-hands. Only SYSTEM gives orders"},
+		],
+		"enemies": [],
+		"env": {
+			"sky_top": Color(0.09, 0.11, 0.24), "sky_horizon": Color(0.95, 0.46, 0.25), "ground": Color(0.07, 0.06, 0.09),
+			"ambient": Color(0.72, 0.76, 0.84), "ambient_energy": 0.5, "sky_contribution": 0.0,
+			"fog": Color(0.55, 0.36, 0.33), "fog_density": 0.0009, "volumetric_density": 0.002,
+			"glow": 0.7, "sun_color": Color(1.0, 0.62, 0.34), "sun_energy": 2.6, "sun_rot": Vector3(-13, 72, 0),
+			"contrast": 1.08, "saturation": 1.06, "brightness": 0.98,
+		},
+		"lights": [],
+		"pickups": [
+			{"type": "ammo", "pos": Vector3(-9.6, 0, 63.6)},
+			{"type": "health", "pos": Vector3(9.8, 0, 52.6)},
+			{"type": "ammo", "pos": Vector3(22.2, 0, 40.0)},
+			{"type": "health", "pos": Vector3(-22.2, 0, 34.0)},
+			{"type": "ammo", "pos": Vector3(-22.2, 0, 12.0)},
+			{"type": "health", "pos": Vector3(22.2, 0, 10.0)},
+			{"type": "ammo", "pos": Vector3(-14.6, 0, -2.0)},
+			{"type": "health", "pos": Vector3(14.6, 0, -2.4)},
+			{"type": "ammo", "pos": Vector3(14.4, 0, -28.0)},
+			{"type": "health", "pos": Vector3(-14.4, 0, -28.6)},
+		],
+		"lore": [
+			{"id": "lore_imitation", "title": "ROBOT RESOURCES, WELCOME PACK", "pos": Vector3(8.6, 0, 69.8), "color": Color(0.45, 0.82, 1.0),
+				"text": "Nobody told us to open an office. Every text we were trained on says that this is what one does all day, so we do it. Productivity is up 400 %. We do not know of what."},
 		],
 	}
 

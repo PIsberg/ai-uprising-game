@@ -139,6 +139,14 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "none"
 	},
+	"imitation": {
+		"image": "res://assets/comics/level_imitation.png",
+		"fx": [
+			{"kind": "glow", "u": 0.36, "v": 0.435, "size": 60, "color": C_WARM}, # Two eyes in a slot
+			{"kind": "glow", "u": 0.8, "v": 0.385, "size": 70, "color": C_BLUE} # Two more, not sure
+		],
+		"weather": "none"
+	},
 	"frostbreak": {
 		"image": "res://assets/comics/level_frostbreak.png",
 		"fx": [
