@@ -1,5 +1,5 @@
 class_name VisionScanner
-# @lat: [[level-system#Vision Scanners]]
+# @lat: [[level-devices#Vision Scanners]]
 extends Node3D
 ## A surveillance "vision model": a sweeping spotlight on a mast. Hold the
 ## player in its cone for `detect_time` seconds (with a clear line of sight) and

@@ -1,6 +1,6 @@
 class_name InterceptCourier
 extends Node3D
-# @lat: [[level-system#Intercept Courier]]
+# @lat: [[level-tasks#Intercept Courier]]
 ## An `intercept` task: a hostile robot grabs the data and RUNS. It follows
 ## the authored `route` leg by leg (EnemyBase.courier_goal: no perception, no
 ## attacks, a sideways weave) at `speed`, which beats the player's walk but not

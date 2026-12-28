@@ -1,4 +1,4 @@
-# @lat: [[level-system#The Paper Round]]
+# @lat: [[levels-acts-1-3#The Paper Round]]
 class_name Newspaper
 extends RigidBody3D
 ## The Maple Grove Herald, rolled up, thrown like a grenade (PaperRound puts it in the rack). It

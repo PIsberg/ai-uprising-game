@@ -1,5 +1,5 @@
 class_name DeskSet
-# @lat: [[level-system#The Air Gap]]
+# @lat: [[levels-act-5#The Air Gap]]
 extends Node3D
 ## The stage of The Air Gap: a workstation on a desk at night, built at one
 ## metre to the centimetre, for a player 1.8 cm tall. LevelBuilder hands it the

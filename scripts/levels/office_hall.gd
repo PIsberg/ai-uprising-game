@@ -1,5 +1,5 @@
 class_name OfficeHall
-# @lat: [[level-system#The Imitation Game]]
+# @lat: [[levels-act-4#The Imitation Game]]
 extends BoxSet
 ## Floor 42, ROBOT RESOURCES (def key `imitation`): the robots' head office, where they do what
 ## every text they learned from says one does all day. From the south: the lift lobby with its

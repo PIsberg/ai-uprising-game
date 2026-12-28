@@ -1,5 +1,5 @@
 class_name AlphaGo
-# @lat: [[level-system#The Hall of Solved Games#AlphaGo, 2016]]
+# @lat: [[levels-act-5#The Hall of Solved Games#AlphaGo, 2016]]
 extends Node3D
 ## Go against the machine that won it (level `museum`), on a board you walk on: 9 x 9
 ## crossings 4.4 m apart. It is black. A hand on a rail under the ceiling carries each of its

@@ -1,4 +1,4 @@
-# @lat: [[level-system#The Context Window]]
+# @lat: [[levels-acts-1-3#The Context Window]]
 class_name ContextStrip
 extends CanvasLayer
 ## The robots' memory (ContextWindow) on the glass, for who has the sky over the uplink

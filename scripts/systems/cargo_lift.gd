@@ -1,5 +1,5 @@
 class_name CargoLift
-# @lat: [[level-system#Cargo Lifts]]
+# @lat: [[level-devices#Cargo Lifts]]
 extends Node3D
 ## An open cargo lift: a car that rides a four-post shaft between its own
 ## height (the bottom landing, the node's y) and `top`. Stand on it and after

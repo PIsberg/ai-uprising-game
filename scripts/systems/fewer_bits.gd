@@ -1,5 +1,5 @@
 class_name FewerBits
-# @lat: [[level-system#Fewer Bits]]
+# @lat: [[levels-act-6#Fewer Bits]]
 extends Node3D
 ## BEHEMOTH-X is cast again with fewer bits (def key `fewer_bits`, level `crucible`).
 ##

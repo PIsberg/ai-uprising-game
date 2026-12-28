@@ -1,5 +1,5 @@
 class_name LadleCrane
-# @lat: [[level-system#Ladle Cranes]]
+# @lat: [[level-devices#Ladle Cranes]]
 extends Node3D
 ## The foundry's overhead crane, and it is hunting you. A bridge crane rides
 ## two runway rails under the roof across its coverage (`span_x` by `span_z`,

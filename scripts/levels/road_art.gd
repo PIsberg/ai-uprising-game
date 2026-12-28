@@ -1,5 +1,5 @@
 class_name RoadArt
-# @lat: [[level-system#Route 7]]
+# @lat: [[levels-acts-1-3#Route 7]]
 extends RefCounted
 ## Flat pictures for the road: what is on its signs and in the squares of its CAPTCHA. Each
 ## is one mesh of coloured triangles in a square of 1 x 1 m that looks along +Z, so it is

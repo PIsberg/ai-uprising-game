@@ -1,5 +1,5 @@
 class_name NextToken
-# @lat: [[level-system#Autocomplete]]
+# @lat: [[levels-acts-1-3#Autocomplete]]
 extends Node3D
 ## The GPT Foundry reads what you do as a sentence and completes it. Every BEAT it takes
 ## down one word of you (" run", " left", " jump"), prints it on the floor behind you, and

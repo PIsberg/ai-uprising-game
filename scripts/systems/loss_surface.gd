@@ -1,5 +1,5 @@
 class_name LossSurface
-# @lat: [[level-system#The Loss Landscape]]
+# @lat: [[levels-act-5#The Loss Landscape]]
 extends RefCounted
 ## The ground of The Loss Landscape: a function of two numbers, whose height is how wrong you
 ## are. `height` is the function, `ground` what is built of it (a sheet of triangles, which is

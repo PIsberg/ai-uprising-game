@@ -22,14 +22,14 @@ High-mobility actions drain a bounded stamina pool to prevent infinite sprinting
 <!-- lat: { "require-code-mention": true } -->
 Advanced movement mechanics give players defensive evasion and repositioning tools:
 * **Dash:** A rapid burst of speed (`20.0 m/s` for `0.16s`, `1.1s` cooldown) accompanied by a "Perfect Dodge" bonus window against incoming projectile fire.
-* **Tackle:** every dash tick, `Player._tackle_tick` sweeps a `TACKLE_RADIUS` (0.9 m) sphere `TACKLE_REACH` (1.1 m) ahead of the chest on the enemy layer: each robot not yet in `_tackled` this dash takes `tackle_damage` (18, source the player) and, unless boss-class (`score_value` >= 1000) or a flyer (`hover_height`), is `launch`ed along the dash at `tackle_push` (9 m/s) with `tackle_lift` (4.5 m/s) up, so it counts as thrown ([[level-system#Hazards and Objectives]]: a bed melts it, a wall or a drop scraps it). Hijacked robots sit on the player layer and are never swept. The first tackle teaches `MECHANIC_HINTS.tackle`. `tests/dash_tackle_probe`.
+* **Tackle:** every dash tick, `Player._tackle_tick` sweeps a `TACKLE_RADIUS` (0.9 m) sphere `TACKLE_REACH` (1.1 m) ahead of the chest on the enemy layer: each robot not yet in `_tackled` this dash takes `tackle_damage` (18, source the player) and, unless boss-class (`score_value` >= 1000) or a flyer (`hover_height`), is `launch`ed along the dash at `tackle_push` (9 m/s) with `tackle_lift` (4.5 m/s) up, so it counts as thrown ([[level-devices#Hazards and Objectives]]: a bed melts it, a wall or a drop scraps it). Hijacked robots sit on the player layer and are never swept. The first tackle teaches `MECHANIC_HINTS.tackle`. `tests/dash_tackle_probe`.
 * **Slide:** Crouching while sprinting converts forward momentum into a low friction slide (`12.5 m/s`, duration `0.7s`) that clears low obstacles.
 * **Grappling Hook:** Shoots a physics tether toward world geometry (`Layer 1`), pulling the player toward the anchor point with stamina-dependent winching.
-* **Launch:** `Player.launch(v, seconds)` (called by a jump pad, [[level-system#Jump Pads]]) sets the velocity and suspends air control for the flight, so the solved arc lands where it was aimed; on touchdown horizontal speed drops to a quarter so the player sticks the landing on the deck.
+* **Launch:** `Player.launch(v, seconds)` (called by a jump pad, [[level-devices#Jump Pads]]) sets the velocity and suspends air control for the flight, so the solved arc lands where it was aimed; on touchdown horizontal speed drops to a quarter so the player sticks the landing on the deck.
 
 ## Night Vision
 <!-- lat: { "require-code-mention": true } -->
-Night-vision goggles let the player see in the dark that shot-out lamps and blackouts make ([[level-system#Darkness and Shootable Lights]]).
+Night-vision goggles let the player see in the dark that shot-out lamps and blackouts make ([[level-devices#Darkness and Shootable Lights]]).
 
 * The goggles are a pickup (`Pickup.Kind.NIGHT_VISION`, `scenes/pickups/night_vision.tscn`, def pickup type `nightvision`) near the spawn on GPT and again on SUBLEVEL; it removes itself once owned. `GameState.grant_night_vision` sets `has_night_vision` for the run (saved as `night_vision`, cleared by `reset_run`, kept across a Daily Op) and teaches the key.
 * `Player.toggle_night_vision` (action `night_vision`: N / D-pad down, rebindable via `GraphicsSettings.KEYBIND_ACTIONS`) shows a `NightVision` ColorRect, the last child of PostFX, running `shaders/night_vision.gdshader`: auto-gain 1 - exp(-l x gain), a blurred phosphor bloom, grain, scanlines and a round goggle mask, with a 0.35 s power-up flash. It emits no light, so unlike `flashlight_on` it never gives the player away. `tests/night_vision_probe`, `tests/night_vision_shot`.
@@ -52,7 +52,7 @@ Press the patch key (`adversarial_patch`: T / D-pad left, rebindable) and robot 
 
 * `EnemyBase._compute_can_see` hands a confirmed sighting of a patched player to `AdversarialPatch.classify`, which raises the robot's `patch_confidence` by eyes-on time over 1.2 s (at 3 m) to 8 s (at 25 m); it sees the player only at 1.0. Out of sight it decays 0.15/s. Robots already hunting start at 0.6; bosses (score 1000+) see through.
 * A tag over each robot that has looked shows its read: a decoy class and a falling percentage, then HUMAN in red.
-* A shot (`GameState.shot_registered`) breaks the patch. A vision scanner ignores a patched player beyond 4 m ([[level-system#Vision Scanners]]).
+* A shot (`GameState.shot_registered`) breaks the patch. A vision scanner ignores a patched player beyond 4 m ([[level-devices#Vision Scanners]]).
 * Melee while patched calls `tag_robot`: the robot is mislabeled for 8 s ([[enemies#Collisions and Hijacking]]) and the patch is spent. `tests/adversarial_patch_probe`.
 ## Network Breach
 <!-- lat: { "require-code-mention": true } -->

@@ -1,5 +1,5 @@
 class_name PendulumBlade
-# @lat: [[level-system#Pendulum Blades]]
+# @lat: [[level-devices#Pendulum Blades]]
 extends Node3D
 ## A swinging blade on a gantry across a walkway. Two posts stand either side
 ## (`width` apart, across the path) under a crossbeam `pivot_h` up; a blade on

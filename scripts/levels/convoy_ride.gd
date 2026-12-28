@@ -1,4 +1,4 @@
-# @lat: [[level-system#Route 7]]
+# @lat: [[levels-acts-1-3#Route 7]]
 class_name ConvoyRide
 extends Node3D
 ## The HIGHWAY BREAKOUT ride: a commandeered flatbed hauler that drives itself

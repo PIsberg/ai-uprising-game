@@ -1,4 +1,4 @@
-# @lat: [[level-system#On the Beat]]
+# @lat: [[levels-act-5#On the Beat]]
 class_name BeatRing
 extends Control
 ## The beat, round the crosshair (Groove): two brackets that close on it and are there

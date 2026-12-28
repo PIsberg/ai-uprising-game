@@ -1,5 +1,5 @@
 class_name CrumbleTile
-# @lat: [[level-system#Crumbling Slabs]]
+# @lat: [[level-devices#Crumbling Slabs]]
 extends StaticBody3D
 ## A slab of cooled slag over a hazard bed, one stepping stone in a line of
 ## them: a risky shortcut. It holds for HOLD seconds after the player lands on

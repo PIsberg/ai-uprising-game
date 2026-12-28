@@ -1,5 +1,5 @@
 class_name ChessPiece
-# @lat: [[level-system#The Hall of Solved Games]]
+# @lat: [[levels-act-5#The Hall of Solved Games]]
 extends AnimatableBody3D
 ## One black man of DeepBlue's, 3 to 6 m of obsidian turned on a lathe. It is solid, it
 ## looks at whoever is nearest, and a shot only hurts it while the one who fires it attacks

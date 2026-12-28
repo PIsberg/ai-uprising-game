@@ -1,5 +1,5 @@
 class_name StampPress
-# @lat: [[level-system#Stamping Presses]]
+# @lat: [[level-devices#Stamping Presses]]
 extends Node3D
 ## A hydraulic stamping press: two pillars and a crossbeam over a striped
 ## footprint, and a heavy head that rides up to `clearance`, cocks, and slams

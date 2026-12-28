@@ -1,5 +1,5 @@
 class_name Distillation
-# @lat: [[level-system#One Stone]]
+# @lat: [[levels-acts-1-3#One Stone]]
 extends Node3D
 ## DAVID (def key `distill`, level `suburb_boss`): a very small open model that waits in a
 ## cardboard box at the start of GOLIATH-IX's plaza, comes along and learns from the big one.

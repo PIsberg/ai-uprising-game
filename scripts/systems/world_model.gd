@@ -1,4 +1,4 @@
-# @lat: [[level-system#The World Model]]
+# @lat: [[levels-acts-1-3#The World Model]]
 class_name WorldModel
 extends Node3D
 ## The OVERSEER does not look at the deck (level overseer, def key `world_model`). It looks at its

@@ -1,4 +1,4 @@
-# @lat: [[level-system#Reward Rewrite Consoles]]
+# @lat: [[level-devices#Reward Rewrite Consoles]]
 class_name RewardRewriter
 extends Area3D
 ## A REWARD REWRITE console (def key `rewriters`). Stand at it and it shows the

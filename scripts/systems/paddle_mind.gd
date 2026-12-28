@@ -1,5 +1,5 @@
 class_name PaddleMind
-# @lat: [[level-system#The Hall of Solved Games#Breakout, 2013]]
+# @lat: [[levels-act-5#The Hall of Solved Games#Breakout, 2013]]
 extends RefCounted
 ## What moves the paddle of Breakout: a table of what each of three moves is worth (left,
 ## stay, right), learned the way the real one did in 2013, from the reward alone and by

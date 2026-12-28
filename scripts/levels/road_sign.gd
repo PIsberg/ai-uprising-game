@@ -1,5 +1,5 @@
 class_name RoadSign
-# @lat: [[level-system#Route 7]]
+# @lat: [[levels-acts-1-3#Route 7]]
 extends StaticBody3D
 ## A road sign the cars of Route 7 go by. It says 60 and always will, but a car sees it through
 ## a classifier, and holes in a sign are enough for one of those to read something else. Every

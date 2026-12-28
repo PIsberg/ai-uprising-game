@@ -1,5 +1,5 @@
 class_name BentTrace
-# @lat: [[level-system#The Hole in the Yard]]
+# @lat: [[levels-act-6#The Hole in the Yard]]
 extends MeshInstance3D
 ## A shot that went round a singularity (LightBend.path): one ribbon along its corners, that
 ## the round runs down and that fades behind it. A straight tracer would cut through the hole.

@@ -1,5 +1,5 @@
 class_name AdamBoss
-# @lat: [[level-system#ADAM]]
+# @lat: [[levels-act-5#ADAM]]
 extends Node3D
 ## ADAM, at the global minimum of The Loss Landscape: an optimizer whose loss is how far off
 ## you are. It runs the real thing, ten steps a second: a mean of the last gradients (`m`), a

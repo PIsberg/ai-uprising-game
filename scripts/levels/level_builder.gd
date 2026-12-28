@@ -6005,7 +6005,7 @@ func _activate_task(t: Dictionary) -> void:
 			add_child(ez)
 			_relocate_when_clear(ez, ez.radius)
 
-# @lat: [[level-system#Objective Placement]]
+# @lat: [[level-tasks#Objective Placement]]
 ## Objective items must be reachable. Authored task positions are NOT validated
 ## against the built geometry, so a def edit (or a building later dropped onto
 ## the spot) can bury a keycard/console inside a solid box — an impossible

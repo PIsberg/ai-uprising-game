@@ -1,5 +1,5 @@
 class_name ForgetfulWorld
-# @lat: [[level-system#The Construct]]
+# @lat: [[levels-act-5#The Construct]]
 extends BoxSet
 ## THE CONSTRUCT (def key `forgetful`, level `guardrails`): a world a model dreams while it is
 ## looked at. It has no memory. What has been out of everybody's sight for ForgetfulField.FORGET

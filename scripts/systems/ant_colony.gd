@@ -1,5 +1,5 @@
 class_name AntColony
-# @lat: [[level-system#The Colony]]
+# @lat: [[levels-act-5#The Colony]]
 extends Node3D
 ## THE COLONY of Relay Node 9. Its ants are SKITTERs that see nobody: they follow the trail a
 ## player's feet leave on the floor (AntTrail), and only bite who stands within NOTICE of them.

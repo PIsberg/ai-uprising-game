@@ -1,4 +1,4 @@
-# @lat: [[level-system#CAPTCHA Gates]]
+# @lat: [[level-devices#CAPTCHA Gates]]
 class_name CaptchaGate
 extends Area3D
 ## A CAPTCHA checkpoint in a route gate's gap (a `gates` entry with

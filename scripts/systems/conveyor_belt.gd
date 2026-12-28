@@ -1,5 +1,5 @@
 class_name ConveyorBelt
-# @lat: [[level-system#Conveyor Belts]]
+# @lat: [[level-devices#Conveyor Belts]]
 extends StaticBody3D
 ## A factory conveyor: a flat belt that carries anything standing on it along
 ## `dir` at `speed`, the player and robots alike. It never moves itself:

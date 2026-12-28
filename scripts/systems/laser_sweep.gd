@@ -1,5 +1,5 @@
 class_name LaserSweep
-# @lat: [[level-system#Laser Sweeps]]
+# @lat: [[level-devices#Laser Sweeps]]
 extends Node3D
 ## A rotating laser fence: an emitter post spins red beams round it at fixed
 ## heights, out to `radius`. A low beam (knee height) you jump over, a high

@@ -1,5 +1,5 @@
 class_name FireVent
-# @lat: [[level-system#Fire Vents]]
+# @lat: [[level-devices#Fire Vents]]
 extends Node3D
 ## A floor fire vent: a round grate inside a yellow-and-black hazard ring that
 ## erupts a column of flame once every `period` seconds. Every eruption is

@@ -1,5 +1,5 @@
 class_name LifeTape
-# @lat: [[level-system#The Training Loop]]
+# @lat: [[levels-act-4#The Training Loop]]
 extends RefCounted
 ## What one player did in one epoch of the school: where they stood, how tall and
 ## where they looked, a line per physics tick, and every shot and throw at the tick

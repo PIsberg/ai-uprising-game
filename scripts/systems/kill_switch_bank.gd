@@ -1,6 +1,6 @@
 class_name KillSwitchBank
 extends Node
-# @lat: [[level-system#Kill Switches]]
+# @lat: [[level-tasks#Kill Switches]]
 ## A `kill_switch` task: the off-switch problem as a mission. The level's AI does
 ## not want to be shut down, so every switch it loses is only lost for a while:
 ## the first switch thrown starts a watchdog clock of `window` seconds, and if

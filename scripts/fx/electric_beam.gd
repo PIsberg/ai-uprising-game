@@ -1,4 +1,4 @@
-# @lat: [[level-system#The Hole in the Yard]]
+# @lat: [[levels-act-6#The Hole in the Yard]]
 class_name ElectricBeam
 extends Node3D
 ## Continuous lightning beam for BEAM-mode weapons. A faint straight core plus

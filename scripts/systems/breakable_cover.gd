@@ -1,5 +1,5 @@
 class_name BreakableCover
-# @lat: [[level-system#Breakable Cover]]
+# @lat: [[level-devices#Breakable Cover]]
 extends StaticBody3D
 ## A compact cover block from a level's `walls` that can be shot apart.
 ##

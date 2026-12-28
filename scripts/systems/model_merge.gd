@@ -1,5 +1,5 @@
 class_name ModelMerge
-# @lat: [[level-system#The Merge]]
+# @lat: [[levels-act-6#The Merge]]
 extends Node3D
 ## MODEL MERGING. A robot that falls leaves its weights on the floor, and whoever takes them up has
 ## them: its HULL, its GUN or its LEGS. A robot comes for them, bends down over them for BEND and

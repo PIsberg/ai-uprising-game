@@ -1,5 +1,5 @@
 class_name WindZone
-# @lat: [[level-system#Crosswinds]]
+# @lat: [[level-devices#Crosswinds]]
 extends Node3D
 ## A crosswind over a walkway (def key `wind`). Every `period` seconds: calm,
 ## then `warn` seconds of WARNING (the windsocks at both ends lift and

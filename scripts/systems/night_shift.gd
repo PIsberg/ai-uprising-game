@@ -1,5 +1,5 @@
 class_name NightShift
-# @lat: [[level-system#The Air Gap]]
+# @lat: [[levels-act-5#The Air Gap]]
 extends Node3D
 ## The robot that works the desk of The Air Gap. It is an ordinary size; you are
 ## 1.8 cm tall, so what reaches the desk is a head 74 m across, two shoulders

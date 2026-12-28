@@ -1,5 +1,5 @@
 class_name LowGravField
-# @lat: [[level-system#Low-Gravity Fields]]
+# @lat: [[level-devices#Low-Gravity Fields]]
 extends Node3D
 ## A column of alien low gravity: within `radius` of this node (its origin on
 ## the floor) and up to `height` above it, the player's and every grounded

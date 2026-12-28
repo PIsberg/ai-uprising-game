@@ -1,5 +1,5 @@
 class_name LockdownZone
-# @lat: [[level-system#Lockdowns]]
+# @lat: [[level-devices#Lockdowns]]
 extends Node3D
 ## A room that seals itself: an ARMED zone whose doors (FirewallBarrier with
 ## `starts_open`) stand dropped until the player steps inside its interior box

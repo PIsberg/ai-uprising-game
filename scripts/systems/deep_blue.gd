@@ -1,5 +1,5 @@
 class_name DeepBlue
-# @lat: [[level-system#The Hall of Solved Games]]
+# @lat: [[levels-act-5#The Hall of Solved Games]]
 extends Node3D
 ## Chess against a machine that waits for nobody (level `museum`). Thirteen black men on
 ## squares of 5 m, and every time the clock strikes the machine makes its best move, by the

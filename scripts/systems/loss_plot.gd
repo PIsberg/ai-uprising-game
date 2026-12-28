@@ -1,5 +1,5 @@
 class_name LossPlot
-# @lat: [[level-system#The Loss Landscape]]
+# @lat: [[levels-act-5#The Loss Landscape]]
 extends Control
 ## A player's loss while they come down The Loss Landscape, the way a training run is watched:
 ## a curve on the right of the screen, its last value, and the speed as the step size.

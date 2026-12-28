@@ -1,4 +1,4 @@
-# @lat: [[level-system#Watermark]]
+# @lat: [[levels-act-5#Watermark]]
 class_name Forgery
 extends DeepfakeDecoy
 ## A robot the basin's model has made up (Watermark). It wears a real one's model, hangs in the

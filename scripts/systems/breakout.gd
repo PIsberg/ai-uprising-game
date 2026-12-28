@@ -1,5 +1,5 @@
 class_name Breakout
-# @lat: [[level-system#The Hall of Solved Games#Breakout, 2013]]
+# @lat: [[levels-act-5#The Hall of Solved Games#Breakout, 2013]]
 extends Node3D
 ## Breakout from the inside (level `museum`). A square ball of light goes up and down a hall
 ## of 40 x 54 m; at the far end a paddle guards a wall of bricks, and behind the bricks is the

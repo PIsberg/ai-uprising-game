@@ -1,6 +1,6 @@
 class_name EscapeZone
 extends HoldZone
-# @lat: [[level-system#Escape Countdown]]
+# @lat: [[level-tasks#Escape Countdown]]
 ## An "escape" task: the moment this stage goes live a purge countdown starts,
 ## and stepping into the extraction ring (a HoldZone beacon at this node)
 ## before it runs out completes the task, which is what unlocks the exit. Let

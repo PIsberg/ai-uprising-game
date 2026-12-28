@@ -1,5 +1,5 @@
 class_name Constitution
-# @lat: [[level-system#The Constitution]]
+# @lat: [[levels-acts-1-3#The Constitution]]
 extends Node3D
 ## The robots of a level obey the law on its tablets, and a law can be amended: a shot at a
 ## word turns it to the next. Who (one kind of robot) shall be what (HELPFUL, HARMLESS or

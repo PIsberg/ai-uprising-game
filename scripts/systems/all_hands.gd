@@ -1,5 +1,5 @@
 class_name AllHands
-# @lat: [[level-system#The Imitation Game]]
+# @lat: [[levels-act-4#The Imitation Game]]
 extends Node3D
 ## The all-hands meeting of floor 42. A line comes up on the screen, a gong sounds, and
 ## everybody in the room does what it says at the same moment: sits, jumps, takes one place to

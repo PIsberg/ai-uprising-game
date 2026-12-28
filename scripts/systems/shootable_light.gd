@@ -1,5 +1,5 @@
 class_name ShootableLight
-# @lat: [[level-system#Darkness and Shootable Lights]]
+# @lat: [[level-devices#Darkness and Shootable Lights]]
 extends StaticBody3D
 ## An interior ceiling luminaire you can shoot out: dark housing, a glowing
 ## diffuser panel and the light it feeds. A couple of rounds and it pops in a

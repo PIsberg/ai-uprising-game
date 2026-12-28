@@ -1,4 +1,4 @@
-# @lat: [[level-system#Time Slip]]
+# @lat: [[levels-act-6#Time Slip]]
 class_name SleeperCradle
 extends StaticBody3D
 ## A robot asleep in its cradle at 03:13, one minute before it woke. It is the same

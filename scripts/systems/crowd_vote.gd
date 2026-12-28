@@ -1,5 +1,5 @@
 class_name CrowdVote
-# @lat: [[level-system#The Crowd Vote]]
+# @lat: [[levels-acts-1-3#The Crowd Vote]]
 extends Node3D
 ## The robots who watch the stream vote on the rules of the fight. A stadium screen hangs
 ## over the yard and asks them which of two rules to play by next, one that suits the player

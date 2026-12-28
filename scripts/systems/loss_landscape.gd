@@ -1,5 +1,5 @@
 class_name LossLandscape
-# @lat: [[level-system#The Loss Landscape]]
+# @lat: [[levels-act-5#The Loss Landscape]]
 extends BoxSet
 ## THE LOSS LANDSCAPE (def key `descent`, level `descent`): a mountain range that is no place
 ## but a function (LossSurface). Its height is how wrong you are, and the way out is at the

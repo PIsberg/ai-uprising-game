@@ -1,5 +1,5 @@
 class_name DayShift
-# @lat: [[level-system#Still at Work]]
+# @lat: [[levels-acts-1-3#Still at Work]]
 extends Node3D
 ## Sector 45's network was down at 03:14, so some of its robots never got the order and are
 ## still at work, an hour later, in what is left of it. The loudspeakers repeat it to them

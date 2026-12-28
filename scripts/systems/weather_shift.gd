@@ -1,6 +1,6 @@
 class_name WeatherShift
 extends Node
-# @lat: [[level-system#Weather Shifts]]
+# @lat: [[level-devices#Weather Shifts]]
 ## A survive wave's "weather": the level's own Environment turns against the
 ## player for the rest of the hold. The distance fog thickens by `fog_mult` (and
 ## can shift colour) over `fade` seconds, and the level's weather particles

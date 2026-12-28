@@ -1,4 +1,4 @@
-# @lat: [[level-system#The Context Window]]
+# @lat: [[levels-acts-1-3#The Context Window]]
 class_name ContextWindow
 extends Node3D
 ## THE CONTEXT WINDOW (def key `context_window`, level Skybridge Uplink). The robots on this

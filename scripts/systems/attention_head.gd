@@ -1,5 +1,5 @@
 class_name AttentionHead
-# @lat: [[level-system#The Attention Head]]
+# @lat: [[levels-act-4#The Attention Head]]
 extends Node3D
 ## THE ATTENTION HEAD (def key `attention`): an eye the size of a moon that opens over
 ## the level, and while it looks, whatever moves in its light is burned.

@@ -1,5 +1,5 @@
 class_name DreamRoom
-# @lat: [[level-system#The Lift That Dreams]]
+# @lat: [[levels-act-4#The Lift That Dreams]]
 extends NavigationRegion3D
 ## The one floor a DreamLift remembers: the staff break room of B-7. Every thing in it is
 ## drawn the way it is, or the way a model makes it up: a hand with six fingers, a clock

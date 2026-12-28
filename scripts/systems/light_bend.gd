@@ -1,5 +1,5 @@
 class_name LightBend
-# @lat: [[level-system#The Hole in the Yard]]
+# @lat: [[levels-act-6#The Hole in the Yard]]
 extends RefCounted
 ## The way round a singularity. EventHorizon says where it is; the guns, the rounds and the
 ## lens (shaders/singularity.gdshader) all take this one way, so a shot hits what is seen

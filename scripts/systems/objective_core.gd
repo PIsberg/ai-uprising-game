@@ -1,6 +1,6 @@
 class_name ObjectiveCore
 extends StaticBody3D
-# @lat: [[level-system#Jam-Shielded Relays]]
+# @lat: [[level-tasks#Jam-Shielded Relays]]
 ## A shootable objective device (reactor / mainframe core). Has its own
 ## Damageable; when destroyed it completes its level task and erupts in a big
 ## explosion. Built entirely in code, glowing so it's easy to spot. Sits on

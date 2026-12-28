@@ -1,5 +1,5 @@
 class_name RoboCar
-# @lat: [[level-system#Route 7]]
+# @lat: [[levels-acts-1-3#Route 7]]
 extends AnimatableBody3D
 ## A car of Route 7 that drives itself. A TAXI brings one robot to the hauler, draws up beside it
 ## and lets its fare out on the deck. A TRUCK draws up and its crew shoots from the bed.

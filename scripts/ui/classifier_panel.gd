@@ -1,5 +1,5 @@
 class_name ClassifierPanel
-# @lat: [[level-system#The Imitation Game]]
+# @lat: [[levels-act-4#The Imitation Game]]
 extends Control
 ## What the classifier on floor 42 makes of you (Masquerade): two bars that add up to one, how
 ## many robots are looking, and the tells it knows. The one that counts at this moment is lit;

@@ -1,4 +1,4 @@
-# @lat: [[level-system#What ARCHON Remembers]]
+# @lat: [[levels-act-6#What ARCHON Remembers]]
 class_name SnowGlobe
 extends StaticBody3D
 ## One level in a glass ball, as ARCHON remembers it (ArchonMemory, which moves it).

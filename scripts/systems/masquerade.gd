@@ -1,5 +1,5 @@
 class_name Masquerade
-# @lat: [[level-system#The Imitation Game]]
+# @lat: [[levels-act-4#The Imitation Game]]
 extends Node3D
 ## Turing asked whether a machine could pass for a person. On floor 42 it is the other way
 ## round: a player in a cardboard box walks among robots at work, and a classifier says how

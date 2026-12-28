@@ -140,7 +140,7 @@ The end of GEMINI: an Entangled pair of war-bots, THE ADVOCATE and THE CRITIC, t
 
 * Beats: TALK (they fight as any WARBOT), ENDS (they run to the ends of a ring), SWING, SPENT. The ring is the widest of 8, 6.5 and 5 m that has walkable floor all round and nothing between its middle and its rim, laid so the player stands off its middle.
 * While a beat needs their legs, `EnemyBase.driver` is the debate: the robot's tick calls `driver.drive(self, delta)` instead of its own mind. A throw, an EMP and a hijack still come first, and any of them ends the swing.
-* `SCRIPTS` say which passes are jumped (amber, 0.45 m) and which ducked (red, 1.35 m), in the colours of [[level-system#Laser Sweeps]]. The height changes only just after the beam has passed the player, and the beam is cold while it does.
+* `SCRIPTS` say which passes are jumped (amber, 0.45 m) and which ducked (red, 1.35 m), in the colours of [[level-devices#Laser Sweeps]]. The height changes only just after the beam has passed the player, and the beam is cold while it does.
 * It joins the group `holds_events` while it lasts, so `GameState._events_allowed_here` keeps orbital strikes and rogue forks out.
 * `tests/twin_debate_probe` plays whole swings with a bot on real feet; `tests/entangled_shot` takes the pictures.
 

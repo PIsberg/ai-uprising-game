@@ -1,5 +1,5 @@
 class_name Pupil
-# @lat: [[level-system#The Training Loop]]
+# @lat: [[levels-act-4#The Training Loop]]
 extends StaticBody3D
 ## A training robot that does what you did: it plays a LifeTape back tick by tick,
 ## walks where you walked, looks where you looked and fires when you fired.

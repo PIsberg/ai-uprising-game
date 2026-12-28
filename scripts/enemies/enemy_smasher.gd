@@ -1,4 +1,4 @@
-# @lat: [[level-system#Fewer Bits]]
+# @lat: [[levels-act-6#Fewer Bits]]
 # @lat: [[enemies#Archetype Roster]]
 class_name EnemySmasher
 extends EnemyBase

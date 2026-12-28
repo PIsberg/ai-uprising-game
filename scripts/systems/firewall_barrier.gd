@@ -1,5 +1,5 @@
 class_name FirewallBarrier
-# @lat: [[level-system#Security Firewalls]]
+# @lat: [[level-devices#Security Firewalls]]
 extends StaticBody3D
 ## A security firewall across a route: a full-height energy sheet between two
 ## emitter pylons that stops the PLAYER and nothing else. It sits on its own

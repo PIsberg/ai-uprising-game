@@ -1,5 +1,5 @@
 class_name JumpPad
-# @lat: [[level-system#Jump Pads]]
+# @lat: [[level-devices#Jump Pads]]
 extends Area3D
 ## A launch pad: step on and it throws the player on a ballistic arc that lands
 ## on `to` (a world point on a deck). The arc tops out ARC m above the higher

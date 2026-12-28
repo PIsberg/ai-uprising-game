@@ -1,5 +1,5 @@
 class_name DreamLift
-# @lat: [[level-system#The Lift That Dreams]]
+# @lat: [[levels-act-4#The Lift That Dreams]]
 extends Node3D
 ## A lift that remembers one floor and makes up the rest. Its doors open on the same break
 ## room (DreamRoom) every time, and one thing in it is hallucinated, or nothing is. Shoot

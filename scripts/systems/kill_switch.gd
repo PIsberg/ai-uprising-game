@@ -1,6 +1,6 @@
 class_name KillSwitch
 extends Area3D
-# @lat: [[level-system#Kill Switches]]
+# @lat: [[level-tasks#Kill Switches]]
 ## One post of a `kill_switch` task: a breaker lever under a tall beacon. Walk
 ## into it and the lever drops (red beacon turns green). Its KillSwitchBank owns
 ## the rules: when the watchdog clock runs out before every switch is down, the

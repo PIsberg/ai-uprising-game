@@ -1,5 +1,5 @@
 class_name Turnstile
-# @lat: [[level-system#The Imitation Game]]
+# @lat: [[levels-act-4#The Imitation Game]]
 extends Node3D
 ## A row of flaps across the reception of floor 42, with a question over it that only a robot
 ## gets right: PROVE YOU ARE A ROBOT. Each lane is an answer; whoever walks up to the flaps of

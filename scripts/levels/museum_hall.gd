@@ -1,5 +1,5 @@
 class_name MuseumHall
-# @lat: [[level-system#The Hall of Solved Games]]
+# @lat: [[levels-act-5#The Hall of Solved Games]]
 extends BoxSet
 ## The Hall of Solved Games (def key `museum`): a museum of every game a machine has taken
 ## from us, switched back on. From the south, in a line: the lobby, the board room where
