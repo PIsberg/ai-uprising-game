@@ -225,7 +225,7 @@ func lockout_update(delta: float, held: String) -> void:
 	_lock_jams += 1
 	lockout_started.emit(held)
 
-## True while `weapon_name` is jammed by OVERLORD LOCKOUT (Weapon.try_fire checks this).
+## True while `weapon_name` is jammed by OVERLORD LOCKOUT (Weapon.is_off asks, for both triggers).
 func is_jammed(weapon_name: String) -> bool:
 	return _lock_left > 0.0 and weapon_name != "" and weapon_name == _lock_weapon
 
