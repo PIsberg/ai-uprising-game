@@ -19,6 +19,8 @@ res://tests/weapon_mods_probe.tscn
 # Dropping below the launch quality tier offers a restart (#156).
 res://tests/quality_restart_probe.tscn
 res://tests/elite_probe.tscn
+# NEMESIS: who comes back, in whose place, and not on foot where nobody can walk.
+res://tests/nemesis_probe.tscn
 res://tests/elite_marker_probe.tscn
 res://tests/weapon_stats_probe.tscn
 res://tests/emp_probe.tscn

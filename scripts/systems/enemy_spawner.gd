@@ -46,6 +46,17 @@ func _ready() -> void:
 	elif trigger_radius > 0.0:
 		set_process(true)
 
+## Whether the nemesis can take this robot's place here. A level in group `no_walkers` (the
+## Construct) has a floor no robot can find its way on: a BRUTE sent for a drone stood between walls
+## its map knows nothing of.
+func _can_stand_in(ns: PackedScene) -> bool:
+	if get_tree().get_first_node_in_group("no_walkers") == null or ns == enemy_scene:
+		return true
+	var e := ns.instantiate()
+	var flies := e is EnemyBase and (e as EnemyBase).pilot_flies()
+	e.free()
+	return flies
+
 func _pack_group() -> String:
 	return "pack_" + pack_id
 
@@ -110,7 +121,7 @@ func _spawn(telegraph: bool = true) -> void:
 	var nemesis_data := {}
 	if not plain and GameState.nemesis_due() and not GameState.is_boss_scene(enemy_scene.resource_path):
 		var ns := load(String(GameState.nemesis.get("scene", ""))) as PackedScene
-		if ns != null:
+		if ns != null and _can_stand_in(ns):
 			nemesis_data = GameState.claim_nemesis_spawn()
 			scene = ns
 	var e := scene.instantiate() as Node3D

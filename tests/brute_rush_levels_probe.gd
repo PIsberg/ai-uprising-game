@@ -7,7 +7,9 @@ extends Node
 ## from stalls a kill-all objective.
 ## Every level scene is built (a BRUTE can arrive anywhere as a wave, an elite
 ## or a bounty, and the hazards worth checking are in levels that author none),
-## its own robots are switched off, and probe BRUTEs are rushed from:
+## its own robots are switched off, and probe BRUTEs are rushed from the places
+## below. Not in a level of group `no_walkers` (the Construct, whose floor grows
+## blocks and walls by chance): no BRUTE is ever there (tests/nemesis_probe).
 ##   - every authored BRUTE's spawn point;
 ##   - RANDOM_STARTS seeded points on the navmesh (decks and floor alike);
 ##   - a point 3 m outside each side of every hazard bed.
@@ -87,7 +89,10 @@ func _run() -> void:
 			e.process_mode = Node.PROCESS_MODE_DISABLED
 			if e is CollisionObject3D:
 				(e as CollisionObject3D).collision_layer = 0
-		await _level(id, lvl, authored)
+		if get_tree().get_first_node_in_group("no_walkers"):
+			print("RUSH %s: nobody walks there, skipped" % id)
+		else:
+			await _level(id, lvl, authored)
 		LevelIds.unload(lvl)
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -247,9 +252,7 @@ func _level(id: String, lvl: Node, authored: Array) -> void:
 	_levels += 1
 	_check("%s: every rush ends on ground it can walk home from" % id, bad.is_empty() and not live.is_empty(),
 		"%d start(s) (%d rushes; %d more had no standing room), %d ran%s" % [live.size() / DIRS, live.size(), unusable, ran,
-		"" if bad.is_empty() else "; %d bad:
-    %s" % [bad.size(), "
-    ".join(bad.slice(0, 12))]])
+		"" if bad.is_empty() else "; %d bad: %s" % [bad.size(), " | ".join(bad.slice(0, 6))]]) # one line: CI prints no other
 	if not hurt_here.is_empty():
 		print("NOTE %s: %d rush(es) were hurt on the line:
     %s" % [id, hurt_here.size(), "

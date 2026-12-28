@@ -91,6 +91,7 @@ Each elite carries a spinning marker above its head whose SHAPE names the affix 
 A persistent nemesis mechanic creates high-stakes grudge matches across campaign runs:
 * **Promotion:** Elite units that kill the player can be promoted to Nemesis rank (`Elite.apply_nemesis`).
 * **Visual & Combat Cues:** Marked by furnace-red glow, scaled model size (+10%), increased health/speed multipliers, and custom kill-feed alerts.
+* **Taking a place:** `EnemySpawner` puts it in for the first robot of a level, not for a boss and not where the spawner is `plain`. In a level of group `no_walkers` (the Construct) one that neither flies nor is the kind that was called stays away and comes in the next level instead (`tests/nemesis_probe`).
 * **Settling Grudges:** Eliminating a Nemesis awards double score value, guaranteed supply drop rewards, and logs progression via `GameState.nemesis_slain`.
 
 ## Archetype Roster

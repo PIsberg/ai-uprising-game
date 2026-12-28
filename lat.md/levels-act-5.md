@@ -108,7 +108,7 @@ Level `guardrails` is a sheet of 11 x 15 cells that a model makes up while someb
 * **GROUND TRUTH** is the landmark past the skyline, the one thing there that nobody dreams: it shows which way is on, and whether a gate has moved.
 * **Flicker**: a new cell comes out of 25 cm squares that change colour 12 times a second. Both shaders take `flash` from `GraphicsSettings.flash_intensity`, and at 0 the squares stand still.
 * **How hard** it is for the bot (`tests/forgetful_playtest`): on NORMAL 6 of 6 seeds got through in 71 to 110 s with 1 to 4 deaths, on HARD 1 of 2 within its limit of 6 deaths (5 and 9). Drones, seekers and the noise share the kills.
-* **Changing it:** A new way to look (a second camera, a mirror) has to be put into `look`, which works the view out from `player.camera` with its own maths. Anything but a pickup that is put on the field is buried or left hanging. The goals in the def come from odds measured with the real camera: measure again after changing `KEEP`, the size of a cell or the field of view.
+* **Changing it:** Every robot there flies: the navmesh is flat and knows nothing of the cells that grow, so the level is in group `no_walkers`, which keeps a nemesis on foot out. A new way to look (a second camera, a mirror) has to be put into `look`, which works the view out from `player.camera` with its own maths. Anything but a pickup that is put on the field is buried or left hanging. The goals in the def come from odds measured with the real camera: measure again after changing `KEEP`, the size of a cell or the field of view.
 
 ## The Colony
 
