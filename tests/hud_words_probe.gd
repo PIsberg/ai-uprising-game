@@ -5,6 +5,7 @@ extends Node
 ## stays free to aim through, and that a level's log is read to its end.
 ##   godot --headless --path . --audio-driver Dummy res://tests/hud_words_probe.tscn [-- list]
 
+const LevelIds := preload("res://tests/level_ids.gd")
 const SIZES := {"a whole screen": Vector2i(1920, 1080), "a tall one": Vector2i(1920, 1200), "half of one": Vector2i(958, 1080)}
 const FREE := 34.0 ## px round the crosshair
 const LOG := "Root process log. Every drone, every gunship, every walking siege engine you ever fought was a thread I spawned and forgot. I am the brain behind all of it. You cannot shoot a thought. So I wrapped myself in a shield and let my children stand between us. Kill them if you can. I will only make more. I have always only made more."
@@ -65,6 +66,16 @@ func _run() -> void:
 	await _wait(0.3)
 	_hud._overlord_cd = 999.0
 	await _moments()
+	var logs: Array = []
+	for id: String in LevelIds.all():
+		logs.append_array(LevelDefs.get_def(id).get("lore", []))
+	logs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return tr(a["text"]).length() > tr(b["text"]).length())
+	_check(tr(logs[0]["text"]) != logs[0]["text"], "a log is in German as well")
+	await _moment("the longest log, the overlord and a good kill", func() -> void:
+		_kills(5)
+		_hud._overlord_say("You're leaking. That's the wrong kind of open source.")
+		GameState.log_found.emit(logs[0]["title"], logs[0]["text"], Color.RED))
+	_check(_hud._log.visible and _hud._log.size.y < _view.size.y * 0.35, "and leaves the middle free", "%.0f px of %d, %d letters" % [_hud._log.size.y, _view.size.y, tr(logs[0]["text"]).length()])
 	TranslationServer.set_locale("en")
 	GraphicsSettings.subtitle_scale = scale_was
 	print("RESULT %s" % ("PASS" if _fails == 0 else "FAIL"))

@@ -8,6 +8,7 @@ extends Node
 ## or the pass would be vacuous.
 ##   godot --headless --path . --audio-driver Dummy res://tests/i18n_coverage_probe.tscn
 
+const LevelIds := preload("res://tests/level_ids.gd")
 const MIN_KEYS := 60 ## fewer than this and the scanner itself is broken
 ## What stays as it is: names, what machines print for each other, arcade words.
 const ENGLISH := ["AI UPRISING", "DAVID-1B\n", "GROK", "tool_call: %s (%d)", "HERALD", "LINE 04\n", "OCCUPIED ZONE", "◎ HEADSHOT!",
@@ -70,6 +71,28 @@ func _labels(files: Array[String]) -> void:
 		print("    English in every language: ", r)
 	_check(seen > 300 and raw.is_empty(), "no label says something no language can translate (%d of %d places)" % [raw.size(), seen])
 
+## The logs a level's terminals read out (def key `lore`): the panel shows title and text through
+## tr(), and no script has them as a literal. What is painted on a wall (`sign`, `slogans`,
+## `holograms`) stays in English on purpose.
+func _logs(locales: Array) -> void:
+	var said := {}
+	for id: String in LevelIds.all():
+		for l: Dictionary in LevelDefs.get_def(id).get("lore", []):
+			for key: String in ["title", "text"]:
+				if String(l.get(key, "")) != "":
+					said[l[key]] = id
+	var missing: Array[String] = []
+	for loc: String in locales:
+		if loc == "en":
+			continue
+		var o := TranslationServer.get_translation_object(loc)
+		for s: String in said:
+			if String(o.get_message(s)).is_empty():
+				missing.append("%s: %s (%s)" % [loc, s.left(50), said[s]])
+	for m in missing:
+		print("    log missing in ", m)
+	_check(said.size() >= 60 and missing.is_empty(), "every log a terminal reads is in every language (%d texts, %d missing)" % [said.size(), missing.size()])
+
 func _ready() -> void:
 	var files: Array[String] = []
 	_scan_dir("res://scripts", files)
@@ -105,5 +128,6 @@ func _ready() -> void:
 		_check(missing.is_empty(), "locale %s translates every tr() literal (%d missing)" % [loc, missing.size()])
 
 	_labels(files)
+	_logs(locales)
 	print("RESULT ", "FAIL" if _fail.size() > 0 else "PASS")
 	get_tree().quit()
