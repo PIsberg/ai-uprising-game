@@ -231,6 +231,9 @@ func _ready() -> void:
 			wm.weapon_removed.connect(func(_w) -> void: _refresh_carousel())
 			wm.weapon_lent.connect(func(w: Weapon) -> void: _on_rack_changed("IT HAS YOUR %s", w))
 			wm.weapon_back.connect(func(w: Weapon) -> void: _on_rack_changed("%s IS BACK", w))
+			wm.masked.connect(func() -> void:
+				_update_carousel_highlight()
+				_flash_carousel())
 			if wm.current:
 				_on_weapon_changed(wm.current)
 				_on_ammo_changed(wm.current.mag, wm.current.reserve)
@@ -2765,9 +2768,35 @@ func _update_carousel_highlight() -> void:
 			num.modulate = Color(1, 1, 1, 0.45)
 			code.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
 			code.modulate = Color(1, 1, 1, 0.6)
+		_mark_cell(cell, _wm.weapons[i] if i < _wm.weapons.size() else null, i)
 	_fit_carousel()
 	if cur >= 0 and cur < _carousel_cells.size():
 		_juice_pop(_carousel_cells[cur]["panel"], 1.18)
+
+## DROPOUT on the strip: x0 for a gun that is off, x2 for one that counts double, and a
+## yellow edge for one that goes next.
+func _mark_cell(cell: Dictionary, w: Weapon, i: int) -> void:
+	var num: Label = cell["num"]
+	num.text = str(i + 1) if i < 9 else "•"
+	if w == null or (w.worth == 1.0 and not w.dropped and not w.goes_next):
+		return
+	var style: StyleBoxFlat = cell["style"]
+	var code: Label = cell["code"]
+	num.modulate = Color(1, 1, 1, 1)
+	if w.dropped:
+		num.text += "  " + Dropout.times(0.0)
+		num.modulate = Color(1.0, 0.45, 0.38)
+		code.modulate = Color(1, 1, 1, 0.28)
+		style.bg_color = Color(0.14, 0.03, 0.03, 0.6)
+		style.border_color = Color(1.0, 0.35, 0.25, 0.7)
+		return
+	if w.worth != 1.0:
+		num.text += "  " + Dropout.times(w.worth)
+		num.modulate = Dropout.ON
+		code.modulate = Color(1, 1, 1, 1)
+	if w.goes_next:
+		style.set_border_width_all(2)
+		style.border_color = Color(1.0, 0.8, 0.25, 1.0)
 
 ## Keeps the strip clear of the ammo: with more guns than there is room for it shows
 ## the one in hand and its neighbours in the rack. In half a screen it also moves

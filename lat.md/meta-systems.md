@@ -70,7 +70,7 @@ A local playtest recorder (`scripts/autoload/telemetry.gd`, autoload `Telemetry`
 
 ## Achievements
 <!-- lat: { "require-code-mention": true } -->
-Sixty-five local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
+Sixty-six local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
 
 * **Defs:** `Achievements.DEFS` (id, title, desc, optional `count`); lifetime counters (`COUNTERS`: kills 500, executions 10, bounties 5, robots under the hand 10) unlock at their target.
 * **Signals:** besides the existing combat ones, GameState emits `robot_hijacked`, `network_breached`, `ending_recorded`, `uprising_closed` and `daily_completed` for them.
@@ -184,6 +184,17 @@ A skirmish event (`GameState._event_basilisk`): something that is as real as it 
 * **Its ends:** never real pays `NEVER` and an overclock, shot `KILLED`, under `UNREAL` it is `FORGOTTEN`, after `PATIENCE` s it leaves and pays nothing. Never more than half real fires `GameState.acausal`.
 * `Doubt` on the display is where P(IT EXISTS) can be read without looking at it. Robots near it say `LINES`.
 * `tests/basilisk_probe`, `tests/basilisk_playtest` (six ways to play it, and 12 real levels), `tests/basilisk_shot`.
+
+## Dropout
+<!-- lat: { "require-code-mention": true } -->
+A skirmish event (`GameState._event_dropout`): every `PERIOD` s a random share of the robots and of each player's guns is switched off, and what is left counts double (`Dropout`).
+
+* The robots within `NEAR` m that `fits` lets through are the units; with fewer than `FEW` it brings a squad. A mask is drawn `NOTICE` s before it holds and blinks meanwhile. `ROBOTS_OFF` and `GUNS_OFF` go by difficulty.
+* **A robot that is off** (`_drop`) is phased out, invulnerable, and drawn with `shaders/dropout_ghost.gdshader`; `_back` undoes it. One that is on has a `gain` of `HARM`, which `Player.modify_incoming_damage` reads.
+* **Lines** join a unit to its `LINKS` nearest within `REACH` m (one `MultiMesh`, `shaders/dropout_link.gdshader`). `PASS` of what a player does to one goes on along them, once.
+* **A gun that is off** (`Weapon.dropped`) has two dead triggers (`Weapon.is_off`); the others have a `worth` of `WORTH`. The gun in hand goes next if it is on, and one with rounds in it always stays on. `HUD._mark_cell` writes it on the strip, `Panel2` under the crosshair.
+* After `MASKS` it is TEST TIME: all is put back (`_all_back`, also on leaving the tree) and each gun that destroyed something pays `PAY`; `WIDE` of them fire `GameState.generalized`.
+* `tests/dropout_probe`, `tests/dropout_playtest` (six ways to play it, and 12 real levels), `tests/dropout_shot`.
 
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).

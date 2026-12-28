@@ -10,6 +10,7 @@ signal weapon_added(weapon: Weapon) ## A new weapon was picked up at runtime.
 signal weapon_removed(weapon: Weapon) ## A salvage gun ran dry and was tossed out of the rack.
 signal weapon_lent(weapon: Weapon) ## Something took it out of the rack for a while (lend).
 signal weapon_back(weapon: Weapon) ## And here it is again (give_back).
+signal masked ## Which guns are off changed, or is about to (Dropout).
 
 @export var weapon_scenes: Array[PackedScene] = []
 @export var start_index: int = 0
@@ -683,7 +684,7 @@ func _auto_switch_dry() -> void:
 	var best: Weapon = null
 	var best_score := -1.0
 	for w in weapons:
-		if w == current or (w.mag <= 0 and w.reserve <= 0):
+		if w == current or w.dropped or (w.mag <= 0 and w.reserve <= 0):
 			continue
 		if w.data and w.data.splash_radius > 0.0:
 			continue

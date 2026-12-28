@@ -157,6 +157,8 @@ func _register_jobs() -> void:
 	_job("basilisk_hiss", _basilisk_hiss.bind(1.3))
 	_job("basilisk_rattle", _basilisk_rattle.bind(0.95))
 	_job("basilisk_bite", _basilisk_bite.bind(0.45))
+	_job("dropout_next", _dropout_next.bind(0.24))
+	_job("dropout_mask", _dropout_mask.bind(0.75))
 	_job("go_37", _pad_swell.bind(1.6, [220.0, 277.18, 329.63, 415.3]))
 	_job("go_78", _pad_swell.bind(1.8, [261.63, 392.0, 523.25, 783.99]))
 	_job("pong_wall", _pong.bind(0.07, 246.0, 246.0))
@@ -1724,6 +1726,44 @@ func _basilisk_hiss(duration: float) -> AudioStreamWAV:
 		band = (lp - hp) * (0.75 + 0.25 * sin(TAU * (23.0 - 9.0 * u) * t))
 		var env := pow(sin(PI * pow(u, 0.6)), 1.4)
 		_write(bytes, i, tanh((band * 1.5 + 0.12 * sin(TAU * 58.0 * t)) * env) * 0.6)
+	return _to_stream(bytes)
+
+## Two relays pull in: something is about to be switched.
+func _dropout_next(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: float in [0.0, 0.11]:
+			if t >= k:
+				var u := t - k
+				s += (sin(TAU * 1900.0 * u) * exp(-u * 190.0) + 0.7 * sin(TAU * 420.0 * u) * exp(-u * 60.0))
+		_write(bytes, i, tanh(s) * 0.5)
+	return _to_stream(bytes)
+
+## A row of relays, and a chord that half of its notes fall out of.
+func _dropout_mask(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var mix := PackedFloat32Array()
+	mix.resize(n)
+	for k in 7:
+		var at := int((0.012 + 0.034 * k + rng.randf() * 0.012) * SR)
+		var f := 900.0 + rng.randf() * 1100.0
+		for i in int(0.05 * SR):
+			if at + i < n:
+				var u := float(i) / SR
+				mix[at + i] += (sin(TAU * f * u) * 0.6 + (rng.randf() - 0.5) * 0.8) * exp(-u * 130.0)
+	var notes: Array[float] = [110.0, 164.8, 220.0, 277.2, 329.6, 440.0]
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in notes.size():
+			var stays := 1.0 if k % 2 == 0 else exp(-maxf(0.0, t - 0.09) * 26.0)
+			s += sin(TAU * notes[k] * t) * stays / (1.0 + k * 0.35)
+		_write(bytes, i, tanh(mix[i] * 0.8 + s * 0.34 * minf(1.0, t * 60.0) * pow(1.0 - t / duration, 1.6)) * 0.6)
 	return _to_stream(bytes)
 
 ## Dry clicks, closer and closer together: about to strike.

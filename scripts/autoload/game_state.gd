@@ -1133,13 +1133,14 @@ var _surge_t: float = 0.0 ## grid surge seconds left (double ultimate gain)
 ## between two different events for POLL_TIME (votes tick in every POLL_TICK, the
 ## feed draws the tally) and the leader runs. The poll clock only runs while
 ## PLAYING. tests/chat_poll_probe.
-const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt", "basilisk"]
+const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt", "basilisk", "dropout"]
 const EVENT_TITLES := {
 	"assassin": "ASSASSIN CONTRACT", "supply": "SUPPLY FLARE", "surge": "GRID SURGE",
 	"hallucination": "MODEL HALLUCINATION", "leak": "DATA LEAK",
 	"orbital": "ORBITAL STRIKE", "clone": "BEHAVIOUR CLONE", "rogue": "ROGUE FORK",
 	"maximizer": "PAPERCLIP MAXIMIZER", "life": "GAME OF LIFE",
 	"trolley": "TROLLEY PROBLEM", "prompt": "TEXT TO ROBOT", "basilisk": "ROKO'S BASILISK",
+	"dropout": "DROPOUT",
 }
 const POLL_TIME := 8.0
 const POLL_TICK := 0.5
@@ -1206,6 +1207,7 @@ func _run_event(id: String) -> void:
 		"trolley": _event_trolley()
 		"prompt": _event_prompt()
 		"basilisk": _event_basilisk()
+		"dropout": _event_dropout()
 
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
@@ -1518,6 +1520,29 @@ func _event_basilisk() -> Basilisk:
 	skirmish_event.emit("ROKO'S BASILISK", "It is not real yet. Looking at it is what makes it real. So do not look at it.")
 	AudioBus.play_synth_ui("basilisk_hiss", -4.0, 0.7)
 	return b
+
+## DROPOUT: masks go over the robots round the player and over the gun rack, and what they leave
+## counts double. With fewer than Dropout.FEW robots about it brings the ones that are missing.
+## Not beside a TimeSlip, which switches robots off for reasons of its own.
+func _event_dropout() -> Dropout:
+	var scene := get_tree().current_scene
+	if scene == null or living_players().is_empty() or get_tree().has_group("dropout") or get_tree().has_group("time_slip"):
+		_event_supply_flare()
+		return null
+	var d := Dropout.new()
+	scene.add_child(d)
+	var missing := Dropout.FEW - d._units.size()
+	if missing > 0:
+		var map := living_players()[0].get_world_3d().navigation_map
+		var at := _event_point_near_player(16.0)
+		for i in missing:
+			var e := LevelBuilder.enemy_scene(Dropout.SQUAD[i]).instantiate() as EnemyBase
+			var spot := at + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / missing) * 2.4
+			e.position = spot if _on_floor(map, spot) else at
+			scene.add_child(e)
+	skirmish_event.emit("DROPOUT", "Every few seconds a random share of the robots and of your guns is switched off. What is left counts double.")
+	AudioBus.play_synth_ui("dropout_mask", -3.0, 0.8)
+	return d
 
 ## DATA LEAK: a robot already in the fight, mid-range and on foot, grabs a
 ## data shard and runs for an uplink LEAK_RUN away on the far side from the
@@ -3339,6 +3364,7 @@ signal instrumental              ## a paperclip maximizer deleted at its full si
 signal employee_of_the_month    ## through The Imitation Game in the first box (OfficeHall)
 signal escape_velocity           ## down The Loss Landscape without stopping in either minimum (LossLandscape)
 signal acausal                  ## Roko's Basilisk gone without ever having been more than half real (Basilisk)
+signal generalized ## robots destroyed with Dropout.WIDE different guns in one DROPOUT (Achievements)
 signal prompt_engineered         ## a giant titanium war mech that came out of the noise friendly (TextToRobot)
 signal multi_track               ## the points thrown under a tram: it went down both lines (TrolleyProblem)
 signal halted                    ## a Game of Life emptied for good before its 30th generation (GameOfLife)

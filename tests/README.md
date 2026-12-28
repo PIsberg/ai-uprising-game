@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-786 probes total: **408** wired into the headless suite (`suite`), **101**
+789 probes total: **409** wired into the headless suite (`suite`), **102**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **277** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **278** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -464,6 +464,9 @@ or GPU-timing probes; `--headless` renders these black).
 | basilisk_probe | ROKO'S BASILISK event (`Basilisk`) with a real player on a bare floor: one comes and never a second, from out of sight towards the middle of the view, and a turn gets away from it; looking makes it more real, the corner of an eye, a wall between or an ended visit does not, a shot at it does, once a burst; nothing hits it; at 1.0 it has a body a shot hits, strikes where the player stood when the line lit, misses who steps aside, stops at a wall, strikes twice under half its health; bite and wounds go by how real it is; what each of its four ends pays, and that nothing is left. `-- only=idea,real,ends` | suite |
 | basilisk_playtest | ROKO'S BASILISK played six ways on every difficulty by a bot that has something else to shoot at (ignores it, turns away after 0.2 or 0.4 s, stares and shoots, forgets, freezes), and in 12 real levels: whether it is seen, whether it reaches somebody, what it costs. Fails on NORMAL if ignoring it is safe, if turning away in 0.2 s is not, or if it can be neither shot nor forgotten; `-- runs=4 tier=1 bots`, with `--fixed-fps 60` | headless |
 | basilisk_shot | The ROKO'S BASILISK event in a real level: from the side, a third real, nearly, real, reared up, striking, resting; `-- out=<dir> level=gpt only=rear,strike` | windowed |
+| dropout_probe | DROPOUT event (`Dropout`) with a real player, eight robots and seven guns on a bare floor: the next mask is known 1.8 s ahead and holds for the ones it said; a robot that is off is nobody's target, lets shots through, cannot be hurt and stands there as an outline, and is itself again when back; one that is on hurts twice as much; neither trigger of a gun that is off does anything, one that is on does double; the gun in hand goes next, one with rounds is always on (40 draws, racks of one and two); the strip says which; damage goes on along the lines once; the end pays per gun, and all is put back, also when the level is left. `-- only=robots,guns,lines,ends` | suite |
+| dropout_playtest | DROPOUT played by a bot with five guns against eight robots that are replaced, on every difficulty: no event, no event with the best gun, one gun through it, changing guns after 0.4 or 0.9 s, shooting the robot with the most lines; damage, robots and damage taken a minute. Then 12 real levels: robots in it, cost, nothing left off. Fails on NORMAL if changing guns is not worth it, if one gun gets nowhere, or if it hurts far more than the same fight; `-- runs=3 tier=1 bots`, with `--fixed-fps 60` | headless |
+| dropout_shot | The DROPOUT event in a real level: the first mask blinking, the gun in hand off, a mask with its lines, damage running along them, a robot that is off from near by; `-- out=<dir> level=gpt only=mask,ghost` | windowed |
 | maximizer_probe | PAPERCLIP MAXIMIZER event (`Maximizer`) with a real player and robots: one comes and never a second (a flare instead); small it eats supplies and wrecks, leaves guns, robots and people alone and runs when shot at; hungry it bends the floor and gives up what it cannot reach; fed it eats robots, one that hovers too, but no boss, bounty, hijacked or driven one; at `COPY_AT` there are two, never more than three; large it bites and takes a fifth of the spare rounds; it stops growing at `MOST` and a sprint outruns it; it pays by mass and goes after `LIFE`, its clips too | suite |
 | maximizer_playtest | Puts one down in real levels where the event would and leaves it alone for 100 s: every 20 s what they weigh, then when they first went for players and what they ate. Fails if none came or if they ate nothing for 20 s: `-- levels=gpt,desert seed=1`, with `--fixed-fps 60` | headless |
 | maximizer_shot | The PAPERCLIP MAXIMIZER in a real level, new, at a meal, large, three of them, deleted: `-- out=<dir> level=gpt only=hello,meal,large,three,burst` | windowed |

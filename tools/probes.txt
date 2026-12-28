@@ -672,3 +672,5 @@ res://tests/masquerade_probe.tscn
 res://tests/imitation_level_probe.tscn
 # Roko's Basilisk: what makes it real, what it does then, and its four ends.
 res://tests/basilisk_probe.tscn
+# DROPOUT: what is off, what counts double, the lines, and that all of it is put back.
+res://tests/dropout_probe.tscn

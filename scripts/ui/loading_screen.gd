@@ -35,6 +35,7 @@ const TIPS := [
 	"Sprinting and grappling drain STAMINA (the blue bar). Run it to empty and you're locked to a walk — and can't grapple — until it recovers, so pace your bursts instead of holding sprint.",
 	"Fire the grapple to rappel up to ledges, rooftops and high ground for the drop on the pack — it's fast, but it burns stamina, so don't dangle.",
 	"Land a shot in an enemy's head for a crit — big bonus damage and a HEADSHOT callout. Precision even charges your OVERLOAD faster.",
+	"During DROPOUT, what you do to one robot runs along its lines to the next. Shoot the one with the most lines.",
 	"Roko's Basilisk is only as real as you think it is. Looking at it is thinking.",
 	"On floor 42 nobody shoots at a robot. Wear the box, keep to the yellow line, and do not look about like a person.",
 	"The Loss Landscape is a function. Every way out of a local minimum costs height first; the saddle costs least.",

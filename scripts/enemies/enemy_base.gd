@@ -1347,6 +1347,9 @@ var gravity_scale: float = 1.0
 ## How much of its own pace it goes at; under 1 it shoots that much less often too. Whoever
 ## sets it puts it back (CrowdVote). A move a subclass makes by itself keeps its speed.
 var pace: float = 1.0
+## What its hits on a player count for (Player.modify_incoming_damage). Whoever sets it puts it
+## back (Dropout).
+var gain: float = 1.0
 
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
