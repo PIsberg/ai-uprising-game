@@ -45,11 +45,11 @@ probes take extra CLI args after `--` (e.g. `model_view_probe`,
 
 ## Probe index
 
-789 probes total: **409** wired into the headless suite (`suite`), **102**
+793 probes total: **411** wired into the headless suite (`suite`), **103**
 headless-capable but not wired in (`headless` — some print the `RESULT
 PASS`/`FAIL` convention and are strong candidates to add; others are
 report-only diagnostics/telemetry tools with their own print format and are
-intentionally not suite-shaped), **278** windowed-only (`windowed` — screenshot
+intentionally not suite-shaped), **279** windowed-only (`windowed` — screenshot
 or GPU-timing probes; `--headless` renders these black).
 
 | Probe | Verifies | Mode |
@@ -467,6 +467,10 @@ or GPU-timing probes; `--headless` renders these black).
 | dropout_probe | DROPOUT event (`Dropout`) with a real player, eight robots and seven guns on a bare floor: the next mask is known 1.8 s ahead and holds for the ones it said; a robot that is off is nobody's target, lets shots through, cannot be hurt and stands there as an outline, and is itself again when back; one that is on hurts twice as much; neither trigger of a gun that is off does anything, one that is on does double; the gun in hand goes next, one with rounds is always on (40 draws, racks of one and two); the strip says which; damage goes on along the lines once; the end pays per gun, and all is put back, also when the level is left. `-- only=robots,guns,lines,ends` | suite |
 | dropout_playtest | DROPOUT played by a bot with five guns against eight robots that are replaced, on every difficulty: no event, no event with the best gun, one gun through it, changing guns after 0.4 or 0.9 s, shooting the robot with the most lines; damage, robots and damage taken a minute. Then 12 real levels: robots in it, cost, nothing left off. Fails on NORMAL if changing guns is not worth it, if one gun gets nowhere, or if it hurts far more than the same fight; `-- runs=3 tier=1 bots`, with `--fixed-fps 60` | headless |
 | dropout_shot | The DROPOUT event in a real level: the first mask blinking, the gun in hand off, a mask with its lines, damage running along them, a robot that is off from near by; `-- out=<dir> level=gpt only=mask,ghost` | windowed |
+| dilemma_rules_probe | The rules of the PRISONER'S DILEMMA event (`DilemmaRules`): the four payoffs make it a dilemma, each of the seven ways to play answers four histories as it should, and a round robin of 200 rounds comes out as it did for Axelrod (TIT FOR TAT never gets more than whom it plays, and more than ALWAYS DEFECT over all) | suite |
+| dilemma_probe | The PRISONER'S DILEMMA event (`PrisonersDilemma`) with a real player on a bare floor: four places in sight, a supply flare without room; the robots fit behind the bars, are nobody's target and cannot be hurt; a player's hit on a cell is a betrayal, a robot's is not; what each of the four outcomes does; an answer goes by the bells before; a bell without a witness does not count; who leaves as a friend, what the others have left, what it pays, the achievement, and a level left in the middle. `-- only=room,cells,bells,ends` | suite |
+| dilemma_playtest | The PRISONER'S DILEMMA by its rules alone: five ways to play it over 2000 draws on every difficulty (points, health lost and won, friends), then how many places in 12 levels have room and what the search costs. Fails if shooting everybody or never answering is as good as reading them, or if few places have room; `-- rules` without the levels, with `--fixed-fps 60` | headless |
+| dilemma_shot | The PRISONER'S DILEMMA event in a real level: the four cells, one that has been shot, a bell with one that talks, the strips after six bells, the cells open; `-- out=<dir> level=gpt only=cells,strips` | windowed |
 | maximizer_probe | PAPERCLIP MAXIMIZER event (`Maximizer`) with a real player and robots: one comes and never a second (a flare instead); small it eats supplies and wrecks, leaves guns, robots and people alone and runs when shot at; hungry it bends the floor and gives up what it cannot reach; fed it eats robots, one that hovers too, but no boss, bounty, hijacked or driven one; at `COPY_AT` there are two, never more than three; large it bites and takes a fifth of the spare rounds; it stops growing at `MOST` and a sprint outruns it; it pays by mass and goes after `LIFE`, its clips too | suite |
 | maximizer_playtest | Puts one down in real levels where the event would and leaves it alone for 100 s: every 20 s what they weigh, then when they first went for players and what they ate. Fails if none came or if they ate nothing for 20 s: `-- levels=gpt,desert seed=1`, with `--fixed-fps 60` | headless |
 | maximizer_shot | The PAPERCLIP MAXIMIZER in a real level, new, at a meal, large, three of them, deleted: `-- out=<dir> level=gpt only=hello,meal,large,three,burst` | windowed |

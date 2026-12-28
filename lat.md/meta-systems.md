@@ -70,7 +70,7 @@ A local playtest recorder (`scripts/autoload/telemetry.gd`, autoload `Telemetry`
 
 ## Achievements
 <!-- lat: { "require-code-mention": true } -->
-Sixty-six local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
+Sixty-seven local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
 
 * **Defs:** `Achievements.DEFS` (id, title, desc, optional `count`); lifetime counters (`COUNTERS`: kills 500, executions 10, bounties 5, robots under the hand 10) unlock at their target.
 * **Signals:** besides the existing combat ones, GameState emits `robot_hijacked`, `network_breached`, `ending_recorded`, `uprising_closed` and `daily_completed` for them.
@@ -195,6 +195,17 @@ A skirmish event (`GameState._event_dropout`): every `PERIOD` s a random share o
 * **A gun that is off** (`Weapon.dropped`) has two dead triggers (`Weapon.is_off`); the others have a `worth` of `WORTH`. The gun in hand goes next if it is on, and one with rounds in it always stays on. `HUD._mark_cell` writes it on the strip, `Panel2` under the crosshair.
 * After `MASKS` it is TEST TIME: all is put back (`_all_back`, also on leaving the tree) and each gun that destroyed something pays `PAY`; `WIDE` of them fire `GameState.generalized`.
 * `tests/dropout_probe`, `tests/dropout_playtest` (six ways to play it, and 12 real levels), `tests/dropout_shot`.
+
+## Prisoner's Dilemma
+<!-- lat: { "require-code-mention": true } -->
+A skirmish event (`GameState._event_dilemma`): four robots in four cells play the iterated prisoner's dilemma with the player, a round to each bell (`PrisonersDilemma`, rules in `DilemmaRules`).
+
+* `find` looks for four places `APART` m from each other within 150 degrees, in sight of the player, starting where they look; with fewer it is a supply flare.
+* **The draw**: always one TIT FOR TAT and one ALWAYS DEFECT, and two of the five others. The number of bells is drawn from `BELLS` and nobody is told.
+* **A bell** (`_ring`): a cell that was shot since the last one was betrayed. Both quiet: `HEAL` and rounds for the gun in hand. A robot that talks shoots its `witness`: `HURT_QUIET` if the player was quiet, `HURT_BOTH` if not. A betrayal costs the robot `COSTS` of its health, down to `LEAST`. Without a witness the bell does not count for that cell.
+* **What shows**: every cell has a strip of its moves over the player's, and so has the panel on the right (`Sheet`).
+* **The last bell** (`_open`): whoever was quiet and was not shot at that bell is hijacked for `ALLY` s without a charge, the others are common robots; `PAY` for each of the player's points; the names of the ways are shown. With all but ALWAYS DEFECT as friends `GameState.cooperated` fires. Taken away before that, it leaves four common robots.
+* `tests/dilemma_rules_probe`, `tests/dilemma_probe`, `tests/dilemma_playtest` (five ways to play it over 2000 draws, and the room in 12 levels), `tests/dilemma_shot`.
 
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).

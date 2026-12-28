@@ -33,6 +33,7 @@ const DEFS := {
 	"instrumental": {"title": "INSTRUMENTAL CONVERGENCE", "desc": "Let a paperclip maximizer grow to its full size, then delete it."},
 	"halted": {"title": "HALTING PROBLEM", "desc": "Empty the board of a Game of Life for good before its 30th generation."},
 	"multi_track": {"title": "MULTI-TRACK DRIFTING", "desc": "Shoot the lever while the trolley is halfway over the switch."},
+	"cooperated": {"title": "THE EVOLUTION OF COOPERATION", "desc": "Leave a Prisoner's Dilemma with every prisoner that can be trusted on your side."},
 	"generalized": {"title": "GENERALIZATION", "desc": "Destroy robots with four different guns during one DROPOUT."},
 	"acausal": {"title": "ACAUSAL TRADE", "desc": "Let Roko's Basilisk pass without it ever being more than half real."},
 	"prompt_engineer": {"title": "PROMPT ENGINEER", "desc": "Have a giant titanium war mech come out of the noise friendly."},
@@ -114,6 +115,7 @@ func _ready() -> void:
 	GameState.halted.connect(func(): unlock("halted"))
 	GameState.escape_velocity.connect(func(): unlock("escape_velocity"))
 	GameState.employee_of_the_month.connect(func(): unlock("employee_of_the_month"))
+	GameState.cooperated.connect(func(): unlock("cooperated"))
 	GameState.generalized.connect(func(): unlock("generalized"))
 	GameState.acausal.connect(func(): unlock("acausal"))
 	GameState.prompt_engineered.connect(func(): unlock("prompt_engineer"))

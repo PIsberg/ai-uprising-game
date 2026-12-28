@@ -1133,14 +1133,14 @@ var _surge_t: float = 0.0 ## grid surge seconds left (double ultimate gain)
 ## between two different events for POLL_TIME (votes tick in every POLL_TICK, the
 ## feed draws the tally) and the leader runs. The poll clock only runs while
 ## PLAYING. tests/chat_poll_probe.
-const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt", "basilisk", "dropout"]
+const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt", "basilisk", "dropout", "dilemma"]
 const EVENT_TITLES := {
 	"assassin": "ASSASSIN CONTRACT", "supply": "SUPPLY FLARE", "surge": "GRID SURGE",
 	"hallucination": "MODEL HALLUCINATION", "leak": "DATA LEAK",
 	"orbital": "ORBITAL STRIKE", "clone": "BEHAVIOUR CLONE", "rogue": "ROGUE FORK",
 	"maximizer": "PAPERCLIP MAXIMIZER", "life": "GAME OF LIFE",
 	"trolley": "TROLLEY PROBLEM", "prompt": "TEXT TO ROBOT", "basilisk": "ROKO'S BASILISK",
-	"dropout": "DROPOUT",
+	"dropout": "DROPOUT", "dilemma": "PRISONER'S DILEMMA",
 }
 const POLL_TIME := 8.0
 const POLL_TICK := 0.5
@@ -1208,6 +1208,7 @@ func _run_event(id: String) -> void:
 		"prompt": _event_prompt()
 		"basilisk": _event_basilisk()
 		"dropout": _event_dropout()
+		"dilemma": _event_dilemma()
 
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
@@ -1542,6 +1543,34 @@ func _event_dropout() -> Dropout:
 			scene.add_child(e)
 	skirmish_event.emit("DROPOUT", "Every few seconds a random share of the robots and of your guns is switched off. What is left counts double.")
 	AudioBus.play_synth_ui("dropout_mask", -3.0, 0.8)
+	return d
+
+## PRISONER'S DILEMMA: four robots in four cells, each with its own way of answering whether it
+## is shot or not. It needs four places in sight of the player; with none, or with one already
+## there, it is a SUPPLY FLARE.
+func _event_dilemma() -> PrisonersDilemma:
+	var scene := get_tree().current_scene
+	var ps := living_players()
+	if scene == null or ps.is_empty():
+		return null
+	var p := ps[0]
+	var world := p.get_world_3d()
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			p.global_position + Vector3.UP * 0.5, p.global_position + Vector3.DOWN * 3.0, 1))
+	var taken: Array[Vector3] = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		taken.append((e as Node3D).global_position)
+	var spots: Array[Vector3] = []
+	if not hit.is_empty() and not get_tree().has_group("prisoners_dilemma"):
+		spots = PrisonersDilemma.find(world, hit["position"], -p.global_basis.z, taken)
+	if spots.is_empty():
+		_event_supply_flare()
+		return null
+	var d := PrisonersDilemma.new()
+	d.spots = spots
+	scene.add_child(d)
+	skirmish_event.emit("PRISONER'S DILEMMA", "Four robots, four cells, one bell. Shoot one and you have betrayed it. Whoever you were both quiet with at the last bell leaves on your side.")
+	AudioBus.play_synth_ui("cell_open", -5.0, 0.8)
 	return d
 
 ## DATA LEAK: a robot already in the fight, mid-range and on foot, grabs a
@@ -3364,6 +3393,7 @@ signal instrumental              ## a paperclip maximizer deleted at its full si
 signal employee_of_the_month    ## through The Imitation Game in the first box (OfficeHall)
 signal escape_velocity           ## down The Loss Landscape without stopping in either minimum (LossLandscape)
 signal acausal                  ## Roko's Basilisk gone without ever having been more than half real (Basilisk)
+signal cooperated ## every prisoner that can be trusted left on the player's side (PrisonersDilemma)
 signal generalized ## robots destroyed with Dropout.WIDE different guns in one DROPOUT (Achievements)
 signal prompt_engineered         ## a giant titanium war mech that came out of the noise friendly (TextToRobot)
 signal multi_track               ## the points thrown under a tram: it went down both lines (TrolleyProblem)

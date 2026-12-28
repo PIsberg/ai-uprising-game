@@ -158,6 +158,10 @@ func _register_jobs() -> void:
 	_job("basilisk_rattle", _basilisk_rattle.bind(0.95))
 	_job("basilisk_bite", _basilisk_bite.bind(0.45))
 	_job("dropout_next", _dropout_next.bind(0.24))
+	_job("cell_bell", _cell_bell.bind(1.1))
+	_job("cell_told", _cell_told.bind(0.22))
+	_job("cell_talks", _cell_talks.bind(0.3))
+	_job("cell_open", _cell_open.bind(0.9))
 	_job("dropout_mask", _dropout_mask.bind(0.75))
 	_job("go_37", _pad_swell.bind(1.6, [220.0, 277.18, 329.63, 415.3]))
 	_job("go_78", _pad_swell.bind(1.8, [261.63, 392.0, 523.25, 783.99]))
@@ -1726,6 +1730,63 @@ func _basilisk_hiss(duration: float) -> AudioStreamWAV:
 		band = (lp - hp) * (0.75 + 0.25 * sin(TAU * (23.0 - 9.0 * u) * t))
 		var env := pow(sin(PI * pow(u, 0.6)), 1.4)
 		_write(bytes, i, tanh((band * 1.5 + 0.12 * sin(TAU * 58.0 * t)) * env) * 0.6)
+	return _to_stream(bytes)
+
+## A bell in a corridor: five partials that are not in tune, and the first one twice.
+func _cell_bell(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: float in [0.0, 0.13]:
+			if t >= k:
+				var u := t - k
+				s += (sin(TAU * 620.0 * u) * exp(-u * 4.5) + 0.6 * sin(TAU * 1488.0 * u) * exp(-u * 8.0)
+						+ 0.4 * sin(TAU * 2356.0 * u) * exp(-u * 13.0) + 0.3 * sin(TAU * 311.0 * u) * exp(-u * 3.4)) * minf(1.0, u * 900.0)
+		_write(bytes, i, tanh(s * 0.7) * 0.5)
+	return _to_stream(bytes)
+
+## A shot against the bars.
+func _cell_told(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := sin(TAU * 1720.0 * t) * exp(-t * 26.0) + 0.7 * sin(TAU * 2890.0 * t) * exp(-t * 40.0) + (rng.randf() - 0.5) * exp(-t * 160.0)
+		_write(bytes, i, tanh(s) * 0.45)
+	return _to_stream(bytes)
+
+## One of them talks: a crack and a falling tone.
+func _cell_talks(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph += TAU * (1500.0 * exp(-t * 11.0) + 160.0) / SR
+		var s := sin(ph) * exp(-t * 9.0) + (rng.randf() * 2.0 - 1.0) * exp(-t * 48.0) * 0.9
+		_write(bytes, i, tanh(s * 1.4) * 0.55)
+	return _to_stream(bytes)
+
+## A bolt, and a heavy door that runs along its rail.
+func _cell_open(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var s := (sin(TAU * 190.0 * t) + 0.5 * sin(TAU * 747.0 * t)) * exp(-t * 28.0)
+		lp += ((rng.randf() * 2.0 - 1.0) - lp) * 0.12
+		if t > 0.12 and t < duration - 0.12:
+			s += lp * (1.1 + 0.4 * sin(TAU * 17.0 * t))
+		var u := t - (duration - 0.12)
+		if u > 0.0:
+			s += (sin(TAU * 92.0 * u) + 0.4 * (rng.randf() - 0.5)) * exp(-u * 34.0) * 1.3
+		_write(bytes, i, tanh(s) * 0.55)
 	return _to_stream(bytes)
 
 ## Two relays pull in: something is about to be switched.
