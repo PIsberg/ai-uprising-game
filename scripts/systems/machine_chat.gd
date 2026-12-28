@@ -1,3 +1,4 @@
+# @lat: [[meta-systems#Machine Feed]]
 class_name MachineChat
 extends RefCounted
 ## What the robot audience of the MACHINE FEED says (MachineFeed posts it). One

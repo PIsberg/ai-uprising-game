@@ -1,3 +1,4 @@
+# @lat: [[enemies#Hit Shell]]
 class_name HitShell
 extends StaticBody3D
 ## The parts of a robot that stand outside its movement capsule, made solid to

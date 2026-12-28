@@ -63,6 +63,12 @@ tools/changelog_record.sh <ref> build/changelog/<slug>/clips/after_shotgun.mp4 g
 godot --headless --path . --script res://tools/remote_profile.gd -- scene=res://tests/enemy_cost_probe.tscn warmup=1 capture=30 "args=types=android"
 ```
 
+## Before changing a system
+
+Before changing a system, read the `lat.md` section its `# @lat:` header links to. Update that section in the same change, and run `npx --no-install lat check` before pushing.
+
+`npx --no-install lat section "<file>#<Section>"` prints one section with what links to it, `npx --no-install lat refs "<file>#<Section>"` the code that belongs to it. A script without a header has no section yet: `lat.md/lat.md` lists the files, and a new system gets a section and a header in the same change.
+
 ## Verification philosophy
 
 **Build it, prove it headlessly.** Every feature ships with a probe in `tests/` (a `.gd` + `.tscn` pair) that asserts behavior and prints `RESULT PASS`; the suite runners also fail a probe that logged any `SCRIPT ERROR` (a runtime error silently skips the rest of its coroutine). Logic probes run headless; screenshot/`save_png` probes (`*_shot`, `*_screenshot`, `boot_probe`, `dismember_probe`, …) need a window and are excluded from `run_tests.sh`. Add new logic probes to `tools/probes.txt` (the single list both runners read) and mark them `suite` in `tests/README.md`; `tools/check_suite_manifest.py` fails CI if the two disagree, or if the per-mode counts in the sentence above that table no longer match the rows.

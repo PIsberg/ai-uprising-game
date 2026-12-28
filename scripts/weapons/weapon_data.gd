@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Resources]]
 class_name WeaponData
 extends Resource
 

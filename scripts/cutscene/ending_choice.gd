@@ -1,3 +1,4 @@
+# @lat: [[meta-systems#Story Thread]]
 class_name EndingChoice
 extends CanvasLayer
 ## The finale's choice: ARCHON is down but its last spark still runs, and the

@@ -1,3 +1,4 @@
+# @lat: [[enemies#Archetype Roster]]
 class_name Attention
 extends RefCounted
 ## Whether an ATTENTION HEAD (enemy_attention.gd) has the player in its gaze.

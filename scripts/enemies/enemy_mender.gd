@@ -1,3 +1,4 @@
+# @lat: [[enemies#AEGIS Shield Drone]]
 class_name EnemyMender
 extends EnemyBase
 ## MENDER — a support flyer that never shoots at you. It hangs back, finds the

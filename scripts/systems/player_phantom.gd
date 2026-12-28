@@ -1,3 +1,4 @@
+# @lat: [[enemies#Collisions and Hijacking]]
 class_name PlayerPhantom
 extends StaticBody3D
 ## A hallucinated human: the MODEL HALLUCINATION skirmish event's decoy. The

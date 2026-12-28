@@ -1,3 +1,4 @@
+# @lat: [[enemies#Archetype Roster]]
 class_name EnemyDog
 extends EnemyBase
 ## K-9 HUNTER — a four-legged robot attack-hound. Very fast, hunts in packs,

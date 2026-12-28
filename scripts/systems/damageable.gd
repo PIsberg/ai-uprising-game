@@ -1,3 +1,5 @@
+# @lat: [[enemies#Collisions and Hijacking]]
+# @lat: [[weapons#Damage Matchups]]
 class_name Damageable
 extends Node
 

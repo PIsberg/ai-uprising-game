@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name SiegeFx
 extends SignatureFx
 ## The SIEGE Chaingun's signature: the GUNNER's arm gun, firing in your hands the

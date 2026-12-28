@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name ArcCoilFx
 extends SignatureFx
 ## The CL-3 Arc Coil's signature: a capacitor gun you can read. Three amber

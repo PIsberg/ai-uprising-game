@@ -1,3 +1,4 @@
+# @lat: [[level-system#The Training Loop]]
 class_name BoxSet
 extends Node3D
 ## A stage built from boxes in code (DarkHall, SchoolHall, ForgetfulWorld): every drawn box of one

@@ -1,3 +1,4 @@
+# @lat: [[level-system#The Gene Pool]]
 class_name GeneShow
 extends Node3D
 ## The parents of the next wave of Last Stand (GenePool), put up over the supply point between

@@ -1,3 +1,4 @@
+# @lat: [[level-system#Hazards and Objectives]]
 class_name BlastPush
 extends RefCounted
 ## Explosions throw robots. A grenade or splash round the PLAYER set off tosses

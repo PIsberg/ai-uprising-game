@@ -1,3 +1,4 @@
+# @lat: [[meta-systems#Story Thread]]
 extends Control
 ## A per-level motion-comic briefing that displays a custom 2D illustration
 ## setting the mood, layers pulsing glow/laser effects on robot eyes and cores,

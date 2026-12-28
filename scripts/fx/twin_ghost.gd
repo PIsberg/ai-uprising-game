@@ -1,3 +1,4 @@
+# @lat: [[enemies#Entangled Pairs]]
 class_name TwinGhost
 extends Node3D
 ## Where one half of an Entangled pair went down, while the other is rebuilding it:

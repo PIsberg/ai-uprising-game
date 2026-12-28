@@ -1,3 +1,4 @@
+# @lat: [[level-system#The Paper Round]]
 class_name PaperRound
 extends Node3D
 ## Maple Grove (levels suburb and suburb_boss, def key `paper_round`). Its houses are smart homes,

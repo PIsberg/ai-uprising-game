@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name ArcBolt
 extends Node3D
 ## A jagged electric arc drawn as a chain of thin glowing box segments, not an

@@ -1,3 +1,4 @@
+# @lat: [[enemies#Enemy Base State Machine]]
 class_name BossStunStrip
 extends Control
 ## The strip under a boss's health bar. Cyan and emptying while the boss is

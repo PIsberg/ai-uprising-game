@@ -1,3 +1,4 @@
+# @lat: [[enemies#Archetype Roster]]
 class_name EnemySeeker
 extends EnemyBase
 ## A fast, fragile kamikaze flyer. It doesn't shoot: it closes at the player's

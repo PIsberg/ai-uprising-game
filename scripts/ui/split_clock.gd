@@ -1,3 +1,5 @@
+# @lat: [[level-system#The Training Loop]]
+# @lat: [[level-system#Cold Fronts]]
 class_name SplitClock
 extends CanvasLayer
 ## A clock for each player in the middle of their half of the screen, above the

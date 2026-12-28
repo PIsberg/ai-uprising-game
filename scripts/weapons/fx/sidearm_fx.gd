@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name SidearmFx
 extends SignatureFx
 ## The M9 Sidearm's signature: a crack, not a boom. Its round is a short, fast

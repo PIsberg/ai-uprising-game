@@ -1,3 +1,4 @@
+# @lat: [[enemies#Archetype Roster]]
 class_name EnemyBrute
 extends EnemyBase
 ## A heavy, slow shielded brute. Its big frontal slab soaks ~90% of damage from

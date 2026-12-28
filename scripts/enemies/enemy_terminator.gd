@@ -1,3 +1,4 @@
+# @lat: [[level-system#Tool Use]]
 class_name EnemyTerminator
 extends EnemyBase
 ## Boss mech built around an imported glTF model (combat_robot.glb, a bipedal

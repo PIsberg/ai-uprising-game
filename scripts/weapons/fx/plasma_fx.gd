@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name PlasmaFx
 extends SignatureFx
 ## The PL-1 Plasma Launcher's signature: a round that is alive. In flight two

@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name PulseRifleFx
 extends SignatureFx
 ## The AR-7 Pulse Rifle's signature: a belt-fed rhythm. Every third round is a

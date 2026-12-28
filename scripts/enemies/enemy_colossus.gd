@@ -1,3 +1,4 @@
+# @lat: [[level-system#One Stone]]
 class_name EnemyColossus
 extends EnemyBase
 ## Gigantic suburban mega-boss — a ~10 m biped war-machine that towers over the

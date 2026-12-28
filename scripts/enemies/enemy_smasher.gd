@@ -1,3 +1,5 @@
+# @lat: [[level-system#Fewer Bits]]
+# @lat: [[enemies#Archetype Roster]]
 class_name EnemySmasher
 extends EnemyBase
 ## BEHEMOTH-X — a colossal humanoid war-mech (the poster machine): towering steel

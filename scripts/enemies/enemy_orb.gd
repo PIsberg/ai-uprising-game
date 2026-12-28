@@ -1,3 +1,4 @@
+# @lat: [[level-system#The Loss Landscape]]
 class_name EnemyOrb
 extends EnemyDog
 ## MOLTEN ORB — a spherical crusher wheel: black armour treads wrapped around a

@@ -1,3 +1,5 @@
+# @lat: [[weapons#Alt-Fire]]
+# @lat: [[level-system#The Hole in the Yard]]
 class_name Projectile
 extends Area3D
 

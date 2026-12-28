@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name OmegaFx
 extends SignatureFx
 ## The OMEGA-X Annihilator's signature: firing a small sun. On the trigger a

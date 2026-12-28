@@ -1,3 +1,4 @@
+# @lat: [[meta-systems#3D Enemy Codex]]
 extends Node3D
 ## The bestiary. Inherits the old briefing's "showcase a live enemy" idea but as a
 ## browsable, one-at-a-time reference: a slowly turning 3D model of the selected

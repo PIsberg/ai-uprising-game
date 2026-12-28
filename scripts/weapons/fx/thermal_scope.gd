@@ -1,3 +1,4 @@
+# @lat: [[weapons#Alt-Fire]]
 class_name ThermalScope
 extends Node3D
 ## The MK-VII Longshot's thermal scope (#533). Its PUNCH-THROUGH slug crosses two

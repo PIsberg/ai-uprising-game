@@ -1,3 +1,4 @@
+# @lat: [[level-system#Temperature]]
 class_name TemperatureBar
 extends Control
 ## The forge's temperature as a player sees it: the slider of a model's playground, with the two

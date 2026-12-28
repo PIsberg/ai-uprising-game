@@ -1,3 +1,5 @@
+# @lat: [[weapons#Weapon Resources]]
+# @lat: [[weapons#Alt-Fire]]
 class_name Weapon
 extends Node3D
 

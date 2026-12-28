@@ -1,3 +1,4 @@
+# @lat: [[level-system#The Paper Round]]
 class_name SmartHome
 extends Node3D
 ## One house of Maple Grove (PaperRound). It has an eye by the door, a lawn with sprinklers and

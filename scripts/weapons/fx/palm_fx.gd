@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name PalmFx
 extends SignatureFx
 ## The PALM Cannon's signature: the gun is a stilt MECH's hand, and it fires like

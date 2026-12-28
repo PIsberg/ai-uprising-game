@@ -1,3 +1,4 @@
+# @lat: [[level-system#The Hall of Solved Games]]
 class_name ChessRules
 extends RefCounted
 ## The rules DeepBlue plays by, and the machine that plays them: which squares a piece

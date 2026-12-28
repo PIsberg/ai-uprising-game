@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name SwarmFx
 extends SignatureFx
 ## The SW-7 Swarm Launcher's signature: a swarm, not three rockets. Each

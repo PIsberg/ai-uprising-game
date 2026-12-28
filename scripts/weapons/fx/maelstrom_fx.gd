@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name MaelstromFx
 extends SignatureFx
 ## The .50 Maelstrom's signature: a hand cannon. Its round is a long, fat,

@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name TeslaFx
 extends SignatureFx
 ## The VK-7 Tesla Projector's signature: you can see it cook. While the beam

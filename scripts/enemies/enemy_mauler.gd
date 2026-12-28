@@ -1,3 +1,4 @@
+# @lat: [[enemies#Archetype Roster]]
 class_name EnemyMauler
 extends EnemyBase
 ## Heavy melee brawler: closes in and slams with both fists. Slow but very tough.

@@ -1,3 +1,4 @@
+# @lat: [[level-system#The World Model]]
 class_name GiantPointer
 extends Node3D
 ## The OVERSEER's mouse (WorldModel). It has a model of the level and a pointer to use it with, and

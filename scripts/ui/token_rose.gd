@@ -1,3 +1,4 @@
+# @lat: [[level-system#Autocomplete]]
 class_name TokenRose
 extends Control
 ## What the Foundry thinks you do next, round the crosshair (NextToken): four arcs, one for
