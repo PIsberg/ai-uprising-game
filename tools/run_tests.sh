@@ -57,7 +57,9 @@ for p in "${PROBES[@]}"; do
       echo "FAIL  $p  (exit $rc)"
     fi
     # The cause first: script errors are what a dead-before-RESULT probe hides.
-    grep -E "SCRIPT ERROR|ERROR:|Parse Error" <<<"$out" | head -n 10 | sed "s/^/      /"
+    # With the line under each script error, which says where: ten times "Trying to assign
+    # invalid previously freed instance." did not.
+    grep -E -A1 "SCRIPT ERROR|ERROR:|Parse Error" <<<"$out" | grep -v "^--$" | awk '!seen[$0]++' | head -n 14 | sed "s/^/      /"
     # Then the checks that failed. A probe prints them as it goes, so a long one
     # buries them under later output: brute_rush_levels_probe went red in CI with
     # its one failing line above the 20-line tail, and the run could not be read.

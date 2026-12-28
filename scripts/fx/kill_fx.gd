@@ -201,9 +201,9 @@ static func swap_to_dissolve(root: Node, edge: Color, height_bias: float, noise_
 ## the world-height band a height_bias wipe runs over when `y_band` is given.
 static func set_dissolve(rec: Dictionary, v: float, y_band := Vector2.INF) -> void:
 	for r in rec.get("saved", []):
-		var mi: MeshInstance3D = r["mi"]
-		if not is_instance_valid(mi):
+		if not is_instance_valid(r["mi"]): # asked before it goes into a typed variable, which a freed one may not
 			continue
+		var mi: MeshInstance3D = r["mi"]
 		mi.set_instance_shader_parameter("dissolve", v)
 		if y_band != Vector2.INF:
 			mi.set_instance_shader_parameter("y_lo", y_band.x)
@@ -212,9 +212,9 @@ static func set_dissolve(rec: Dictionary, v: float, y_band := Vector2.INF) -> vo
 ## Puts back every material and glow a swap_to_dissolve record replaced.
 static func restore_dissolve(rec: Dictionary) -> void:
 	for r in rec.get("saved", []):
-		var mi: MeshInstance3D = r["mi"]
-		if not is_instance_valid(mi):
+		if not is_instance_valid(r["mi"]): # asked before it goes into a typed variable, which a freed one may not
 			continue
+		var mi: MeshInstance3D = r["mi"]
 		var surf: Array = r["surfaces"]
 		for s in surf.size():
 			mi.set_surface_override_material(s, surf[s])

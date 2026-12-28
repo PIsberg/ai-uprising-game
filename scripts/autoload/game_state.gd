@@ -1214,6 +1214,10 @@ func _run_event(id: String) -> void:
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
 func _events_allowed_here() -> bool:
+	# Nobody said which level this is (a probe that loads the scene itself, F6 in the editor): it
+	# may be one of those below.
+	if current_level_path == "":
+		return false
 	if is_boss_scene(current_level_path):
 		return false
 	# A boss stage inside a level that has none (TwinDebate): the same, while it lasts.

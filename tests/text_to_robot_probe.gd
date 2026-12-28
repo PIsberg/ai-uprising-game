@@ -267,6 +267,24 @@ func _robots() -> void:
 	await _frames(2)
 	_check(is_instance_valid(e) and is_same(e.driver, null), "a sleeper is let go when the event is taken away")
 
+	# Lava, a fall or the end of the level takes the robot while it still forms, and then the
+	# event. Whatever touches one of its meshes after that is a SCRIPT ERROR, which fails the probe.
+	for event_too in [false, true]:
+		await _fresh()
+		_t._t = 1000.0
+		await _until(func() -> bool: return _t.ph == TextToRobot.Ph.FORM, 3.0)
+		await _frames(6)
+		_check(_t.ph == TextToRobot.Ph.FORM and is_instance_valid(_t.robot) and not _t._swap.is_empty(), "one is forming")
+		_t.robot.free()
+		if event_too:
+			_t.free()
+			await _frames(3)
+			_check(get_tree().get_nodes_in_group("text_to_robot").is_empty(), "its robot gone, the event goes as well")
+		else:
+			var over := [false]
+			_t.ended.connect(func() -> void: over[0] = true)
+			_check(await _until(func() -> bool: return over[0], 4.0), "its robot gone while it forms, the event ends")
+
 func _ready() -> void:
 	seed(5)
 	GameState.difficulty = 1

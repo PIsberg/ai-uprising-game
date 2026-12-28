@@ -52,7 +52,11 @@ foreach ($p in $probes) {
     elseif ($timedOut) { Write-Host "FAIL  $p  (timed out after ${ProbeTimeout}s - no RESULT line)" }
     else { Write-Host "FAIL  $p  (exit $($proc.ExitCode))" }
     $lines = $out -split "`r?`n"
-    $lines | Where-Object { $_ -match "SCRIPT ERROR|ERROR:|Parse Error" } | Select-Object -First 10 | ForEach-Object { Write-Host "      $_" }
+    # With the line under each script error, which says where (see run_tests.sh); each once.
+    $errs = for ($i = 0; $i -lt $lines.Count; $i++) {
+      if ($lines[$i] -match "SCRIPT ERROR|ERROR:|Parse Error") { $lines[$i]; if ($i + 1 -lt $lines.Count) { $lines[$i + 1] } }
+    }
+    $errs | Select-Object -Unique | Select-Object -First 14 | ForEach-Object { Write-Host "      $_" }
     # Then the checks that failed: a long probe buries them above the tail (see run_tests.sh).
     $lines | Where-Object { $_ -cmatch "^ *FAIL " } | Select-Object -First 20 | ForEach-Object { Write-Host "      $_" }
     Write-Host "      --- last 20 lines ---"
