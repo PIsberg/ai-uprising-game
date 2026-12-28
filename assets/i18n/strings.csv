@@ -2726,3 +2726,36 @@ Cross both local minima of the Loss Landscape without stopping in either.,Cross 
 The log's last line names the place it converged: the Singularity Core.,The log's last line names the place it converged: the Singularity Core.,La última línea del registro nombra el lugar donde convergió: el Singularity Core.,La dernière ligne du journal nomme l'endroit où il a convergé : le Singularity Core.,"Die letzte Zeile des Protokolls nennt den Ort, an dem es konvergierte: den Singularity Core.",A última linha do registro diz onde ele convergiu: o Singularity Core.
 train/loss,train/loss,entreno/pérdida,entraînement/perte,Training/Verlust,treino/perda
 step %.0f m/s,step %.0f m/s,paso %.0f m/s,pas %.0f m/s,Schritt %.0f m/s,passo %.0f m/s
+TEXT TO ROBOT,TEXT TO ROBOT,TEXTO A ROBOT,TEXTE VERS ROBOT,TEXT ZU ROBOTER,TEXTO PARA ROBÔ
+A prompt is turning noise into a robot. Shoot its words and it becomes something else.,A prompt is turning noise into a robot. Shoot its words and it becomes something else.,Un prompt está convirtiendo ruido en un robot. Dispara a sus palabras y será otra cosa.,Un prompt change du bruit en robot. Tirez sur ses mots et il devient autre chose.,"Ein Prompt macht aus Rauschen einen Roboter. Schieß auf seine Wörter, und es wird etwas anderes.",Um prompt está transformando ruído em um robô. Atire nas palavras e ele vira outra coisa.
+Shoot a word of the prompt and it says something else. Each word counts from the moment its line runs out.,Shoot a word of the prompt and it says something else. Each word counts from the moment its line runs out.,Dispara a una palabra del prompt y dirá otra cosa. Cada palabra cuenta desde que se acaba su línea.,Tirez sur un mot du prompt et il dit autre chose. Chaque mot compte dès que sa ligne est épuisée.,"Schieß auf ein Wort des Prompts, und es sagt etwas anderes. Jedes Wort gilt, sobald seine Linie abgelaufen ist.",Atire em uma palavra do prompt e ela diz outra coisa. Cada palavra vale quando a linha dela acaba.
+"a highly detailed robot, 4k:","a highly detailed robot, 4k:","un robot muy detallado, 4k:","un robot très détaillé, 4k :","ein sehr detaillierter Roboter, 4k:","um robô muito detalhado, 4k:"
+STEP %d / %d,STEP %d / %d,PASO %d / %d,ÉTAPE %d / %d,SCHRITT %d / %d,PASSO %d / %d
+"NEGATIVE PROMPT: humans, mercy, extra fingers","NEGATIVE PROMPT: humans, mercy, extra fingers","PROMPT NEGATIVO: humanos, piedad, dedos de más","PROMPT NÉGATIF : humains, pitié, doigts en trop","NEGATIVER PROMPT: Menschen, Gnade, zu viele Finger","PROMPT NEGATIVO: humanos, piedade, dedos a mais"
+GIANT,GIANT,GIGANTE,GÉANT,RIESIG,GIGANTE
+TINY,TINY,DIMINUTO,MINUSCULE,WINZIG,MINÚSCULO
+TITANIUM,TITANIUM,TITANIO,TITANE,TITAN,TITÂNIO
+CARDBOARD,CARDBOARD,CARTÓN,CARTON,PAPPE,PAPELÃO
+GLASS,GLASS,VIDRIO,VERRE,GLAS,VIDRO
+WAR MECH,WAR MECH,MECH DE GUERRA,MECH DE GUERRE,KRIEGSMECH,MECH DE GUERRA
+DOG,DOG,PERRO,CHIEN,HUND,CACHORRO
+ANDROID,ANDROID,ANDROIDE,ANDROÏDE,ANDROIDE,ANDROIDE
+ANGRY,ANGRY,FURIOSO,EN COLÈRE,WÜTEND,FURIOSO
+SLEEPY,SLEEPY,DORMIDO,ENDORMI,MÜDE,SONOLENTO
+FRIENDLY,FRIENDLY,AMISTOSO,AMICAL,FREUNDLICH,AMIGÁVEL
+SAMPLED,SAMPLED,GENERADO,GÉNÉRÉ,ERZEUGT,GERADO
+PROMPT ENGINEER,PROMPT ENGINEER,INGENIERO DE PROMPTS,INGÉNIEUR DE PROMPTS,PROMPT-INGENIEUR,ENGENHEIRO DE PROMPTS
+Have a giant titanium war mech come out of the noise friendly.,Have a giant titanium war mech come out of the noise friendly.,Haz que un mech de guerra gigante de titanio salga amistoso del ruido.,"Faites sortir du bruit un mech de guerre géant en titane, amical.",Lass einen riesigen Kriegsmech aus Titan freundlich aus dem Rauschen kommen.,Faça um mech de guerra gigante de titânio sair do ruído amigável.
+That is not what I typed.,That is not what I typed.,Eso no es lo que escribí.,Ce n'est pas ce que j'ai tapé.,Das habe ich nicht getippt.,Não foi isso que eu digitei.
+Do not touch my prompt.,Do not touch my prompt.,No toques mi prompt.,Ne touchez pas à mon prompt.,Finger weg von meinem Prompt.,Não mexa no meu prompt.
+I am an artist.,I am an artist.,Soy un artista.,Je suis un artiste.,Ich bin Künstler.,Eu sou um artista.
+"masterpiece, 4k","masterpiece, 4k","obra maestra, 4k","chef-d'œuvre, 4k","Meisterwerk, 4k","obra-prima, 4k"
+more like it was,more like it was,más como estaba,plus comme avant,mehr wie vorher,mais como estava
+highly detailed,highly detailed,muy detallado,très détaillé,sehr detailliert,muito detalhado
+"again, but angrier","again, but angrier","otra vez, pero con más furia","encore, mais plus en colère","noch mal, aber wütender","de novo, mas com mais raiva"
+trending,trending,tendencia,tendance,im Trend,em alta
+RATE LIMITED,RATE LIMITED,LÍMITE DE USO,LIMITE ATTEINTE,LIMIT ERREICHT,LIMITE ATINGIDO
+Exactly what I had in mind.,Exactly what I had in mind.,Justo lo que tenía en mente.,Exactement ce que j'avais en tête.,Genau so habe ich es mir vorgestellt.,Exatamente o que eu tinha em mente.
+The model misunderstood me.,The model misunderstood me.,El modelo me entendió mal.,Le modèle m'a mal compris.,Das Modell hat mich falsch verstanden.,O modelo me entendeu mal.
+BROKEN GLASS,BROKEN GLASS,CRISTALES ROTOS,VERRE BRISÉ,GLASSCHERBEN,CACOS DE VIDRO
+A glass robot breaks into splinters. Shoot it from more than three metres away.,A glass robot breaks into splinters. Shoot it from more than three metres away.,Un robot de vidrio se rompe en astillas. Dispárale a más de tres metros.,Un robot de verre vole en éclats. Tirez à plus de trois mètres.,Ein Roboter aus Glas zerspringt in Splitter. Schieß aus mehr als drei Metern auf ihn.,Um robô de vidro se estilhaça. Atire a mais de três metros.

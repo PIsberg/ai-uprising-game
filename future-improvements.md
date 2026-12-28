@@ -107,7 +107,9 @@ PAPERCLIP MAXIMIZER (a polite robot that eats supplies, wrecks, robots and then 
 GAME OF LIFE (Conway's cells on a board round you: green burns, amber is born next, you count as a cell;
 `tests/game_of_life_probe`, `tests/game_of_life_playtest`),
 TROLLEY PROBLEM (a tram, a fork and a lever to shoot: five or one, three times over;
-`tests/trolley_probe`, `tests/trolley_playtest`).
+`tests/trolley_probe`, `tests/trolley_playtest`),
+TEXT TO ROBOT (a prompt of four words becomes a robot in 50 steps; shoot a word to change it, the PROMPT
+ENGINEER types it back; `tests/text_to_robot_probe`, `tests/text_to_robot_playtest`).
 Gated off boss/convoy/horde levels,
 max 2/level. 🎮 Needs playtest: frequency (75s first / ~90s interval) and
 whether more event types are wanted (jammer, double-bounty hour; ✅ ROGUE FORK shipped 2026-10-23: a

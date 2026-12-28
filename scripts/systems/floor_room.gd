@@ -2,9 +2,9 @@ class_name FloorRoom
 # @lat: [[meta-systems#Event Places]]
 extends RefCounted
 ## Is there floor here, and room on it? For what an event lays out over some length of a
-## level (GameOfLife's board, TrolleyProblem's rails). The navmesh alone does not say so: the
+## level (GameOfLife's board, TrolleyProblem's rails, TextToRobot's desk). The navmesh alone does not say so: the
 ## baker lays it inside hollow crates as well, and up to half a metre above the floor it was
-## baked from. tests/game_of_life_probe, tests/trolley_probe.
+## baked from. tests/game_of_life_probe, tests/trolley_probe, tests/text_to_robot_probe.
 
 ## How high the navmesh lies at `at`. A world without one (some probes) has no say.
 static func nav_height(world: World3D, at: Vector3) -> float:

@@ -1132,13 +1132,13 @@ var _surge_t: float = 0.0 ## grid surge seconds left (double ultimate gain)
 ## between two different events for POLL_TIME (votes tick in every POLL_TICK, the
 ## feed draws the tally) and the leader runs. The poll clock only runs while
 ## PLAYING. tests/chat_poll_probe.
-const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley"]
+const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt"]
 const EVENT_TITLES := {
 	"assassin": "ASSASSIN CONTRACT", "supply": "SUPPLY FLARE", "surge": "GRID SURGE",
 	"hallucination": "MODEL HALLUCINATION", "leak": "DATA LEAK",
 	"orbital": "ORBITAL STRIKE", "clone": "BEHAVIOUR CLONE", "rogue": "ROGUE FORK",
 	"maximizer": "PAPERCLIP MAXIMIZER", "life": "GAME OF LIFE",
-	"trolley": "TROLLEY PROBLEM",
+	"trolley": "TROLLEY PROBLEM", "prompt": "TEXT TO ROBOT",
 }
 const POLL_TIME := 8.0
 const POLL_TICK := 0.5
@@ -1203,6 +1203,7 @@ func _run_event(id: String) -> void:
 		"maximizer": _event_maximizer()
 		"life": _event_life()
 		"trolley": _event_trolley()
+		"prompt": _event_prompt()
 
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
@@ -1477,6 +1478,30 @@ func _event_trolley() -> TrolleyProblem:
 	scene.add_child(t)
 	skirmish_event.emit("TROLLEY PROBLEM", "The ethics board has three cases for you. Shoot the lever and the tram takes the other track.")
 	AudioBus.play_synth_at("eas_alert", t.position, -4.0, 1.2)
+	return t
+
+## TEXT TO ROBOT: noise that becomes the robot a prompt describes, and the prompt can be shot
+## to say something else. It needs a clear place in sight of the player with 5.7 m of air; with
+## none, or with one already there, it is a SUPPLY FLARE.
+func _event_prompt() -> TextToRobot:
+	var scene := get_tree().current_scene
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if scene == null or p == null:
+		return null
+	var world := p.get_world_3d()
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			p.global_position + Vector3.UP * 0.5, p.global_position + Vector3.DOWN * 3.0, 1))
+	var where := {} if hit.is_empty() or get_tree().has_group("text_to_robot") else TextToRobot.find(world, hit["position"])
+	if where.is_empty():
+		_event_supply_flare()
+		return null
+	var t := TextToRobot.new()
+	t.side = where["side"]
+	t.high = where["high"]
+	t.position = where["at"]
+	scene.add_child(t)
+	skirmish_event.emit("TEXT TO ROBOT", "A prompt is turning noise into a robot. Shoot its words and it becomes something else.")
+	AudioBus.play_synth_at("eas_alert", t.position, -4.0, 1.7)
 	return t
 
 ## DATA LEAK: a robot already in the fight, mid-range and on foot, grabs a
@@ -3297,6 +3322,7 @@ signal quick_study      ## the exam of The Training Loop passed in few epochs (A
 signal sample_efficient           ## DQN beaten at Breakout before its 13th ball (Breakout)
 signal instrumental              ## a paperclip maximizer deleted at its full size (Maximizer)
 signal escape_velocity           ## down The Loss Landscape without stopping in either minimum (LossLandscape)
+signal prompt_engineered         ## a giant titanium war mech that came out of the noise friendly (TextToRobot)
 signal multi_track               ## the points thrown under a tram: it went down both lines (TrolleyProblem)
 signal halted                    ## a Game of Life emptied for good before its 30th generation (GameOfLife)
 signal hand_of_god               ## a wedge between two black stones: move 78 (AlphaGo)

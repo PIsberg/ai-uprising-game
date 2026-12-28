@@ -70,7 +70,7 @@ A local playtest recorder (`scripts/autoload/telemetry.gd`, autoload `Telemetry`
 
 ## Achievements
 <!-- lat: { "require-code-mention": true } -->
-Sixty-two local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
+Sixty-three local unlocks for the game's signature moments (`scripts/autoload/achievements.gd`, autoload `Achievements`), listening to GameState signals only.
 
 * **Defs:** `Achievements.DEFS` (id, title, desc, optional `count`); lifetime counters (`COUNTERS`: kills 500, executions 10, bounties 5, robots under the hand 10) unlock at their target.
 * **Signals:** besides the existing combat ones, GameState emits `robot_hijacked`, `network_breached`, `ending_recorded`, `uprising_closed` and `daily_completed` for them.
@@ -162,6 +162,18 @@ A skirmish event (`GameState._event_trolley`): a tram, a fork and a lever, three
 * `_sweep` hits whoever is in its box once a run: robots fall (bosses lose `BOSS_HIT`), supplies are gone, players lose `HIT` and are thrown aside.
 * What it is about is held until it has passed: robots by `driver`, supplies out of group `pickup`. `_let_go` gives back what is left; those of case 3 are hijacked for the player for `ALLY` s.
 * `tests/trolley_probe`, `tests/trolley_playtest` (12 real levels, three ways to play it), `tests/trolley_shot`.
+
+## Text to Robot
+<!-- lat: { "require-code-mention": true } -->
+A skirmish event (`GameState._event_prompt`): a prompt of four words is made into a robot in 50 steps, and a shot at a word changes it (`TextToRobot`).
+
+* `find` looks 9 to 15 m from the player for `TALL` metres of air, sight, `HALF` free on every side of the words (they turn to the player), and room for the desk `ASIDE`; without it the event is a SUPPLY FLARE.
+* `WORDS` holds three for each of size, stuff, kind and mood, the engineer's first. A `Word` is a panel; a hit turns it to the next (`shot`), at most every 0.2 s, until the step in `SET_AT` it is set at.
+* The `Writer` (PROMPT ENGINEER) types back the word that is due next (`_type`): every `EVERY` s, blinking for `TELL` before, and once more so that `LAST` s are left to answer. `NERVE` damage silences it for `QUIET` s.
+* The noise is 1500 specks per kind (`_make_cloud`), each with a seat on the skin of the posed model (`Sampler`, 180 a tick: a whole robot at once took 40 ms); `shaders/denoise_points.gdshader` lays it at sqrt(1 - n²) of its seat plus n of its noise.
+* `_form` builds the robot from its own scene with `HULL`, `LEGS`, `BIG` and `SOAK`. ANGRY goes for the nearest player, SLEEPY is held by `driver` until somebody is within `WAKES` or hits it, FRIENDLY is a hijack for `ALLY` s without a charge. Glass cuts within `SHARDS` when it falls.
+* It pays `PAY` for the robot and for each word of the engineer's left in it. GIANT TITANIUM WAR MECH, FRIENDLY fires `GameState.prompt_engineered`.
+* `tests/text_to_robot_probe`, `tests/text_to_robot_playtest` (the duel by reaction time and difficulty, room in 12 real levels), `tests/text_to_robot_shot`.
 
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).

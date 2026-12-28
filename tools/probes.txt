@@ -662,6 +662,8 @@ res://tests/sycophant_probe.tscn
 # Conway's cells on the floor: the rules, what is shown, what burns, what a shot does, how it ends.
 res://tests/game_of_life_probe.tscn
 res://tests/trolley_probe.tscn
+# Text to robot: the words, who turns them back, what comes out of them.
+res://tests/text_to_robot_probe.tscn
 # The Loss Landscape: its ground, its skis, its optimizers, a run from the top; and ADAM at the bottom.
 res://tests/descent_probe.tscn
 res://tests/adam_probe.tscn

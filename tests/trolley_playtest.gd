@@ -44,23 +44,20 @@ func _run() -> void:
 		var worst := 0
 		var slow := 0
 		var steep := 0.0
-		for k in 60:
-			var nav := NavigationServer3D.map_get_random_point(world.navigation_map, 1, true)
-			var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(nav + Vector3.UP * 0.5, nav + Vector3.DOWN * 2.0, 1))
-			if hit.is_empty():
-				continue
+		var asked := LevelIds.places(world, p.global_position, 60)
+		for at in asked:
 			var t0 := Time.get_ticks_usec()
-			var w := TrolleyProblem.find(world, hit["position"])
+			var w := TrolleyProblem.find(world, at)
 			var cost := Time.get_ticks_usec() - t0
 			worst = maxi(worst, cost)
 			slow += int(cost > 25000)
 			if not w.is_empty():
-				places.append(hit["position"])
+				places.append(at)
 				for x in range(0, 34, 2):
 					var y := FloorRoom.floor_at(world, w["from"] + w["along"] * float(x), 1.0)
 					steep = maxf(steep, absf(y - (w["from"] as Vector3).y))
-		roomy += int(places.size() >= 9)
-		print("%s: room in %d of 60 places, search at worst %.1f ms, floor off by %.2f m at most" % [id, places.size(), worst / 1000.0, steep])
+		roomy += int(places.size() * 100 >= asked.size() * 15)
+		print("%s: room in %d of %d places, search at worst %.1f ms, floor off by %.2f m at most" % [id, places.size(), asked.size(), worst / 1000.0, steep])
 		if slow > 2: # one may be the machine's: it goes by the wall clock
 			_fails.append("%s: the search takes %.0f ms" % [id, worst / 1000.0])
 		if not places.is_empty():
@@ -80,7 +77,7 @@ func _play(p: CharacterBody3D, hp: Damageable, at: Vector3, how: String) -> void
 	p.force_update_transform()
 	await _frames(2)
 	var t: TrolleyProblem = null
-	for k in 6: # it looks in 16 directions, others each time
+	for k in 20: # it looks in 16 directions, others each time
 		t = GameState._event_trolley()
 		if t:
 			break
@@ -103,7 +100,8 @@ func _play(p: CharacterBody3D, hp: Damageable, at: Vector3, how: String) -> void
 	var by := {}
 	var tally := func(amount: float, source: Node) -> void:
 		var who: String = str(source._kill_label()) if is_instance_valid(source) and source.has_method("_kill_label") else str(source)
-		if is_instance_valid(source) and source is EnemyBase and (source as EnemyBase).driver == t:
+		# a freed tram equals the null of a robot nobody drives
+		if is_instance_valid(t) and is_instance_valid(source) and source is EnemyBase and (source as EnemyBase).driver == t:
 			_fails.append("a tied robot hurts the player")
 		by[who] = by.get(who, 0.0) + roundf(amount)
 	hp.damaged.connect(tally)

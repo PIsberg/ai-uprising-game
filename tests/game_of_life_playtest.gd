@@ -49,14 +49,13 @@ func _run() -> void:
 		for e in get_tree().get_nodes_in_group("enemy"):
 			e.queue_free()
 		await _frames(3)
-		var map := p.get_world_3d().navigation_map
 		var places: Array[Vector3] = []
-		for k in 60:
-			var at := NavigationServer3D.map_get_random_point(map, 1, true)
+		var asked := LevelIds.places(p.get_world_3d(), p.global_position, 60)
+		for at in asked:
 			if GameOfLife.fits(p.get_world_3d(), at):
 				places.append(at)
-		print("%s: room in %d of 60 places" % [id, places.size()])
-		if places.size() < 9:
+		print("%s: room in %d of %d places" % [id, places.size(), asked.size()])
+		if places.size() * 100 < asked.size() * 15:
 			_fails.append("%s has no room for a board" % id)
 		if places.is_empty():
 			LevelIds.unload(lvl)
