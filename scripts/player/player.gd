@@ -187,6 +187,9 @@ func fov_punch(degrees: float) -> void:
 func set_look_sensitivity(mult: float) -> void:
 	_look_sens_mult = mult
 var _is_crouching: bool = false
+## Whoever moves this player instead of its legs for now: asked each tick (`carry`), and if it says
+## yes it moves the body as well (`glide`). LossLandscape sets it.
+var legs: Node = null
 var _dash_time: float = 0.0
 var _dash_cd: float = 0.0
 var _dash_dir: Vector3 = Vector3.ZERO
@@ -310,6 +313,8 @@ func _update_enemy_separation() -> void:
 	_separation_push = Vector3.ZERO
 	if _dash_time > 0.0:
 		return  # i-frames: the dash phases clean through, no push at all
+	if _launch_t > 0.0:
+		return  # a robot beside a jump pad does not bend the arc it solved
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	var sh := SphereShape3D.new()
@@ -322,7 +327,7 @@ func _update_enemy_separation() -> void:
 	var push := Vector3.ZERO
 	for h in hits:
 		var col := h.get("collider") as Node3D
-		if col == null or col == self or col.is_in_group("shot_panel"): # a phone, a vote, a piece on the OVERSEER's table
+		if col == null or col == self or col.is_in_group("shot_panel") or col.is_in_group("basilisk"): # a phone, a vote, a piece on the OVERSEER's table
 			continue
 		var away := global_position - col.global_position
 		away.y = 0.0
@@ -823,7 +828,10 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
 		move_and_slide()
 		return
-	_apply_gravity(delta)
+	# A level that has the legs for a tick (the skis of LossLandscape) moves the player by itself.
+	var gliding: bool = is_instance_valid(legs) and legs.carry(self, delta)
+	if not gliding:
+		_apply_gravity(delta)
 	_tick_revive(delta)
 	_tick_launch(delta)
 	_handle_stamina(delta)
@@ -834,14 +842,17 @@ func _physics_process(delta: float) -> void:
 	_handle_dash(delta)
 	_handle_melee(delta)
 	_handle_ultimate(delta)
-	_handle_slide(delta)
-	_handle_jump(delta)
+	if not gliding:
+		_handle_slide(delta)
+		_handle_jump(delta)
 	_handle_grenade(delta)
 	_handle_stance(delta)
-	_handle_mantle(delta)
-	_handle_wall_run(delta)
+	if not gliding:
+		_handle_mantle(delta)
+		_handle_wall_run(delta)
 	_handle_grapple(delta)
-	_handle_movement(delta)
+	if not gliding:
+		_handle_movement(delta)
 	_update_enemy_separation()
 	# The push is a velocity FLOOR along its direction, never an impulse. Adding
 	# it to velocity every physics frame turned the documented separation_max_speed
@@ -860,8 +871,11 @@ func _physics_process(delta: float) -> void:
 	_pre_step_pos = global_position
 	_pre_step_grounded = is_on_floor()
 	_pre_step_velocity = velocity
-	move_and_slide()
-	_try_step_up()
+	if gliding:
+		legs.glide(self, delta)
+	else:
+		move_and_slide()
+		_try_step_up()
 	if wind_velocity != Vector3.ZERO:
 		var brace := WIND_BRACE if _is_crouching and is_on_floor() else 1.0
 		move_and_collide(wind_velocity * brace * delta)
@@ -2186,7 +2200,9 @@ func _on_health_changed(cur: float, max_: float) -> void:
 
 ## Damageable hook: campaign warmup on incoming damage (×0.65 on the opening
 ## level, ×1.0 by ~25% depth) so the first levels teach instead of execute.
-func modify_incoming_damage(amount: float, _source, _origin = null) -> float:
+func modify_incoming_damage(amount: float, source, _origin = null) -> float:
+	if is_instance_valid(source) and source is EnemyBase:
+		amount *= (source as EnemyBase).harm()
 	# ...times the accessibility Damage Taken slider (0.5..1.5, default 1.0).
 	return amount * GameState.campaign_incoming_mult() * GameState.directive_incoming_mult() * GraphicsSettings.damage_taken
 

@@ -1,3 +1,4 @@
+# @lat: [[enemies#Archetype Roster]]
 class_name DiveLane
 extends MeshInstance3D
 ## The strip of floor a SEEKER is about to dive along, lit from the moment its

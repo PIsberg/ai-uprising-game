@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name LongshotFx
 extends SignatureFx
 ## The MK-VII Longshot's signature: a round that breaks the air. A train of

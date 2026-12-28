@@ -1,3 +1,4 @@
+# @lat: [[enemies#Archetype Roster]]
 class_name EnemyDrone
 extends EnemyBase
 

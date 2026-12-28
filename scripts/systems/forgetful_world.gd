@@ -1,5 +1,5 @@
 class_name ForgetfulWorld
-# @lat: [[level-system#The Construct]]
+# @lat: [[levels-act-5#The Construct]]
 extends BoxSet
 ## THE CONSTRUCT (def key `forgetful`, level `guardrails`): a world a model dreams while it is
 ## looked at. It has no memory. What has been out of everybody's sight for ForgetfulField.FORGET
@@ -115,6 +115,7 @@ func _exit_tree() -> void:
 func build(_b: LevelBuilder, region: Node3D, def: Dictionary) -> void:
 	nav = region
 	add_to_group("forgetful")
+	add_to_group("no_walkers") # nor does a nemesis that walks (EnemySpawner)
 	add_to_group("holds_events") # it sends its own robots, and they fly: a floor like this has no map
 	var d: Dictionary = def["forgetful"]
 	gate_task = d.get("gate", "")

@@ -225,7 +225,7 @@ func lockout_update(delta: float, held: String) -> void:
 	_lock_jams += 1
 	lockout_started.emit(held)
 
-## True while `weapon_name` is jammed by OVERLORD LOCKOUT (Weapon.try_fire checks this).
+## True while `weapon_name` is jammed by OVERLORD LOCKOUT (Weapon.is_off asks, for both triggers).
 func is_jammed(weapon_name: String) -> bool:
 	return _lock_left > 0.0 and weapon_name != "" and weapon_name == _lock_weapon
 
@@ -455,6 +455,8 @@ static func _counter_for(acc: float, heads: float, rng: float, mob: float, focus
 		return "shielded"   # one-trick -> armour that shrugs your favourite off
 	if rng < 0.35 or mob < 0.3:
 		return "shielded"   # brawler / camper -> soaks your burst
+	if mob > 0.7:
+		return "grokking"   # never where the shot goes -> one that works out where you will be
 	return ""
 
 ## A profile-aware overlord taunt. While calibrating it falls back to what the dossier

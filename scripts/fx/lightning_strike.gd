@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name LightningStrike
 extends Node3D
 ## A brief lightning-strike VFX (shaders/lightning.gdshader): a few crossed

@@ -1,4 +1,4 @@
-# @lat: [[level-system#Horizon Walkers]]
+# @lat: [[level-devices#Horizon Walkers]]
 class_name HorizonWalker
 extends Node3D
 ## A colossal war machine walking the horizon of an open-sky level: the WARMECH

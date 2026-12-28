@@ -1,3 +1,4 @@
+# @lat: [[level-system#The Gene Pool]]
 class_name HordeDirector
 extends Node
 ## Last Stand wave director. Runs an endless escalating siege: each wave buys

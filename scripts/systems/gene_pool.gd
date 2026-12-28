@@ -1,3 +1,4 @@
+# @lat: [[level-system#The Gene Pool]]
 class_name GenePool
 extends RefCounted
 ## LAST STAND breeds its robots. A wave is a generation: the three kinds that did best against

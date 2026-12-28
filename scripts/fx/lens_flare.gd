@@ -1,3 +1,4 @@
+# @lat: [[player#Camera Feel and Combat Feedback]]
 class_name LensFlare
 extends ColorRect
 ## The camera's lens flare: when the player looks toward the sun (or, on a

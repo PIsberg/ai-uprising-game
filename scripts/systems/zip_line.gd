@@ -1,5 +1,5 @@
 class_name ZipLine
-# @lat: [[level-system#Ziplines]]
+# @lat: [[level-devices#Ziplines]]
 extends Node3D
 ## A two-way zipline between two decks: a pylon at each end (`a`, `b`, world
 ## points on the decks) and a cable between their heads. Step into either

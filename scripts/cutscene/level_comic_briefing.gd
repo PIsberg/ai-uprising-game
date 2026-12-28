@@ -1,3 +1,4 @@
+# @lat: [[meta-systems#Story Thread]]
 extends Control
 ## A per-level motion-comic briefing that displays a custom 2D illustration
 ## setting the mood, layers pulsing glow/laser effects on robot eyes and cores,
@@ -139,6 +140,14 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "none"
 	},
+	"imitation": {
+		"image": "res://assets/comics/level_imitation.png",
+		"fx": [
+			{"kind": "glow", "u": 0.36, "v": 0.435, "size": 60, "color": C_WARM}, # Two eyes in a slot
+			{"kind": "glow", "u": 0.8, "v": 0.385, "size": 70, "color": C_BLUE} # Two more, not sure
+		],
+		"weather": "none"
+	},
 	"frostbreak": {
 		"image": "res://assets/comics/level_frostbreak.png",
 		"fx": [
@@ -166,6 +175,14 @@ const LEVEL_COMIC_DEFS := {
 		],
 		"weather": "none"
 	},
+	"descent": {
+		"image": "res://assets/comics/level_descent.png",
+		"fx": [
+			{"kind": "glow", "u": 0.69, "v": 0.66, "size": 70, "color": C_WARM}, # The optimizer's core
+			{"kind": "glow", "u": 0.36, "v": 0.57, "size": 46, "color": C_BLUE} # A learning rate
+		],
+		"weather": "none"
+	},
 	"crucible": {
 		"image": "res://assets/comics/level_crucible.png",
 		"fx": [
@@ -180,6 +197,14 @@ const LEVEL_COMIC_DEFS := {
 		"fx": [
 			{"kind": "glow", "u": 0.3, "v": 0.57, "size": 46, "color": C_RED}, # The class, taking aim
 			{"kind": "glow", "u": 0.72, "v": 0.57, "size": 46, "color": C_RED}
+		],
+		"weather": "none"
+	},
+	"museum": {
+		"image": "res://assets/comics/level_museum.png",
+		"fx": [
+			{"kind": "glow", "u": 0.55, "v": 0.18, "size": 50, "color": C_RED}, # The knight, coming down
+			{"kind": "glow", "u": 0.296, "v": 0.355, "size": 40, "color": C_BLUE} # Deep Blue's king
 		],
 		"weather": "none"
 	},

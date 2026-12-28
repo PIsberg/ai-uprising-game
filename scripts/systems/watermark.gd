@@ -1,6 +1,6 @@
 class_name Watermark
 extends Node3D
-# @lat: [[level-system#Watermark]]
+# @lat: [[levels-act-5#Watermark]]
 ## A picture that is being edited, over water that is not (def key `watermark`, level
 ## `water_world`). What runs the basin is an image model, and it edits what the player sees.
 ##

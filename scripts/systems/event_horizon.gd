@@ -1,5 +1,5 @@
 class_name EventHorizon
-# @lat: [[level-system#The Hole in the Yard]]
+# @lat: [[levels-act-6#The Hole in the Yard]]
 extends Node3D
 ## A singularity over the middle of a level (def key `event_horizon`, level `titan`).
 ##

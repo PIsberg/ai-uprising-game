@@ -1,5 +1,5 @@
 class_name LightLevel
-# @lat: [[level-system#Darkness and Shootable Lights]]
+# @lat: [[level-devices#Darkness and Shootable Lights]]
 extends RefCounted
 ## How lit a spot is, and whether the player standing there is hidden from
 ## robots. Indoors the level's own luminaires (group "level_light") are the

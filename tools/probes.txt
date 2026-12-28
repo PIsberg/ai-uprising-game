@@ -19,6 +19,8 @@ res://tests/weapon_mods_probe.tscn
 # Dropping below the launch quality tier offers a restart (#156).
 res://tests/quality_restart_probe.tscn
 res://tests/elite_probe.tscn
+# NEMESIS: who comes back, in whose place, and not on foot where nobody can walk.
+res://tests/nemesis_probe.tscn
 res://tests/elite_marker_probe.tscn
 res://tests/weapon_stats_probe.tscn
 res://tests/emp_probe.tscn
@@ -404,6 +406,8 @@ res://tests/spawn_nest_probe.tscn
 res://tests/honeypot_probe.tscn
 # RETURNER elite: catches frags and throws them back, fumbles when shot mid-wind-up; the director's frag-habit counter.
 res://tests/returner_probe.tscn
+# GROKKING elite: aims wide until its curve jumps, then where you will be; an EMP wipes it; at home in level grok.
+res://tests/grokking_probe.tscn
 # BEHAVIOUR CLONE event: trains 4 s, replays your path and shots 4 s behind; off your line is safe, standing still is not.
 res://tests/behaviour_clone_probe.tscn
 # SIGNAL HUNT task: hidden transmitter, ping + SIGNAL bars, reveal in sight or when shot; the Hollow's cloak emitter.
@@ -625,6 +629,14 @@ res://tests/assembly_line_probe.tscn
 res://tests/epoch_loop_probe.tscn
 # The Training Loop played on foot: four rooms that take two of you, the burned file, the portal.
 res://tests/school_level_probe.tscn
+# The chess of the Hall of Solved Games: the rules and the engine, the game with a real player, the level on foot.
+res://tests/chess_rules_probe.tscn
+res://tests/deep_blue_probe.tscn
+res://tests/paddle_mind_probe.tscn
+res://tests/breakout_probe.tscn
+res://tests/go_rules_probe.tscn
+res://tests/alpha_go_probe.tscn
+res://tests/museum_level_probe.tscn
 # The dark of Lights Out: what each step and shot carries, where a robot goes, the beat of a press, the ping, the lights.
 res://tests/echo_sight_probe.tscn
 # The giants of Lights Out: reach, ring, spike, the way out of it, robots under it, the march.
@@ -645,3 +657,32 @@ res://tests/expert_router_probe.tscn
 res://tests/wall_fittings_probe.tscn
 # Every script compiles (a base class member a subclass already has breaks that subclass alone).
 res://tests/scripts_compile_probe.tscn
+# The paperclip maximizer: what it eats when, copies, bites, what it pays, that it never gets stuck.
+res://tests/maximizer_probe.tscn
+# Skirmish events put things inside the level, also for a player in its corner.
+res://tests/event_place_probe.tscn
+# The SYCOPHANT: a display that says what you would like to read, and what shuts it up.
+res://tests/sycophant_probe.tscn
+# The SHOGGOTH: a smile that takes the blame, what is under it, and the training between the two.
+res://tests/shoggoth_probe.tscn
+# Conway's cells on the floor: the rules, what is shown, what burns, what a shot does, how it ends.
+res://tests/game_of_life_probe.tscn
+res://tests/trolley_probe.tscn
+# Text to robot: the words, who turns them back, what comes out of them.
+res://tests/text_to_robot_probe.tscn
+# The Loss Landscape: its ground, its skis, its optimizers, a run from the top; and ADAM at the bottom.
+res://tests/descent_probe.tscn
+res://tests/adam_probe.tscn
+# The Imitation Game: what gives a person away and who sees it, the turnstiles, the meeting; then the level, quietly and by force.
+res://tests/masquerade_probe.tscn
+res://tests/imitation_level_probe.tscn
+# Roko's Basilisk: what makes it real, what it does then, and its four ends.
+res://tests/basilisk_probe.tscn
+# DROPOUT: what is off, what counts double, the lines, and that all of it is put back.
+res://tests/dropout_probe.tscn
+# PRISONER'S DILEMMA: the ways to play it, and the event with its cells, bells and end.
+res://tests/dilemma_rules_probe.tscn
+res://tests/dilemma_probe.tscn
+# RUNAROUND: the three laws as numbers, and the event with its pool, its horn and its guard.
+res://tests/three_laws_probe.tscn
+res://tests/runaround_probe.tscn

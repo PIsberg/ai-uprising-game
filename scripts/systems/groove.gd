@@ -1,5 +1,5 @@
 class_name Groove
-# @lat: [[level-system#On the Beat]]
+# @lat: [[levels-act-5#On the Beat]]
 extends Node3D
 ## A level that runs on its own music (def key `groove`).
 ##

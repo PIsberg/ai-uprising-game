@@ -1,5 +1,5 @@
 class_name AntTrail
-# @lat: [[level-system#The Colony]]
+# @lat: [[levels-act-5#The Colony]]
 extends RefCounted
 ## What one player's feet leave on the floor of Relay Node 9, for ants to follow (AntColony): a
 ## point every STEP or a little more, each with the time it was laid. Where the feet come back to their own trail a

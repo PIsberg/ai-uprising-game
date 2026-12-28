@@ -1,5 +1,5 @@
 class_name ColdFront
-# @lat: [[level-system#Cold Fronts]]
+# @lat: [[levels-act-5#Cold Fronts]]
 extends Node3D
 ## A wall of ice wind that crosses the level (def key `cold_front`).
 ##

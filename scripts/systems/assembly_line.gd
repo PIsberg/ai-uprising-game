@@ -1,5 +1,5 @@
 class_name AssemblyLine
-# @lat: [[level-system#The Assembly Line]]
+# @lat: [[levels-act-4#The Assembly Line]]
 extends Node3D
 ## Line 04 builds war-bots in front of you. A bare chassis rides a hook along an overhead
 ## rail past three machines: the first fits the legs, the second the guns, the third the

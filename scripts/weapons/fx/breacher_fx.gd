@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name BreacherFx
 extends SignatureFx
 ## The SG-12 Breacher's signature: a blast, not a shot. Its nine pellets are

@@ -1,3 +1,4 @@
+# @lat: [[weapons#Salvage]]
 class_name Pickup
 extends Area3D
 

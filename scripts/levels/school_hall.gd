@@ -1,5 +1,5 @@
 class_name SchoolHall
-# @lat: [[level-system#The Training Loop]]
+# @lat: [[levels-act-4#The Training Loop]]
 extends BoxSet
 ## The school of The Training Loop (def key `school`), built in code instead of the
 ## def's walls: from the south a corridor, three classrooms, the exam hall and the

@@ -147,6 +147,37 @@ func _register_jobs() -> void:
 	_job("sonar_ping", _sonar_ping.bind(1.5))
 	_job("school_bell", _school_bell.bind(1.1))
 	_job("ice_creak", _ice_creak.bind(0.7))
+	_job("chess_tock", _chess_tock.bind(0.22))
+	_job("chess_slide", _chess_slide.bind(0.55))
+	_job("chess_land", _chess_land.bind(0.8))
+	_job("chess_take", _chess_take.bind(1.1))
+	_job("go_stone", _go_stone.bind(0.5))
+	_job("clip_bend", _clip_bend.bind(0.42))
+	_job("clip_burst", _clip_burst.bind(1.1))
+	_job("basilisk_hiss", _basilisk_hiss.bind(1.3))
+	_job("basilisk_rattle", _basilisk_rattle.bind(0.95))
+	_job("basilisk_bite", _basilisk_bite.bind(0.45))
+	_job("dropout_next", _dropout_next.bind(0.24))
+	_job("cell_bell", _cell_bell.bind(1.1))
+	_job("cell_told", _cell_told.bind(0.22))
+	_job("cell_talks", _cell_talks.bind(0.3))
+	_job("cell_open", _cell_open.bind(0.9))
+	_job("shog_unmask", _shog_unmask.bind(1.25))
+	_job("shog_lash", _shog_lash.bind(0.42))
+	_job("shog_train", _shog_train.bind(2.4))
+	_job("law_order", _law_order.bind(0.75))
+	_job("law_first", _law_first.bind(1.2))
+	_job("law_shield", _law_shield.bind(0.32))
+	_job("law_burn", _law_burn.bind(0.3))
+	_job("law_bubble", _law_bubble.bind(0.28))
+	_job("dropout_mask", _dropout_mask.bind(0.75))
+	_job("go_37", _pad_swell.bind(1.6, [220.0, 277.18, 329.63, 415.3]))
+	_job("go_78", _pad_swell.bind(1.8, [261.63, 392.0, 523.25, 783.99]))
+	_job("pong_wall", _pong.bind(0.07, 246.0, 246.0))
+	_job("pong_paddle", _pong.bind(0.11, 492.0, 492.0))
+	_job("pong_brick", _pong.bind(0.16, 988.0, 1976.0))
+	_job("pong_paid", _pong.bind(0.3, 330.0, 660.0))
+	_job("pong_score", _pong.bind(0.55, 220.0, 1760.0))
 	_job("sign_flip", _sign_flip.bind(0.4))
 	_job("captcha_tick", _captcha_tick.bind(0.09))
 	_job("captcha_right", _captcha_right.bind(0.55))
@@ -1620,6 +1651,401 @@ func _school_bell(duration: float) -> AudioStreamWAV:
 		var ring := sin(TAU * f * t) + 0.55 * sin(TAU * f * 2.74 * t) + 0.3 * sin(TAU * f * 4.1 * t)
 		var env := 0.45 * exp(-since * 9.0) + 0.55 * exp(-since * 60.0)
 		_write(bytes, i, tanh(ring * env * 0.9) * 0.5 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## The lever of a chess clock: wood on brass, and the case it sits in.
+func _chess_tock(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := (sin(TAU * 640.0 * t) + 0.6 * sin(TAU * 1510.0 * t)) * exp(-t * 55.0)
+		s += sin(TAU * 214.0 * t) * exp(-t * 26.0) * 0.7 + rng.randf_range(-1.0, 1.0) * exp(-t * 260.0) * 0.8
+		_write(bytes, i, tanh(s * 1.2) * 0.6 * minf(1.0, (duration - t) * 40.0))
+	return _to_stream(bytes)
+
+## Four tons of stone pushed over a stone floor.
+func _chess_slide(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var bytes := _silence(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / SR_LOW
+		var u := t / duration
+		low += (rng.randf_range(-1.0, 1.0) - low) * 0.16
+		var s := low * 2.6 * (0.6 + 0.4 * sin(TAU * 57.0 * t)) + sin(TAU * 44.0 * t) * 0.35
+		_write(bytes, i, tanh(s) * 0.6 * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.75, 1.0, u)))
+	return _to_stream(bytes, false, SR_LOW)
+
+## And set down.
+func _chess_land(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR_LOW)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR_LOW
+		var s := sin(TAU * (52.0 * t + 1.6 * (1.0 - exp(-t * 26.0)))) * exp(-t * 7.0)
+		s += (sin(TAU * 388.0 * t) + 0.5 * sin(TAU * 910.0 * t)) * exp(-t * 34.0) * 0.55 + rng.randf_range(-1.0, 1.0) * exp(-t * 90.0) * 0.6
+		_write(bytes, i, tanh(s * 1.5) * 0.7 * minf(1.0, (duration - t) * 8.0))
+	return _to_stream(bytes, false, SR_LOW)
+
+## A piece comes apart: the crack, then splinters over the squares.
+func _chess_take(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var tick := 0.0
+	var pitch := 2400.0
+	for i in n:
+		var t := float(i) / SR
+		if rng.randf() < 130.0 * exp(-t * 3.4) / SR:
+			tick = rng.randf_range(0.3, 1.0)
+			pitch = rng.randf_range(1300.0, 4300.0)
+		tick *= exp(-1.0 / (SR * 0.007))
+		var s := rng.randf_range(-1.0, 1.0) * exp(-t * 24.0) + sin(TAU * 71.0 * t) * exp(-t * 9.0) * 0.9
+		s += sin(TAU * pitch * t) * tick * 0.5
+		_write(bytes, i, tanh(s * 1.3) * 0.65 * minf(1.0, (duration - t) * 6.0))
+	return _to_stream(bytes)
+
+## Wire bent three times: a creak that rises, and a tick at the end of each.
+func _clip_bend(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var k := fmod(t, duration / 3.0)
+		var f := 900.0 + 1500.0 * k / (duration / 3.0)
+		var s := sin(TAU * f * k) * 0.35 * sin(PI * k / (duration / 3.0)) + sin(TAU * 4100.0 * k) * exp(-k * 160.0)
+		_write(bytes, i, tanh(s) * 0.5 * minf(1.0, (duration - t) * 30.0))
+	return _to_stream(bytes)
+
+## Breath through a mouth that is nearly closed, as a word begins (Basilisk).
+func _basilisk_hiss(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	var hp := 0.0
+	var band := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		var white := rng.randf() * 2.0 - 1.0
+		lp += (white - lp) * (0.62 - 0.3 * u)
+		hp += (lp - hp) * 0.14
+		band = (lp - hp) * (0.75 + 0.25 * sin(TAU * (23.0 - 9.0 * u) * t))
+		var env := pow(sin(PI * pow(u, 0.6)), 1.4)
+		_write(bytes, i, tanh((band * 1.5 + 0.12 * sin(TAU * 58.0 * t)) * env) * 0.6)
+	return _to_stream(bytes)
+
+## A bell in a corridor: five partials that are not in tune, and the first one twice.
+func _cell_bell(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: float in [0.0, 0.13]:
+			if t >= k:
+				var u := t - k
+				s += (sin(TAU * 620.0 * u) * exp(-u * 4.5) + 0.6 * sin(TAU * 1488.0 * u) * exp(-u * 8.0)
+						+ 0.4 * sin(TAU * 2356.0 * u) * exp(-u * 13.0) + 0.3 * sin(TAU * 311.0 * u) * exp(-u * 3.4)) * minf(1.0, u * 900.0)
+		_write(bytes, i, tanh(s * 0.7) * 0.5)
+	return _to_stream(bytes)
+
+## A shot against the bars.
+func _cell_told(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := sin(TAU * 1720.0 * t) * exp(-t * 26.0) + 0.7 * sin(TAU * 2890.0 * t) * exp(-t * 40.0) + (rng.randf() - 0.5) * exp(-t * 160.0)
+		_write(bytes, i, tanh(s) * 0.45)
+	return _to_stream(bytes)
+
+## One of them talks: a crack and a falling tone.
+func _cell_talks(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph += TAU * (1500.0 * exp(-t * 11.0) + 160.0) / SR
+		var s := sin(ph) * exp(-t * 9.0) + (rng.randf() * 2.0 - 1.0) * exp(-t * 48.0) * 0.9
+		_write(bytes, i, tanh(s * 1.4) * 0.55)
+	return _to_stream(bytes)
+
+## Everything it has read, all at once: a choir that slides apart, over a growl.
+func _shog_unmask(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := [0.0, 0.0, 0.0, 0.0, 0.0]
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var k := t / duration
+		var s := 0.0
+		for v in 5:
+			var f: float = [196.0, 207.0, 293.0, 311.0, 587.0][v] * (1.0 + (float(v) - 2.0) * 0.22 * k * k) * (1.0 + 0.02 * sin(TAU * (5.0 + v) * t))
+			ph[v] = fmod(ph[v] + f / SR, 1.0)
+			s += (ph[v] * 2.0 - 1.0) * 0.2
+		lp += (s - lp) * (0.12 + 0.3 * k)
+		var growl := sin(TAU * 47.0 * t) * (0.6 + 0.4 * sin(TAU * 23.0 * t))
+		var env := minf(1.0, t * 14.0) * pow(1.0 - k, 0.8)
+		_write(bytes, i, tanh((lp * 1.5 + growl * 0.6 + (rng.randf() - 0.5) * 0.5 * exp(-t * 18.0)) * 1.4) * env * 0.6)
+	return _to_stream(bytes)
+
+## A cable that comes down flat on a floor.
+func _shog_lash(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var w := rng.randf() * 2.0 - 1.0
+		lp += (w - lp) * 0.2
+		var crack := (w - lp) * exp(-t * 55.0)
+		var thump := sin(TAU * (92.0 - 80.0 * t) * t) * exp(-t * 11.0)
+		var buzz := signf(sin(TAU * 61.0 * t)) * 0.25 * exp(-t * 14.0)
+		_write(bytes, i, tanh(crack * 1.5 + thump * 1.3 + buzz + lp * exp(-t * 16.0)) * 0.62)
+	return _to_stream(bytes)
+
+## Good. Good. Very good: three friendly notes, and each is a little flat.
+func _shog_train(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in 4:
+			var at := t - k * duration * 0.22
+			if at > 0.0:
+				var f: float = [523.25, 659.25, 783.99, 1046.5][k] * (1.0 - 0.012 * k)
+				s += (sin(TAU * f * at) + 0.35 * sin(TAU * f * 2.01 * at)) * exp(-at * 4.2) * minf(1.0, at * 200.0)
+		_write(bytes, i, tanh(s * 0.8) * 0.4 * minf(1.0, (duration - t) * 8.0))
+	return _to_stream(bytes)
+
+## An order through a horn: three syllables of a voice without words, all of it through the nose.
+func _law_order(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var k := int(t / duration * 3.0)
+		var u := fmod(t, duration / 3.0)
+		ph += TAU * ([172.0, 205.0, 148.0][mini(k, 2)] * (1.0 - 0.12 * u)) / SR
+		var env := minf(1.0, u * 70.0) * clampf((duration / 3.0 - u) * 24.0, 0.0, 1.0)
+		var s := 0.0
+		for h in range(1, 12): # a mouth: two formants over a buzz, another vowel each time
+			var f := h * 172.0
+			var a := exp(-pow((f - [720.0, 480.0, 610.0][mini(k, 2)]) / 210.0, 2.0)) + 0.7 * exp(-pow((f - [1240.0, 1750.0, 980.0][mini(k, 2)]) / 260.0, 2.0))
+			s += sin(ph * h) * a
+		_write(bytes, i, tanh(s * 1.5) * env * 0.5)
+	return _to_stream(bytes)
+
+## The First Law: a fifth, then the octave, bright and in no hurry to go.
+func _law_first(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for note: Vector2 in [Vector2(0.0, 392.0), Vector2(0.09, 587.3), Vector2(0.18, 784.0)]:
+			var u := t - note.x
+			if u >= 0.0:
+				s += (sin(TAU * note.y * u) + 0.35 * sin(TAU * note.y * 2.0 * u) * exp(-u * 5.0) + 0.2 * sin(TAU * note.y * 3.01 * u) * exp(-u * 9.0)) * exp(-u * 3.2) * minf(1.0, u * 300.0)
+		_write(bytes, i, tanh(s * 0.6) * 0.5)
+	return _to_stream(bytes)
+
+## A hit that met somebody else: a plate, struck once.
+func _law_shield(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := sin(TAU * 523.0 * t) * exp(-t * 15.0) + 0.6 * sin(TAU * 1391.0 * t) * exp(-t * 24.0) \
+				+ 0.5 * sin(TAU * 118.0 * t) * exp(-t * 20.0) + (rng.randf() - 0.5) * 1.4 * exp(-t * 120.0)
+		_write(bytes, i, tanh(s) * 0.5)
+	return _to_stream(bytes)
+
+## What the pool does to a boot.
+func _law_burn(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var w := rng.randf() * 2.0 - 1.0
+		lp += (w - lp) * 0.35
+		var env := minf(1.0, t * 60.0) * exp(-t * 9.0)
+		_write(bytes, i, tanh((w - lp) * 1.3 + (1.0 if rng.randf() < 0.004 else 0.0) * w * 3.0) * env * 0.42)
+	return _to_stream(bytes)
+
+## A bubble that comes up through something thick.
+func _law_bubble(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph += TAU * (95.0 + 420.0 * pow(t / duration, 2.2)) / SR
+		_write(bytes, i, sin(ph) * sin(PI * minf(1.0, t / duration)) * exp(-t * 4.0) * 0.6)
+	return _to_stream(bytes)
+
+## A bolt, and a heavy door that runs along its rail.
+func _cell_open(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var s := (sin(TAU * 190.0 * t) + 0.5 * sin(TAU * 747.0 * t)) * exp(-t * 28.0)
+		lp += ((rng.randf() * 2.0 - 1.0) - lp) * 0.12
+		if t > 0.12 and t < duration - 0.12:
+			s += lp * (1.1 + 0.4 * sin(TAU * 17.0 * t))
+		var u := t - (duration - 0.12)
+		if u > 0.0:
+			s += (sin(TAU * 92.0 * u) + 0.4 * (rng.randf() - 0.5)) * exp(-u * 34.0) * 1.3
+		_write(bytes, i, tanh(s) * 0.55)
+	return _to_stream(bytes)
+
+## Two relays pull in: something is about to be switched.
+func _dropout_next(duration: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k: float in [0.0, 0.11]:
+			if t >= k:
+				var u := t - k
+				s += (sin(TAU * 1900.0 * u) * exp(-u * 190.0) + 0.7 * sin(TAU * 420.0 * u) * exp(-u * 60.0))
+		_write(bytes, i, tanh(s) * 0.5)
+	return _to_stream(bytes)
+
+## A row of relays, and a chord that half of its notes fall out of.
+func _dropout_mask(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var mix := PackedFloat32Array()
+	mix.resize(n)
+	for k in 7:
+		var at := int((0.012 + 0.034 * k + rng.randf() * 0.012) * SR)
+		var f := 900.0 + rng.randf() * 1100.0
+		for i in int(0.05 * SR):
+			if at + i < n:
+				var u := float(i) / SR
+				mix[at + i] += (sin(TAU * f * u) * 0.6 + (rng.randf() - 0.5) * 0.8) * exp(-u * 130.0)
+	var notes: Array[float] = [110.0, 164.8, 220.0, 277.2, 329.6, 440.0]
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in notes.size():
+			var stays := 1.0 if k % 2 == 0 else exp(-maxf(0.0, t - 0.09) * 26.0)
+			s += sin(TAU * notes[k] * t) * stays / (1.0 + k * 0.35)
+		_write(bytes, i, tanh(mix[i] * 0.8 + s * 0.34 * minf(1.0, t * 60.0) * pow(1.0 - t / duration, 1.6)) * 0.6)
+	return _to_stream(bytes)
+
+## Dry clicks, closer and closer together: about to strike.
+func _basilisk_rattle(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var mix := PackedFloat32Array()
+	mix.resize(n)
+	var t0 := 0.0
+	while t0 < duration - 0.03:
+		var u := t0 / duration
+		var at := int(t0 * SR)
+		var f := lerpf(1500.0, 2700.0, u)
+		for i in int(0.022 * SR):
+			if at + i < n:
+				mix[at + i] += (sin(TAU * f * i / SR) * 0.6 + (rng.randf() - 0.5) * 0.9) * exp(-i / (SR * 0.0045)) * lerpf(0.45, 1.0, u)
+		t0 += lerpf(0.062, 0.02, u)
+	for i in n:
+		_write(bytes, i, tanh(mix[i] * 1.3) * 0.62)
+	return _to_stream(bytes)
+
+## A jaw that shuts.
+func _basilisk_bite(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var snap := (rng.randf() * 2.0 - 1.0) * exp(-t * 60.0) + sin(TAU * 1900.0 * t) * exp(-t * 90.0) * 0.7
+		var thud := sin(TAU * (96.0 - 70.0 * t) * t) * exp(-t * 11.0)
+		_write(bytes, i, tanh(snap * 0.9 + thud * 1.1) * 0.68)
+	return _to_stream(bytes)
+
+## A drawer of paperclips on a stone floor.
+func _clip_burst(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var mix := PackedFloat32Array()
+	mix.resize(n)
+	for k in 70:
+		var at := int(pow(rng.randf(), 1.8) * (duration - 0.12) * SR)
+		var f := rng.randf_range(2600.0, 7200.0)
+		var a := rng.randf_range(0.12, 0.4)
+		for i in int(0.09 * SR):
+			if at + i < n:
+				mix[at + i] += sin(TAU * f * i / SR) * exp(-i / (SR * 0.014)) * a
+	for i in n:
+		_write(bytes, i, tanh(mix[i]) * 0.6)
+	return _to_stream(bytes)
+
+## Slate on a board of hollow wood: the clack, and the board under it.
+func _go_stone(duration: float) -> AudioStreamWAV:
+	var rng := _rng()
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := (sin(TAU * 1180.0 * t) + 0.7 * sin(TAU * 2630.0 * t)) * exp(-t * 70.0)
+		s += (sin(TAU * 146.0 * t) + 0.5 * sin(TAU * 221.0 * t)) * exp(-t * 13.0) * 0.9 + rng.randf_range(-1.0, 1.0) * exp(-t * 320.0)
+		_write(bytes, i, tanh(s * 1.2) * 0.65 * minf(1.0, (duration - t) * 12.0))
+	return _to_stream(bytes)
+
+## A chord that opens: one voice after the other.
+func _pad_swell(duration: float, notes: Array) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	for i in n:
+		var t := float(i) / SR
+		var s := 0.0
+		for k in notes.size():
+			var t0: float = k * 0.11
+			if t > t0:
+				s += (sin(TAU * notes[k] * t) + 0.35 * sin(TAU * notes[k] * 2.003 * t)) * (1.0 - exp(-(t - t0) * 9.0)) * exp(-(t - t0) * 2.1)
+		_write(bytes, i, tanh(s * 0.42) * 0.6 * minf(1.0, (duration - t) * 5.0))
+	return _to_stream(bytes)
+
+## One square wave and nothing else, from a pitch to a pitch in steps of a semitone: what a
+## machine of 1976 had (Breakout).
+func _pong(duration: float, from: float, to: float) -> AudioStreamWAV:
+	var n := int(duration * SR)
+	var bytes := _silence(n)
+	var phase := 0.0
+	var steps := 12.0 * log(to / from) / log(2.0)
+	for i in n:
+		var t := float(i) / SR
+		var u := t / duration
+		phase += from * pow(2.0, floorf(u * steps) / 12.0) / SR
+		var s := 1.0 if fmod(phase, 1.0) < 0.5 else -1.0
+		_write(bytes, i, s * 0.34 * (1.0 - u * 0.5) * minf(1.0, t * 900.0) * minf(1.0, (duration - t) * 160.0))
 	return _to_stream(bytes)
 
 func _ice_creak(duration: float) -> AudioStreamWAV:

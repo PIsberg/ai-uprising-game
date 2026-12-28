@@ -1,3 +1,4 @@
+# @lat: [[enemies#Entangled Pairs]]
 class_name Tether
 extends MeshInstance3D
 ## A beam drawn between two points: a unit cylinder laid onto the line by `span`,

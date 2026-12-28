@@ -1,3 +1,4 @@
+# @lat: [[player#Co-op]]
 class_name CoopJoin
 extends CanvasLayer
 ## The co-op join overlay (#402, stage 5): "press A on the second controller".

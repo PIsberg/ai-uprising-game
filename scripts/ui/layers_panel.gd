@@ -1,3 +1,4 @@
+# @lat: [[levels-act-5#Watermark]]
 class_name LayersPanel
 extends Control
 ## The layers of the basin's picture as an image editor lists them: a row for every robot that is

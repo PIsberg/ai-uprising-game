@@ -182,13 +182,16 @@ const CAMPAIGN: Array[String] = [
 	"res://scenes/levels/level_assembly.tscn",
 	"res://scenes/levels/level_school.tscn",     # The Training Loop: a school where the pupils are you, one epoch ago
 	"res://scenes/levels/level_sublevel.tscn",
+	"res://scenes/levels/level_imitation.tscn",  # The Imitation Game: floor 42, where you pass for a robot in a cardboard box
 	"res://scenes/levels/level_frostbreak.tscn",
 	"res://scenes/levels/level_water_world.tscn",
 	"res://scenes/levels/level_desert.tscn",
 	"res://scenes/levels/level_neon.tscn",
+	"res://scenes/levels/level_museum.tscn",     # Hall of Solved Games: Deep Blue moves when the clock strikes
 	"res://scenes/levels/level_guardrails.tscn", # The Construct: a world a model dreams only while you look at it
 	"res://scenes/levels/level_hivemind.tscn",   # Relay Node 9: ants that follow your trail, and jam beacons that strip the shields off the hive
 	"res://scenes/levels/level_airgap.tscn",     # The Air Gap: 1.8 cm tall on a night-shift desk, type the password by jumping on the keys
+	"res://scenes/levels/level_descent.tscn",    # The Loss Landscape: ski down a function; ADAM is at the bottom of it
 	"res://scenes/levels/level_crucible.tscn",
 	"res://scenes/levels/level_lava_world.tscn",
 	"res://scenes/levels/level_lightsout.tscn",  # Lights Out: a factory with no lamps, robots that hunt by ear, and columns that are not columns
@@ -1130,11 +1133,14 @@ var _surge_t: float = 0.0 ## grid surge seconds left (double ultimate gain)
 ## between two different events for POLL_TIME (votes tick in every POLL_TICK, the
 ## feed draws the tally) and the leader runs. The poll clock only runs while
 ## PLAYING. tests/chat_poll_probe.
-const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue"]
+const EVENT_IDS := ["assassin", "supply", "surge", "hallucination", "leak", "orbital", "clone", "rogue", "maximizer", "life", "trolley", "prompt", "basilisk", "dropout", "dilemma", "runaround"]
 const EVENT_TITLES := {
 	"assassin": "ASSASSIN CONTRACT", "supply": "SUPPLY FLARE", "surge": "GRID SURGE",
 	"hallucination": "MODEL HALLUCINATION", "leak": "DATA LEAK",
 	"orbital": "ORBITAL STRIKE", "clone": "BEHAVIOUR CLONE", "rogue": "ROGUE FORK",
+	"maximizer": "PAPERCLIP MAXIMIZER", "life": "GAME OF LIFE",
+	"trolley": "TROLLEY PROBLEM", "prompt": "TEXT TO ROBOT", "basilisk": "ROKO'S BASILISK",
+	"dropout": "DROPOUT", "dilemma": "PRISONER'S DILEMMA", "runaround": "RUNAROUND",
 }
 const POLL_TIME := 8.0
 const POLL_TICK := 0.5
@@ -1196,10 +1202,22 @@ func _run_event(id: String) -> void:
 		"orbital": _event_orbital_strike()
 		"clone": _event_behaviour_clone()
 		"rogue": _event_rogue_fork()
+		"maximizer": _event_maximizer()
+		"life": _event_life()
+		"trolley": _event_trolley()
+		"prompt": _event_prompt()
+		"basilisk": _event_basilisk()
+		"dropout": _event_dropout()
+		"dilemma": _event_dilemma()
+		"runaround": _event_runaround()
 
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
 ## convoy rail ride, or horde mode.
 func _events_allowed_here() -> bool:
+	# Nobody said which level this is (a probe that loads the scene itself, F6 in the editor): it
+	# may be one of those below.
+	if current_level_path == "":
+		return false
 	if is_boss_scene(current_level_path):
 		return false
 	# A boss stage inside a level that has none (TwinDebate): the same, while it lasts.
@@ -1209,8 +1227,9 @@ func _events_allowed_here() -> bool:
 	# restore: an event's robots would land in whichever of its two times you stand in.
 	# airgap: the ring they come from is over the edge of the desk half the time.
 	# lightsout: they come down in a pillar of light, in a hall that has none.
-	# school: an epoch starts over, and an event would not.
-	if lid in ["convoy", "horde", "restore", "airgap", "lightsout", "school"]:
+	# school: an epoch starts over, and an event would not. museum: whoever plays there plays
+	# one game at a time, and the rooms between them are 22 m wide.
+	if lid in ["convoy", "horde", "restore", "airgap", "lightsout", "school", "museum"]:
 		return false
 	return get_tree().get_first_node_in_group("player") is Node3D
 
@@ -1222,16 +1241,27 @@ func _event_point_near_player(dist: float) -> Vector3:
 	if p == null:
 		return Vector3.ZERO
 	var space := p.get_world_3d().direct_space_state
+	var map := p.get_world_3d().navigation_map
 	var start := randf() * TAU
-	for i in 10:
-		var ang := start + TAU * float(i) / 10.0
-		var at := p.global_position + Vector3(cos(ang), 0.0, sin(ang)) * dist
-		var q := PhysicsPointQueryParameters3D.new()
-		q.position = at + Vector3(0, 1.0, 0)
-		q.collision_mask = 1
-		if space.intersect_point(q, 1).is_empty():
-			return at
-	return p.global_position + Vector3(dist * 0.5, 0.0, 0.0)
+	for k: float in [1.0, 0.75, 0.5]: # nearer, where the level is smaller than that
+		for i in 10:
+			var ang := start + TAU * float(i) / 10.0
+			var at := p.global_position + Vector3(cos(ang), 0.0, sin(ang)) * dist * k
+			var q := PhysicsPointQueryParameters3D.new()
+			q.position = at + Vector3(0, 1.0, 0)
+			q.collision_mask = 1
+			if space.intersect_point(q, 1).is_empty() and _on_floor(map, at):
+				return at
+	var last := p.global_position + Vector3(dist * 0.5, 0.0, 0.0)
+	return last if _on_floor(map, last) else NavigationServer3D.map_get_closest_point(map, last)
+
+## Is there floor a robot can walk on at `at`? Beyond the outer wall nothing is in the way
+## either. A world without a navmesh (some probes) has no say in it.
+func _on_floor(map: RID, at: Vector3) -> bool:
+	if NavigationServer3D.map_get_regions(map).is_empty():
+		return true
+	var on := NavigationServer3D.map_get_closest_point(map, at)
+	return Vector2(on.x - at.x, on.z - at.z).length() < 1.0 and absf(on.y - at.y) < 2.5
 
 ## ASSASSIN: one dangerous skirmisher warps in close, pre-marked as a bounty —
 ## an instant duel with the payoff already on its head.
@@ -1269,6 +1299,8 @@ func _event_rogue_fork(at_override: Variant = null) -> Array[EnemyBase]:
 	if scene == null:
 		return squad
 	var at: Vector3 = at_override if at_override is Vector3 else _event_point_near_player(ROGUE_SPAWN_DIST)
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	var map := p.get_world_3d().navigation_map if p else RID()
 	for i in ROGUE_SQUAD.size():
 		var ps := load(LevelBuilder.ENEMY_SCENES[ROGUE_SQUAD[i]]) as PackedScene
 		if ps == null:
@@ -1277,7 +1309,8 @@ func _event_rogue_fork(at_override: Variant = null) -> Array[EnemyBase]:
 		if e == null:
 			continue
 		var ang := TAU * float(i) / float(ROGUE_SQUAD.size())
-		e.position = at + Vector3(cos(ang), 0.0, sin(ang)) * 1.8
+		var spot := at + Vector3(cos(ang), 0.0, sin(ang)) * 1.8
+		e.position = spot if map == RID() or _on_floor(map, spot) else at
 		scene.add_child(e)
 		if not e.go_rogue():
 			e.queue_free()
@@ -1389,6 +1422,185 @@ func _event_behaviour_clone() -> void:
 	scene.add_child(BehaviourClone.new())
 	skirmish_event.emit("BEHAVIOUR CLONE", tr("A model is training on you. In 4 s it walks your path and fires every shot you fire, where you aimed. Get off your own line of fire."))
 	AudioBus.play_synth_ui("overlord_glitch", -4.0, 0.7)
+
+## PAPERCLIP MAXIMIZER: a small robot with one goal and nothing against you. It eats
+## supplies and wrecks, then robots, then you (Maximizer). One at a time; where there is
+## no floor it could walk on, a SUPPLY FLARE.
+func _event_maximizer(at_override: Variant = null) -> Maximizer:
+	var scene := get_tree().current_scene
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if scene == null or p == null:
+		return null
+	var at: Vector3 = at_override if at_override is Vector3 else _event_point_near_player(16.0)
+	var ground := NavigationServer3D.map_get_closest_point(p.get_world_3d().navigation_map, at)
+	if ground.distance_to(at) > 4.0 or get_tree().has_group("maximizer"):
+		_event_supply_flare()
+		return null
+	var m := Maximizer.new()
+	m.position = ground + Vector3.UP * 0.1
+	scene.add_child(m)
+	skirmish_event.emit("PAPERCLIP MAXIMIZER", "It has nothing against you. Delete it now, or let it eat the others first.")
+	AudioBus.play_synth_at("clip_bend", at, 4.0, 1.5)
+	return m
+
+## GAME OF LIFE: Conway's cells on a board of the floor round the player, by their own four
+## rules. Too little floor there, or a board already lying, and it is a SUPPLY FLARE.
+func _event_life() -> GameOfLife:
+	var scene := get_tree().current_scene
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if scene == null or p == null:
+		return null
+	var world := p.get_world_3d()
+	var at := p.global_position
+	if not NavigationServer3D.map_get_regions(world.navigation_map).is_empty():
+		at = NavigationServer3D.map_get_closest_point(world.navigation_map, at)
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 2.0, 1)
+	var hit := world.direct_space_state.intersect_ray(q)
+	if hit.is_empty() or at.distance_to(p.global_position) > 3.0 or get_tree().has_group("game_of_life") \
+			or not GameOfLife.fits(world, hit["position"]):
+		_event_supply_flare()
+		return null
+	var life := GameOfLife.new()
+	life.position = hit["position"]
+	scene.add_child(life)
+	skirmish_event.emit("GAME OF LIFE", "Green burns, amber is born next. It counts you as a cell. Robots it does not: they are not alive.")
+	AudioBus.play_synth_at("eas_alert", life.position, -4.0, 1.4)
+	return life
+
+## TROLLEY PROBLEM: rails, a tram and a lever, three times over. It needs 34 x 9 m of clear
+## floor near the player; with none, or with one already there, it is a SUPPLY FLARE.
+func _event_trolley() -> TrolleyProblem:
+	var scene := get_tree().current_scene
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if scene == null or p == null:
+		return null
+	var world := p.get_world_3d()
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			p.global_position + Vector3.UP * 0.5, p.global_position + Vector3.DOWN * 3.0, 1))
+	var where := {} if hit.is_empty() or get_tree().has_group("trolley_problem") else TrolleyProblem.find(world, hit["position"])
+	if where.is_empty():
+		_event_supply_flare()
+		return null
+	var t := TrolleyProblem.new()
+	t.along = where["along"]
+	t.across = where["across"]
+	t.position = where["from"]
+	scene.add_child(t)
+	skirmish_event.emit("TROLLEY PROBLEM", "The ethics board has three cases for you. Shoot the lever and the tram takes the other track.")
+	AudioBus.play_synth_at("eas_alert", t.position, -4.0, 1.2)
+	return t
+
+## TEXT TO ROBOT: noise that becomes the robot a prompt describes, and the prompt can be shot
+## to say something else. It needs a clear place in sight of the player with 5.7 m of air; with
+## none, or with one already there, it is a SUPPLY FLARE.
+func _event_prompt() -> TextToRobot:
+	var scene := get_tree().current_scene
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if scene == null or p == null:
+		return null
+	var world := p.get_world_3d()
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			p.global_position + Vector3.UP * 0.5, p.global_position + Vector3.DOWN * 3.0, 1))
+	var where := {} if hit.is_empty() or get_tree().has_group("text_to_robot") else TextToRobot.find(world, hit["position"])
+	if where.is_empty():
+		_event_supply_flare()
+		return null
+	var t := TextToRobot.new()
+	t.side = where["side"]
+	t.high = where["high"]
+	t.position = where["at"]
+	scene.add_child(t)
+	skirmish_event.emit("TEXT TO ROBOT", "A prompt is turning noise into a robot. Shoot its words and it becomes something else.")
+	AudioBus.play_synth_at("eas_alert", t.position, -4.0, 1.7)
+	return t
+
+## ROKO'S BASILISK: something that is only as real as you think it is slides into your view, and
+## is real once it has been looked at for long enough. It needs no room: it has no body before that.
+func _event_basilisk() -> Basilisk:
+	var scene := get_tree().current_scene
+	if scene == null or living_players().is_empty() or get_tree().has_group("basilisk"):
+		_event_supply_flare()
+		return null
+	var b := Basilisk.new()
+	scene.add_child(b)
+	skirmish_event.emit("ROKO'S BASILISK", "It is not real yet. Looking at it is what makes it real. So do not look at it.")
+	AudioBus.play_synth_ui("basilisk_hiss", -4.0, 0.7)
+	return b
+
+## DROPOUT: masks go over the robots round the player and over the gun rack, and what they leave
+## counts double. With fewer than Dropout.FEW robots about it brings the ones that are missing.
+## Not beside a TimeSlip, which switches robots off for reasons of its own.
+func _event_dropout() -> Dropout:
+	var scene := get_tree().current_scene
+	if scene == null or living_players().is_empty() or get_tree().has_group("dropout") or get_tree().has_group("time_slip"):
+		_event_supply_flare()
+		return null
+	var d := Dropout.new()
+	scene.add_child(d)
+	var missing := Dropout.FEW - d._units.size()
+	if missing > 0:
+		var map := living_players()[0].get_world_3d().navigation_map
+		var at := _event_point_near_player(16.0)
+		for i in missing:
+			var e := LevelBuilder.enemy_scene(Dropout.SQUAD[i]).instantiate() as EnemyBase
+			var spot := at + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / missing) * 2.4
+			e.position = spot if _on_floor(map, spot) else at
+			scene.add_child(e)
+	skirmish_event.emit("DROPOUT", "Every few seconds a random share of the robots and of your guns is switched off. What is left counts double.")
+	AudioBus.play_synth_ui("dropout_mask", -3.0, 0.8)
+	return d
+
+## PRISONER'S DILEMMA: four robots in four cells, each with its own way of answering whether it
+## is shot or not. It needs four places in sight of the player; with none, or with one already
+## there, it is a SUPPLY FLARE.
+func _event_dilemma() -> PrisonersDilemma:
+	var scene := get_tree().current_scene
+	var ps := living_players()
+	if scene == null or ps.is_empty():
+		return null
+	var p := ps[0]
+	var world := p.get_world_3d()
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			p.global_position + Vector3.UP * 0.5, p.global_position + Vector3.DOWN * 3.0, 1))
+	var taken: Array[Vector3] = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		taken.append((e as Node3D).global_position)
+	var spots: Array[Vector3] = []
+	if not hit.is_empty() and not get_tree().has_group("prisoners_dilemma"):
+		spots = PrisonersDilemma.find(world, hit["position"], -p.global_basis.z, taken)
+	if spots.is_empty():
+		_event_supply_flare()
+		return null
+	var d := PrisonersDilemma.new()
+	d.spots = spots
+	scene.add_child(d)
+	skirmish_event.emit("PRISONER'S DILEMMA", "Four robots, four cells, one bell. Shoot one and you have betrayed it. Whoever you were both quiet with at the last bell leaves on your side.")
+	AudioBus.play_synth_ui("cell_open", -5.0, 0.8)
+	return d
+
+## RUNAROUND: a robot that goes round a pool, between an order and its fear of it. It needs a
+## place some 11 m wide in sight of the player; with none, or with one already there, it is a
+## SUPPLY FLARE.
+func _event_runaround() -> Runaround:
+	var scene := get_tree().current_scene
+	var ps := living_players()
+	if scene == null or ps.is_empty():
+		return null
+	var p := ps[0]
+	var world := p.get_world_3d()
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			p.global_position + Vector3.UP * 0.5, p.global_position + Vector3.DOWN * 3.0, 1))
+	var where := {} if hit.is_empty() or get_tree().has_group("runaround") else Runaround.find(world, hit["position"], -p.global_basis.z)
+	if where.is_empty():
+		_event_supply_flare()
+		return null
+	var r := Runaround.new()
+	r.position = where["at"]
+	r.reach = where["reach"]
+	scene.add_child(r)
+	skirmish_event.emit("RUNAROUND", "SPD-13 was told to fetch a case out of that pool and is afraid of it, both exactly as much. One law counts for more than either.")
+	AudioBus.play_synth_at("law_order", r.position + Vector3.UP * 2.0, 0.0, 0.8)
+	return r
 
 ## DATA LEAK: a robot already in the fight, mid-range and on foot, grabs a
 ## data shard and runs for an uplink LEAK_RUN away on the far side from the
@@ -1978,6 +2190,7 @@ const ELITE_HINTS := {
 	"warden": "◆ ELITE · WARDEN — can't be staggered. Dodge it, don't trade.",
 	"splitter": "◆ ELITE · SPLITTER — splits into skitters on death. Watch the spawn.",
 	"returner": "◆ ELITE · RETURNER — catches your grenades and throws them back. Shoot it while it winds up.",
+	"grokking": "◆ ELITE · GROKKING — it misses until the curve above it jumps, then hardly ever. It learns while it sees you, faster while you shoot. An EMP wipes it.",
 }
 
 ## First-time coaching for the engagement systems — each fires once per run the
@@ -1998,6 +2211,8 @@ const MECHANIC_HINTS := {
 	"cascade": "✸ CASCADE — robots the CX-4 kills detonate and set off their neighbours. Shoot into the thick of a pack.",
 	"meltdown": "♨ MELTDOWN — a robot knocked into molten ground or deep water is finished. Melee, grenades and OVERLOAD throw robots.",
 	"scrapped": "⚙ SCRAPPED — a thrown robot takes the wall, the robot or the drop it lands on. Throw them hard, and off things.",
+	"sycophant": "✦ SYCOPHANT: while it can see you, your display says what you would like to read. The counter on your gun does not lie. Every hit shuts it up for a moment.",
+	"shoggoth": "☺ SHOGGOTH: behind the smile it hardly feels a hit. Without it, it hurts, and can be hurt. Jump the cable that comes round.",
 	"hardened": "⛨ HARDENED — a boss that has just rebooted shrugs off the next stun. Wait until the amber strip under its health bar has run out.",
 	"manus_grab": "✊ STUCK FAST — MANUS's hand shuts on the ring. Leave it in time and the hand jams in the deck, its core wide open. Pour it on.",
 	"matador": "▣ MATADOR — a BRUTE's rush bowls over its own squad and smashes cover. Line them up behind you, then step aside.",
@@ -3204,6 +3419,20 @@ var run_breaches: int = 0
 
 signal paradox          ## the last sleeper of a Time Slip level was unmade (Achievements)
 signal quick_study      ## the exam of The Training Loop passed in few epochs (Achievements)
+signal sample_efficient           ## DQN beaten at Breakout before its 13th ball (Breakout)
+signal instrumental              ## a paperclip maximizer deleted at its full size (Maximizer)
+signal employee_of_the_month    ## through The Imitation Game in the first box (OfficeHall)
+signal escape_velocity           ## down The Loss Landscape without stopping in either minimum (LossLandscape)
+signal acausal                  ## Roko's Basilisk gone without ever having been more than half real (Basilisk)
+signal cooperated ## every prisoner that can be trusted left on the player's side (PrisonersDilemma)
+signal three_laws ## SPD-13 pulled a player out, and its guard ended with it in one piece (Runaround)
+signal generalized ## robots destroyed with Dropout.WIDE different guns in one DROPOUT (Achievements)
+signal prompt_engineered         ## a giant titanium war mech that came out of the noise friendly (TextToRobot)
+signal multi_track               ## the points thrown under a tram: it went down both lines (TrolleyProblem)
+signal halted                    ## a Game of Life emptied for good before its 30th generation (GameOfLife)
+signal hand_of_god               ## a wedge between two black stones: move 78 (AlphaGo)
+signal checkmate        ## DeepBlue's king had nowhere to go (Achievements)
+signal promoted         ## a player crossed DeepBlue's board as a pawn (Achievements)
 signal hung_jury        ## THE DEBATE closed before either half came back (Achievements)
 signal home_won(yours: int) ## a smart home of Maple Grove has read the paper; how many are the player's now
 signal street_won         ## the homeowners' association voted for the player (PaperRound; Achievements)

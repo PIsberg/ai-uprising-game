@@ -1,5 +1,5 @@
 class_name DeskMonitor
-# @lat: [[level-system#The Air Gap]]
+# @lat: [[levels-act-5#The Air Gap]]
 extends Node3D
 ## The workstation's monitor, 60 m of light over the desk. It shows what the
 ## player does down there: the letters as the giant keyboard takes them, the

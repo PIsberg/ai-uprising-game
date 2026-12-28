@@ -1,3 +1,4 @@
+# @lat: [[levels-act-6#The Hole in the Yard]]
 class_name EnemyTitan
 extends EnemyColossus
 ## Second campaign mega-boss. Mechanically a Colossus (artillery / chest beam /

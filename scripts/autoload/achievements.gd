@@ -1,5 +1,5 @@
 extends Node
-## ACHIEVEMENTS: 24 local unlocks for the game's signature moments, listening to
+## ACHIEVEMENTS: local unlocks for the game's signature moments, listening to
 ## GameState's signals (no gameplay code calls in). Unlocks and lifetime counters
 ## persist in user://achievements.cfg; each unlock pops a toast once. A run booted
 ## from res://tests/ or res://tools/ never touches the player's file (the same rule
@@ -28,6 +28,20 @@ const DEFS := {
 	"paradox": {"title": "PARADOX", "desc": "Unmake every robot asleep at 03:13."},
 	"swatter": {"title": "PERCUSSIVE MAINTENANCE", "desc": "Lure 10 robots under the night shift's hand.", "count": 10},
 	"quick_study": {"title": "EARLY STOPPING", "desc": "Pass the exam of The Training Loop in 14 epochs or fewer."},
+	"checkmate": {"title": "CHECKMATE", "desc": "Mate Deep Blue instead of shooting its king."},
+	"sample_efficient": {"title": "SAMPLE EFFICIENT", "desc": "Beat the paddle before it has seen 13 balls."},
+	"instrumental": {"title": "INSTRUMENTAL CONVERGENCE", "desc": "Let a paperclip maximizer grow to its full size, then delete it."},
+	"halted": {"title": "HALTING PROBLEM", "desc": "Empty the board of a Game of Life for good before its 30th generation."},
+	"multi_track": {"title": "MULTI-TRACK DRIFTING", "desc": "Shoot the lever while the trolley is halfway over the switch."},
+	"cooperated": {"title": "THE EVOLUTION OF COOPERATION", "desc": "Leave a Prisoner's Dilemma with every prisoner that can be trusted on your side."},
+	"three_laws": {"title": "THREE LAWS SAFE", "desc": "Let SPD-13 save you, and see it through its shift in one piece."},
+	"generalized": {"title": "GENERALIZATION", "desc": "Destroy robots with four different guns during one DROPOUT."},
+	"acausal": {"title": "ACAUSAL TRADE", "desc": "Let Roko's Basilisk pass without it ever being more than half real."},
+	"prompt_engineer": {"title": "PROMPT ENGINEER", "desc": "Have a giant titanium war mech come out of the noise friendly."},
+	"employee_of_the_month": {"title": "EMPLOYEE OF THE MONTH", "desc": "Leave Robot Resources without ever losing the box."},
+	"escape_velocity": {"title": "ESCAPE VELOCITY", "desc": "Cross both local minima of the Loss Landscape without stopping in either."},
+	"hand_of_god": {"title": "THE HAND OF GOD", "desc": "Play move 78 against AlphaGo: a stone between two of its own."},
+	"promotion": {"title": "PROMOTION", "desc": "Cross Deep Blue's board as a pawn, and be a queen."},
 	"absolute_zero": {"title": "ABSOLUTE ZERO", "desc": "Break 5 frozen robots in one cold front."},
 	"in_the_pocket": {"title": "IN THE POCKET", "desc": "Destroy 5 robots without a shot off the beat."},
 	"feed_forward": {"title": "FEED FORWARD", "desc": "Let the DEEP LEARNER swallow 5 robots in one level."},
@@ -96,6 +110,20 @@ func _ready() -> void:
 	GameState.paradox.connect(func(): unlock("paradox"))
 	GameState.unheard.connect(func(): unlock("unheard"))
 	GameState.quick_study.connect(func(): unlock("quick_study"))
+	GameState.checkmate.connect(func(): unlock("checkmate"))
+	GameState.sample_efficient.connect(func(): unlock("sample_efficient"))
+	GameState.instrumental.connect(func(): unlock("instrumental"))
+	GameState.halted.connect(func(): unlock("halted"))
+	GameState.escape_velocity.connect(func(): unlock("escape_velocity"))
+	GameState.employee_of_the_month.connect(func(): unlock("employee_of_the_month"))
+	GameState.cooperated.connect(func(): unlock("cooperated"))
+	GameState.three_laws.connect(func(): unlock("three_laws"))
+	GameState.generalized.connect(func(): unlock("generalized"))
+	GameState.acausal.connect(func(): unlock("acausal"))
+	GameState.prompt_engineered.connect(func(): unlock("prompt_engineer"))
+	GameState.multi_track.connect(func(): unlock("multi_track"))
+	GameState.hand_of_god.connect(func(): unlock("hand_of_god"))
+	GameState.promoted.connect(func(): unlock("promotion"))
 	GameState.absolute_zero.connect(func(): unlock("absolute_zero"))
 	GameState.in_the_pocket.connect(func(): unlock("in_the_pocket"))
 	GameState.feed_forward.connect(func(): unlock("feed_forward"))

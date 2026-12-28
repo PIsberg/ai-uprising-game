@@ -1,5 +1,5 @@
 class_name TollGate
-# @lat: [[level-system#Route 7]]
+# @lat: [[levels-acts-1-3#Route 7]]
 extends Node3D
 ## The toll plaza of Route 7. Machines drive through. Whoever is no machine has to say so: a
 ## CAPTCHA nine squares wide hangs over the lane, a shot at a square ticks it, a shot at VERIFY

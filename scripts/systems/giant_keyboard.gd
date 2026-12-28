@@ -1,5 +1,5 @@
 class_name GiantKeyboard
-# @lat: [[level-system#The Air Gap]]
+# @lat: [[levels-act-5#The Air Gap]]
 extends Node3D
 ## A keyboard for somebody 1.8 cm tall: 61 keys, 2.4 m apart, and a password to
 ## type by JUMPING on them. A walk across the caps presses nothing; a landing

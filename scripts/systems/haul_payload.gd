@@ -1,6 +1,6 @@
 class_name HaulPayload
 extends Area3D
-# @lat: [[level-system#Haul Payload]]
+# @lat: [[level-tasks#Haul Payload]]
 ## A "haul" task: a heavy model-weights core that has to be CARRIED to an uplink
 ## ring. Walk into it to shoulder it. While carrying, GameState.carrying holds
 ## the player to a heavy walk with no sprint, dash or grapple (player.gd reads

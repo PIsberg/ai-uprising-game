@@ -1,4 +1,4 @@
-# @lat: [[level-system#Time Slip]]
+# @lat: [[levels-act-6#Time Slip]]
 class_name TimeSlip
 extends Node3D
 ## TIME SLIP: one level that exists at two times. NOW is the ruin the robots hold;

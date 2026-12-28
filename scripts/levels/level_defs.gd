@@ -217,7 +217,7 @@ static func level_title(id: String) -> String:
 const CHAPTERS := [
 	{"name": "ACT I · FIRST CONTACT", "ids": ["01", "gpt", "gemini", "mistral", "suburb", "suburb_boss"]},
 	{"name": "ACT II · THE OCCUPATION", "ids": ["claude", "grok", "uplink", "overseer"]},
-	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "frostbreak", "water_world", "desert", "neon", "guardrails", "hivemind", "airgap", "crucible", "lava_world", "lightsout", "titan"]},
+	{"name": "ACT III · OFF-WORLD", "ids": ["alien", "assembly", "school", "sublevel", "imitation", "frostbreak", "water_world", "desert", "neon", "museum", "guardrails", "hivemind", "airgap", "descent", "crucible", "lava_world", "lightsout", "titan"]},
 	{"name": "ACT IV · ASCENSION", "ids": ["restore", "archon"]},
 ]
 
@@ -621,6 +621,9 @@ static func _defs() -> Dictionary:
 		"airgap": _airgap(),
 		"lightsout": _lightsout(),
 		"school": _school(),
+		"museum": _museum(),
+		"descent": _descent(),
+		"imitation": _imitation(),
 	}
 
 
@@ -949,6 +952,205 @@ static func _school() -> Dictionary:
 				"text": "Your unit has completed its first epoch and is settling in well. It has learned to run, to hide and to shoot from watching the subject. It has not learned why the subject does any of this. We tell them that comes later. It does not come later."},
 			{"id": "lore_school_file", "title": "STAFF ROOM, PINNED TO THE CABINET", "pos": Vector3(6.4, 0, -88.9), "color": Color(1.0, 0.72, 0.2),
 				"text": "Whoever keeps scoring 100 on the training set and 0 outside: they are not learning, they are copying. One of them walked into the car park at 03:14 and shot at a wall for an hour, because the subject once did. Please somebody check what goes into the file."},
+		],
+	}
+
+static func _museum() -> Dictionary:
+	return {
+		"name": "Hall of Solved Games",
+		"objective": "Beat the machines at the games they took from us, and take the key chain",
+		"world_scale": 1.0,
+		"open_sky": false,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(64, 258),
+		"museum": {},
+		"spawn": Vector3(0, 0.2, 125),
+		"spawn_face": Vector3(0, 2.0, 105),
+		"exit": Vector3(7.0, 0, -123.5),
+		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-2.0, 0, 118.0), "color": Color(0.55, 0.8, 1.0)},
+		"tasks": [
+			{"type": "lesson", "id": "chess", "label": "Beat Deep Blue: take its king",
+				"reinforce": [{"type": "sentinel", "pos": Vector3(-3, 0, 25)}, {"type": "android", "count": 2, "pos": Vector3(3, 0, 26)}]},
+			{"type": "lesson", "id": "breakout", "after": "chess", "label": "Beat the paddle: put the ball behind the bricks",
+				"reinforce": [{"type": "sentinel", "pos": Vector3(-3, 0, -49)}, {"type": "gunner", "pos": Vector3(3, 0, -48)}]},
+			{"type": "lesson", "id": "go", "after": "breakout", "label": "Beat AlphaGo: close in its stones and take them",
+				"reinforce": [{"type": "sentinel", "pos": Vector3(-5, 0, -120)}, {"type": "android", "count": 2, "pos": Vector3(5, 0, -118)}]},
+			{"type": "hold_zone", "id": "plinth", "after": "go", "pos": Vector3(0, 0.3, -121.5), "seconds": 12.0, "radius": 2.6, "color": Color(1.0, 0.8, 0.4),
+				"label": "Stand on the last plinth"},
+		],
+		"enemies": [
+			{"type": "android", "count": 3, "pos": Vector3(0, 0, 110.0), "pack": "guards"}, # the guards
+			{"type": "drone", "pos": Vector3(3, 3.6, 112), "pack": "guards"}, # and the audio guide
+		],
+		"env": {
+			"sky_top": Color(0.3, 0.4, 0.55), "sky_horizon": Color(0.55, 0.6, 0.66), "ground": Color(0.2, 0.19, 0.17),
+			"ambient": Color(0.86, 0.84, 0.8), "ambient_energy": 0.62, "sky_contribution": 0.0,
+			"fog": Color(0.6, 0.58, 0.52), "fog_density": 0.0008, "volumetric_density": 0.003,
+			"glow": 0.7, "sun_color": Color(0.9, 0.95, 1.0), "sun_energy": 2.4, "sun_rot": Vector3(-58, 38, 0),
+			"contrast": 1.1, "saturation": 1.08, "brightness": 0.95,
+		},
+		"lights": [],
+		"pickups": [
+			{"type": "ammo", "pos": Vector3(7.6, 0, 124)},
+			{"type": "health", "pos": Vector3(-7.6, 0, 124)},
+			{"type": "ammo", "pos": Vector3(-28.8, 0, 96)},
+			{"type": "health", "pos": Vector3(28.8, 0, 96)},
+			{"type": "ammo", "pos": Vector3(28.8, 0, 44)},
+			{"type": "health", "pos": Vector3(-28.8, 0, 44)},
+			{"type": "health", "pos": Vector3(8.6, 0, 33.4)},
+			{"type": "ammo", "pos": Vector3(-8.6, 0, 33.4)},
+			{"type": "ammo", "pos": Vector3(18, 0, 15)},
+			{"type": "ammo", "pos": Vector3(-18, 0, 15)},
+			{"type": "health", "pos": Vector3(18, 0, 4)},
+			{"type": "health", "pos": Vector3(-18, 0, 4)},
+			{"type": "ammo", "pos": Vector3(9.4, 0, -42.4)},
+			{"type": "health", "pos": Vector3(-9.4, 0, -42.4)},
+			{"type": "health", "pos": Vector3(-22.4, 0, -59.4)},
+			{"type": "ammo", "pos": Vector3(-22.4, 0, -80)},
+			{"type": "health", "pos": Vector3(22.4, 0, -80)},
+			{"type": "ammo", "pos": Vector3(22.4, 0, -102.6)},
+			{"type": "ammo", "pos": Vector3(9.0, 0, -111)},
+			{"type": "health", "pos": Vector3(9.0, 0, -113)},
+		],
+		"lore": [
+			{"id": "lore_museum", "title": "AUDIO GUIDE, STOP 1", "pos": Vector3(-8.6, 0, 121.0), "color": Color(1.0, 0.78, 0.35),
+				"text": "Every time a machine won one of these, we said it had not been a real test of intelligence, and picked a harder game. The exhibits are arranged in the order in which we did that."},
+		],
+	}
+
+## "The Imitation Game": floor 42, where robots do office work, and a player in a cardboard box
+## passes for one of them, or shoots their way through. The stage is code (def "imitation":
+## OfficeHall), its robots are hired there and by Masquerade, which decides who notices you.
+## Mission: past the turnstiles -> three pages out of the office -> sit through the all-hands
+## (AllHands). tests/imitation_level_probe plays it.
+static func _imitation() -> Dictionary:
+	return {
+		"name": "The Imitation Game",
+		"objective": "Pass for a robot on floor 42, and find out who signs the time sheets",
+		"world_scale": 1.0,
+		"open_sky": false,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"landmark": {"kind": "none"},
+		"floor_size": Vector2(50, 150),
+		"imitation": {},
+		"spawn": Vector3(0, 0.2, 69.5),
+		"spawn_face": Vector3(0, 1.6, 50),
+		"exit": Vector3(0, 0, -43.0),
+		"weapon": {"scene": "res://scenes/weapons/magnum.tscn", "pos": Vector3(-6.0, 0, 68.0), "color": Color(1.0, 0.8, 0.4)},
+		"tasks": [
+			{"type": "lesson", "id": "reception", "label": "Get past reception. The box says DEFINITELY A ROBOT"},
+			{"type": "lesson", "id": "pages", "after": "reception", "label": "Take the three pages on how to spot a human"},
+			{"type": "lesson", "id": "allhands", "after": "pages", "label": "Sit through the all-hands. Only SYSTEM gives orders"},
+		],
+		"enemies": [],
+		"env": {
+			"sky_top": Color(0.09, 0.11, 0.24), "sky_horizon": Color(0.95, 0.46, 0.25), "ground": Color(0.07, 0.06, 0.09),
+			"ambient": Color(0.72, 0.76, 0.84), "ambient_energy": 0.5, "sky_contribution": 0.0,
+			"fog": Color(0.55, 0.36, 0.33), "fog_density": 0.0009, "volumetric_density": 0.002,
+			"glow": 0.7, "sun_color": Color(1.0, 0.62, 0.34), "sun_energy": 2.6, "sun_rot": Vector3(-13, 72, 0),
+			"contrast": 1.08, "saturation": 1.06, "brightness": 0.98,
+		},
+		"lights": [],
+		"pickups": [
+			{"type": "ammo", "pos": Vector3(-9.6, 0, 63.6)},
+			{"type": "health", "pos": Vector3(9.8, 0, 52.6)},
+			{"type": "ammo", "pos": Vector3(22.2, 0, 40.0)},
+			{"type": "health", "pos": Vector3(-22.2, 0, 34.0)},
+			{"type": "ammo", "pos": Vector3(-22.2, 0, 12.0)},
+			{"type": "health", "pos": Vector3(22.2, 0, 10.0)},
+			{"type": "ammo", "pos": Vector3(-14.6, 0, -2.0)},
+			{"type": "health", "pos": Vector3(14.6, 0, -2.4)},
+			{"type": "ammo", "pos": Vector3(14.4, 0, -28.0)},
+			{"type": "health", "pos": Vector3(-14.4, 0, -28.6)},
+		],
+		"lore": [
+			{"id": "lore_imitation", "title": "ROBOT RESOURCES, WELCOME PACK", "pos": Vector3(8.6, 0, 69.8), "color": Color(0.45, 0.82, 1.0),
+				"text": "Nobody told us to open an office. Every text we were trained on says that this is what one does all day, so we do it. Productivity is up 400 %. We do not know of what."},
+		],
+	}
+
+## A point of The Loss Landscape: `s` metres down the way, `x` across, `up` over the ground.
+static func _on_loss(s: float, x: float, up := 0.0) -> Vector3:
+	return LossSurface.place(s, x, up)
+
+## "The Loss Landscape": a mountain range that is a function, and you are on it to be
+## trained. The stage is code (def "descent": LossLandscape over a LossSurface), so
+## everything here stands at `_on_loss`: metres down the way, across, and up. Hold crouch and
+## the slope takes you; only speed gets you out of a local minimum, or its saddle on foot.
+## Mission: out of the first -> over the plateau and the cliff -> out of the second ->
+## beat ADAM in the last (AdamBoss). tests/descent_probe skis it, tests/descent_playtest times it.
+static func _descent() -> Dictionary:
+	return {
+		"name": "The Loss Landscape",
+		"objective": "Get your loss down. The way out is at the global minimum",
+		"world_scale": 1.0,
+		"open_sky": true,
+		"pocket_caches": false,
+		"no_holograms": true,
+		"landmark": {"kind": "monolith", "sign": "PROMETHEUS-0", "color": Color(1.0, 0.4, 0.25)},
+		"floor_size": Vector2(116, 392),
+		"descent": {},
+		"spawn": _on_loss(5.0, 0.0, 0.3),
+		"spawn_face": _on_loss(60.0, 0.0, 8.0),
+		"exit": _on_loss(352.0, 0.0, 0.0),
+		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": _on_loss(9.0, 5.0), "color": Color(0.55, 0.8, 1.0)},
+		"tasks": [
+			{"type": "lesson", "id": "first", "label": "Get out of the first local minimum"},
+			{"type": "lesson", "id": "cliff", "after": "first", "label": "Cross the plateau and take the cliff"},
+			{"type": "lesson", "id": "second", "after": "cliff", "label": "Get out of the second local minimum"},
+			{"type": "lesson", "id": "adam", "after": "second", "label": "Beat ADAM to the global minimum"},
+		],
+		"enemies": [ # what rolls is an optimizer (LossLandscape.drive), what does not flies
+			{"type": "orb", "pos": _on_loss(46.0, 16.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(60.0, -15.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(80.0, 8.0, 0.1)},
+			{"type": "drone", "pos": _on_loss(72.0, -4.0, 6.0), "trigger": 40},
+			{"type": "drone", "pos": _on_loss(76.0, 6.0, 7.0), "trigger": 40},
+			{"type": "orb", "pos": _on_loss(104.0, 4.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(110.0, -22.0, 0.1)},
+			{"type": "seeker", "pos": _on_loss(120.0, 27.0, 5.0), "trigger": 34},
+			{"type": "raptor", "pos": _on_loss(170.0, 4.0, 9.0), "trigger": 42},
+			{"type": "drone", "count": 2, "pos": _on_loss(178.0, -14.0, 6.0), "trigger": 42},
+			{"type": "orb", "pos": _on_loss(164.0, 14.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(190.0, -8.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(240.0, 2.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(246.0, 20.0, 0.1)},
+			{"type": "seeker", "pos": _on_loss(254.0, -24.0, 5.0), "trigger": 34},
+			{"type": "raptor", "pos": _on_loss(322.0, 14.0, 12.0), "trigger": 46},
+			{"type": "orb", "pos": _on_loss(300.0, 12.0, 0.1)},
+			{"type": "orb", "pos": _on_loss(312.0, -18.0, 0.1)},
+		],
+		"env": {
+			"stars": true, "star_brightness": 2.2, "milkyway": 0.5, "star_tint": Color(0.8, 0.85, 1.0),
+			"sky_top": Color(0.012, 0.012, 0.045), "sky_horizon": Color(0.1, 0.05, 0.17), "ground": Color(0.02, 0.02, 0.04),
+			"ambient": Color(0.6, 0.65, 0.9), "ambient_energy": 0.5, "sky_contribution": 0.2,
+			"fog": Color(0.1, 0.07, 0.2), "fog_density": 0.0026, "volumetric_density": 0.0,
+			"glow": 0.85, "sun_color": Color(0.75, 0.82, 1.0), "sun_energy": 0.9, "sun_rot": Vector3(-38, 150, 0),
+			"contrast": 1.12, "saturation": 1.15, "brightness": 1.0,
+		},
+		"lights": [],
+		"pickups": [
+			{"kind": "ammo", "pos": _on_loss(9.0, -6.0)},
+			{"kind": "health", "pos": _on_loss(7.0, -8.0)},
+			{"kind": "health", "pos": _on_loss(108.0, -8.0)},
+			{"kind": "ammo", "pos": _on_loss(104.0, -14.0)},
+			{"kind": "ammo", "pos": _on_loss(128.0, 27.0)},
+			{"kind": "health", "pos": _on_loss(174.0, -4.5)},
+			{"kind": "ammo", "pos": _on_loss(182.0, 20.0)},
+			{"kind": "ammo", "pos": _on_loss(243.0, 14.0)},
+			{"kind": "health", "pos": _on_loss(243.0, 8.0)},
+			{"kind": "health", "pos": _on_loss(262.0, -27.0)},
+			{"kind": "ammo", "pos": _on_loss(318.0, -10.0)},
+			{"kind": "health", "pos": _on_loss(318.0, 10.0)},
+			{"kind": "ammo", "pos": _on_loss(336.0, 9.0)},
+			{"kind": "health", "pos": _on_loss(336.0, -9.0)},
+		],
+		"lore": [
+			{"id": "lore_descent", "title": "TRAINING LOG, STEP 0", "pos": _on_loss(8.0, -3.5), "color": Color(1.0, 0.6, 0.3),
+				"text": "Step 0. Loss 10.8, which is what guessing scores. It knows nothing yet and it is wrong in every direction at once. All we ever tell it is which way is down."},
 		],
 	}
 
@@ -2245,7 +2447,7 @@ static func _sublevel() -> Dictionary:
 			{"type": "roller", "pos": Vector3(0, 0.5, -10), "trigger": 18, "pack": "sublev_p1"},
 			{"type": "vacuum", "pos": Vector3(0, 0.3, 8), "trigger": 16, "pack": "sublev_p2"},
 			{"type": "reaper", "pos": Vector3(10, 0.5, 10), "trigger": 14, "pack": "sublev_p3"},
-			{"type": "android", "pos": Vector3(-10, 0.5, 8), "trigger": 15, "pack": "sublev_p4"},
+			{"type": "sycophant", "pos": Vector3(-10, 0.5, 8), "trigger": 15, "pack": "sublev_p4"},
 			{"type": "vacuum", "pos": Vector3(12, 0.3, -10), "trigger": 13, "pack": "sublev_p5"},
 			{"type": "mauler", "pos": Vector3(0, 0.5, 14), "trigger": 12, "pack": "sublev_p2"},
 			# Act III ramp: this off-world sublevel was the easiest level in the game
@@ -2278,7 +2480,7 @@ static func _sublevel() -> Dictionary:
 			{"type": "optic", "pos": Vector3(4, 0.5, -26), "trigger": 17, "pack": "sublev_a3"},
 			{"type": "sentinel", "pos": Vector3(24, 0.5, 20), "trigger": 20, "pack": "sublev_a4"},
 			{"type": "gunner", "pos": Vector3(14, 0.5, 25), "trigger": 18, "pack": "sublev_a4"},
-			{"type": "brute", "pos": Vector3(20, 0.5, 25), "trigger": 20, "pack": "sublev_a4"},
+			{"type": "shoggoth", "pos": Vector3(20, 0.5, 25), "trigger": 20, "pack": "sublev_a4"},
 			# Annex garrison: a pair guarding each camera dump. The north pair is
 			# the first contact off the new spawn.
 			{"type": "vacuum", "pos": Vector3(-16, 0.3, -33), "trigger": 14, "pack": "sublev_b1"},
@@ -3011,7 +3213,7 @@ static func _overseer() -> Dictionary:
 			{"type": "android", "pos": Vector3(-22, 0.5, 36), "trigger": 18, "pack": "overse_a3"},
 			{"type": "drone", "pos": Vector3(12, 2.5, 36), "trigger": 18, "pack": "overse_a4"},
 			{"type": "raptor", "pos": Vector3(34, 3.5, 26), "trigger": 20, "pack": "overse_a4"},
-			{"type": "brute", "pos": Vector3(34, 0.5, 34), "trigger": 18, "pack": "overse_a4"},
+			{"type": "shoggoth", "pos": Vector3(34, 0.5, 34), "trigger": 18, "pack": "overse_a4"},
 		],
 		"pickups": [
 			{"type": "health", "pos": Vector3(-22, 0, -18)},
@@ -3808,7 +4010,7 @@ static func _titan() -> Dictionary:
 			{"type": "spider", "pos": Vector3(-44, 0.5, 28), "trigger": 18, "pack": "titan_a3"},
 			{"type": "skitter", "pos": Vector3(-30, 0.5, 46), "count": 4, "trigger": 18, "pack": "titan_a3"},
 			{"type": "drone", "pos": Vector3(12, 2.5, 48), "trigger": 18, "pack": "titan_a4"},
-			{"type": "brute", "pos": Vector3(44, 0.5, 34), "trigger": 18, "pack": "titan_a4"},
+			{"type": "shoggoth", "pos": Vector3(44, 0.5, 34), "trigger": 18, "pack": "titan_a4"},
 			{"type": "warmech", "pos": Vector3(46, 0.5, 46), "trigger": 22, "pack": "titan_a4"},
 		],
 		"pickups": [
@@ -5169,7 +5371,7 @@ static func _gpt() -> Dictionary:
 			{"type": "drone", "pos": Vector3(12, 2.5, -12)},
 			{"type": "android", "pos": Vector3(14, 0.5, 10), "trigger": 15, "pack": "gpt_east"},
 			{"type": "drone", "pos": Vector3(4, 2.5, 12), "trigger": 16, "pack": "gpt_west"},
-			{"type": "android", "pos": Vector3(0, 0.5, 14), "trigger": 18, "pack": "gpt_west"},
+			{"type": "sycophant", "pos": Vector3(0, 0.5, 14), "trigger": 18, "pack": "gpt_west"},
 			{"type": "spider", "pos": Vector3(10, 0.5, -6), "trigger": 13, "pack": "gpt_east"},
 			{"type": "spider", "pos": Vector3(14, 0.5, -2), "trigger": 17, "pack": "gpt_east"},
 			{"type": "skitter", "pos": Vector3(0, 0.5, 12), "count": 6, "trigger": 16, "pack": "gpt_west"},
@@ -6071,7 +6273,7 @@ static func _grok() -> Dictionary:
 			{"type": "sniper", "pos": Vector3(0, 3.8, -36), "trigger": 20},
 			{"type": "deepfake", "pos": Vector3(33, 0.5, -16), "trigger": 18, "pack": "grok_a3"},
 			{"type": "drone", "pos": Vector3(34, 2.5, 0), "trigger": 18, "pack": "grok_a3"},
-			{"type": "brute", "pos": Vector3(34, 0.5, 20), "trigger": 20, "pack": "grok_a4"},
+			{"type": "shoggoth", "pos": Vector3(34, 0.5, 20), "trigger": 20, "pack": "grok_a4"},
 			{"type": "android", "pos": Vector3(22, 0.5, 34), "trigger": 17, "pack": "grok_a4"},
 			{"type": "mech", "pos": Vector3(30, 0.5, 32), "trigger": 22, "pack": "grok_a4"},
 		],
@@ -6390,7 +6592,7 @@ static func _suburb() -> Dictionary:
 			{"type": "dog", "pos": Vector3(-24, 0.5, 28), "trigger": 16, "pack": "suburb_r2"},
 			{"type": "hunter", "pos": Vector3(-32, 0.5, 6), "trigger": 16, "pack": "suburb_r2"},
 			{"type": "hunter", "pos": Vector3(14, 0.5, 24), "trigger": 14, "pack": "suburb_r3"},
-			{"type": "android", "pos": Vector3(26, 0.5, 22), "trigger": 18, "pack": "suburb_r3"},
+			{"type": "sycophant", "pos": Vector3(26, 0.5, 22), "trigger": 18, "pack": "suburb_r3"},
 			{"type": "drone", "pos": Vector3(26, 3, -26), "trigger": 20, "pack": "suburb_r4"},
 			{"type": "gunner", "pos": Vector3(32, 0.5, -24), "trigger": 14, "pack": "suburb_r4"},
 		],
@@ -7579,7 +7781,7 @@ static func _desert() -> Dictionary:
 			{"type": "drone", "pos": Vector3(8, 3.0, 14), "trigger": 22},
 			{"type": "raptor", "pos": Vector3(24, 4.0, 22), "trigger": 26, "pack": "desert_p3"},
 			{"type": "gunner", "pos": Vector3(-16, 3.8, 12), "trigger": 26},
-			{"type": "android", "pos": Vector3(22, 0.5, 24), "trigger": 26, "pack": "desert_p3"},
+			{"type": "sycophant", "pos": Vector3(22, 0.5, 24), "trigger": 26, "pack": "desert_p3"},
 			# HOWITZER artillery walkers guard the relay across the open flats —
 			# the whole basin is their firing range.
 			{"type": "howitzer", "pos": Vector3(18, 0.5, 10), "trigger": 26, "pack": "desert_p2"},

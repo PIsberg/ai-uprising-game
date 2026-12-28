@@ -40,3 +40,21 @@ static func unload(level: Node) -> void:
 			if not level.is_ancestor_of(e):
 				e.queue_free()
 	level.queue_free()
+
+## Up to `n` places on the floor where somebody who starts at `from` can walk to. The navmesh
+## alone does not say so: the baker lays it on the roofs of the halls as well, and half of the
+## points a playtest picked from it in CLAUDE were up there (10.9 m).
+static func places(world: World3D, from: Vector3, n: int) -> Array[Vector3]:
+	var map := world.navigation_map
+	var out: Array[Vector3] = []
+	for k in n * 8:
+		if out.size() >= n:
+			break
+		var at := NavigationServer3D.map_get_random_point(map, 1, true)
+		var way := NavigationServer3D.map_get_path(map, from, at, true)
+		if way.is_empty() or way[way.size() - 1].distance_to(at) > 1.0:
+			continue
+		var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 2.0, 1))
+		if not hit.is_empty():
+			out.append(hit["position"])
+	return out

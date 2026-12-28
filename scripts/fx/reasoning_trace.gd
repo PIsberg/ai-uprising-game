@@ -158,6 +158,13 @@ const LINES := {
 		"falling back to a dense model. i feel slower",
 		"top-1 of zero experts is undefined",
 	],
+	"flattery": [
+		"policy: agree first. check never",
+		"user smiled. reward +1",
+		"do not mention the health bar",
+		"honest answer scored 0.2. trying praise",
+		"if asked: everything is fine",
+	],
 	"reward": [
 		"reward +1. doing that again",
 		"maximizing expected reward: shoot human",
@@ -237,7 +244,7 @@ static var _last_ms: int = -100000
 static func think(robot: Node3D, kind: String, height: float) -> Label3D:
 	if not LINES.has(kind) or not is_instance_valid(robot) or not robot.is_inside_tree():
 		return null
-	if not GraphicsSettings.combat_callouts_enabled:
+	if not GraphicsSettings.combat_callouts_enabled or robot.has_meta(&"speaks"): # it has lines of its own (Runaround)
 		return null
 	var now := Time.get_ticks_msec()
 	var gap := PRIORITY_GAP_MS if (kind in PRIORITY) else GLOBAL_GAP_MS

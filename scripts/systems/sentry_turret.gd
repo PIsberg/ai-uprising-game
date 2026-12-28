@@ -1,5 +1,5 @@
 class_name SentryTurret
-# @lat: [[level-system#Sentry Turrets]]
+# @lat: [[level-devices#Sentry Turrets]]
 extends StaticBody3D
 ## A site-defence gun on a post. It turns to the player within RANGE when it
 ## has line of sight, paints them with a red laser for LOCK_TIME (a rising

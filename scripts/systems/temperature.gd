@@ -1,6 +1,6 @@
 class_name Temperature
 extends Node3D
-# @lat: [[level-system#Temperature]]
+# @lat: [[levels-act-6#Temperature]]
 ## A level with a temperature (def key `temperature`, level `lava_world`), and it is the one a
 ## language model is sampled at. 1.0 is how the forge runs. Bottles hang over the sea: a blue one
 ## shot open cools it, a red one heats it, and it drifts back by itself.

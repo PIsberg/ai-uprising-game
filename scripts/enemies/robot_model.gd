@@ -1,3 +1,4 @@
+# @lat: [[enemies#Head Tracking]]
 class_name RobotModel
 extends Node3D
 ## Drives an imported (glTF/FBX) animated robot model for an EnemyBase parent.

@@ -1,5 +1,5 @@
 class_name LockdownZone
-# @lat: [[level-system#Lockdowns]]
+# @lat: [[level-devices#Lockdowns]]
 extends Node3D
 ## A room that seals itself: an ARMED zone whose doors (FirewallBarrier with
 ## `starts_open`) stand dropped until the player steps inside its interior box
@@ -128,7 +128,8 @@ func _physics_process(delta: float) -> void:
 				GameState.skirmish_event.emit("LOCKDOWN TIMEOUT", "Security lost the feed. The doors are open.")
 				release(false)
 				return
-			live = live.filter(func(r: EnemyBase) -> bool:
+			# untyped: a freed robot cannot be passed as an EnemyBase, and the door never opened
+			live = live.filter(func(r: Variant) -> bool:
 				return is_instance_valid(r) and r.state != EnemyBase.State.DEAD and r.hp != null and r.hp.is_alive())
 			if spawned_this_wave >= _wave_size and live.is_empty():
 				_t += delta

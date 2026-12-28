@@ -2,7 +2,8 @@ extends Node
 ## Probe: CHAT POLL. When a mid-level surprise event comes due, the MACHINE FEED
 ## audience votes between two of them for GameState.POLL_TIME; the winner runs.
 ## (1) every event id has a title;
-## (2) a due event opens a poll between two different events and runs nothing yet;
+## (2) a due event opens a poll between two different events and runs nothing yet, and none
+##     at all in a level nobody has named;
 ## (3) votes tick up through the poll; at the end the leading option wins, runs
 ##     (a GRID SURGE that won leaves the surge live) and counts as the level's event;
 ## (4) the poll clock stops while the game is paused;
@@ -25,7 +26,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	# 1. Data.
-	_check("eight events", GameState.EVENT_IDS.size() == 8, str(GameState.EVENT_IDS))
+	_check("sixteen events", GameState.EVENT_IDS.size() == 16, str(GameState.EVENT_IDS))
 	_check("every event has a title", GameState.EVENT_IDS.all(
 			func(id) -> bool: return String(GameState.EVENT_TITLES.get(id, "")) != ""))
 
@@ -52,7 +53,17 @@ func _run() -> void:
 	GameState.set_state(GameState.State.PLAYING)
 	await get_tree().process_frame
 
-	# 2. A due event opens a poll.
+	# 2. Not in a level nobody has named: it may be one of those that take no events. ROKO'S
+	# BASILISK went after the player of lightsout_level_probe, which loads its level by itself.
+	var level := GameState.current_level_path
+	GameState.current_level_path = ""
+	GameState._level_events = 0
+	GameState._event_cd = 0.0
+	GameState._tick_events(0.1)
+	_check("no poll in a level without a name", _started.is_empty() and GameState._poll.is_empty(), str(_started))
+	GameState.current_level_path = level
+
+	# A due event opens a poll.
 	GameState._level_events = 0
 	GameState._event_cd = 0.0
 	GameState._surge_t = 0.0

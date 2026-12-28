@@ -74,7 +74,10 @@ func _draw() -> void:
 			var d := 6.5
 			draw_polyline(PackedVector2Array([at + Vector2(0, -d), at + Vector2(d, 0),
 				at + Vector2(0, d), at + Vector2(-d, 0), at + Vector2(0, -d)]), objective_color, 2.0, true)
+	var praised := Flattery.by(_player) != null
 	for e in get_tree().get_nodes_in_group("enemy"):
+		if praised:
+			break # nobody has anything against you, says the SYCOPHANT
 		if e is EnemyBase and not (e as EnemyBase).hp.is_alive():
 			continue
 		if EchoSight.now and e is Node3D and EchoSight.now.shown((e as Node3D).global_position) <= 0.0:

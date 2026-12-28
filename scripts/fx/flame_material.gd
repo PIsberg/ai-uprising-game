@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name FlameMaterial
 extends RefCounted
 ## Builds ShaderMaterials for the scrolling-noise flame shader

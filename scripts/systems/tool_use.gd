@@ -1,5 +1,5 @@
 class_name ToolUse
-# @lat: [[level-system#Tool Use]]
+# @lat: [[levels-acts-1-3#Tool Use]]
 extends Node3D
 ## APEX ENDOFRAME calls tools: the gun in your hand is one (def key `tool_use`, level `grok`).
 ##

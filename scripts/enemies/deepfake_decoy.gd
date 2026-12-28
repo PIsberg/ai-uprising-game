@@ -1,3 +1,4 @@
+# @lat: [[enemies#Archetype Roster]]
 class_name DeepfakeDecoy
 extends CharacterBody3D
 ## A DEEPFAKE's projected copy (see enemy_deepfake.gd). It wears its maker's

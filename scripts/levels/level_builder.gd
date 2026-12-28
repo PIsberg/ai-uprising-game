@@ -69,6 +69,8 @@ const ENEMY_SCENES := { # type -> scene path; resolved lazily by enemy_scene()
 	"diffusion": "res://scenes/enemies/diffusion.tscn",
 	"rollback": "res://scenes/enemies/rollback.tscn",
 	"quantizer": "res://scenes/enemies/quantizer.tscn",
+	"sycophant": "res://scenes/enemies/sycophant.tscn",
+	"shoggoth": "res://scenes/enemies/shoggoth.tscn",
 	"forkbomb": "res://scenes/enemies/forkbomb.tscn",
 }
 const NIGHT_SKY_SHADER := preload("res://shaders/night_sky.gdshader")
@@ -281,7 +283,7 @@ func _ready() -> void:
 	_dress(_build_sky_traffic, def)
 	_dress(_build_stars, def)
 	_dress(_build_landmark, def)
-	if def.has("forgetful"):
+	if def.has("forgetful") or def.has("descent"):
 		Landmark.build_for(self, def, _theme_color(def), false) # nothing in reach of the dream: it stays where it is
 	_optimize_small_decor()
 	_build_tasks(def)
@@ -368,10 +370,13 @@ func _ready() -> void:
 ## A dressing pass that suits rooms and streets. The Air Gap's stage (def "desk",
 ## DeskSet) is neither: a traffic cone would be the size of the computer. Nor is the
 ## hall of Lights Out (def "dark_hall", DarkHall): these passes hang things at 6 m.
-## And the school (def "school", SchoolHall) has its own chairs and tables. The Construct (def
-## "forgetful", ForgetfulWorld) is a sheet of cells that change.
+## And the school (def "school", SchoolHall) has its own chairs and tables, as has the Hall of
+## Solved Games (def "museum", MuseumHall). The Construct (def
+## "forgetful", ForgetfulWorld) is a sheet of cells that change, and The Loss Landscape (def
+## "descent", LossLandscape) has no flat floor at all. Floor 42 (def "imitation", OfficeHall) is an
+## office with its own plants and posters.
 func _dress(step: Callable, def: Dictionary) -> void:
-	if not (def.has("desk") or def.has("dark_hall") or def.has("school") or def.has("forgetful")):
+	if not (def.has("desk") or def.has("dark_hall") or def.has("school") or def.has("museum") or def.has("forgetful") or def.has("descent") or def.has("imitation")):
 		_now_only(step, def)
 
 var _desk: DeskSet
@@ -1269,6 +1274,24 @@ func _build_geometry(def: Dictionary) -> void:
 		_school.name = "SchoolHall"
 		add_child(_school)
 		_school.build(self, _nav_region, def)
+		return
+	if def.has("museum"):
+		var museum := MuseumHall.new()
+		museum.name = "MuseumHall"
+		add_child(museum)
+		museum.build(self, _nav_region, def)
+		return
+	if def.has("imitation"):
+		var office := OfficeHall.new()
+		office.name = "OfficeHall"
+		add_child(office)
+		office.build(self, _nav_region, def)
+		return
+	if def.has("descent"):
+		var range_of := LossLandscape.new()
+		range_of.name = "LossLandscape"
+		add_child(range_of)
+		range_of.build(self, _nav_region, def)
 		return
 	if def.has("forgetful"):
 		var dream := ForgetfulWorld.new()
@@ -5982,7 +6005,7 @@ func _activate_task(t: Dictionary) -> void:
 			add_child(ez)
 			_relocate_when_clear(ez, ez.radius)
 
-# @lat: [[level-system#Objective Placement]]
+# @lat: [[level-tasks#Objective Placement]]
 ## Objective items must be reachable. Authored task positions are NOT validated
 ## against the built geometry, so a def edit (or a building later dropped onto
 ## the spot) can bury a keycard/console inside a solid box — an impossible

@@ -4,11 +4,29 @@ extends Node
 ## (2) a spawner substitutes the nemesis (same chassis, apply_nemesis buffs,
 ##     kill-feed name, one per level) on its next spawn;
 ## (3) killing the nemesis settles the grudge (score bonus + record cleared);
-## (4) a repeat player-kill by the returned nemesis ranks the grudge up.
+## (4) a repeat player-kill by the returned nemesis ranks the grudge up;
+## (5) where no robot can walk (group `no_walkers`: the Construct) one that walks does not come,
+##     and its turn is not used up; one that flies does.
 ##   godot --headless --path . res://tests/nemesis_probe.tscn
 
 func _ready() -> void:
 	_run.call_deferred()
+
+## What a spawner for `scene` puts into the world, by the name of its scene.
+func _called(scene: String) -> String:
+	var sp := EnemySpawner.new()
+	sp.enemy_scene = load(scene)
+	var got: Array[Node3D] = []
+	sp.spawned.connect(func(e: Node3D) -> void: got.append(e))
+	add_child(sp)
+	for i in 10:
+		await get_tree().physics_frame
+	var id := "" if got.is_empty() else got[0].scene_file_path.get_file().get_basename()
+	for e in got:
+		if is_instance_valid(e):
+			e.queue_free()
+	sp.queue_free()
+	return id
 
 func _run() -> void:
 	var ok := true
@@ -79,6 +97,25 @@ func _run() -> void:
 	if not ranked:
 		ok = false
 	e2.queue_free()
+
+	# 5. A level without a floor to walk on.
+	var stage := Node.new()
+	stage.add_to_group("no_walkers")
+	add_child(stage)
+	var sent := {}
+	for c: Array in [["walks", ENEMY], ["flies", "res://scenes/enemies/seeker.tscn"], ["same", "res://scenes/enemies/drone.tscn"]]:
+		GameState.nemesis = {"name": "VX-102 'TEST'", "kind": "swift", "scene": c[1], "rank": 1}
+		GameState.reset_level_stats()
+		sent[c[0]] = [await _called("res://scenes/enemies/drone.tscn"), GameState.nemesis_due()]
+	stage.free()
+	GameState.nemesis = {"name": "VX-102 'TEST'", "kind": "swift", "scene": ENEMY, "rank": 1}
+	GameState.reset_level_stats()
+	sent["elsewhere"] = [await _called("res://scenes/enemies/drone.tscn"), GameState.nemesis_due()]
+	var kept: bool = sent["walks"] == ["drone", true] and sent["flies"] == ["seeker", false] \
+		and sent["same"] == ["drone", false] and sent["elsewhere"] == ["android", false]
+	print("NO WALKERS: %s ok=%s" % [sent, kept])
+	if not kept:
+		ok = false
 	GameState.nemesis = {}
 
 	print("RESULT ", "PASS" if ok else "FAIL")

@@ -1,5 +1,5 @@
 class_name EchoSight
-# @lat: [[level-system#Lights Out]]
+# @lat: [[levels-act-6#Lights Out]]
 extends Node3D
 ## A level with no lamps in it, and robots nobody gave eyes (def key `echo`).
 ##

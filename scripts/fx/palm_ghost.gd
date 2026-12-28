@@ -1,3 +1,4 @@
+# @lat: [[weapons#Alt-Fire]]
 class_name PalmGhost
 extends Node3D
 ## What the PALM Cannon's SHOVE looks like (#547): it hit everything in a cone

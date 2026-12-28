@@ -1,6 +1,6 @@
 class_name Keycard
 extends Area3D
-# @lat: [[level-system#Hallucinated Keycards]]
+# @lat: [[level-tasks#Hallucinated Keycards]]
 ## A glowing access card the player must recover to unlock the exit. Completes
 ## the level task whose id it carries (default "key"). Spins and bobs like a
 ## pickup, and joins the "objective" group so the HUD radar/waypoint guides the

@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Resources]]
 extends Node3D
 ## A gun's viewmodel that says when it is turned (Weapon puts this on it).
 ##

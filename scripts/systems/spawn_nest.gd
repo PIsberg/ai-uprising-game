@@ -1,5 +1,5 @@
 class_name SpawnNest
-# @lat: [[level-system#Spawn Nests]]
+# @lat: [[level-devices#Spawn Nests]]
 extends StaticBody3D
 ## A brood pod that keeps the fight coming: while the player is within
 ## WAKE_RANGE it warps out one `kind` robot every INTERVAL seconds (through an

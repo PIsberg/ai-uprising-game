@@ -1,5 +1,5 @@
 class_name HoneypotCache
-# @lat: [[level-system#Honeypots]]
+# @lat: [[level-devices#Honeypots]]
 extends StaticBody3D
 ## Bait. Looks exactly like a health pack or ammo box (it wears the real
 ## pickup scene's mesh and light, spins and bobs the same), but every

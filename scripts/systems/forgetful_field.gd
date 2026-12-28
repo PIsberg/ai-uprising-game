@@ -1,5 +1,5 @@
 class_name ForgetfulField
-# @lat: [[level-system#The Construct]]
+# @lat: [[levels-act-5#The Construct]]
 extends RefCounted
 ## The rule of the Construct, without a thing drawn: a floor of cells that a model makes up, and
 ## that it has forgotten as soon as nobody looks.

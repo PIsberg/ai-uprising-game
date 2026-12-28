@@ -1,3 +1,4 @@
+# @lat: [[enemies#AEGIS Shield Drone]]
 class_name EnemyAegis
 extends EnemyMender
 ## AEGIS — a shield drone. It flies the MENDER's support pattern (hangs back,

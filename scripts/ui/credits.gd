@@ -1,3 +1,4 @@
+# @lat: [[meta-systems#Story Thread]]
 extends Control
 ## End-of-campaign credits crawl: game title, dev credit, the story's trace
 ## recap (every level's lead, StoryArc), engine + CC0 asset

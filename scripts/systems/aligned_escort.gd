@@ -1,6 +1,6 @@
 class_name AlignedEscort
 extends Node3D
-# @lat: [[level-system#Aligned Escort]]
+# @lat: [[level-tasks#Aligned Escort]]
 ## An `escort` task: one robot the broadcast reached, aligned with the player
 ## for good, that has to be walked from `pos` to the ring at `to`. It is a
 ## hijacked robot (EnemyBase.hijack) with an `escort_goal`, so every hostile

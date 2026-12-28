@@ -1,5 +1,5 @@
 class_name EpochLoop
-# @lat: [[level-system#The Training Loop]]
+# @lat: [[levels-act-4#The Training Loop]]
 extends Node3D
 ## THE TRAINING LOOP: a room you live through again and again, with who you were the
 ## last times in it. One go is an epoch. It ends when you ring the bell ([T] / d-pad

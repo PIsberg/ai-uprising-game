@@ -1,5 +1,5 @@
 class_name DarkHall
-# @lat: [[level-system#Lights Out]]
+# @lat: [[levels-act-6#Lights Out]]
 extends BoxSet
 ## The hall of Lights Out (def key `dark_hall`), built in code instead of the def's
 ## walls: 72 x 124 m and 17 high. A lit airlock at the south end, a nave between two

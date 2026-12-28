@@ -1,3 +1,5 @@
+# @lat: [[weapons#Weapon Resources]]
+# @lat: [[weapons#Alt-Fire]]
 class_name Weapon
 extends Node3D
 
@@ -16,7 +18,7 @@ signal refused ## a press while the gun reloads or rests (GunClock)
 # every read goes through these. GameState owns the multipliers.
 
 func eff_damage() -> float:
-	return data.damage * GameState.upgrade_mult("damage") * GameState.damage_mult() * GameState.rampage_damage_mult() * GameState.adrenaline_damage_mult() * GameState.directive_damage_mult() * _alt_boost * _groove \
+	return data.damage * GameState.upgrade_mult("damage") * GameState.damage_mult() * GameState.rampage_damage_mult() * GameState.adrenaline_damage_mult() * GameState.directive_damage_mult() * _alt_boost * _groove * worth \
 		* AIDirector.countermeasure_mult(data.display_name) # the overlord patched against your crutch gun
 
 ## Effective fire rate — OVERDRIVE and a high kill-streak RAMPAGE both crank it up
@@ -555,6 +557,14 @@ func _process(delta: float) -> void:
 			if _burst_remaining <= 0 and data and data.burst_cooldown > 0.0:
 				_cooldown = maxf(_cooldown, data.burst_cooldown)
 
+## Neither trigger does anything for now: jammed by OVERLORD LOCKOUT, or dropped out.
+func is_off() -> bool:
+	return dropped or (data != null and AIDirector.is_jammed(data.display_name))
+
+var dropped := false           ## switched off, for as long as a mask holds (Dropout)
+var goes_next := false         ## and it will be, with the next
+var worth := 1.0               ## what its damage counts for meanwhile
+
 func try_fire(trigger_down: bool, aiming: bool, camera: Camera3D, shooter: Node) -> void:
 	var just_pressed := trigger_down and not _trigger_held_last
 	_trigger_held_last = trigger_down
@@ -562,9 +572,9 @@ func try_fire(trigger_down: bool, aiming: bool, camera: Camera3D, shooter: Node)
 	# it stays off.
 	if trigger_down and hands and not _reloading:
 		hands.squeeze()
-	# OVERLORD LOCKOUT: a jammed gun fires nothing. A fresh press dry-clicks; a
-	# burst or beam already running is cut so it cannot finish through the jam.
-	if data and AIDirector.is_jammed(data.display_name):
+	# A gun that is off fires nothing. A fresh press dry-clicks; a burst or beam
+	# already running is cut so it cannot finish through it.
+	if is_off():
 		_beam_wanted = false
 		_burst_remaining = 0
 		if just_pressed:
@@ -819,6 +829,11 @@ func try_alt_fire(pressed: bool, delta: float, camera: Camera3D, shooter: Node) 
 	if data == null or data.alt_mode == WeaponData.AltMode.NONE or _reloading:
 		_cancel_charge()
 		return
+	if is_off():
+		_cancel_charge()
+		if just:
+			_play_empty()
+		return
 	match data.alt_mode:
 		WeaponData.AltMode.CHARGE:
 			_alt_charge_logic(pressed, delta, camera, shooter)
@@ -1062,7 +1077,7 @@ func _fire_salvo(camera: Camera3D, shooter: Node) -> void:
 		await get_tree().create_timer(SALVO_GAP, false).timeout
 		if not is_instance_valid(self) or not is_inside_tree():
 			return
-		if not visible or _reloading: # holstered, or a reload began
+		if not visible or _reloading or is_off(): # holstered, a reload began, or it jammed
 			_salvo = false
 			return
 	_salvo = false
@@ -1076,7 +1091,7 @@ func _fire_salvo(camera: Camera3D, shooter: Node) -> void:
 func _fire_volley(camera: Camera3D, shooter: Node, rounds: int = ALT_COST, rest: float = 2.2) -> void:
 	_alt_tight = true
 	for i in rounds:
-		if mag <= 0 or data == null:
+		if mag <= 0 or data == null or is_off():
 			break
 		_fire_once(camera, shooter, true)
 		if i < rounds - 1:

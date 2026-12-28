@@ -1,5 +1,5 @@
 class_name SignalTransmitter
-# @lat: [[level-system#Signal Hunt]]
+# @lat: [[level-tasks#Signal Hunt]]
 extends StaticBody3D
 ## A "trace_signal" task: a hidden transmitter the player has to find by its
 ## signal. While HIDDEN it is a squat dark box with a stub aerial, NOT in the

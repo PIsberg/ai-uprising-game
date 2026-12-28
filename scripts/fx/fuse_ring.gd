@@ -1,3 +1,4 @@
+# @lat: [[enemies#Collisions and Hijacking]]
 class_name FuseRing
 extends Node3D
 ## The reach and the clock of a bomb that walks: a hijacked robot's overload

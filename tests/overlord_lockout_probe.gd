@@ -11,7 +11,8 @@ extends Node
 ## (5) at most three jams per level, even with the gun still favoured;
 ## (6) a gun that is not the dominant one, or a spread-out loadout (<72%), never jams;
 ## (7) on a real Weapon: a jammed trigger fires nothing (no shot, no ammo spent) and the
-##     same trigger fires once the jam has ended (so the gate is what blocked it).
+##     same trigger fires once the jam has ended (so the gate is what blocked it);
+## (8) nor does the alt-fire of any gun.
 ##   godot --headless --path . --audio-driver Dummy res://tests/overlord_lockout_probe.tscn
 
 const SHOTGUN := "SG-12 Breacher"
@@ -120,6 +121,31 @@ func _run() -> void:
 		w._cooldown = 0.0
 		w.try_fire(true, false, cam, pl)
 		_check("the same trigger fires once the jam ends", fired[0] == 1, "fired=%d" % fired[0])
+	# (8) nor does the other trigger: every gun's alt-fire, held for half a second and let go.
+	var through: Array[String] = []
+	var tried := 0
+	for path: String in GameState.ALL_WEAPONS:
+		var g := (load(path) as PackedScene).instantiate() as Weapon
+		cam.add_child(g)
+		if g.data == null or g.data.alt_mode == WeaponData.AltMode.NONE:
+			g.queue_free()
+			continue
+		tried += 1
+		g.on_equip()
+		var shots := [0]
+		g.fired.connect(func(_x) -> void: shots[0] += 1)
+		AIDirector.reset_profile()
+		_shots(g.data.display_name, 20)
+		g._cooldown = 0.0
+		var had := g.mag
+		for i in 40:
+			AIDirector.lockout_update(0.0, g.data.display_name)
+			g.try_alt_fire(i < 30, 1.0 / 60.0, cam, pl)
+			g._process(1.0 / 60.0)
+		if g.mag != had or shots[0] > 0 or not AIDirector.is_jammed(g.data.display_name):
+			through.append("%s %d->%d" % [g.data.display_name, had, g.mag])
+		g.queue_free()
+	_check("nor does the alt-fire of any of %d guns" % tried, tried >= 12 and through.is_empty(), str(through))
 	pl.queue_free()
 	await get_tree().process_frame
 

@@ -1,5 +1,5 @@
 class_name Bumper
-# @lat: [[level-system#Bumpers]]
+# @lat: [[level-devices#Bumpers]]
 extends Area3D
 ## A pinball bumper: an orange dome on the floor that throws whoever steps on
 ## it, the player or a robot, on an arc onto a ring drawn on the floor at `to`.

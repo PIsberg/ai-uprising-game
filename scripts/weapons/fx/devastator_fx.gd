@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name DevastatorFx
 extends SignatureFx
 ## The GRK-X Devastator's signature: a launcher with a back end and a crater.

@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Resources]]
 class_name ViewmodelHands
 extends Node3D
 ## The player's gloved hands and sleeved forearms, holding the viewmodel gun.

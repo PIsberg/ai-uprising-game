@@ -1,5 +1,5 @@
 class_name FloorSaw
-# @lat: [[level-system#Floor Saws]]
+# @lat: [[level-devices#Floor Saws]]
 extends Node3D
 ## A floor saw: a spinning blade that rises out of a slot in the floor and runs
 ## it end to end, back and forth, for ever. The slot runs from this node to

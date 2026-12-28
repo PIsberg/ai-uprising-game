@@ -1,5 +1,5 @@
 class_name ArchonMemory
-# @lat: [[level-system#What ARCHON Remembers]]
+# @lat: [[levels-act-6#What ARCHON Remembers]]
 extends Node3D
 ## ARCHON remembers the levels you beat, and what it remembers is so (def key `memories`).
 ##

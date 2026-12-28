@@ -1,3 +1,5 @@
+# @lat: [[meta-systems#ARCHON Fine-Tune]]
+# @lat: [[levels-act-6#What ARCHON Remembers]]
 class_name EnemyArchon
 extends EnemyBase
 ## ARCHON — the AGI brain that controls everything. A colossal digital brain

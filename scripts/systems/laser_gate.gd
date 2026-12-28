@@ -1,5 +1,5 @@
 class_name LaserGate
-# @lat: [[level-system#Laser Gates]]
+# @lat: [[level-devices#Laser Gates]]
 extends Node3D
 ## A laser hurdle gate strung across a gap between two posts: a knee beam
 ## (jump it) and a chest beam (duck under it), only ONE of them live at a time.

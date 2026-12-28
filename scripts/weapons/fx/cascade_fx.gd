@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name CascadeFx
 extends SignatureFx
 ## The CX-4 Cascade's signature: a tagging gun. Its round is a quick cyan dart,

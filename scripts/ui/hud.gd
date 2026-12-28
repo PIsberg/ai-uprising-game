@@ -231,6 +231,9 @@ func _ready() -> void:
 			wm.weapon_removed.connect(func(_w) -> void: _refresh_carousel())
 			wm.weapon_lent.connect(func(w: Weapon) -> void: _on_rack_changed("IT HAS YOUR %s", w))
 			wm.weapon_back.connect(func(w: Weapon) -> void: _on_rack_changed("%s IS BACK", w))
+			wm.masked.connect(func() -> void:
+				_update_carousel_highlight()
+				_flash_carousel())
 			if wm.current:
 				_on_weapon_changed(wm.current)
 				_on_ammo_changed(wm.current.mag, wm.current.reserve)
@@ -1687,6 +1690,7 @@ func _process(delta: float) -> void:
 	pause_menu.visible = GameState.current_state == GameState.State.PAUSED and not (field_manual_overlay and field_manual_overlay.visible) \
 		and not (photo_mode and photo_mode.active)
 	_update_crosshair(delta)
+	_tick_praise()
 	# Low-health danger vignette: red edges pulse harder the closer to death.
 	if _low_vig:
 		_vig_time += delta
@@ -1927,6 +1931,14 @@ func _render_objective() -> void:
 ## Per-killer coaching for the death screen: the lesson that would have saved
 ## you, matched to what actually got you. Falls back to rotating general tips.
 const DEATH_TIPS := {
+	"ADAM": "It steers by where you were. Let it come, step aside at the last moment, and it rolls past you with its core open.",
+	"ADAM-W": "It steers by where you were. Let it come, step aside at the last moment, and it rolls past you with its core open.",
+	"THE BASILISK": "It rattles before it strikes, and strikes where you stood when the red line lit: step aside. Or turn your back on it, since what nobody thinks of fades.",
+	"BROKEN GLASS": "A glass robot breaks into splinters. Shoot it from more than three metres away.",
+	"THE TROLLEY": "It stops for nobody. The glowing rails are the ones it takes next: stand beside them, not on them.",
+	"GAME OF LIFE": "Amber is where a cell is born next: be somewhere else by then. It counts you too, so every step you take moves the amber.",
+	"SYCOPHANT": "It never hurt you. It only told you that you were fine.",
+	"MAXIMIZER": "It is harmless while it is small. Every pickup and wreck you leave lying makes it larger.",
 	"CHAT": "Crates, slabs, ramps and towers are not the floor. Or outvote it: shoot the half of the screen you want.",
 	"ATTENTION HEAD": "It burns what moves in its light. Stand still, or be in the shade before the clock runs out.",
 	"DEEP LEARNER": "It comes to running feet. Walk on open sand, stand on rock, or let it hear somebody else.",
@@ -2049,6 +2061,7 @@ func _show_toast(text: String) -> void:
 	_shelve_hint()
 	_put_toast(text, TOAST_TIME, 30)
 
+const TOAST_H := 40.0 ## px of one line; more lines make it higher
 const TOAST_TIME := 2.4 ## s: 1.4 held + 1 of fade
 const HINT_CPS := 20.0 ## characters a second a hint is held for: the pace of subtitles
 var _hint := "" ## the hint on the toast line, "" while news is
@@ -2069,6 +2082,10 @@ func _shelve_hint() -> void:
 func _put_toast(text: String, seconds: float, font_size: int) -> void:
 	toast.add_theme_font_size_override("font_size", font_size)
 	toast.text = text
+	# The engine grows a Label when its least height has changed since the last frame. News and a
+	# hint in one frame over another hint leave it as it was, and the box as low as the news: half
+	# the hint was not drawn (tests/hint_read_probe).
+	toast.size = Vector2(toast.size.x, TOAST_H)
 	_toast_time = seconds
 
 var _hp_fill: StyleBoxFlat
@@ -2103,9 +2120,14 @@ func _style_caption(cap: Label, col: Color) -> void:
 	cap.add_theme_constant_override("outline_size", 5)
 
 func _on_health_changed(cur: float, max_: float) -> void:
+	_hp_real = Vector2(cur, max_)
+	_hp_ratio = cur / maxf(1.0, max_) # the red at the edge goes by this, whoever flatters
+	if _praised:
+		cur = max_
 	health_bar.max_value = max_
 	health_bar.value = cur
-	health_label.text = "%d / %d" % [int(cur), int(max_)]
+	health_label.text = "%d / %d" % [int(cur), int(max_)] + ("  " + tr("PERFECT!") if _praised else "")
+	health_label.modulate = Color(1.0, 0.86, 0.4) if _praised else Color.WHITE
 	if _hp_fill:
 		var r := clampf(cur / maxf(max_, 1.0), 0.0, 1.0)
 		# Green (full) -> amber (~40%) -> red (empty).
@@ -2115,7 +2137,18 @@ func _on_health_changed(cur: float, max_: float) -> void:
 		else:
 			col = Color(1.0, 0.2, 0.16).lerp(Color(0.95, 0.75, 0.2), r / 0.4)
 		_hp_fill.bg_color = col
-	_hp_ratio = cur / maxf(1.0, max_)
+
+var _praised := false          ## a SYCOPHANT sees this player: the display flatters (Flattery)
+var _hp_real := Vector2(100, 100)
+var _reserve_real := 0
+
+func _tick_praise() -> void:
+	var now := Flattery.by(_player_ref) != null
+	if now == _praised:
+		return
+	_praised = now
+	_on_health_changed(_hp_real.x, _hp_real.y)
+	_refresh_ammo_visual(_reserve_real)
 
 var _stam_fill: StyleBoxFlat
 var _sta_prev: float = -1.0  ## last stamina value, to detect draining
@@ -2306,15 +2339,20 @@ func _build_ammo_block() -> void:
 	_refresh_ammo_visual(0)
 
 func _refresh_ammo_visual(reserve: int) -> void:
+	_reserve_real = reserve
 	if _ammo_big == null:
 		return
-	var ratio := float(_mag) / float(maxi(1, _mag_size))
+	var mag := _mag
+	if _praised:
+		mag = _mag_size
+		reserve = maxi(reserve, 999)
+	var ratio := float(mag) / float(maxi(1, _mag_size))
 	var col := _reticle_base
-	if _mag <= 0:
+	if mag <= 0:
 		col = Color(1.0, 0.25, 0.2)
 	elif ratio <= 0.3:
 		col = Color(1.0, 0.7, 0.25)
-	_ammo_big.text = str(_mag)
+	_ammo_big.text = str(mag)
 	_ammo_big.modulate = col
 	_ammo_small.text = "/ %d" % reserve
 	var lit := ceili(ratio * AMMO_SEGS)
@@ -2730,9 +2768,35 @@ func _update_carousel_highlight() -> void:
 			num.modulate = Color(1, 1, 1, 0.45)
 			code.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
 			code.modulate = Color(1, 1, 1, 0.6)
+		_mark_cell(cell, _wm.weapons[i] if i < _wm.weapons.size() else null, i)
 	_fit_carousel()
 	if cur >= 0 and cur < _carousel_cells.size():
 		_juice_pop(_carousel_cells[cur]["panel"], 1.18)
+
+## DROPOUT on the strip: x0 for a gun that is off, x2 for one that counts double, and a
+## yellow edge for one that goes next.
+func _mark_cell(cell: Dictionary, w: Weapon, i: int) -> void:
+	var num: Label = cell["num"]
+	num.text = str(i + 1) if i < 9 else "•"
+	if w == null or (w.worth == 1.0 and not w.dropped and not w.goes_next):
+		return
+	var style: StyleBoxFlat = cell["style"]
+	var code: Label = cell["code"]
+	num.modulate = Color(1, 1, 1, 1)
+	if w.dropped:
+		num.text += "  " + Dropout.times(0.0)
+		num.modulate = Color(1.0, 0.45, 0.38)
+		code.modulate = Color(1, 1, 1, 0.28)
+		style.bg_color = Color(0.14, 0.03, 0.03, 0.6)
+		style.border_color = Color(1.0, 0.35, 0.25, 0.7)
+		return
+	if w.worth != 1.0:
+		num.text += "  " + Dropout.times(w.worth)
+		num.modulate = Dropout.ON
+		code.modulate = Color(1, 1, 1, 1)
+	if w.goes_next:
+		style.set_border_width_all(2)
+		style.border_color = Color(1.0, 0.8, 0.25, 1.0)
 
 ## Keeps the strip clear of the ammo: with more guns than there is room for it shows
 ## the one in hand and its neighbours in the rack. In half a screen it also moves

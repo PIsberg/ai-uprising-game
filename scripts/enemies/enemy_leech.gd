@@ -1,3 +1,4 @@
+# @lat: [[enemies#Telemetry Leech]]
 class_name EnemyLeech
 extends EnemyBase
 ## TELEMETRY LEECH: a small, fragile flyer that does not shoot. It weaves in at

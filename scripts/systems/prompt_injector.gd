@@ -1,4 +1,4 @@
-# @lat: [[level-system#Prompt Injection Terminals]]
+# @lat: [[level-devices#Prompt Injection Terminals]]
 class_name PromptInjector
 extends Area3D
 ## A PROMPT INJECTION terminal (def key `injectors`). Stand at it and it types

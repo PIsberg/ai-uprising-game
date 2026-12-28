@@ -1,5 +1,5 @@
 class_name DeepLearner
-# @lat: [[level-system#The Deep Learner]]
+# @lat: [[levels-act-5#The Deep Learner]]
 extends Node3D
 ## THE DEEP LEARNER (def key `deep_learner`): a machine that bores under open sand and
 ## goes where it hears feet.

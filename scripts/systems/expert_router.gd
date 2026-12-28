@@ -1,5 +1,5 @@
 class_name ExpertRouter
-# @lat: [[level-system#The Expert Router]]
+# @lat: [[levels-acts-1-3#The Expert Router]]
 extends Node3D
 ## A mixture of experts, the size of a room. Eight robots stand frozen in tanks; once the
 ## coolant is gone the router keeps two of them awake, and which two depends on the gun in

@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name SignatureFx
 extends RefCounted
 ## A gun's signature: the firing effects that belong to this one weapon and no

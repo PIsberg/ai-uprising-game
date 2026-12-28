@@ -1,5 +1,5 @@
 class_name WarFrame
-# @lat: [[level-system#Lights Out]]
+# @lat: [[levels-act-6#Lights Out]]
 extends Node3D
 ## One of the 13 m frames asleep in the racks of Lights Out (DarkHall). In the dark
 ## its two spike stilts are columns. Once the lights are on it wakes, and anybody

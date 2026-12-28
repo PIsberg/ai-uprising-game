@@ -1,6 +1,6 @@
 class_name BonusObjective
 extends Node
-# @lat: [[level-system#Bonus Objectives]]
+# @lat: [[level-tasks#Bonus Objectives]]
 ## A level's optional challenge (def "bonus"): a way of winning the level that
 ## pays extra score. It is NEVER part of the exit lock: it lives in
 ## GameState.level_bonus, not level_tasks, so a failed bonus cannot seal a

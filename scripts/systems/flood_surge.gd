@@ -1,6 +1,6 @@
 class_name FloodSurge
 extends Node3D
-# @lat: [[level-system#Hazard Surges]]
+# @lat: [[level-devices#Hazard Surges]]
 ## A survive-hold wave's "flood": hazard beds that rise out of the floor in the
 ## middle of the fight, so the hold changes the ground under the player instead
 ## of only adding enemies. Vulcan Forge floods its walkable cross-lanes with

@@ -1,5 +1,5 @@
 class_name Invigilator
-# @lat: [[level-system#The Training Loop]]
+# @lat: [[levels-act-4#The Training Loop]]
 extends StaticBody3D
 ## The gun that watches the test yard. It looks along the yard, takes the first body
 ## it sees, you or a pupil, and does not let go of it: a charge you can hear, then a

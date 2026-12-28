@@ -82,14 +82,16 @@ The elite system (`scripts/systems/elite.gd`) upgrades standard hostile units in
 * **WARDEN:** Immune to stagger and poise interrupts; forces tactical dodging rather than suppression fire.
 * **SPLITTER:** Splits into two active `Skitter` swarmers upon fatal damage, punishing blind cluster clearing.
 * **RETURNER:** A `GrenadeReturner` child catches a player frag (`Grenade`, not `hostile`) within `CATCH_RANGE` in its line of sight with more than `MIN_FUSE` left, holds it for `WINDUP`, then lobs a `hostile` charge (`hit_mask` world + player) that sticks where it lands. Damage or death during the wind-up fumbles: the player's own charge, with its original blast, drops at its feet. The director's counter to a frag habit (`AIDirector.frag_habit`, fed by `note_frag`). `tests/returner_probe`.
+* **GROKKING:** After Power et al., 2022: a small network that knew its examples by heart at once and understood them long after. A `GrokCurve` child counts steps while the robot sees a player, one a second and `FIRING` (3) a second while anybody shoots, up to `STEPS` (32, 24, 18 by tier). Until then it aims `CLUMSY` degrees wide and its hits count `LAME`; after it leads its rounds (`lead`), or keeps `BLINK` of its spread if what it shoots is there at once, and its hits count `GOT`. An EMP wipes it, before and after. The plot over its head shows both curves. Measured with an android from 10 m on a player who turns every 1.7 s, over four runs: 18% of its shots hit before, 93% after, 61% for an ordinary one. Only robots that aim can have it (`fits`, the others come up SWIFT); half the elites of level `grok` do (`Elite.HOME`). The director's answer to somebody who never stands still. Its harm goes through `EnemyBase.harm()`, beside `gain`, which `Dropout` sets. `tests/grokking_probe`, `tests/grokking_shot`.
 
-Each elite carries a spinning marker above its head whose SHAPE names the affix (`MARKER_SHAPES`): a sphere for SHIELDED, a spike for VOLATILE, a double-cone diamond for SWIFT, a pillar for WARDEN, a block split in two for SPLITTER and an upright ring for RETURNER. Colour (`AFFIX_COLORS`) is only the second cue, so the marker still reads for colourblind players.
+Each elite carries a spinning marker above its head whose SHAPE names the affix (`MARKER_SHAPES`): a sphere for SHIELDED, a spike for VOLATILE, a double-cone diamond for SWIFT, a pillar for WARDEN, a block split in two for SPLITTER, an upright ring for RETURNER and a disc with a needle on it for GROKKING. Colour (`AFFIX_COLORS`) is only the second cue, so the marker still reads for colourblind players.
 
 ## Nemesis System
 <!-- lat: { "require-code-mention": true } -->
 A persistent nemesis mechanic creates high-stakes grudge matches across campaign runs:
 * **Promotion:** Elite units that kill the player can be promoted to Nemesis rank (`Elite.apply_nemesis`).
 * **Visual & Combat Cues:** Marked by furnace-red glow, scaled model size (+10%), increased health/speed multipliers, and custom kill-feed alerts.
+* **Taking a place:** `EnemySpawner` puts it in for the first robot of a level, not for a boss and not where the spawner is `plain`. In a level of group `no_walkers` (the Construct) one that neither flies nor is the kind that was called stays away and comes in the next level instead (`tests/nemesis_probe`).
 * **Settling Grudges:** Eliminating a Nemesis awards double score value, guaranteed supply drop rewards, and logs progression via `GameState.nemesis_slain`.
 
 ## Archetype Roster
@@ -129,6 +131,7 @@ Two robots that are one state: a beam joins them, part of what hurts one hurts t
 * Both down inside the window: `GameState.note_collapse` pays, and a snap at both ends hurts the robots standing there.
 * `Tether` (`scripts/fx/tether.gd`) is the beam: mixed, not added, because light added to GEMINI's pale floor cannot be seen.
 * `tests/entangled_probe` covers the rules.
+* **Changing it:** A system that wants a robot's legs for a while sets `EnemyBase.driver` to itself and moves it in `drive(robot, delta)`.
 
 ## The Debate
 
@@ -138,7 +141,7 @@ The end of GEMINI: an Entangled pair of war-bots, THE ADVOCATE and THE CRITIC, t
 
 * Beats: TALK (they fight as any WARBOT), ENDS (they run to the ends of a ring), SWING, SPENT. The ring is the widest of 8, 6.5 and 5 m that has walkable floor all round and nothing between its middle and its rim, laid so the player stands off its middle.
 * While a beat needs their legs, `EnemyBase.driver` is the debate: the robot's tick calls `driver.drive(self, delta)` instead of its own mind. A throw, an EMP and a hijack still come first, and any of them ends the swing.
-* `SCRIPTS` say which passes are jumped (amber, 0.45 m) and which ducked (red, 1.35 m), in the colours of [[level-system#Laser Sweeps]]. The height changes only just after the beam has passed the player, and the beam is cold while it does.
+* `SCRIPTS` say which passes are jumped (amber, 0.45 m) and which ducked (red, 1.35 m), in the colours of [[level-devices#Laser Sweeps]]. The height changes only just after the beam has passed the player, and the beam is cold while it does.
 * It joins the group `holds_events` while it lasts, so `GameState._events_allowed_here` keeps orbital strikes and rogue forks out.
 * `tests/twin_debate_probe` plays whole swings with a bot on real feet; `tests/entangled_shot` takes the pictures.
 
@@ -154,6 +157,7 @@ The target of an `assassinate` task keeps a save of itself in the level: brought
 * **Corrupt** is a save during which it lost 15 % of its health, was stunned, thrown or turned. The target does not know, and makes no other while that one stands. What is put back from it falls apart after 0.9 s: `GameState.note_corrupt_save`, 200 points.
 * **A HIJACK** is out of it: what burns out on the player's side is gone. The robot ROLLBACK, which restores others, makes no checkpoint of a target.
 * **Why:** the six targets of the campaign fell in 0.8 to 5.1 s of the gun their level hands out. In Relay Node 9 the playtest bot now needs 2.5 to 12 s for the HIVE PRIME, and sees it put back, saving and spoilt.
+* **Changing it:** Code that kills a robot in group `hvt` in one go, a probe above all, does it twice or shoots `save` first. `tests/save_state_probe`; `tests/save_state_shot` films it in all six levels.
 
 ## Frozen Robots
 
@@ -166,3 +170,27 @@ A robot is stopped by turning its processing off (`PROCESS_MODE_DISABLED`) with 
 * A tween made by a stopped robot does not run, so the shell gives the robot its clocks back inside `hp.damaged`, before `hp.died` plays the death. `KillFx.SHATTER` takes the body away; the splinters are the shell's.
 * Splinters hurt what stands within 4 m for 35, which is 70 to another frozen one: that is the chain. `GameState.note_shatter` pays 60 for each.
 * What flew falls (`move_and_collide`), and 6 m is enough to break a DRONE.
+
+## Sycophant
+A robot that agrees with you (`EnemySycophant`). It has no weapon: what it does to a player it does to their display.
+
+* `Flattery.by(player)` names the one that sees that player (`praises`: awake, within `PRAISE_RANGE`, no wall between, looked at every `LOOK_EVERY`). `HUD._tick_praise` then shows full health, a full magazine and 999 rounds, and `radar.gd` nobody.
+* The truth is kept beside it (`_hp_real`, `_reserve_real`, `_mag`): the red at the edge of the screen goes by `_hp_ratio`, and the counter on the gun is the gun's. A new readout of the player's state either asks `Flattery` or is one of the honest ones.
+* A hit mutes it for `MUTE`; an EMP, a hijack, a wall or its death ends the praise too. What it says (`LINES`) goes by what the player ought to know: low health, a dry gun, a kill.
+* In GPT, DESERT, SUBLEVEL and SUBURB. `tests/sycophant_probe`, `tests/sycophant_shot`.
+* **Changing it:** `Flattery` must not name a robot class.
+
+## Shoggoth
+A language model as it is before anybody has taught it manners, with a smile tied on in front (`EnemyShoggoth`), after the drawing of December 2022.
+
+Its health is one fight in rounds: the smile first, then what is under it, for as long as it takes to be given the next one.
+
+* The smile is a body of its own on layer 4 (`_mask`, with its own `Damageable`), so a shot at the front meets it and one from the side meets the heap, which takes `SOFT` of it. The health bar is the heap's.
+* `Phase.BARE` lasts `BASE_TIME`, takes `BARE_TAKES`, and has two moves it does by turns when somebody is close: `LASH` (three lanes, `StrikeZone.lane` with a `turn`) and `SWEEP` (one cable round it in `SWEEP_TIME`, from behind it to its left; whoever is `SWEEP_OVER` off the floor is over it). It turns after its mark until the last `LOCK` of a tell, and clicks when it stops.
+* From `stage` 2 on it lashes twice. The second lash (`_again`) does not turn and lies on four `_lanes` in the gaps of the first, so whoever stepped into a gap has `LASH_AGAIN` s to step out of it.
+* A round costs it a third of its health at most (`_mark`), and there it is taken in for training at once: without that a late gun ended it before its second smile. A hit as large as all of its health goes through.
+* `Phase.TRAINING` is `TRAIN` s of standing still, the first `SHUT` of them with its eyes shut, when nothing gets through. `INTERRUPT` of damage in it stops the round, and that round does not count; after `MASKS` there is no other smile. Each is `THICKER` than the last.
+* All of it is drawn by three shaders on two meshes baked once (`_bake_heap`, `_bake_arm`); the arms' places are worked out in `shaders/shoggoth_arm.gdshader` from `raise` and `slam`, and `_look` turns the arm that lies on a lane to where `_in_lane` counts it.
+* It is no boss and has no `boss_name`, but with its health it counts as `boss_class`: no hijack, and events that switch robots off leave it alone. It has the meta `speaks`. In GROK, OVERSEER, SUBLEVEL and TITAN, one each in an outer ring. `tests/shoggoth_probe`, `tests/shoggoth_shot`, `tests/shoggoth_playtest`.
+* **Changing it:** What is shown and what is hit are two things here: change `_look` and `_in_lane` together, on the same `_lanes`. Its speed and rest are set again at each change of phase (`_wear_stats`), with `_speed_mult` and `_cooldown_mult` put on by hand, so a system that wants it slower for a while uses `pace`. A probe that wants it dead hits for all of its health at once. After changing `HEALTH`, `MASK_HP`, `SOFT`, `BASE_TIME`, `INTERRUPT` or a tell run `tests/shoggoth_playtest` with `--fixed-fps 60`: stepping out of the way must cost less than not.
+

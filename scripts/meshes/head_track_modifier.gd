@@ -1,3 +1,4 @@
+# @lat: [[enemies#Head Tracking]]
 class_name HeadTrackModifier
 extends SkeletonModifier3D
 ## Post-animation look-at for skinned robots: turns the head (and the torso,

@@ -1,3 +1,4 @@
+# @lat: [[weapons#Alt-Fire]]
 class_name ReachRing
 extends MeshInstance3D
 ## A thin ring on the floor that shows how far something reaches: a nova's flash

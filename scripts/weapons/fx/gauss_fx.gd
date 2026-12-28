@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name GaussFx
 extends SignatureFx
 ## The ARC-9 Gauss Lance's signature: a railgun that shows the rails. Two

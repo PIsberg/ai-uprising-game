@@ -1,3 +1,4 @@
+# @lat: [[weapons#Weapon Signatures]]
 class_name TempestFx
 extends SignatureFx
 ## The TPX-9 Tempest Coil's signature: a storm in a ball. In flight, arcs crackle

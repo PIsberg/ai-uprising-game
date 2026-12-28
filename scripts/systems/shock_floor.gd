@@ -1,5 +1,5 @@
 class_name ShockFloor
-# @lat: [[level-system#Shock Floors]]
+# @lat: [[level-devices#Shock Floors]]
 extends Node3D
 ## An electrified floor: a grid of `cells` tiles, `cell` metres square, that arc
 ## in a pattern. Tiles fall into groups (`pattern` "checker": the two colours of

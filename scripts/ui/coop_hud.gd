@@ -1,3 +1,4 @@
+# @lat: [[player#Co-op]]
 class_name CoopHud
 extends CanvasLayer
 ## Player two's HUD in co-op split screen (#402, stage 3): health, stamina,

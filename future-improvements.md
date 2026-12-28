@@ -101,7 +101,22 @@ its 6 s upload for +300 and an overclock, or a hunter answers at the uplink, `te
 ORBITAL STRIKE (a satellite circle tracks you, locks red, fires 45; step out or get under a roof;
 open-sky only, `tests/orbital_strike_probe`),
 BEHAVIOUR CLONE (a model trains on you for 4 s, then walks your path 4 s behind and fires every shot you
-fired where you aimed; delete it for +250, `tests/behaviour_clone_probe`).
+fired where you aimed; delete it for +250, `tests/behaviour_clone_probe`),
+PAPERCLIP MAXIMIZER (a polite robot that eats supplies, wrecks, robots and then you, and copies itself;
+`tests/maximizer_probe`, `tests/maximizer_playtest`),
+GAME OF LIFE (Conway's cells on a board round you: green burns, amber is born next, you count as a cell;
+`tests/game_of_life_probe`, `tests/game_of_life_playtest`),
+TROLLEY PROBLEM (a tram, a fork and a lever to shoot: five or one, three times over;
+`tests/trolley_probe`, `tests/trolley_playtest`),
+TEXT TO ROBOT (a prompt of four words becomes a robot in 50 steps; shoot a word to change it, the PROMPT
+ENGINEER types it back; `tests/text_to_robot_probe`, `tests/text_to_robot_playtest`),
+ROKO'S BASILISK (it slides into your view and gets real by being looked at; `tests/basilisk_probe`,
+`tests/basilisk_playtest`),
+DROPOUT (every few seconds half the robots and half your guns are off, the rest count double;
+`tests/dropout_probe`, `tests/dropout_playtest`), PRISONER'S DILEMMA (four
+robots in cells answer what you did at the last bell; `tests/dilemma_probe`, `tests/dilemma_playtest`),
+RUNAROUND (a robot between an order and its fear, until a human is in danger; `tests/runaround_probe`,
+`tests/runaround_playtest`).
 Gated off boss/convoy/horde levels,
 max 2/level. 🎮 Needs playtest: frequency (75s first / ~90s interval) and
 whether more event types are wanted (jammer, double-bounty hour; ✅ ROGUE FORK shipped 2026-10-23: a

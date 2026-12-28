@@ -1,3 +1,4 @@
+# @lat: [[weapons#Alt-Fire]]
 class_name GunClock
 extends Control
 ## What the gun in hand is busy with, as a ring round the crosshair: a reload

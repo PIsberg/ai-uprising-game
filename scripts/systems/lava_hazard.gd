@@ -1,3 +1,4 @@
+# @lat: [[level-devices#Hazards and Objectives]]
 class_name LavaHazard
 extends Area3D
 ## A bed of molten lava that forces detours: it carves itself out of the navmesh

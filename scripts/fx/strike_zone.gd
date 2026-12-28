@@ -41,8 +41,14 @@ static func sector(on: EnemyBase, reach: float, arc_deg: float, dur: float, col:
 		z._place()
 	return z
 
-static func lane(on: EnemyBase, length: float, half_width: float, dur: float, col: Color = Color(1.0, 0.22, 0.15)) -> StrikeZone:
-	return _front(on, Shape.LANE, length, half_width, dur, col)
+## With a `turn` (rad) it goes that far round from where the robot faces, not at its target.
+static func lane(on: EnemyBase, length: float, half_width: float, dur: float, col: Color = Color(1.0, 0.22, 0.15), turn := NAN) -> StrikeZone:
+	var z := _front(on, Shape.LANE, length, half_width, dur, col)
+	if z and not is_nan(turn):
+		z.ahead = true
+		z._turn = turn
+		z._place()
+	return z
 
 static func _front(on: EnemyBase, shape: Shape, reach: float, half: float, dur: float, col: Color) -> StrikeZone:
 	var scene := on.get_tree().current_scene

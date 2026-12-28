@@ -1,3 +1,4 @@
+# @lat: [[enemies#Physics Wrecks]]
 class_name LimpLimbsModifier
 extends SkeletonModifier3D
 ## A dead skinned robot's limbs go limp (#259). WreckBody throws the chassis

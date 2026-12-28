@@ -113,6 +113,7 @@ func _built(lvl: Node) -> void:
 	_check(_w.cell_at(_p.global_position) >= 0 and _w.field.real[_w.cell_at(_p.global_position)] == 1, "the player starts on something real")
 	var far := lvl.find_children("NameTag", "Label3D", true, false).filter(func(l: Label3D) -> bool: return l.text == "GROUND TRUTH")
 	_check(far.size() == 1 and (far[0] as Label3D).global_position.z > 100.0, "one thing past the noise that is nobody's dream")
+	_check(get_tree().get_first_node_in_group("no_walkers") == _w, "a nemesis that walks stays away (nemesis_probe)")
 	_check(_p.get_node_or_null("AdversarialPatch") != null and lvl.find_child("GenerativeZone*", true, false) == null, "a whole player, and nothing left of the old zone")
 
 ## A cell comes out of squares that change their colour 12 times a second, all over the view of who

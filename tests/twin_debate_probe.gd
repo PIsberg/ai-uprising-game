@@ -58,6 +58,15 @@ func _physics_process(delta: float) -> void:
 		Input.action_press("jump")
 		_held = 0.1
 
+## Could an event come now, were this an ordinary level? One without a name has none at all, and the
+## stage would not be what holds them off.
+func _events_open() -> bool:
+	var was := GameState.current_level_path
+	GameState.current_level_path = "res://scenes/levels/level_gpt.tscn"
+	var open := GameState._events_allowed_here()
+	GameState.current_level_path = was
+	return open
+
 func _box(pos: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -115,7 +124,7 @@ func _run() -> void:
 	await _ticks(5)
 	var sum := _debate.robots[0].hp.max_health + _debate.robots[1].hp.max_health
 	_check(is_equal_approx(_debate.hp.max_health, sum) and is_equal_approx(_debate.hp.current_health, sum), "one bar holds both", "(%.0f of %.0f)" % [_debate.hp.current_health, sum])
-	_check(not GameState._events_allowed_here(), "no skirmish event walks in on them")
+	_check(not _events_open(), "no skirmish event walks in on them")
 	_check(_debate.robots[0]._kill_label() == "THE ADVOCATE" and _debate.robots[1]._kill_label() == "THE CRITIC", "each has its name")
 
 	print("[standing still in it]")
@@ -187,7 +196,7 @@ func _run() -> void:
 	await _ticks(2)
 	_check(_debate.state == Entangled.Is.GONE and not _debate.hp.is_alive(), "with both down it is empty")
 	_check(jury[0] == 1, "neither came back: HUNG JURY")
-	_check(GameState._events_allowed_here(), "and the events may come again")
+	_check(_events_open(), "and the events may come again")
 	_debate.queue_free()
 	_p.queue_free()
 	region.queue_free()

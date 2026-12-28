@@ -1,5 +1,5 @@
 class_name GiantMouse
-# @lat: [[level-system#The Air Gap]]
+# @lat: [[levels-act-5#The Air Gap]]
 extends AnimatableBody3D
 ## The desk's mouse, 13 m long, on a jiggler that never lets it rest: it runs a
 ## figure eight over its pad and the monitor's cursor follows (DeskMonitor).
