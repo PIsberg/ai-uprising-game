@@ -2,7 +2,10 @@ shader_type canvas_item;
 // Full-screen cinematic post: subtle sharpen, chromatic aberration toward the
 // edges, vignette, and animated film grain. Tuned to read as "filmic", not loud.
 
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+// Not filter_linear_mipmap: nothing here reads a smaller mip, and asking for them has the
+// engine build the whole chain of the native-size screen every frame (tools/gpu_ab.tscn
+// "postmip": 0.42 ms at 1080p on an Arc A370M, no pixel different).
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 
 uniform float aberration : hint_range(0.0, 4.0) = 1.1;   // px offset at the corners
 // 0.42 -> 0.34: the heavier ring cost ~27% brightness at bottom-centre, which

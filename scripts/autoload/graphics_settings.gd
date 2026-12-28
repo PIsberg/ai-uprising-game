@@ -11,7 +11,7 @@ extends Node
 ## MEDIUM — balanced: FSR2 from 77% internal res, SSAO only, soft-low shadows,
 ##          light ambient dust.
 ## HIGH   — great looking: native res, all screen-space effects + reflection
-##          probe + volumetric fog, soft-high shadows + 8K sun shadow atlas,
+##          probe + volumetric fog, soft-medium shadows + 4K sun shadow atlas,
 ##          TAA, dense ambient dust.
 ## ULTRA  — no compromises: HIGH plus a baked VoxelGI real-time bounce pass
 ##          (indoor levels), MSAA 2x layered under TAA, ultra-soft shadow
@@ -1145,7 +1145,9 @@ func _apply_shadow_quality() -> void:
 	var levels: Array[int] = [
 		RenderingServer.SHADOW_QUALITY_HARD,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW,
-		RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
+		# Not SOFT_HIGH: twice the samples, 1.7 to 3.0 ms at 1080p, for at most 0.5% of the pixels
+		# (docs/PERF_NOTES.md, "Smoother and lighter").
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
 		RenderingServer.SHADOW_QUALITY_SOFT_ULTRA,
 	]
 	var dq: int = levels[int(quality)]
@@ -1212,7 +1214,14 @@ func apply_to_environment(env: Environment, open_sky: bool) -> void:
 			if not env.has_meta("glow_base"):
 				env.set_meta("glow_base", env.glow_intensity)
 			env.glow_intensity = 0.3
+	if env.has_meta(NO_SSR):
+		env.ssr_enabled = false
 	_apply_brightness(env)
+
+## Screen-space reflections march every pixel, 2 ms at 1080p, also where the floor is sand and
+## the walls are concrete and none of them shows. A level like that opts out (env "ssr": false),
+## and level_builder leaves this mark on its Environment.
+const NO_SSR := &"no_ssr"
 
 func _restore_glow(env: Environment) -> void:
 	if env.has_meta("glow_base"):

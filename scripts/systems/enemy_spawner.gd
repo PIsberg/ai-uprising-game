@@ -33,6 +33,8 @@ var _spawned: bool = false
 ## Claimed for a staggered pack spawn but not yet materialised. Without this a
 ## second squadmate tripping during the stagger would queue the same robot again.
 var _pending: bool = false
+## Made, and not yet in the world.
+var _coming: Node3D = null
 
 func _ready() -> void:
 	if pack_id != "":
@@ -140,10 +142,14 @@ func _spawn(telegraph: bool = true) -> void:
 	# (pos was resolved before the telegraph so the pillar marks the exact
 	# landing spot, relocations included.)
 	e.position = pos
+	_coming = e
 	_land.call_deferred(e)
 
 ## Into the world, unless the level went in the same frame: a robot is parented beside
-## its level, so it would stand there without one, and hunt in the next.
+## its level, so it would stand there without one, and hunt in the next. A spawner that is
+## itself on its way out still lands it: the difficulty thins out spawners a moment after one
+## without a delay has made its robot (GameState._scale_enemy_count), and Lights Out is tuned
+## with all 13 of them.
 func _land(e: Node3D) -> void:
 	var up := get_parent()
 	while up != null and not up.is_queued_for_deletion():
@@ -151,8 +157,14 @@ func _land(e: Node3D) -> void:
 	if up != null or not is_inside_tree():
 		e.free()
 		return
+	_coming = null
 	get_tree().current_scene.add_child(e)
 	spawned.emit(e)
+
+## Freed before the deferred call could run: nobody else knows of that robot.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_coming):
+		_coming.free()
 
 ## The arrival read: an unshaded emissive pillar snaps up over the landing
 ## point with a charge-whine, hangs for the telegraph, then collapses as the

@@ -359,7 +359,7 @@ func _supply(what: PackedScene, x: float, side: bool) -> void:
 	_held.append({"node": p, "side": side, "yours": false})
 
 func _robot(type: String, x: float, side: bool, yours: bool) -> void:
-	var e := (load(LevelBuilder.ENEMY_SCENES[type]) as PackedScene).instantiate() as EnemyBase
+	var e := LevelBuilder.enemy_scene(type).instantiate() as EnemyBase
 	e.position = (get_parent() as Node3D).to_local(at(x, off(side, x), 0.1)) if get_parent() is Node3D else at(x, off(side, x), 0.1)
 	get_parent().add_child(e)
 	e.driver = self

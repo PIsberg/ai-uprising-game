@@ -1211,25 +1211,26 @@ func _run_event(id: String) -> void:
 		"dilemma": _event_dilemma()
 		"runaround": _event_runaround()
 
+## restore: an event's robots would land in whichever of its two times you stand in.
+## airgap: the ring they come from is over the edge of the desk half the time.
+## lightsout: they come down in a pillar of light, in a hall that has none.
+## school: an epoch starts over, and an event would not. museum: whoever plays there plays
+## one game at a time, and the rooms between them are 22 m wide.
+const NO_EVENTS := ["convoy", "horde", "restore", "airgap", "lightsout", "school", "museum"]
+
 ## Set-piece levels keep their authored pacing: no events on boss arenas, the
-## convoy rail ride, or horde mode.
+## convoy rail ride, or horde mode. LevelBuilder asks as well: where they can come it reads
+## their robots while it builds.
+func events_in(path: String) -> bool:
+	return path != "" and not is_boss_scene(path) and not level_id_from_path(path) in NO_EVENTS
+
 func _events_allowed_here() -> bool:
 	# Nobody said which level this is (a probe that loads the scene itself, F6 in the editor): it
 	# may be one of those below.
-	if current_level_path == "":
-		return false
-	if is_boss_scene(current_level_path):
+	if not events_in(current_level_path):
 		return false
 	# A boss stage inside a level that has none (TwinDebate): the same, while it lasts.
 	if get_tree().get_first_node_in_group("holds_events"):
-		return false
-	var lid := level_id_from_path(current_level_path)
-	# restore: an event's robots would land in whichever of its two times you stand in.
-	# airgap: the ring they come from is over the edge of the desk half the time.
-	# lightsout: they come down in a pillar of light, in a hall that has none.
-	# school: an epoch starts over, and an event would not. museum: whoever plays there plays
-	# one game at a time, and the rooms between them are 22 m wide.
-	if lid in ["convoy", "horde", "restore", "airgap", "lightsout", "school", "museum"]:
 		return false
 	return get_tree().get_first_node_in_group("player") is Node3D
 
@@ -1302,7 +1303,7 @@ func _event_rogue_fork(at_override: Variant = null) -> Array[EnemyBase]:
 	var p := get_tree().get_first_node_in_group("player") as Node3D
 	var map := p.get_world_3d().navigation_map if p else RID()
 	for i in ROGUE_SQUAD.size():
-		var ps := load(LevelBuilder.ENEMY_SCENES[ROGUE_SQUAD[i]]) as PackedScene
+		var ps := LevelBuilder.enemy_scene(ROGUE_SQUAD[i])
 		if ps == null:
 			continue
 		var e := ps.instantiate() as EnemyBase

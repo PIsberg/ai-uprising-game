@@ -138,6 +138,68 @@ The threaded-load deadlock (#139) is still in 4.8: `threaded_load_probe -- nowar
 Contact shadow length stays at 1: `shadow_length=4` logs "This compute pipeline requires (0) bytes of push
 constant data" every time on this GPU (2 runs of 2; 1 and 2 are clean).
 
+## Smoother and lighter, 2026-12-28
+
+Whole-game before and after, `main` at e45decdb against the branch, dev laptop (Arc A370M, 4 GB, 3840x2400). One
+process per number, before and after alternated. `neon` and `01` are two runs a side, the rest one.
+
+| | before | after |
+|---|---|---|
+| neon, HIGH, render scale 0.7 | 84.8, 92.6 ms GPU | 69.7, 71.9 |
+| range, same | 86.9 | 65.4 |
+| desert, same | 61.7 | 53.3 |
+| gemini, same | 65.5 | 58.9 |
+| 01, same | 61.3, 61.8 | 55.5, 55.4 |
+| neon, HIGH, native 4K | 147, 151 | 83, 91 |
+| neon, ULTRA, native 4K | 175, 186 | 139, 144 |
+| video memory: HIGH at 0.7, five levels | 2,302-2,327 MB | 1,744-1,816 |
+| video memory: neon, ULTRA, native 4K (Windows gives the process 3,009) | 3,099 | 2,446 |
+| heap after building and leaving all 33 levels | 613.5 MB | 394.4 |
+| the most heap at any point of that tour | 628.0 | 408.8 |
+| nodes left in the tree after it, and outside it | 337, 24 | 47, 0 |
+| sounds at every launch but the first | 14 s of a worker thread | 0.14 s |
+| building all 33 levels, headless | 15.6 s | 20.1 s |
+
+The last row is the price: 0.14 s a level, behind the loading screen, for robots that used to be read in the fight. The
+robots of the events come on top, once: 0.15 to 0.18 s and 2.9 MB in level 01.
+
+What each change is worth, measured alone with `tools/gpu_ab.tscn` (1080p HIGH unless said):
+
+- **The sun under a roof.** 11 closed levels drew four shadow maps and filtered them for every pixel, for light that
+  never arrives: 7.5 ms (neon) and 7.9 (range), 3.4 to 4.5 at 720p in the rest, and at most 0.15% of the pixels
+  different. `school` and `lightsout` have `sun_energy` 0 and paid it too.
+- **Screen-space reflections:** 1.8 to 2.3 ms. 11 levels do without (env `ssr`), under 0.9% of the pixels in 9 views each
+  and nothing to see in the pairs. `restore` keeps them: its polished past was in none of the views.
+- **Shadow filter at HIGH**, SOFT_HIGH to SOFT_MEDIUM: 1.7 to 3.0 ms, at most 0.5% of the pixels.
+- **Mipmaps of the screen** for a post pass that never read one: 0.42 ms, no pixel.
+- **The reflection atlas:** the first `ReflectionProbe` made room for 64 (543 MB). With 4 slots it is 37 MB.
+- **Glyph atlases:** the font keeps one picture for every size and outline a sign ever had, 256 to 1,024 pixels square,
+  once in the heap and once on the GPU. After all levels: 80 of them, 85 MB. They go with every new level now.
+- **Scenes** only older levels needed: 128 MB of heap after the tour.
+- **Robots read in a fight:** a cold load costs a frame of 10 to 60 ms for most, 107 to 290 for the ROLLBACK, VACUUM,
+  SHARK, BREAKER, OPTIC, SMASHER, ROLLER, WHIRLWIND, MANUS and ENFORCER. The reinforcements of airgap, gpt, school,
+  claude, museum, desert and uplink did that, the waves of Last Stand, and the skirmish events.
+
+Looked at and left alone:
+
+- **CPU:** 1.5 to 2.6 ms of script and physics a frame, no function that stands out.
+- **The sun's soft edge** (`light_angular_distance`): 1.2 to 4.8 ms at HIGH, and the shadows look harder without it.
+- **Blending between the sun's shadow maps:** 1.3 to 3 ms. Not tried: without it a seam may show where one map ends.
+- **Navmesh query slots:** 2 MB at most, since a level's map has 2 to 1,555 polygons.
+- **#156** (HIGH slow after ULTRA): ULTRA now fits the budget it used to break, but the slowdown did not show on `main`
+  either that day (HIGH 147 ms after ULTRA, 151 alone), so this proves nothing about it.
+
+How to measure it again:
+
+- `tools/gpu_ab.tscn` switches one thing off, on, off, on in one frozen process: what it costs, how many pixels it moves,
+  and with `views=N out=<dir>` the pictures from N places in the level. Off against off is the noise; at 720p with
+  `laps=1` it is large.
+- `tools/memory_census.tscn` builds and leaves every level. What the first lap adds may be a cache; what a second lap
+  adds (`laps=2`) is a leak. It names no current level, so the
+  robots of the events are not in it.
+- `tools/remote_profile.gd` with `vram=40` lists the largest things in video memory.
+- `Performance.OBJECT_RESOURCE_COUNT` counts only resources with a path: glyph atlases and meshes made in code are not in it.
+
 ## Graphics tiers (GPU), 2026-10-08
 
 `tools/perf_tiers.tscn` (windowed) builds a level per tier with render scale

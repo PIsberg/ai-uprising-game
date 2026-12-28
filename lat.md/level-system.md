@@ -18,6 +18,24 @@ Level profiles are stored in `scripts/levels/level_defs.gd` as dictionaries.
 <!-- lat: { "require-code-mention": true } -->
 The `level_builder.gd` script consumes level definition dictionaries and generates the 3D level layout, navigation meshes, lights, and enemy spawn locations at load time.
 
+### What a Level Keeps
+<!-- lat: { "require-code-mention": true } -->
+A level reads every robot it can call in while it is built, and lets go of what only older levels needed (`LevelBuilder._load_roster`, `_let_go`).
+
+* **The roster:** `_kinds_in` walks the whole def for names of `ENEMY_SCENES`: starters, reinforcements, waves, lockdowns. Where skirmish events can come (`GameState.events_in`) it adds `event_robots()`. A robot read later costs a frame of 17 to 290 ms in the middle of a fight.
+* **Letting go:** `_scene_cache` holds this level's scenes, `_scene_last` the level's before, so a retry loads nothing. Older ones are dropped at the next build. So are the font's glyph atlases, one for every size and outline a sign ever had (85 MB after a tour of the levels, twice); `font.emit_changed()` and `queue_redraw` have whoever is still there drawn again.
+* **Changing it:** Get a robot with `LevelBuilder.enemy_scene(kind)` or `scene_at(path)`, never `load`. A system that picks a kind no def names gets a line in `_picked` of `tests/level_memory_probe`, and reads it in its `_ready` if the probe says it is not there (`PaperRound`, `HordeDirector`; what `ConvoyRide`, ARCHON and `Elite` preload is always there); a new event's robots go into `event_robots()`.
+* A spawner without a delay has made its robot before the difficulty thins the spawners out, and lands it all the same: Lights Out has its 13 robots on every difficulty, and is tuned with them. One that is freed before the deferred `_land` takes its robot along, or nobody would ever free it.
+
+### Paying Only for What Shows
+<!-- lat: { "require-code-mention": true } -->
+What the GPU works out and no picture shows is switched off, level by level, and measured before it was (`docs/PERF_NOTES.md`, "Smoother and lighter").
+
+* **The sun** is hidden under a closed roof (no `open_sky`) and where `sun_energy` is 0. A roofed level it does get into says env `sunlit`: the museum through the glass, the office through its windows.
+* **Screen-space reflections** are left out by env `"ssr": false` where no surface is smooth enough to show them. The mark is `GraphicsSettings.NO_SSR` on the Environment, so a change of tier keeps it.
+* **The reflection atlas** has 4 slots (`project.godot`). The engine makes all of them with the first probe, about 8 MB each, used or not; with the default 64 that was 500 MB.
+* **Changing it:** A new hole in a roof needs `sunlit`, and `tests/unseen_cost_probe` says so: it traces from the floor to the sun in every level. A fifth `ReflectionProbe` in one level needs a fifth slot. Judge a level for `ssr` with `tools/gpu_ab.tscn -- levels=<id> knobs=ssr views=8 out=<dir>` and look at the pairs.
+
 ### Coordinate Scaling
 <!-- lat: { "require-code-mention": true } -->
 To maintain size consistency:

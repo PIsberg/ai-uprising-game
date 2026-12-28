@@ -648,6 +648,7 @@ static func _convoy() -> Dictionary:
 		# default (eye-level capture: saturation 0.19, the flattest frame in
 		# the campaign).
 		"env": {
+			"ssr": false,
 			"stars": true, "star_brightness": 1.6, "milkyway": 0.3,
 			# High over the left verge: ahead and low it stood right behind the first sign.
 			"moon_dir": Vector3(-0.62, 0.6, -0.5), "moon_glow": 1.8,
@@ -985,6 +986,7 @@ static func _museum() -> Dictionary:
 			{"type": "drone", "pos": Vector3(3, 3.6, 112), "pack": "guards"}, # and the audio guide
 		],
 		"env": {
+			"sunlit": true, # through the glass in the roof
 			"sky_top": Color(0.3, 0.4, 0.55), "sky_horizon": Color(0.55, 0.6, 0.66), "ground": Color(0.2, 0.19, 0.17),
 			"ambient": Color(0.86, 0.84, 0.8), "ambient_energy": 0.62, "sky_contribution": 0.0,
 			"fog": Color(0.6, 0.58, 0.52), "fog_density": 0.0008, "volumetric_density": 0.003,
@@ -1047,6 +1049,7 @@ static func _imitation() -> Dictionary:
 		],
 		"enemies": [],
 		"env": {
+			"sunlit": true, # low, through the windows of the office
 			"sky_top": Color(0.09, 0.11, 0.24), "sky_horizon": Color(0.95, 0.46, 0.25), "ground": Color(0.07, 0.06, 0.09),
 			"ambient": Color(0.72, 0.76, 0.84), "ambient_energy": 0.5, "sky_contribution": 0.0,
 			"fog": Color(0.55, 0.36, 0.33), "fog_density": 0.0009, "volumetric_density": 0.002,
@@ -1124,6 +1127,7 @@ static func _descent() -> Dictionary:
 			{"type": "orb", "pos": _on_loss(312.0, -18.0, 0.1)},
 		],
 		"env": {
+			"ssr": false,
 			"stars": true, "star_brightness": 2.2, "milkyway": 0.5, "star_tint": Color(0.8, 0.85, 1.0),
 			"sky_top": Color(0.012, 0.012, 0.045), "sky_horizon": Color(0.1, 0.05, 0.17), "ground": Color(0.02, 0.02, 0.04),
 			"ambient": Color(0.6, 0.65, 0.9), "ambient_energy": 0.5, "sky_contribution": 0.2,
@@ -1763,6 +1767,7 @@ static func _frostbreak() -> Dictionary:
 		# night reads pale and luminous, not flat and dim). The wind haze thickens
 		# the depth so far gantries fade into the storm.
 		"env": {
+			"ssr": false,
 			"stars": true, "star_brightness": 1.6, "star_tint": Color(0.8, 0.88, 1.0),
 			"milkyway": 0.35, "milkyway_tint": Color(0.55, 0.65, 0.9),
 			"moon_dir": Vector3(0.3, 0.5, 0.7), "moon_glow": 2.2, "moon_color": Color(0.85, 0.92, 1.0),
@@ -2768,6 +2773,7 @@ static func _horde() -> Dictionary:
 		"spawn": Vector3(0, 0.6, 6),
 		"supply_center": Vector3(0, 0, 0),
 		"env": {
+			"ssr": false,
 			"sky_top": Color(0.04, 0.04, 0.1), "sky_horizon": Color(0.3, 0.12, 0.16),
 			"stars": true, "star_brightness": 2.2, "milkyway": 0.4, "moon_glow": 1.5,
 			"ground": Color(0.05, 0.05, 0.07), "fog": Color(0.4, 0.25, 0.3),
@@ -3032,6 +3038,7 @@ static func _overseer() -> Dictionary:
 		"exit": Vector3(39, 1.5, 39),
 		"weapon": {"scene": "res://scenes/weapons/gauss.tscn", "pos": Vector3(-34, 0, -34), "color": Color(0.55, 0.8, 1.0)},
 		"env": {
+			"ssr": false,
 			"sky_top": Color(0.03, 0.04, 0.08), "sky_horizon": Color(0.16, 0.1, 0.22),
 			"stars": true, "star_brightness": 2.0, "star_tint": Color(0.8, 0.85, 1.0),
 			"milkyway": 0.45, "milkyway_tint": Color(0.55, 0.5, 0.85),
@@ -3325,6 +3332,7 @@ static func _alien() -> Dictionary:
 		# a violet sky that is the beacon's own colour. Thinner, darker haze so
 		# the landing scar has depth.
 		"env": {
+			"ssr": false,
 			"sky_top": Color(0.03, 0.02, 0.07), "sky_horizon": Color(0.15, 0.06, 0.21),
 			"stars": true, "star_brightness": 2.2, "star_tint": Color(0.85, 0.9, 1.0),
 			"milkyway": 0.65, "milkyway_tint": Color(0.35, 0.9, 0.55), "moon_color": Color(0.85, 0.75, 1.0),
@@ -3841,6 +3849,7 @@ static func _titan() -> Dictionary:
 			{"scene": "res://scenes/weapons/plasma.tscn", "pos": Vector3(0, 0, 24), "color": Color(0.4, 1, 0.55)},
 		],
 		"env": {
+			"ssr": false,
 			"sky_top": Color(0.02, 0.02, 0.05), "sky_horizon": Color(0.1, 0.05, 0.16),
 			"stars": true, "star_density": 0.1, "star_brightness": 2.4, "star_tint": Color(0.85, 0.8, 1.0),
 			"milkyway": 0.6, "milkyway_tint": Color(0.6, 0.5, 0.9),
@@ -4066,6 +4075,7 @@ static func _archon() -> Dictionary:
 			{"scene": "res://scenes/weapons/omega.tscn", "pos": Vector3(-22, 0, -22), "color": Color(1, 0.78, 0.35)},
 		],
 		"env": {
+			"ssr": false,
 			"sky_top": Color(0.02, 0.02, 0.06), "sky_horizon": Color(0.12, 0.06, 0.2),
 			"stars": true, "star_brightness": 2.4, "star_tint": Color(0.7, 0.8, 1.0),
 			"milkyway": 0.6, "milkyway_tint": Color(0.5, 0.55, 0.95),
@@ -6661,6 +6671,7 @@ static func _suburb_boss() -> Dictionary:
 		# was the Tesla (rank 5), now handed out on mistral. The Arc Coil (rank 6) belongs here, not on level 1.
 		"weapon": {"scene": "res://scenes/weapons/arccoil.tscn", "pos": Vector3(-45, 0, -38), "color": Color(1, 0.75, 0.35)}, # in front of the corner house
 		"env": {
+			"ssr": false,
 			"hdri": "res://assets/environments/hdri/kloppenheim_06_puresky_2k.hdr", "sky_energy": 0.9,
 			"hdri_sun_dir": Vector3(-0.614, 0.141, 0.777), # tools/hdri_sun_dir.gd
 			"physical_sky": true, "turbidity": 10.0,
@@ -6971,6 +6982,7 @@ static func _lava_world() -> Dictionary:
 		"exit": Vector3(14, 1.6, 14),
 		"weapon": {"scene": "res://scenes/weapons/rifle.tscn", "pos": Vector3(-9, 1.9, -15), "color": Color(1.0, 0.5, 0.2)},
 		"env": {
+			"ssr": false,
 			# HUE SPLIT (look audit 2026-09-19): the eye-level frame measured hue
 			# 357-10 at 95-99% saturation in every cell, sky included (hue entropy
 			# 1.05 bits): red sky + red fog + orange ambient + orange sun. The lava
@@ -7631,6 +7643,7 @@ static func _desert() -> Dictionary:
 		# haze so the far canyon walls and mast recede with real atmospheric depth —
 		# a striking sun-baked look instead of a flat bright noon.
 		"env": {
+			"ssr": false,
 			"sky_top": Color(0.14, 0.32, 0.66), "sky_horizon": Color(1.0, 0.66, 0.34),
 			"ground": Color(0.5, 0.36, 0.22), "fog": Color(0.98, 0.72, 0.44),
 			"ambient": Color(1.0, 0.86, 0.62), "ambient_energy": 0.62,

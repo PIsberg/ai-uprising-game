@@ -83,7 +83,7 @@ func _ready() -> void:
 	hp.name = "Damageable"
 	hp.max_health = HEALTH[tier()]
 	add_child(hp)
-	robot = (load(LevelBuilder.ENEMY_SCENES["orb"]) as PackedScene).instantiate() as EnemyOrb
+	robot = LevelBuilder.enemy_scene("orb").instantiate() as EnemyOrb
 	robot._health_mult = HEALTH[tier()] / 150.0
 	robot.position = LossSurface.place(LossSurface.LAST.y, LossSurface.LAST.x, 60.0)
 	robot.call_sign = boss_name

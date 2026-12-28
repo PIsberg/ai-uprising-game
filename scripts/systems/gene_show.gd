@@ -72,7 +72,7 @@ func _place(i: int) -> void:
 	p.mat.set_shader_parameter("gone", 1.0)
 	p.mat.set_shader_parameter("foot", global_position.y + FOOT)
 	p.mat.set_shader_parameter("tall", TALL + 0.2)
-	p.stage = hologram(load(g.path) as PackedScene, p.mat)
+	p.stage = hologram(LevelBuilder.scene_at(g.path), p.mat)
 	p.add_child(p.stage)
 	p.ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()

@@ -157,6 +157,10 @@ res://tests/pickup_route_probe.tscn
 # Every pickup in every built level is clear of geometry, air and lava, and on the navmesh or on a route the probe above walks (#528).
 res://tests/pickup_reach_sweep.tscn
 res://tests/level_unload_probe.tscn
+# A level has every robot it can call in once it is built, and lets go of what older levels needed.
+res://tests/level_memory_probe.tscn
+# No GPU time for what no picture shows: the sun under a roof, SSR on sand, spare reflection slots.
+res://tests/unseen_cost_probe.tscn
 # No two crossing route gates wall a quadrant off: a gate stops at an earlier gate that crosses it, and the route still threads every gap.
 res://tests/sealed_floor_probe.tscn
 # POCKET CACHES: every dead-end pocket behind crossing gates holds a supply, two crates and a strip, reachable from the spawn.
@@ -180,6 +184,8 @@ res://tests/mesh_compression_probe.tscn
 res://tests/tick_clock_probe.tscn
 # SoundSynth synthesizes off the main thread; every stream still resolves at once.
 res://tests/synth_boot_probe.tscn
+# What a launch synthesizes the next one reads from user://sounds, the same to the byte.
+res://tests/sound_store_probe.tscn
 # Every boss escalates by behaviour as it is wounded (MANUS has its own probe).
 res://tests/boss_phase_probe.tscn
 # A boss never lands two blows closer together than the player's dash comes back.

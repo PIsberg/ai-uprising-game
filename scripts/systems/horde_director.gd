@@ -40,7 +40,6 @@ var best: int = 0
 var _alive: int = 0
 var _lull: float = FIRST_WAVE_DELAY
 var _running: bool = true
-var _scenes: Dictionary = {} # path -> PackedScene, loaded lazily once
 var pool := GenePool.new()
 var show: GeneShow
 var _next: Array[GenePool.Genome] = [] # the wave being bred
@@ -50,6 +49,8 @@ const PICKUP_AMMO := preload("res://scenes/pickups/ammo_box.tscn")
 const PICKUP_OVERCLOCK := preload("res://scenes/pickups/overclock.tscn")
 
 func _ready() -> void:
+	for row: Array in POOL: # now, not when the wave that has the first of them comes in
+		LevelBuilder.scene_at(row[1])
 	best = _load_best()
 	GameState.player_died.connect(func(): _running = false)
 	_update_hud(tr("Hold out. First wave in %d…") % int(ceil(_lull)))
@@ -161,9 +162,7 @@ func _make_pillar(point: Vector3) -> Node3D:
 	return mi
 
 func _spawn(g: GenePool.Genome, point: Vector3) -> void:
-	if not _scenes.has(g.path):
-		_scenes[g.path] = load(g.path)
-	var e := (_scenes[g.path] as PackedScene).instantiate() as Node3D
+	var e := LevelBuilder.scene_at(g.path).instantiate() as Node3D
 	var eb := e as EnemyBase
 	if eb:
 		# Campaign-difficulty scaling plus a steady per-wave ramp.
