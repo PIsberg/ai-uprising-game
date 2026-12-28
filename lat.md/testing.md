@@ -61,6 +61,10 @@ Ensures suite manifests stay synchronized and architectural references remain in
   ```sh
   python tools/check_import_budget.py
   ```
+* Verify every section `CLAUDE.md` names in its list of traps exists, and every `[[file#Section]]` in `CLAUDE.md` and `README.md` (`lat check` reads neither):
+  ```sh
+  python tools/check_lat_names.py
+  ```
 * Validate Agent Lattice documentation links and code references:
   ```sh
   lat check

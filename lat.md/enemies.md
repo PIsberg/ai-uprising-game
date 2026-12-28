@@ -130,6 +130,7 @@ Two robots that are one state: a beam joins them, part of what hurts one hurts t
 * Both down inside the window: `GameState.note_collapse` pays, and a snap at both ends hurts the robots standing there.
 * `Tether` (`scripts/fx/tether.gd`) is the beam: mixed, not added, because light added to GEMINI's pale floor cannot be seen.
 * `tests/entangled_probe` covers the rules.
+* **Changing it:** A system that wants a robot's legs for a while sets `EnemyBase.driver` to itself and moves it in `drive(robot, delta)`.
 
 ## The Debate
 
@@ -155,6 +156,7 @@ The target of an `assassinate` task keeps a save of itself in the level: brought
 * **Corrupt** is a save during which it lost 15 % of its health, was stunned, thrown or turned. The target does not know, and makes no other while that one stands. What is put back from it falls apart after 0.9 s: `GameState.note_corrupt_save`, 200 points.
 * **A HIJACK** is out of it: what burns out on the player's side is gone. The robot ROLLBACK, which restores others, makes no checkpoint of a target.
 * **Why:** the six targets of the campaign fell in 0.8 to 5.1 s of the gun their level hands out. In Relay Node 9 the playtest bot now needs 2.5 to 12 s for the HIVE PRIME, and sees it put back, saving and spoilt.
+* **Changing it:** Code that kills a robot in group `hvt` in one go, a probe above all, does it twice or shoots `save` first. `tests/save_state_probe`; `tests/save_state_shot` films it in all six levels.
 
 ## Frozen Robots
 
@@ -175,6 +177,7 @@ A robot that agrees with you (`EnemySycophant`). It has no weapon: what it does 
 * The truth is kept beside it (`_hp_real`, `_reserve_real`, `_mag`): the red at the edge of the screen goes by `_hp_ratio`, and the counter on the gun is the gun's. A new readout of the player's state either asks `Flattery` or is one of the honest ones.
 * A hit mutes it for `MUTE`; an EMP, a hijack, a wall or its death ends the praise too. What it says (`LINES`) goes by what the player ought to know: low health, a dry gun, a kill.
 * In GPT, DESERT, SUBLEVEL and SUBURB. `tests/sycophant_probe`, `tests/sycophant_shot`.
+* **Changing it:** `Flattery` must not name a robot class.
 
 ## Shoggoth
 A language model as it is before anybody has taught it manners, with a smile tied on in front (`EnemyShoggoth`), after the drawing of December 2022.
@@ -188,3 +191,5 @@ Its health is one fight in rounds: the smile first, then what is under it, for a
 * `Phase.TRAINING` is `TRAIN` s of standing still, the first `SHUT` of them with its eyes shut, when nothing gets through. `INTERRUPT` of damage in it stops the round, and that round does not count; after `MASKS` there is no other smile. Each is `THICKER` than the last.
 * All of it is drawn by three shaders on two meshes baked once (`_bake_heap`, `_bake_arm`); the arms' places are worked out in `shaders/shoggoth_arm.gdshader` from `raise` and `slam`, and `_look` turns the arm that lies on a lane to where `_in_lane` counts it.
 * It is no boss and has no `boss_name`, but with its health it counts as `boss_class`: no hijack, and events that switch robots off leave it alone. It has the meta `speaks`. In GROK, OVERSEER, SUBLEVEL and TITAN, one each in an outer ring. `tests/shoggoth_probe`, `tests/shoggoth_shot`, `tests/shoggoth_playtest`.
+* **Changing it:** What is shown and what is hit are two things here: change `_look` and `_in_lane` together, on the same `_lanes`. Its speed and rest are set again at each change of phase (`_wear_stats`), with `_speed_mult` and `_cooldown_mult` put on by hand, so a system that wants it slower for a while uses `pace`. A probe that wants it dead hits for all of its health at once. After changing `HEALTH`, `MASK_HP`, `SOFT`, `BASE_TIME`, `INTERRUPT` or a tell run `tests/shoggoth_playtest` with `--fixed-fps 60`: stepping out of the way must cost less than not.
+

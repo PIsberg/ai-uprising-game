@@ -65,6 +65,9 @@ jobs:
       - name: Check strings.csv parses into one column per language
         run: python3 tools/check_strings_csv.py
 
+      - name: Check the lat.md sections CLAUDE.md names exist (lat check does not read it)
+        run: python3 tools/check_lat_names.py
+
       - name: Check no unused GLB texture extractions are tracked (they ship in the export)
         run: python3 tools/check_glb_leftovers.py
 

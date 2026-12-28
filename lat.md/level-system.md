@@ -382,6 +382,7 @@ A level with a `time_slip` def exists at two times, NOW and 03:13, and the playe
 * **Collapse:** once `collapse_on` completes the level flips every 4.5 s with 1.2 s of warning, and the key does nothing.
 * Skirmish events are off on such a level (`GameState._events_allowed_here`), and the slip takes the ADVERSARIAL PATCH's key.
 * `tests/time_slip_probe` covers the rules on a bare stage; `tests/restore_level_probe` that Restore Point 03:13 needs both times, that every sleeper can be reached and that the run out fits its clock; `tests/time_slip_shot` (windowed) films it.
+* **Changing it:** A new builder pass that dresses the ruin goes through `_now_only`, or it shows at 03:13 too.
 
 ## The Air Gap
 <!-- lat: { "require-code-mention": true } -->
@@ -395,6 +396,7 @@ A level with a `desk` def is one desk at 1:100 (level `airgap`, `scripts/levels/
 * **The run out:** the `copy` task tips the mug, the escape's flood covers the desk, and `DeskSet.STONES` stand clear of it. Sweeps are off then, since the bricks are the only dry lane, and the ring gives 1.3 times as long.
 * **Falling off** costs 20 health and puts the player back where they last stood; robots that go over are destroyed.
 * `tests/desk_controls_probe` and `tests/night_shift_probe` cover the rules; `tests/airgap_level_probe` plays the mission on foot; `tests/airgap_shot` (windowed) films it.
+* **Changing it:** A new builder pass that dresses floors or walls goes through `_dress`, or it litters the desk.
 
 ## The Training Loop
 <!-- lat: { "require-code-mention": true } -->
@@ -408,6 +410,7 @@ A level with a `school` def (level `school`) is played with who you were an epoc
 * **The file:** the blackboards print `AIDirector.dossier`. The task `burn` ends in `AIDirector.burn_dossier`: the dossier and this level's read are gone, countermeasures with them, and the next greetings say so. `GameState.quick_study` fires for 14 epochs or fewer.
 * `BoxSet` is the box stage it shares with `DarkHall`, `SplitClock` the clock and wipe it shares with `TimeSlip`. Skirmish events are off.
 * `tests/epoch_loop_probe` covers the rules on a bare floor, `tests/school_level_probe` plays the school on foot, `tests/school_shot` (windowed) films it.
+* **Changing it:** The tape is all a pupil knows: a new way for the player to hurt something has to end up on it, or a pupil does not do it. What a room must put back goes into its `Room.reset`, and its robots come from the def's `school` entry, not from `enemies`, so every epoch gets the same ones.
 
 ## The Hall of Solved Games
 <!-- lat: { "require-code-mention": true } -->
@@ -420,6 +423,7 @@ A level with a `museum` def (level `museum`) is a museum of the games machines h
 * **The end:** the king's health or a mate. `GameState.checkmate` and `promoted` feed the achievements. While a game is on, `DeepBlue` is in group `holds_events`.
 * The pieces are turned from outlines (`ChessPiece.TURNED`), which the HUD draws too (`outline_of`). They are bodies on layer 1 in group `shot_panel`, and no robots.
 * `tests/chess_rules_probe`, `tests/deep_blue_probe` and `tests/museum_level_probe` cover it, `tests/deep_blue_playtest` measures a game, `tests/museum_shot` (windowed) films it.
+* **Changing it:** What a game costs is measured by `tests/deep_blue_playtest` with `--fixed-fps 60` (`-- blind` ignores the board): run it after changing `PERIOD`, `NOTICE`, `BITE` or `HEALTH`.
 
 ### Breakout, 2013
 The second game of the museum: a hall of 40 x 54 m seen from inside, a ball the player pushes with shots, and a paddle that learns.
@@ -429,6 +433,7 @@ The second game of the museum: a hall of 40 x 54 m seen from inside, a ball the 
 * **What it costs:** the ball hurts whom it hits; one that reaches the south wall gives a brick back. Two, three or four goals win, by difficulty; `GameState.sample_efficient` fires for 12 balls or fewer.
 * The ball is on the robots' layer in group `shot_panel` with a `Damageable` that never loses health. While a game is on, `Breakout` is in group `holds_events`.
 * `tests/paddle_mind_probe` and `tests/breakout_probe` cover it, `tests/breakout_playtest` measures a game.
+* **Changing it:** The paddle learns only what `_steer` writes into `_flight`, so something new that moves the ball changes what it can know. `tests/paddle_mind_probe` measures how fast it learns and that it is lost on what it has not seen; `tests/breakout_playtest` with `--fixed-fps 60` plays a game (`-- style=plain` only shoots straight). Run both after changing `REACH`, `DULL`, `BASE`, `HOT` or the speeds.
 
 ### AlphaGo, 2016
 
@@ -440,6 +445,7 @@ The third hall: capture-Go on 9 by 9 crossings 4.4 m apart, against a machine th
 * **The hand** is on the robots' layer in group `shot_panel` with a `Damageable` whose health is its grip on the stone. At zero `shot_open` drops the stone on the crossing below it. The grip grows by `HOLDS_ON` each time.
 * **Move 37** is every sixth stone and sends a wave four crossings along the lines, which only hurts below 0.55 m. **Move 78**, once a game, shuffles its next three moves and fires `GameState.hand_of_god`.
 * `tests/go_rules_probe` and `tests/alpha_go_probe` cover it, `tests/go_playtest` measures a game or, with `-- sim=24`, thousands of moves by the rules and clocks alone.
+* **Changing it:** The player does not wait for a turn, so what decides a game is how many stones each side gets in a minute: `THINK`, `HURRY`, `SPEED`, `AIMS` and `GETS`. After changing one of them, `TAKE`, `LOSE` or `worth`, run `tests/go_playtest -- sim=24` (18 kinds of player, no scene) and then a game or two with the bot (`--fixed-fps 60`). A stone that is still falling is a 3 in `b`: neither colour, and taken. Shots are read off `Weapon.fired` and the camera, not off a hit, so a new kind of gun works by itself.
 
 ## The Imitation Game
 <!-- lat: { "require-code-mention": true } -->
@@ -455,6 +461,7 @@ A level with an `imitation` def (level `imitation`) is floor 42, where the playe
 * **By force:** clearing the lobby unlocks the turnstiles, clearing the hall ends the meeting. The pages are needed either way.
 * It is in group `holds_events` for good. `GameState.employee_of_the_month` fires at the lifts in the first box.
 * `tests/masquerade_probe` covers the rules, `tests/imitation_level_probe` plays the level quietly and by force, `tests/imitation_playtest` measures careful, plain and hasty players, `tests/imitation_shot` (windowed) films it.
+* **Changing it:** `_cones` draws exactly what `sees` asks, so change the two together. What gives a player away is a row in `TELLS` and a line in `_tells`; a new way to do damage is noticed through `hp.damaged`, `Weapon.fired` or `threw`. While the meeting runs (`acting`) only a shot and `AllHands`' own verdicts count. Geometry between a desk and what lies on it changes who sees it: the level probe asks that whoever sits by a page has it in view once a round and never while at work. After changing `TELLS`, `CALM`, `MISS` or `OBEYED` run `tests/imitation_playtest` with `--fixed-fps 60`: the careful must get through and the hasty, the idle and the gullible must not.
 
 ## The Loss Landscape
 <!-- lat: { "require-code-mention": true } -->
@@ -467,6 +474,7 @@ A level with a `descent` def (level `descent`) is a function of two numbers whos
 * **Out of a minimum:** `out`, `left_minimum`, the `lesson` tasks, and `stopped` once somebody stood in one, which costs `GameState.escape_velocity`. `LossPlot` draws the first player's loss as a training log.
 * `_map` lays the navmesh by hand, 4 m a cell where a walker can stand, with links down the cliff: the baker looks under `_nav_region`, where this floor does not hang. It is in group `holds_events` for good, since no floor there is flat.
 * `tests/descent_probe` covers the rules and one run from the top; `tests/descent_playtest` measures runs by tuck, on foot and through a stop, also beside the best line (`off=`); `tests/descent_shot` (windowed) films it.
+* **Changing it:** A new move of the player's (as the dash, the grapple and the throw are) needs a case in `carry`, or the slope swallows it. Skis and what rolls ask `ground` for the height and have an exception from the floor's body. A supply lies 3.4 m or more from a slab, or `_map` has no cell for it. After changing the surface, a slab, a ring or a constant of the skis run `tests/descent_playtest` with `--fixed-fps 60` for a few lines (`-- how=tucks empty off=-10`; `how=walks` goes by the saddles).
 
 ## ADAM
 <!-- lat: { "require-code-mention": true } -->
@@ -478,6 +486,7 @@ The boss at the global minimum: `AdamBoss` runs the Adam optimizer on its distan
 * A skier over 12 m/s who meets it open does 11 a m/s.
 * It carries its own `Damageable` for the boss bar and copies its body's into it, as `TwinDebate` does. Its fall completes the task `adam`.
 * `tests/adam_probe` covers it, `tests/adam_playtest` fights it by dodging, standing and skiing round, `tests/adam_shot` (windowed) films it.
+* **Changing it:** Its shell is `Damageable.soak`, multiplied and divided back. `tests/adam_playtest -- how=dodges,stands tier=2` fights it.
 
 ## Lights Out
 <!-- lat: { "require-code-mention": true } -->
@@ -490,6 +499,7 @@ A level with a `dark_hall` def (level `lightsout`) has no lamps: the player sees
 * **The frames** (`WarFrame`, 13 m, no body): a ring leads the player for 0.5 s, stops, and the spike lands on it 0.84 s later. Two start a swing at least 0.45 s apart. Robots under it die with credit, two frames march down the nave, and nothing lands south of `fence`, the airlock's wall.
 * Skirmish events and the torch are off. `GameState.unheard` fires when the breaker goes over with no shot fired.
 * `tests/echo_sight_probe` covers the rules, `tests/war_frame_probe` the spike, `tests/lightsout_level_probe` plays the mission on foot, `tests/lightsout_shot` (windowed) films it.
+* **Changing it:** A new sound source needs nothing; a new way for a robot to find the player has to ask `senses`, or it sees in the dark. Transparent materials draw over the dark, so a sign or a glow in that hall waits for its row of lights.
 
 ## Weather Shifts
 <!-- lat: { "require-code-mention": true } -->
@@ -611,6 +621,7 @@ A wall of ice wind that crosses the level over and over (def key `cold_front`, l
 * The clock over the meters is `SplitClock`'s, one per player: seconds until it is on you, and whether you stand in the lee.
 * `rush` brings them faster between two tasks. On Frostbreak that is the whiteout hold ([[level-system#Weather Shifts]]).
 * A level that takes the key needs shelter everywhere. `tests/cold_front_probe` measures it on Frostbreak: from a 4 m grid of places, in each wind, on foot. Before the crossed windbreaks in the outer ring some places had none at all.
+* **Changing it:** New geometry changes who is safe. A frozen robot has its processing switched off: a system that pokes a robot from outside asks `EnemyBase.ice` first, or its effect lands when the robot thaws, as a shove's throw did.
 
 ## On the Beat
 
@@ -623,6 +634,7 @@ A level that runs on its own music (def key `groove`, level `neon`): robots atta
 * `judge(shooter)` is asked by `Weapon` for every round through `GameState.beat_worth`: x1.5 within 0.095 s of a beat (NORMAL), a quarter more for each beat in a row up to x2.5, and back to x1 after a shot off it. Spraying hits a beat now and then and never keeps a run.
 * In the break (`resting`) it is every free robot's `EnemyBase.driver`. Those that are stunned, hijacked, frozen or couriers carry on. The drop opens every cooldown for 0.1 s whatever a robot plays.
 * `BeatRing` draws the beat, the run, the break's countdown and the drop round the crosshair, so nothing needs to be heard. `RobotModel` leans and lifts every model with `sway`, and a [[level-system#Shock Floors]] turn is a bar.
+* **Changing it:** A subclass that shoots without the base's telegraph, or charges on top of it, overrides `wind_up`; `tests/groove_probe` times 14 types, add a case. Guns ask through `GameState.beat_worth`, untyped: `Weapon` naming the class loads `EnemyBase` inside its own load and breaks the pickups' preloads.
 
 ## The Deep Learner
 
@@ -635,6 +647,7 @@ A tunnel borer under open sand that goes where it hears feet (def key `deep_lear
 * `_strike` leads a runner by `LEAD` of the tell, so the ring opens ahead of them, and turning or stopping is the way out. Both the bite and the landing are marked with `StrikeZone.disc`.
 * The bite takes 45 from a player (0.7 / 1 / 1.3 by difficulty), 420 from a robot and 160 from an `ObjectiveCore`. If it was following a player the kills are theirs (`GameState.apply_secondary_damage`, SWALLOWED).
 * Its body is one `Hull` on layer 4 with a shape per ring. The mouth counts double, a blast in the mouth triple, and a blast that finds several rings counts once (`modify_incoming_damage`). Under the sand it cannot be hurt.
+* **Changing it:** New geometry on the sand takes ground away from it and gives it to the player (`open_at`). `tests/deep_learner_probe` covers it; with `-- laps=6` and `--fixed-fps 60` it measures how often a runner is bitten.
 
 ## The Assembly Line
 
@@ -647,6 +660,7 @@ LINE 04 builds war-bots over the player's head, and what is shot off one on the 
 * A throw, an EMP, a hijack or ice takes a robot off the hook where it is, with what it has by then. One shot down off the hook is a kill.
 * It runs while a player is within 42 m of the rail: 8 robots in all, 3 at once. When `batch_after` is done it makes `batch` more, one every 4.5 s, wherever the player is.
 * The landing is marked for 1.3 s and hurts who stands there; a robot on a crate slides clear of the next one.
+* **Changing it:** The war-bot's moves ask `legs()` and `guns()`. A new move has to ask too, or a robot without legs dashes (`tests/assembly_line_probe`).
 
 ## The Expert Router
 
@@ -661,6 +675,7 @@ Eight robots stand frozen in tanks and a router keeps two awake, chosen by the g
 * `ObjectiveCore.warden` puts the same shield on the core as `jam_shielded` does, up for as long as `core_closed()`.
 * A hijacked robot is not frozen; if it was meant to be, it is as soon as it is let go.
 * A robot that falls while it is held counts towards ROUTING ERROR (four).
+* **Changing it:** SHORT is `range_falloff` with an `opt_max` under 30 m, so a gun's data decides who comes out (`tests/expert_router_probe`).
 
 ## The Paper Round
 
@@ -672,6 +687,7 @@ The houses of Maple Grove belong to the cloud until their doorbells have read th
 * **Your house** has a parcel by the door, tells nobody, and its lawn does the same to robots with 0.35 s of warning: 14 every 0.4 s, 42 to a boss, and `pace` 0.55 while they are wet. The damage comes from nobody, so a robot does not stop to look for who did it.
 * **The reset:** while a house is yours a robot that is not busy with a player is sent to it (`EnemyBase.driver`) and takes it back in 5 s. A hit from a player ends that, the lawn alone does not.
 * **The vote:** with two thirds yours the rest follow one by one, all lawns run for 9 s, and three vacuums come out hijacked for 45 s.
+* **Changing it:** A new solid house in the def's `buildings` is part of it by itself, looking the way `LevelBuilder.house_front` says: its porch needs a clear throw from the street and its lawn 6 m of open ground. `tests/paper_round_probe` throws at every porch.
 
 ## Temperature
 
@@ -684,6 +700,7 @@ The Vulcan Forge runs at the temperature a language model is sampled at (def key
 * **Falling in.** A robot on a plate that sinks counts as thrown, so the bed melts it. A bed under plates does not burn who stands 0.35 m over it (`LavaHazard.over`); a flood has no plates and stops burning (`crusted`).
 * **Cold** (under 0.5): `cue` opens every robot's cooldown so that its shot falls on the volley, every 1.6 s, and `spread` is 0 (0.4 on EASY). Measured on a strafing player with 12 robots awake: 91 damage a second at 1.0, 61 in the cold, 38 in the heat (NORMAL, one run of 30 s each; three runs at 1.0 gave 81 to 91).
 * **Hot** (over 1.35): twice the spread, a random pause, every 3 s one robot in the fight hijacked for 3.6 s without a charge, and gouts of lava at the players, 16 damage where the floor has been lit for 1.4 s.
+* **Changing it:** The plates are `LavaHazard.heat`, `over` and `crusted`. New geometry over that sea keeps its underside above 1.05 m, or a plate comes up through it. The rule for `wind_up` ([[level-system#On the Beat]]) counts here too. `tests/temperature_probe`.
 
 ## The Construct
 
@@ -702,6 +719,7 @@ Level `guardrails` is a sheet of 11 x 15 cells that a model makes up while someb
 * **GROUND TRUTH** is the landmark past the skyline, the one thing there that nobody dreams: it shows which way is on, and whether a gate has moved.
 * **Flicker**: a new cell comes out of 25 cm squares that change colour 12 times a second. Both shaders take `flash` from `GraphicsSettings.flash_intensity`, and at 0 the squares stand still.
 * **How hard** it is for the bot (`tests/forgetful_playtest`): on NORMAL 6 of 6 seeds got through in 71 to 110 s with 1 to 4 deaths, on HARD 1 of 2 within its limit of 6 deaths (5 and 9). Drones, seekers and the noise share the kills.
+* **Changing it:** A new way to look (a second camera, a mirror) has to be put into `look`, which works the view out from `player.camera` with its own maths. Anything but a pickup that is put on the field is buried or left hanging. The goals in the def come from odds measured with the real camera: measure again after changing `KEEP`, the size of a cell or the field of view.
 
 ## One Stone
 
@@ -715,6 +733,7 @@ DAVID, a very small open model in a cardboard box (def key `distill`, level `sub
 * **The stone:** with all three known and GOLIATH under 15 % he takes a run-up of 1.4 s and goes through it. He is in `holds_events` for that long. He gets up again.
 * **GOLIATH's armour** (`tough`, a `soak` of 0.6) is what makes him worth it: 0.6 of a gun's hit goes through, all of his.
 * **How hard** it is for the bot (`tests/goliath_playtest`, `--fixed-fps 60`), from GOLIATH's landing to its end on NORMAL: 160 to 166 s in 3 of 3 seeds for one that dodges and shoots letters, 210 and 216 s for one that only shoots, 139 s without DAVID and the armour. HARD: 142 and 187 s, EASY: 165 and 188 s. In all seven of the first kind DAVID was the stone.
+* **Changing it:** A new move of GOLIATH's emits `move_began(kind, seconds)` (how long it can still hit), gets a row in `NEED`, `NEED_EASY`, `ANSWER`, `WORDS` and `KNOWN`, a case in `coming`, and lines in `strings.csv`. `_hurt_it` lifts GOLIATH's `soak` for what DAVID does. He is in no group and nobody's target. `tests/distill_probe`; `tests/goliath_playtest` with `-- blunt` only shoots, with `-- alone` has no DAVID.
 
 ## Fewer Bits
 
@@ -728,6 +747,7 @@ BEHEMOTH-X, the boss of level `crucible`, is cast again with fewer bits whenever
 * **Quicker:** cooldowns x 0.85, 0.7, 0.55 (`haste`), and it charges as a rook goes, up to 1.45 times as fast. **Softer:** 0.22, 0.28, 0.36 and 0.5 of a hit goes through, 1.2 while it is molten.
 * **The cubes** are the cells of 0.36, 0.85 and 1.9 m that its surface goes through, taken from the mesh when the level loads (`take_cells`, about 60 ms), a `MultiMesh` per limb and cast on the limb itself: 1762, 321 and 92 of them. `shaders/voxel_robot.gdshader` colours each from its place in the robot's own picture.
 * **How hard** it is for the bot (`tests/fewer_bits_playtest`, `--fixed-fps 60`), 5 seeds each on NORMAL: 37 to 100 s and hit by 29 of 159 blows of the last three casts when it steps between the lanes, 36 to 62 s and 42 of 124 when it does not. 7 of the 10 came to one bit. Without the rule 35 to 45 s. HARD: 54 and 109 s, EASY: 26 and 31 s.
+* **Changing it:** A new blow of the SMASHER's asks `_meets` for its hit and `_light_lanes` for its light, takes its direction from where it faces and calls `_struck` at its end, or it hits where nothing is lit (`tests/fewer_bits_probe` stands somebody every 5 degrees round it). Its real mesh is at `layers` 0 meanwhile, so what paints a robot by its materials does not show on it. Not to be confused with the QUANTIZER, a robot.
 
 ## Tool Use
 
@@ -742,6 +762,7 @@ APEX ENDOFRAME, the boss of level `grok`, calls the gun in a player's hand as a 
 * **Past half its health** it holds two guns and rests 4.5 s.
 * **Armour by share:** `_armour` multiplies `Damageable.soak` by the change, since VERIFIED ROBOTS of [[level-system#The Crowd Vote]] may be on the same robot.
 * **How hard** it is for the bot (`tests/tool_use_playtest`, `--fixed-fps 60`), NORMAL, 6 seeds each: 23 to 64 s and 852 damage from ENDOFRAME on average when it answers the calls, 41 to 65 s and 1210 when it does not; the stolen guns did 118 and 290 of it. Without the rule 8 to 25 s (5 seeds). HARD: 58 and 67 s, EASY: 27 and 37 s.
+* **Changing it:** `Weapon.on_unequip(false)` puts a gun away without filling it. A gun shown outside a player's view gets `Weapon.lay_down()` once it is in the tree, or it has somebody's arms on it (`tests/floor_gun_probe`). `tests/tool_use_probe`; `tests/tool_use_playtest -- blunt` ignores the calls.
 
 ## The Colony
 
@@ -758,6 +779,7 @@ The ants of level `hivemind` are blind: they follow the trail a player's feet le
 * **Jam beacons** wipe the trail within their radius and open a ring they touch. An EMP stops an ant and it walks on after; a hijacked, thrown or rogue one is let go, and printed again.
 * **The robots** are made while the level loads and used again (`phase_out`), since one takes 5 ms to make. They are in group `no_bounty`: a BOUNTY on a robot that may be back in its nest cannot be claimed.
 * **How hard** it is for the bot (`tests/jamming_playtest`, `--fixed-fps 60`): 4 of 4 seeds on NORMAL in 125 to 243 s, 2 of 2 on HARD in 155 and 236 s, with 4 to 8 rings. Before the colony it took 52 to 78 s.
+* **Changing it:** The colony puts its robots on the trail by hand, so a pull or a push from outside does nothing to one unless it takes the tick (EMP, hijack, throw). What a system hangs on an ant is still there the next time it comes out. They are printed again when shot, so that level has no `kill_all`, and nothing that waits for the last robot to fall belongs there. New geometry near a nest takes the room for a ring (`tests/ant_colony_probe` counts it).
 
 ## Route 7
 
@@ -773,6 +795,7 @@ The hauler of level `convoy` rolls 580 m down a motorway among cars that drive t
 * **The toll** (`TollGate`) stops the hauler halfway until two questions are answered with shots: 3 or 4 of nine squares with a thing from `RoadArt.THINGS`, then the one HUMAN among eight robots in disguise. Of pellets or a burst the square that got the most counts, once; a second shot takes it back. A wrong answer brings a gunslinger by taxi, a right one supplies. The pole of a traffic light may be ticked or not.
 * **The pursuit** pauses at the toll and in the rush hour at the end, where six taxis come at once.
 * **How hard.** A bot that never shoots a sign got through 9 rides of 10 with 9 deaths in all, one that does through 6 of 6 with 8 (`tests/convoy_playtest`, three respawns allowed). The road before this one cost the same bot 1 death in 2 rides.
+* **Changing it:** A body that syncs to physics still reads its old `global_position` in the tick that moves it: so a car keeps its place in `at` and the hauler its speed in `_spd` (worked out from its place it was 0, and no car ever caught up). Nor does it take a jump (the probes' `_put` switches the sync off for one). Cars are ticked from the front of a lane to its back. A new sign is a row in `RoadSign.CLASSES`, a picture in `RoadArt` and a case in `RoboCar.obey`. A taxi's fare has the car for its `driver` until it stands on the deck. New geometry over the lanes keeps clear of the roundabout, 5 m round x 4.6 on either side at each gantry (`tests/route7_probe`, `tests/route7_toll_probe`). Run `tests/convoy_playtest` with `--fixed-fps 60` a few times after changing `TRAFFIC`, `WAVES` or a hold, with and without `-- signs`.
 
 ## The Merge
 
@@ -786,6 +809,7 @@ In the Crucible a fallen robot leaves its weights on the floor for whoever takes
 * **Shot**, they go up: 110 damage in the middle of 4 m, half at the edge, a throw, and whatever weights lie beside them. Under a robot that came for them it is GARBAGE IN (+75).
 * **The mould** over the monolith fills with every layer a robot takes. When the `pour` task is done it comes out as the kind they took most from, with 1.5 times its health plus a quarter for each hull, 0.85 of its cooldown for each gun and 1.08 of its speed for each pair of legs, four of each at most. An empty mould pours one skitter and pays 500.
 * **How often.** With a player who brings a robot down every 3 s and picks nothing up, robots took 12 of 22 weights in 120 s (`tests/model_merge_probe -- soak=120`, one run).
+* **Changing it:** A new kind of robot in that level whose weights are not a GUN needs its place in `GIFTS`. `HitShell.grow` may be called again on the same robot. The player's share is read by `damage_mult` and `move_speed_mult`.
 
 ## Watermark
 
@@ -799,6 +823,7 @@ The Tidecore Basin is run by an image model that edits what the player sees (def
 * **Can it be found?** From 81% of 4,741 places on the decks a robot over the basin shows in the water within a 4 m step, from 37% without one (`tests/watermark_probe`).
 * **The wash.** A blast of a grenade or more in the water clears every edit within 7 m and up to 9 m over it, and the model leaves those robots alone for 16 s. A shark that falls back in clears 4.5 m.
 * **The tide** (`FloodSurge`) lifts the mirror with it. While it is up the model takes 0.65 of its time and one more of each.
+* **Changing it:** A visual that a robot swaps by `layers` would be lost when it is painted back. The mirror is no node, so nothing that walks a robot's meshes meets it. False robots are in group `generated`, in no group a robot is in. `tests/watermark_shot -- only=agree` measures that the reflection stands where a mirror would put it.
 
 ## Transfer Learning
 
@@ -809,6 +834,7 @@ Five levels' own rules can be lent to another: by the campaign map for a replay 
 * **What is lent.** The eye (`AttentionHead`), the cold (`ColdFront`), the beat (`Groove`, at `AudioBus.music_bpm` of the level's song), the dark (`EchoSight`) and `Lightness`, a quarter of the gravity for players and robots. `Transfer.make(kind, extent, bpm, heading)` makes any of them, each with a `dismiss()` that puts back what it changed.
 * **What fits.** 19 levels take 44 rules between them. Eye and cold need the sky; a front also needs a lee that whoever walks at the warning reaches from every place on a 6 m grid, which left it out of Maple Grove Plaza, the GROK Black-Site, the Hollow and the Sunblind Expanse. The dark goes where no lava is, the low gravity where a roof is. No level is lent the rule it has.
 * **Together.** `Transfer.coming` keeps an eye shut while a front is on its way, whichever of the two is the level's own.
+* **Changing it:** `RuleBook` must not name a class that loads `EnemyBase`: the map reads it. `Transfer.make` is the one place that starts such a system outside its own level, for `ArchonMemory` too; `GameState.transfer_rule(level)` says which rule a level is being played by. A level whose walls, sky, lava or music change may no longer fit what `TAKES` lends it: `tests/transfer_probe -- levels=<id>` measures it (a lee in reach of every corner, the song's tempo).
 
 ## Autocomplete
 
@@ -821,6 +847,7 @@ The GPT Foundry reads a player's moves as words and predicts the next one (def k
 * **Sure** means 60% (50% in the purge). Then `EnemyBase.scatter_aim` leads the target by 0.7, 0.88 or 1.0 of the way (EASY, NORMAL, HARD) and keeps 0.7, 0.5 or 0.3 of its spread. A gunner at 16 m hits a player who runs across with 0% of its rounds alone, and with about 10, 50 and 100% then.
 * **Perplexed.** 0.12 s of anything else while it is sure and a robot within 45 m fights the player: for 2.6 s they aim at who would have run on, with `pace` 0.5 and `soak` 2. It rests 3 s more before it can be surprised again.
 * **Not through `scatter_aim`:** OPTIC's beam and SERVER's cleaver ask `EnemyBase.aim_mark`. The cleaver is thrown ahead of a player the level is sure of, and both go for the ghost of one it is not.
+* **Changing it:** A robot that shoots without `scatter_aim` takes its mark from `EnemyBase.aim_mark`, or it neither leads nor misses with the others. A new move of the player's is a word: a row in `Word`, `WORDS`, `PRIOR` and `strings.csv`, a line in `doing` (`tests/next_token_probe`).
 
 ## Still at Work
 
@@ -833,6 +860,7 @@ Seven robots of the first level never got the 03:14 order and are still at work 
 * **Spared** robots pay 100 each (`GameState.note_kept`), take 0.4 of what hits them, and lend a hand when a robot within 20 m goes for the player: an uncharged HIJACK renewed for 3.9 s at a time, under `OVERLOAD_MIN_LIFE` so that it never ends in a blast, and given back after 2.5 s of quiet.
 * **A player's shots** are forgiven up to 0.3 of a robot's health. Then it is a robot like the others.
 * **The farewell:** when the task in `bye.after` is done they line up at the exit.
+* **Changing it:** One that helps is given back with `_cleanup_hijack`. A new job is a case in `_work` and `_tool_for` and lines in `LINES` with rows in `strings.csv` (`tests/day_shift_probe`).
 
 ## The Hole in the Yard
 
@@ -846,6 +874,7 @@ A black hole hangs 3.1 m over the middle of the Singularity Core (def key `event
 * **Robots** in reach are slow (`EnemyBase.pace`, down to 0.4). One that falls in is the player's kill if a player loosened or hurt it; its loot is thrown back out. A player loses 35 and is thrown out.
 * **It grows** by 5% a meal up to half, and by half over the task `swells`. When the task `dies` is done it collapses and throws back what stands round it.
 * **PROMETHEUS** in its reach cannot fold space (`EnemyTitan._try_blink`) and has a `soak` of 1.5. Over the edge it loses an eighth of its health and folds out on the far side of the player.
+* **Changing it:** A new way to shoot asks `LightBend.path` (a hitscan) or `steer` and `clock` (a round), or it flies straight through what the player sees bent. `LightBend` must not name a class that loads `EnemyBase`. A body that ought to fall in without being an `EnemyBase`, a grenade or a pickup needs a line in `_pull_bits` (`tests/event_horizon_probe`).
 
 ## What ARCHON Remembers
 
@@ -859,6 +888,7 @@ ARCHON takes the rule of another level into the Mind Cathedral with every wave (
 * **Ice** does not take hold of ARCHON behind its shield (`EnemyBase.cold_proof`). A front that finds it bare freezes it for 2.5 s: its clock stands still and what hits it counts twice.
 * **Phases.** An exposure ends at `_phase_floor()`, just inside the next phase, so all three are fought.
 * `EchoSight.fall` is above 0 here. It leaves the reflection probes alone then: a new mask makes a probe take a new picture, with ARCHON's brain in it.
+* **Changing it:** The systems it runs are built and taken away in the middle of a level: what one changes outside itself (the level's light, a player's frost, the music's mix) it puts back in `_exit_tree` or `dismiss`. A new memory is a row in `KINDS`, a case in `_start`, and `_fill_<kind>` and `_move_<kind>` in `SnowGlobe`; what it cannot run beside goes in `ALONE`. A probe that wants ARCHON dead sets `hp.floor_health` to 0 first (`tests/archon_memory_probe`).
 
 ## The World Model
 
@@ -871,6 +901,7 @@ The OVERSEER's table shows the level it stands in, and what is done to the model
 * **A grenade** on the board is frozen there, and a copy of its scene falls for 1.35 s at the mapped place with its reach set for its size (frag 13 m, EMP 22 m, HIJACK 14 m, VORTEX 18 m). It crushes what it lands on: 180 to a robot within 3.4 m, 45 to a player within 4.5 m.
 * **A player** within 2.6 m of the board is over the horizon as a figure 1 / scale as tall. On the board every step is 40 to the robots within 4.5 m of the mapped place.
 * **The pointer** follows for 1.5 s, is a hand for 0.75 s, and then presses on where the player was: 38 within 3.2 m, 160 to robots, nothing to anybody under a roof. It clicks as many times as the boss's phase. It stays down for 1.7 s, and a shot at it is a shot at the OVERSEER.
+* **Changing it:** A new kind of hit has to reach `Damageable.apply_damage` on the piece with its `hit_weapon` set. A new grenade needs its radius among those `_fall` sets, or it lands 22 times as large and does what a small one does. `GiantPointer` lets go when `base_owns_tick()` says that the OVERSEER is not itself. `tests/world_model_probe`.
 
 ## The Context Window
 
@@ -883,6 +914,7 @@ The robots of the Uplink have one memory of six lines between them, and who is n
 * What pushes lines out: a robot shot (one), a phone, printer or fridge hit (three, then 10 s rest; idle robots within 24 m go and look), and a remark about nothing every 5 s.
 * With no line about a player, a robot that has not seen one for 1 s loses track and walks back to its post. While it knows nothing it shows a question mark, feels somebody only from 5 m, and takes 2.5 times the damage of the first shot.
 * [[level-system#Prompt Injection Terminals]] write a line as well. All robots but set pieces are jailbroken while it is in the window, and nobody types.
+* **Changing it:** `EnemyBase._alert_allies` does nothing in that level. A new way for a robot to learn where the player is has to write a line, or it knows what the window does not. Anything that ought to disturb the robots' thinking there is a `write`, and pushes the oldest line out. `tests/context_window_probe` has a case per robot type of the level; add one.
 
 ## The Gene Pool
 
@@ -895,6 +927,7 @@ Last Stand breeds each wave from the one before it: who hurt the players most ha
 * The damage class that did at least 35% of the last wave's work, and more than any other, does 0.6 to the children (`EnemyBase.hide_class`, `DamageMatrix.HIDE`). Grenades, melee and hazards have no class.
 * Three parents stand over the supplies for 12 s. One shot takes one of them out of the pool, and its kind out of the whole next wave. The first 0.8 s take no shot, because the last round of the wave is still in the air.
 * Every robot has 6% more health per wave and the difficulty's share, through the `_mult`s. It was written to `max_health` before, which every kind sets itself.
+* **Changing it:** A robot of the pool gets its genes through the `_mult`s before `add_child` and its looks after `_ready`; a new gene is a row in `STEP` and something a player can see. Making a robot's model bigger goes with `HitShell.grow`, or shots fly through what was added. `DamageMatrix` must not name `GenePool` (a gun would load `EnemyBase`). `tests/horde_probe`.
 
 ## The Lift That Dreams
 
@@ -907,6 +940,7 @@ The lift out of B-7 opens on one break room over and over, and one thing in it i
 * A shot is an answer once no robot is left on the floor, and all that one blast hits is one answer. A wrong one marks the thing and brings a robot (two from the 4th floor on). Getting back in says that nothing is wrong: if something was, the floor comes again with another.
 * After 45 s on a clean floor the made-up thing crackles, after 72 s it flickers.
 * The room has its own navigation region, enabled only while somebody is there. The lift holds surprise events (group `holds_events`) for the length of the ride.
+* **Changing it:** A new thing in the room is a row in `DreamRoom.THINGS`, a `_draw_<key>` that draws it right and made up and returns the box a shot hits, and a name in `strings.csv`: `tests/dream_lift_probe` checks that the two look different, that the box holds what is drawn and that it can be hit. Things are in group `shot_panel`.
 
 ## The Constitution
 
@@ -919,6 +953,7 @@ The robots of the vault obey a law of two words on four tablets, and a shot at a
 * `answer_to(kind)`: with every law the vault makes the most numerous other kind HOSTILE (`EnemyBase.pace` 1.3, and that much sooner to fire). The tablet shows it before the law passes.
 * While `GameState.carrying` ([[level-system#Haul Payload]]) the law does not run out and there is no answer; what is written on the tablets when the core is shouldered becomes law. Put down, it has 4 s left. A broken law is not kept by carrying it.
 * The tablets' words are in group `shot_panel`: a hit gives no marker and no OVERLOAD.
+* **Changing it:** `_free` undoes what a law did to a kind (`EnemyBase.codex_key`). A new kind of robot in that level needs a line in `KINDS` and a plural in `strings.csv`; a robot with a wind-up of its own keeps it in `_windup` or `_winding`, or `admits` does not know of it (`tests/constitution_probe` times 7 kinds).
 
 ## The Crowd Vote
 
@@ -932,6 +967,7 @@ A stadium screen over the yard on which the robots' chat votes on the next rule 
 * `_lift` undoes a rule; anything a rule sets has to be put back there. `soak` is halved and doubled, never set: [[level-system#Tool Use]] changes the same number.
 * The screen's roof is out of reach but for LOW GRAVITY and a run off the watchtower.
 * It is in `holds_events` until the task in `until` is done, so it never overlaps a CHAT POLL.
+* **Changing it:** `pace` slows a robot's walk and rate of fire; a move a subclass makes by itself keeps its speed. The halves are `Damageable`s in group `shot_panel`: a hit gives no hit marker and no OVERLOAD. `tests/crowd_vote_probe`.
 
 ## The Attention Head
 
@@ -944,3 +980,5 @@ An eye the size of a moon over the level's landmark that opens twice a minute, a
 * `hold(robot)` is asked by `EnemyBase` between its state and its move: a lit robot does not walk but goes on shooting. Moves a subclass makes by itself are not held, so what leaps or charges (dog, skitter, ravager) burns, for 340, and is spared for 1.1 s after it, or the stagger of one strike earned it the next.
 * A thrown robot (`was_thrown`: a shove, a blast, OVERLOAD, a Bumper) burns too, and is the nearest player's kill (NOTICED). Hijacked robots are left alone.
 * A `FloodSurge` that is `coming()` and a player's death shut it: a hold is never asked to stand still in rising acid.
+* **Changing it:** Not being held is right for a leap and wrong for a walk: `tests/attention_head_probe` has a case per type; add one.
+

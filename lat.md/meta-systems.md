@@ -141,6 +141,7 @@ A skirmish event (`GameState._event_maximizer`) with one goal and no side (`Maxi
 * Small, it flees from whoever hits it. Large, a bite costs `BITE` health and `ROUNDS` of every gun's spare rounds. It pays `PAY` + `PER_KG` x mass; one deleted at `FULL` fires `GameState.instrumental` (INSTRUMENTAL CONVERGENCE).
 * What it cannot get to it gives up (`_pass_over`) after 1.2 s without a step or 15 s on the way. It is in group `maximizer`, not `enemy`: no task counts it, no robot shoots at it.
 * `ClipHeap` is one MultiMesh for all of them. `tests/maximizer_probe`, `tests/maximizer_playtest`, `tests/maximizer_shot`.
+* **Changing it:** A system that needs its robots alive sets `driver` or `phased` on them, or adds a line to `eats`. After changing `FAR`, `MEAL`, `CHEW` or `SPEED` run `tests/maximizer_playtest` with `--fixed-fps 60`: it says when they first go for players and fails if one gets stuck.
 
 ## Game of Life
 <!-- lat: { "require-code-mention": true } -->
@@ -151,6 +152,7 @@ A skirmish event (`GameState._event_life`): Conway's cells live by their own fou
 * A shot kills the living cell it is aimed at (`aimed`, off `Weapon.fired` and the look a tick before), a blast all in a radius that goes by its loudness (`_on_sound`).
 * It is sown `SOWINGS` times, one seed more each time: once the board is empty, or after `SOW_EVERY` generations on top of what lives. Empty after the last it pays (`PAY` + `QUICK` for each generation left; before `HALTED` it fires `GameState.halted`), after `LAST` it stands still and pays nothing.
 * `tests/game_of_life_probe`, `tests/game_of_life_playtest` (four ways to play it in eight real levels), `tests/game_of_life_shot`.
+* **Changing it:** A new kind of gun works by itself. After changing `SOWN`, `SOW_EVERY`, `GEN` or `LifeRules.SEEDS` run `tests/game_of_life_playtest`: shooting the right cell has to win and shooting the nearest must not.
 
 ## Trolley Problem
 <!-- lat: { "require-code-mention": true } -->
@@ -162,6 +164,7 @@ A skirmish event (`GameState._event_trolley`): a tram, a fork and a lever, three
 * `_sweep` hits whoever is in its box once a run: robots fall (bosses lose `BOSS_HIT`), supplies are gone, players lose `HIT` and are thrown aside.
 * What it is about is held until it has passed: robots by `driver`, supplies out of group `pickup`. `_let_go` gives back what is left; those of case 3 are hijacked for the player for `ALLY` s.
 * `tests/trolley_probe`, `tests/trolley_playtest` (12 real levels, three ways to play it), `tests/trolley_shot`.
+* **Changing it:** `room` asks rays and boxes first and the navmesh last, since that took the search to 101 ms in SUBURB. The robots on the rails have a `soak` of `TIED`, put back in `_let_go` and `_exit_tree`. After changing `LONG`, `APART` or `room` run `tests/trolley_playtest` with `--fixed-fps 60`: it says how many places in 12 levels have room, what the search costs, and plays the three cases three ways.
 
 ## Text to Robot
 <!-- lat: { "require-code-mention": true } -->
@@ -174,6 +177,7 @@ A skirmish event (`GameState._event_prompt`): a prompt of four words is made int
 * `_form` builds the robot from its own scene with `HULL`, `LEGS`, `BIG` and `SOAK`. ANGRY goes for the nearest player, SLEEPY is held by `driver` until somebody is within `WAKES` or hits it, FRIENDLY is a hijack for `ALLY` s without a charge. Glass cuts within `SHARDS` when it falls.
 * It pays `PAY` for the robot and for each word of the engineer's left in it. GIANT TITANIUM WAR MECH, FRIENDLY fires `GameState.prompt_engineered`.
 * `tests/text_to_robot_probe`, `tests/text_to_robot_playtest` (the duel by reaction time and difficulty, room in 12 real levels), `tests/text_to_robot_shot`.
+* **Changing it:** A new kind of robot in `KINDS` needs a model in its scene (`Sampler` picks places on it, so one that builds its body in code gives no specks) and a row in `WORDS`; `_resize` moves its `Model`, `Eye`, `Muzzle`, shapes and shell, and anything else that has a place on it stays where it was. `TELL` stays longer than `LAST`, or the engineer gets a word back after its last try. After changing `TIME`, `EVERY`, `TELL`, `LAST` or `QUIET` run `tests/text_to_robot_playtest -- duel` with `--fixed-fps 60`: looking away must lose and answering in 0.3 s must win.
 
 ## Roko's Basilisk
 <!-- lat: { "require-code-mention": true } -->
@@ -184,6 +188,7 @@ A skirmish event (`GameState._event_basilisk`): something that is as real as it 
 * **Its ends:** never real pays `NEVER` and an overclock, shot `KILLED`, under `UNREAL` it is `FORGOTTEN`, after `PATIENCE` s it leaves and pays nothing. Never more than half real fires `GameState.acausal`.
 * `Doubt` on the display is where P(IT EXISTS) can be read without looking at it. Robots near it say `LINES`.
 * `tests/basilisk_probe`, `tests/basilisk_playtest` (six ways to play it, and 12 real levels), `tests/basilisk_shot`.
+* **Changing it:** A new way to look (a second camera, a mirror) has to be put into `gaze`, which goes by the first camera of each player. Real, it is in group `basilisk`, moved by hand (no `move_and_slide`) and stopped by walls through rays alone. `NEVER` stays above `KILLED`, or staring at it is the best way to play it. After changing `CREEP`, `GAIN`, `VISIT`, `HP` or a strike's times run `tests/basilisk_playtest` with `--fixed-fps 60` (`-- bots` without the levels): ignoring it must make it real, turning away must not, and standing still must cost.
 
 ## Dropout
 <!-- lat: { "require-code-mention": true } -->
@@ -195,6 +200,7 @@ A skirmish event (`GameState._event_dropout`): every `PERIOD` s a random share o
 * **A gun that is off** (`Weapon.dropped`) has two dead triggers (`Weapon.is_off`); the others have a `worth` of `WORTH`. The gun in hand goes next if it is on, and one with rounds in it always stays on. `HUD._mark_cell` writes it on the strip, `Panel2` under the crosshair.
 * After `MASKS` it is TEST TIME: all is put back (`_all_back`, also on leaving the tree) and each gun that destroyed something pays `PAY`; `WIDE` of them fire `GameState.generalized`.
 * `tests/dropout_probe`, `tests/dropout_playtest` (six ways to play it, and 12 real levels), `tests/dropout_shot`.
+* **Changing it:** A new way for a gun to shoot asks `Weapon.is_off`, or a gun that is off (or jammed by the OVERLORD) shoots. A system that keeps robots of its own sets `driver`, `phased` or the group `holds_events`, or `fits` takes them for units. `gain` counts only for hits whose `source` is the robot. After changing `PERIOD`, `ROBOTS_OFF`, `GUNS_OFF`, `HARM` or `PASS` run `tests/dropout_playtest` with `--fixed-fps 60` (`-- bots tier=1`): changing guns must be worth it, and nothing may be left switched off in 12 levels.
 
 ## Prisoner's Dilemma
 <!-- lat: { "require-code-mention": true } -->
@@ -206,6 +212,7 @@ A skirmish event (`GameState._event_dilemma`): four robots in four cells play th
 * **What shows**: every cell has a strip of its moves over the player's, and so has the panel on the right (`Sheet`).
 * **The last bell** (`_open`): whoever was quiet and was not shot at that bell is hijacked for `ALLY` s without a charge, the others are common robots; `PAY` for each of the player's points; the names of the ways are shown. With all but ALWAYS DEFECT as friends `GameState.cooperated` fires. Taken away before that, it leaves four common robots.
 * `tests/dilemma_rules_probe`, `tests/dilemma_probe`, `tests/dilemma_playtest` (five ways to play it over 2000 draws, and the room in 12 levels), `tests/dilemma_shot`.
+* **Changing it:** The ways in `DilemmaRules` see nothing but the moves already made: `Cell.answer` works the robot's move out before it writes down the player's, or it knows what it cannot. The robots are out of group `enemy` (in `enemy_phased`), invulnerable and driven by their `Cell` until the last bell; the cell is what is shot (group `shot_panel`). A new robot in `ROBOTS` has to fit behind the bars while it turns (the probe measures it). After changing `HEAL`, `HURT_QUIET`, `HURT_BOTH`, `BELLS` or who is drawn run `tests/dilemma_playtest` (`-- rules` without the levels): shooting everybody and never answering must both cost more than reading them.
 
 ## Runaround
 <!-- lat: { "require-code-mention": true } -->
@@ -218,6 +225,7 @@ A skirmish event (`GameState._event_runaround`): SPD-13 goes round a pool betwee
 * **First Law** (`weight`): the pool took `NEED` of a player's health within 3 s, or they have less than `DYING` left, in its sight. It throws them out (`launch`), heals `FIRST_AID`, brings the case and stands by them for `GUARD` s (`_stand_by`, `post`), taking `SHARE` of each hit within `BESIDE` m.
 * **No law**: after `LASTS` s of heat it is a common robot. Its shift ended in one piece fires `GameState.three_laws`.
 * `tests/three_laws_probe`, `tests/runaround_probe`, `tests/runaround_playtest` (four ways to play it on each difficulty, and the room in 12 levels), `tests/runaround_shot`.
+* **Changing it:** SPD-13 stands by a player as a HIJACK without a charge whose `escort_goal` moves with them, with `EnemyBase.escort_strides`, or it would stop to fire and fall behind. Its share of a hit is `Damageable.soak`, multiplied and divided back (`_unshare`). After changing `DYING`, `BURNS`, `NEED`, `SHARE` or `TOUGH_BESIDE` run `tests/runaround_playtest` with `--fixed-fps 60` (`-- bots` without the levels): an ordinary fight must not bring it, stepping into the pool must.
 
 ## Event Places
 Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).
