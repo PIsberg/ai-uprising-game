@@ -152,7 +152,7 @@ What a system does, and what to mind when you change it, is in its `lat.md` sect
 - A floor no robot can walk on (its map does not match what stands there) joins the group `no_walkers`, or a NEMESIS arrives on foot [Nemesis System].
 - A new builder pass goes through `_now_only` [Time Slip] and `_dress` [The Air Gap].
 - In `frostbreak`, `desert`, `hivemind`, `lava_world`, `convoy`, `suburb` and `imitation` the free floor is part of the rules: read the level's section first, its probe measures what you took away. After changing a level's walls, sky, lava or music run `tests/transfer_probe -- levels=<id>`.
-- An event that puts something down asks `_event_point_near_player`, one that covers an area `FloorRoom`: the baker lays navmesh inside crates too [Event Places].
+- An event that puts something down asks `_event_point_near_player`, a squad round it `_beside`, one that covers an area `FloorRoom`: the baker lays navmesh inside crates too [Event Places].
 
 **Names and modes**
 - `Weapon`, `DamageMatrix`, `LightBend`, `RuleBook`, `Flattery` and `lava_hazard.gd` must not name a class that loads `EnemyBase`: the scripts would load in a circle, and the pickups' `preload`s break.

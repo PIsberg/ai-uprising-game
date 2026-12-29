@@ -1248,21 +1248,35 @@ func _event_point_near_player(dist: float) -> Vector3:
 		for i in 10:
 			var ang := start + TAU * float(i) / 10.0
 			var at := p.global_position + Vector3(cos(ang), 0.0, sin(ang)) * dist * k
-			var q := PhysicsPointQueryParameters3D.new()
-			q.position = at + Vector3(0, 1.0, 0)
-			q.collision_mask = 1
-			if space.intersect_point(q, 1).is_empty() and _on_floor(map, at):
+			if _is_clear(space, at) and _on_floor(map, at):
 				return at
 	var last := p.global_position + Vector3(dist * 0.5, 0.0, 0.0)
 	return last if _on_floor(map, last) else NavigationServer3D.map_get_closest_point(map, last)
 
-## Is there floor a robot can walk on at `at`? Beyond the outer wall nothing is in the way
+## Is nothing solid at `at`, at the height of a robot's middle?
+func _is_clear(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = at + Vector3(0, 1.0, 0)
+	q.collision_mask = 1
+	return space.intersect_point(q, 1).is_empty()
+
+## Is there floor a robot can walk on at `at`? It says yes up to 1 m past the walkable edge, which
+## can be in a wall: ask _is_clear as well. Beyond the outer wall nothing is in the way
 ## either. A world without a navmesh (some probes) has no say in it.
 func _on_floor(map: RID, at: Vector3) -> bool:
 	if NavigationServer3D.map_get_regions(map).is_empty():
 		return true
 	var on := NavigationServer3D.map_get_closest_point(map, at)
 	return Vector2(on.x - at.x, on.z - at.z).length() < 1.0 and absf(on.y - at.y) < 2.5
+
+## A place in the ring of a squad that comes up at `at`, or `at` itself where the ring goes into a
+## wall or off the floor.
+func _beside(at: Vector3, off: Vector3) -> Vector3:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null:
+		return at + off
+	var world := p.get_world_3d()
+	return at + off if _is_clear(world.direct_space_state, at + off) and _on_floor(world.navigation_map, at + off) else at
 
 ## ASSASSIN: one dangerous skirmisher warps in close, pre-marked as a bounty —
 ## an instant duel with the payoff already on its head.
@@ -1300,8 +1314,6 @@ func _event_rogue_fork(at_override: Variant = null) -> Array[EnemyBase]:
 	if scene == null:
 		return squad
 	var at: Vector3 = at_override if at_override is Vector3 else _event_point_near_player(ROGUE_SPAWN_DIST)
-	var p := get_tree().get_first_node_in_group("player") as Node3D
-	var map := p.get_world_3d().navigation_map if p else RID()
 	for i in ROGUE_SQUAD.size():
 		var ps := LevelBuilder.enemy_scene(ROGUE_SQUAD[i])
 		if ps == null:
@@ -1310,8 +1322,7 @@ func _event_rogue_fork(at_override: Variant = null) -> Array[EnemyBase]:
 		if e == null:
 			continue
 		var ang := TAU * float(i) / float(ROGUE_SQUAD.size())
-		var spot := at + Vector3(cos(ang), 0.0, sin(ang)) * 1.8
-		e.position = spot if map == RID() or _on_floor(map, spot) else at
+		e.position = _beside(at, Vector3(cos(ang), 0.0, sin(ang)) * 1.8)
 		scene.add_child(e)
 		if not e.go_rogue():
 			e.queue_free()
@@ -1531,7 +1542,7 @@ func _event_basilisk() -> Basilisk:
 ## DROPOUT: masks go over the robots round the player and over the gun rack, and what they leave
 ## counts double. With fewer than Dropout.FEW robots about it brings the ones that are missing.
 ## Not beside a TimeSlip, which switches robots off for reasons of its own.
-func _event_dropout() -> Dropout:
+func _event_dropout(at_override: Variant = null) -> Dropout:
 	var scene := get_tree().current_scene
 	if scene == null or living_players().is_empty() or get_tree().has_group("dropout") or get_tree().has_group("time_slip"):
 		_event_supply_flare()
@@ -1540,12 +1551,10 @@ func _event_dropout() -> Dropout:
 	scene.add_child(d)
 	var missing := Dropout.FEW - d._units.size()
 	if missing > 0:
-		var map := living_players()[0].get_world_3d().navigation_map
-		var at := _event_point_near_player(16.0)
+		var at: Vector3 = at_override if at_override is Vector3 else _event_point_near_player(16.0)
 		for i in missing:
 			var e := LevelBuilder.enemy_scene(Dropout.SQUAD[i]).instantiate() as EnemyBase
-			var spot := at + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / missing) * 2.4
-			e.position = spot if _on_floor(map, spot) else at
+			e.position = _beside(at, Vector3.RIGHT.rotated(Vector3.UP, TAU * i / missing) * 2.4)
 			scene.add_child(e)
 	skirmish_event.emit("DROPOUT", "Every few seconds a random share of the robots and of your guns is switched off. What is left counts double.")
 	AudioBus.play_synth_ui("dropout_mask", -3.0, 0.8)
