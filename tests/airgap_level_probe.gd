@@ -183,6 +183,14 @@ func _ready() -> void:
 	var start := GameState.game_time()
 	_check(await _walk(Vector3(3.0, 0, -12.6), 8.0), "to the mouth of the bay")
 	var way: Array[Vector3] = []
+	# Not left to the walk: a lucky one gets over a gap with hardly a wet foot.
+	var clear := true
+	for i in DeskSet.STONES.size():
+		var stone: Array = DeskSet.STONES[i]
+		clear = clear and stone[0].y + stone[1].y * 0.5 > 1.0
+		if i > 2: # the bricks; the keyboard lies between the first of them and the eraser
+			clear = clear and _flat(stone[0], DeskSet.STONES[i - 1][0]) < 8.0
+	_check(clear, "note, eraser and bricks stand clear of the coffee, each brick a jump from the last")
 	for i in DeskSet.STONES.size():
 		if i == 2: # over the keyboard's corner between the eraser and the bricks
 			way.append(kb.key_position("O") * Vector3(1, 0, 1) + Vector3(0, 1.5, -1.0))
@@ -197,13 +205,17 @@ func _ready() -> void:
 			_knocked = true
 			_burn_hand.call_deferred()) # hit once, anybody shoots it off before going on
 	var again := 0
+	var first := 0.0 # wet by the first stone: the coffee is on its way while it starts
 	for top in way:
 		for go in 4: # knocked off by the hand, it climbs back
-			if await _hop(top):
+			var hit_so_far: int = hits[0]
+			# A hit as it lands throws it off a moment later: then it is not there yet.
+			if await _hop(top) and hits[0] == hit_so_far:
 				_knocked = false
+				if top == way[0]:
+					first = _wet
 				break
-			_knocked = true
-			again += 1
+			again += 1 # by itself: what it is wet for then counts
 			if go == 3:
 				_check(false, "gets onto %s (is at %s)" % [top, _p.global_position])
 	# This one looks at its feet and not at the ring: night_shift_probe has the dodging.
@@ -221,7 +233,7 @@ func _ready() -> void:
 	_check(await _walk(Vector3(70, 0, 30), 6.0), "and the far corner is dry")
 	var took := GameState.game_time() - start
 	_check(took < 60.0 * 0.7, "in %.1f s of the 60" % took)
-	_check(_wet < 1.0, "in the coffee for %.1f s of it: note, eraser, keys and bricks are one dry way out" % _wet)
+	_check(_wet < 1.0 and _wet - first < 0.3, "in the coffee for %.2f s of it, %.2f past the note: note, eraser, keys and bricks are one dry way out" % [_wet, _wet - first])
 	for i in 240:
 		await get_tree().physics_frame
 		if GameState.all_tasks_done() and not portal._locked:
@@ -333,6 +345,10 @@ func _hop(to: Vector3) -> bool:
 		var on := _p.is_on_floor()
 		flew = flew or (jumped and not on)
 		if flew and on:
+			break
+		# Walked there, with nothing to jump over. Without this it paced round the spot until the
+		# time was up, and now and then off the keyboard's edge into the coffee, for 6 s of it.
+		if on and not jumped and d < 0.8 and absf(_p.global_position.y - to.y) < 0.5:
 			break
 		var go := true
 		if on and not jumped:
