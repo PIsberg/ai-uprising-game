@@ -427,6 +427,8 @@ func _level() -> void:
 # ---------- help ----------
 
 func _start(at: Vector3) -> void:
+	for left in get_tree().get_nodes_in_group("enemy"): # a BOWLER's orbs outlive it, are shot at, and dream
+		left.free()
 	player = PLAYER.instantiate()
 	player.position = at
 	add_child(player)
