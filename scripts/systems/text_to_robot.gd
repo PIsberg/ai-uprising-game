@@ -145,7 +145,7 @@ func _ready() -> void:
 	add_child(writer)
 	writer.position = side * ASIDE
 	for k in KINDS.size():
-		var stage := GeneShow.hologram(load(LevelBuilder.ENEMY_SCENES[KINDS[k]]), null)
+		var stage := GeneShow.hologram(LevelBuilder.enemy_scene(KINDS[k]), null)
 		add_child(stage)
 		stage.scale = Vector3.ONE * 0.999 # a model may fit itself over its first frames
 		for m: VisualInstance3D in stage.find_children("*", "VisualInstance3D", true, false):
@@ -344,7 +344,7 @@ func _form() -> void:
 		w.collision_layer = 0
 	writer.collision_layer = 0
 	var size := says(SIZE)
-	var e := (load(LevelBuilder.ENEMY_SCENES[KINDS[says(KIND)]]) as PackedScene).instantiate() as EnemyBase
+	var e := LevelBuilder.enemy_scene(KINDS[says(KIND)]).instantiate() as EnemyBase
 	e._health_mult *= HULL[size]
 	e._speed_mult *= LEGS[size]
 	e.position = (get_parent() as Node3D).to_local(global_position + Vector3.UP * 0.1) if get_parent() is Node3D else global_position

@@ -175,15 +175,61 @@ const WEAPON_PICKUP_PATH := "res://scenes/pickups/weapon_pickup.tscn"
 ## parsing this script (the first level of any run) dragged all ~90 scenes and
 ## their models in at once: ~13 s on the loading screen before the first
 ## level, measured by tests/threaded_load_probe. Lazy, a level loads only its
-## own roster and the cache keeps later levels as fast as before.
-static var _scene_cache: Dictionary = {}
+## own roster, and what it shares with the level before it is still there.
+static var _scene_cache: Dictionary = {} ## this level's
+static var _scene_last: Dictionary = {}  ## the level's before it
 
 static func scene_at(path: String) -> PackedScene:
 	if path == "":
 		return null
 	if not _scene_cache.has(path):
-		_scene_cache[path] = load(path) as PackedScene
+		_scene_cache[path] = _scene_last[path] if _scene_last.has(path) else load(path) as PackedScene
 	return _scene_cache[path]
+
+# @lat: [[level-system#Procedural Generation#What a Level Keeps]]
+## A new level lets go of what only older ones needed, or a long session holds every model it
+## has met (128 MB of heap after all 33 levels, and their textures on the GPU). The last level's
+## scenes stay for this one: a retry, and a robot that is in both, load nothing.
+## Glyphs are the same story: the font keeps an atlas for every size and outline a sign has ever
+## had, up to 2 MB each, twice (its own picture and the texture). They came to 85 MB.
+## tests/level_memory_probe.
+func _let_go() -> void:
+	_scene_last = _scene_cache
+	_scene_cache = {}
+	var font := ThemeDB.fallback_font
+	for rid in font.get_rids():
+		TextServerManager.get_primary_interface().font_clear_size_cache(rid)
+	# Whoever is still there (toasts, a probe's own signs) was drawn with those pictures.
+	font.emit_changed()
+	for c: Control in get_tree().root.find_children("*", "Control", true, false):
+		c.queue_redraw()
+
+## Every robot this level can call in, loaded while the loading screen is up. A kind that only
+## came with the reinforcements used to be read from disk in the middle of the fight, 17 to
+## 290 ms without a frame (`school`: the enforcer). Named anywhere in the def, or brought by a
+## skirmish event; a system that picks a kind by itself reads it in its own _ready.
+func _load_roster(def: Dictionary) -> void:
+	var kinds := {}
+	_kinds_in(def, kinds)
+	if GameState.events_in(GameState.current_level_path):
+		_kinds_in(event_robots(), kinds)
+	for kind: String in kinds:
+		enemy_scene(kind)
+
+## The kinds the events bring (GameState.EVENT_IDS), but for those that are preloaded there.
+static func event_robots() -> Array:
+	return ["android", Runaround.ROBOT] + GameState.ROGUE_SQUAD + Dropout.SQUAD + PrisonersDilemma.ROBOTS \
+			+ TextToRobot.KINDS + TrolleyProblem.HEAVY
+
+static func _kinds_in(v: Variant, out: Dictionary) -> void:
+	if v is Dictionary:
+		for k: Variant in v:
+			_kinds_in(v[k], out)
+	elif v is Array:
+		for x: Variant in v:
+			_kinds_in(x, out)
+	elif v is String and ENEMY_SCENES.has(v):
+		out[v] = true
 
 static func enemy_scene(type: String) -> PackedScene:
 	return scene_at(String(ENEMY_SCENES.get(type, "")))
@@ -240,6 +286,8 @@ func _ready() -> void:
 	if def.is_empty():
 		push_error("LevelBuilder: unknown level_id '%s'" % level_id)
 		return
+	_let_go()
+	_load_roster(def)
 	_strip_lava_overlaps(def)
 	_begin_time_slip(def)
 	_now_only(_build_environment, def)
@@ -889,6 +937,8 @@ func _build_environment(def: Dictionary) -> void:
 	env.ssil_intensity = 1.2
 	env.ssr_enabled = true
 	env.ssr_max_steps = 48
+	if not e.get("ssr", true): # nothing here is smooth enough to show them
+		env.set_meta(GraphicsSettings.NO_SSR, true)
 	env.glow_enabled = true
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.glow_intensity = e.get("glow", 0.55)
@@ -1014,6 +1064,11 @@ func _build_environment(def: Dictionary) -> void:
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = [60.0, 90.0, 120.0, 120.0][sun_tier]
 	sun.directional_shadow_fade_start = 0.85
+	# @lat: [[level-system#Procedural Generation#Paying Only for What Shows]]
+	# Under a closed roof none of it arrives, and the GPU still drew the four shadow maps and
+	# filtered them for every pixel: 7.5 ms of 29 at 1080p in `neon`, with not a pixel different
+	# (tools/gpu_ab.tscn, "sun"). A roofed level the sun does get into says so.
+	sun.visible = sun.light_energy > 0.0 and (def.get("open_sky", false) or e.get("sunlit", false))
 	add_child(sun)
 
 	# Shadowed-light budget per tier: every shadowed omni re-renders the scene

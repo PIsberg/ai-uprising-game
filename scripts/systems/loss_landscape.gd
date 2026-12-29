@@ -374,7 +374,7 @@ func hoop(at: Vector3, radius: float, wide: float) -> ArrayMesh:
 
 ## One more SGD, from `s`, `x`: ADAM sends for them.
 func roll_in(s: float, x: float) -> EnemyBase:
-	var e := (load(LevelBuilder.ENEMY_SCENES["orb"]) as PackedScene).instantiate() as EnemyOrb
+	var e := LevelBuilder.enemy_scene("orb").instantiate() as EnemyOrb
 	e.position = LossSurface.place(s, x, 0.1)
 	get_parent().add_child(e)
 	_adopt(e)

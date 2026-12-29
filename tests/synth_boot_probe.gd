@@ -39,6 +39,8 @@ func _run() -> void:
 	# Not with the worker in the middle of a sound: _ready waits for that one to end, and the first
 	# is a whole song. At boot there is none yet.
 	SoundSynth._stop_worker()
+	# And with nothing read from an earlier launch's store: this is about making them.
+	SoundSynth.store_root = ""
 	var t0 := Time.get_ticks_usec()
 	SoundSynth._ready()
 	var ready_ms := (Time.get_ticks_usec() - t0) / 1000.0

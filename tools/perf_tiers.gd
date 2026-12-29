@@ -167,8 +167,8 @@ func _drop_to_high(knob: String, holder: Node) -> void:
 			for we in holder.find_children("*", "WorldEnvironment", true, false):
 				(we as WorldEnvironment).environment.ssil_enabled = false
 		"shadow":
-			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
-			RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+			RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 			RenderingServer.directional_shadow_atlas_set_size(4096, true)
 			get_viewport().positional_shadow_atlas_size = 4096
 		"ssao":

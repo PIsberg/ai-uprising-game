@@ -11,6 +11,13 @@ extends Node
 ## (they touch no shared state and no scene tree), which is what makes the
 ## worker safe; keep them that way. That includes the global RNG: their noise
 ## comes from _rng(), never randf(), or the worker spends a caller's seed() (#360).
+##
+## What a launch works out, the next one reads: 14 s of one core on the dev machine for the
+## same sounds every time. Each stream is kept in STORE_DIR under a hash of this script, so
+## any change here makes them all again (tests/sound_store_probe). Effects are then held in
+## memory, a shot must not wait for a disk; the seven songs (19 of 36 MB) are read when one is
+## asked for and let go when nobody plays it. Without a store (a full or read-only disk, or
+## store_root "") all of it is worked out and held as before.
 
 const SR := 44100
 ## For a sound of many voices with nothing in it above 8 kHz or so: half the samples to work out.
@@ -40,12 +47,30 @@ var _mutex := Mutex.new()
 var _task := -1
 var _cancel := false
 
+const STORE_DIR := "user://sounds"
+const STORE_MAGIC := 0x31535541 # "AUS1": change it with the layout of _save
+## Stores of other versions of this script left beside this one: a source run and an exported
+## build share user://, and each would throw the other's away.
+const STORES_KEPT := 1
+## Set to "" (and call _ready again) to do without: tests/synth_boot_probe times the synthesis.
+var store_root := STORE_DIR
+var made := 0                        ## streams synthesized since _ready, not read
+var _store := ""                     # this version's folder, "" for none
+var _stored: Dictionary = {}         # id -> true: there is a file to read
+var _songs: Dictionary = {}          # music id -> WeakRef, while somebody plays it
+var _recorded: Dictionary = {}       # ids a recording overrides: nobody hears the synth's
+
 func _ready() -> void:
 	_stop_worker()
 	_mutex.lock()
 	streams.clear()
+	_songs.clear()
+	_stored.clear()
 	_mutex.unlock()
+	made = 0
 	_register_jobs()
+	_find_recorded()
+	_open_store()
 	_cancel = false
 	_task = WorkerThreadPool.add_task(_build_pending, false, "SoundSynth")
 
@@ -320,55 +345,191 @@ func _register_jobs() -> void:
 	_job("music_lava", _music_lava)
 	_job("music_water", _music_water)
 
-## Worker task: build every stream nobody has asked for yet, in _order.
+## Worker task: get every stream nobody has asked for yet, in _order. A song that is on
+## the disk stays there.
 func _build_pending() -> void:
+	var before := made
 	for id in _order:
 		if _cancel:
 			return
-		_mutex.lock()
-		var done := streams.has(id)
-		_mutex.unlock()
-		if not done:
-			_store(id, _jobs[id].call())
+		if not _recorded.has(id) and not is_ready(id):
+			_obtain(id)
+	if made > before and _store != "":
+		_prune_stores()
 
-## Keeps the first stream stored for an id (the worker and an early caller can
-## both build the same one) and returns it.
-func _store(id: String, s: AudioStream) -> AudioStream:
+static func _is_song(id: String) -> bool:
+	return id.begins_with("music_")
+
+## The stream from the store, or worked out and put there. Any thread.
+func _obtain(id: String) -> AudioStream:
+	var s := _load(id)
+	if s == null:
+		s = _jobs[id].call()
+		_mutex.lock()
+		made += 1
+		_mutex.unlock()
+		_save(id, s)
+	return _keep(id, s)
+
+## Keeps the first stream for an id (the worker and an early caller can both get the same
+## one) and returns it. A song that can be read again is only kept while somebody holds it.
+func _keep(id: String, s: AudioStream) -> AudioStream:
 	_mutex.lock()
-	if streams.has(id):
+	if _is_song(id) and _stored.has(id):
+		var held: AudioStream = _songs[id].get_ref() if _songs.has(id) else null
+		if held != null:
+			s = held
+		else:
+			_songs[id] = weakref(s)
+	elif streams.has(id):
 		s = streams[id]
 	else:
 		streams[id] = s
 	_mutex.unlock()
 	return s
 
+# ----- the store -----
+
+## AudioBus plays a file of this name instead (one take, or numbered ones).
+func _find_recorded() -> void:
+	_recorded.clear()
+	for id in _order:
+		for take: String in [id, id + "_0"]:
+			for ext: String in AudioBus.SAMPLE_EXTS:
+				if ResourceLoader.exists(AudioBus.SAMPLE_DIR + take + ext):
+					_recorded[id] = true
+
+## The folder for the sounds of this very script: an exported build carries it as .gdc.
+func _open_store() -> void:
+	_store = ""
+	if store_root == "":
+		return
+	var me: String = (get_script() as Script).resource_path
+	var key := ""
+	for path: String in [me, me + "c"]:
+		if key == "" and FileAccess.file_exists(path):
+			key = FileAccess.get_md5(path)
+	if key == "":
+		return
+	var dir := store_root.path_join(key)
+	if DirAccess.make_dir_recursive_absolute(dir) != OK:
+		return
+	_store = dir
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".pcm"):
+			_stored[f.trim_suffix(".pcm")] = true
+
+func _file(id: String) -> String:
+	return _store.path_join(id + ".pcm")
+
+## Magic, number of streams, then for each: rate, looped, bytes, PCM. A song is its stems.
+func _save(id: String, s: AudioStream) -> void:
+	if _store == "":
+		return
+	var parts: Array[AudioStreamWAV] = []
+	if s is AudioStreamSynchronized:
+		for k in (s as AudioStreamSynchronized).stream_count:
+			parts.append((s as AudioStreamSynchronized).get_sync_stream(k) as AudioStreamWAV)
+	else:
+		parts.append(s as AudioStreamWAV)
+	# Under a name of its own first: a game that is killed here, or a second one that runs,
+	# must not leave half a sound under the real one.
+	var part := "%s.%d.%d" % [_file(id), OS.get_process_id(), OS.get_thread_caller_id()]
+	var f := FileAccess.open(part, FileAccess.WRITE)
+	if f == null:
+		return
+	var ok := f.store_32(STORE_MAGIC) and f.store_32(parts.size())
+	for p in parts:
+		ok = ok and f.store_32(p.mix_rate) and f.store_32(int(p.loop_mode != AudioStreamWAV.LOOP_DISABLED)) \
+			and f.store_32(p.data.size()) and f.store_buffer(p.data)
+	f.close()
+	if ok:
+		ok = DirAccess.rename_absolute(part, _file(id)) == OK
+	if not ok:
+		DirAccess.remove_absolute(part)
+		return
+	_mutex.lock()
+	_stored[id] = true
+	_mutex.unlock()
+
+## Null for one that is not there, or not whole.
+func _load(id: String) -> AudioStream:
+	_mutex.lock()
+	var there := _stored.has(id)
+	_mutex.unlock()
+	if not there:
+		return null
+	var parts: Array[AudioStreamWAV] = []
+	var f := FileAccess.open(_file(id), FileAccess.READ)
+	if f != null and f.get_32() == STORE_MAGIC:
+		var n := f.get_32()
+		while parts.size() < n and f.get_position() + 12 <= f.get_length():
+			var rate := f.get_32()
+			var looped := f.get_32() == 1
+			var size := f.get_32()
+			if size == 0 or f.get_position() + size > f.get_length():
+				break
+			parts.append(_to_stream(f.get_buffer(size), looped, rate))
+		if parts.size() != n:
+			parts.clear()
+	if parts.is_empty():
+		_mutex.lock()
+		_stored.erase(id)
+		_mutex.unlock()
+		return null
+	return parts[0] if parts.size() == 1 else _synced(parts)
+
+static func _synced(parts: Array[AudioStreamWAV]) -> AudioStreamSynchronized:
+	var sync := AudioStreamSynchronized.new()
+	sync.stream_count = parts.size()
+	for k in parts.size():
+		sync.set_sync_stream(k, parts[k])
+		sync.set_sync_stream_volume(k, 0.0)
+	return sync
+
+## Drops the stores of older versions of this script, all but the newest STORES_KEPT.
+func _prune_stores() -> void:
+	var others: Array = []
+	for d in DirAccess.get_directories_at(store_root):
+		var dir := store_root.path_join(d)
+		if dir != _store and d.length() == 32 and d.is_valid_hex_number():
+			others.append([FileAccess.get_modified_time(dir.path_join(_order[0] + ".pcm")), dir])
+	others.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for o: Array in others.slice(STORES_KEPT):
+		for f in DirAccess.get_files_at(o[1]):
+			DirAccess.remove_absolute(String(o[1]).path_join(f))
+		DirAccess.remove_absolute(o[1])
+
 ## Every id get_stream() answers, aliases included.
 func ids() -> Array:
 	return _order + _aliases.keys()
 
-## True once `id` is built, without building it (get_stream would).
+## True once `id` can be had at once: it is in memory, or a song in the store. Does not
+## build it (get_stream would).
 func is_ready(id: String) -> bool:
 	id = _aliases.get(id, id)
 	_mutex.lock()
-	var has := streams.has(id)
+	var has := streams.has(id) or (_is_song(id) and _stored.has(id))
 	_mutex.unlock()
 	return has
 
 func is_all_ready() -> bool:
-	_mutex.lock()
-	var n := streams.size()
-	_mutex.unlock()
-	return n >= _order.size()
+	for id in _order:
+		if not _recorded.has(id) and not is_ready(id):
+			return false
+	return true
 
 func get_stream(id: String) -> AudioStream:
 	id = _aliases.get(id, id)
 	_mutex.lock()
 	var s: AudioStream = streams.get(id)
+	if s == null and _songs.has(id):
+		s = _songs[id].get_ref()
 	_mutex.unlock()
 	if s != null or not _jobs.has(id):
 		return s
-	# Not built yet: build it here rather than hand back silence.
-	return _store(id, _jobs[id].call())
+	# Not there yet: read it or build it here rather than hand back silence.
+	return _obtain(id)
 
 # ----- ambience beds (seamless 4s loops) -----
 
@@ -1366,13 +1527,10 @@ func _music_track(bpm: float, roots: Array, arp: Array, p: Dictionary) -> AudioS
 		drum_b.encode_s16(o, int(tanh((kick + snare + hat) * drive) * fade * g))
 		lead_b.encode_s16(o, int(tanh(arp_s * duck * drive) * fade * g))
 		hot_b.encode_s16(o, int(tanh(hot * duck * drive) * fade * g))
-	var sync := AudioStreamSynchronized.new()
-	sync.stream_count = MUSIC_LAYERS.size()
-	var bufs := [bed_b, drum_b, lead_b, hot_b]
-	for k in MUSIC_LAYERS.size():
-		sync.set_sync_stream(k, _to_stream(bufs[k], true))
-		sync.set_sync_stream_volume(k, 0.0)
-	return sync
+	var stems: Array[AudioStreamWAV] = [] # in the order of MUSIC_LAYERS
+	for buf: PackedByteArray in [bed_b, drum_b, lead_b, hot_b]:
+		stems.append(_to_stream(buf, true))
+	return _synced(stems)
 
 ## Aggressive boss/black-site theme: faster, darker key, pounding kick, gritty
 ## drive, sixteenth-note arp.

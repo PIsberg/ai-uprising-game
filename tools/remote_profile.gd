@@ -9,6 +9,11 @@ extends SceneTree
 ##   godot --headless --path . --script res://tools/remote_profile.gd -- \
 ##       scene=res://tests/enemy_cost_probe.tscn warmup=4 capture=3 top=25 \
 ##       args=types=android
+## `vram=N` lists what the child holds in video memory instead of profiling it: the N
+## largest textures and meshes and the sums per kind, which no script call can give (the
+## editor's Video RAM tab). It opens a window, since the headless renderer holds nothing.
+##   godot --headless --path . --script res://tools/remote_profile.gd -- \
+##       scene=res://tools/memory_census.tscn "args=levels=neon|hold=20" warmup=25 vram=40
 ## `args=` is passed through to the child after its own `--` (separate several with |).
 ##
 ## Protocol (core/debugger/remote_debugger_peer.cpp): every message is a u32
@@ -47,8 +52,10 @@ func _initialize() -> void:
 		push_error("remote_profile: cannot listen on %d" % PORT)
 		quit(2)
 		return
-	var child_args := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--audio-driver", "Dummy",
+	var child_args := ["--path", ProjectSettings.globalize_path("res://"), "--audio-driver", "Dummy",
 		"--remote-debug", "tcp://127.0.0.1:%d" % PORT, _opts["scene"]]
+	if not _opts.has("vram"):
+		child_args.push_front("--headless")
 	if _opts["args"] != "":
 		child_args.append("--")
 		child_args.append_array(_opts["args"].split("|"))
@@ -81,8 +88,13 @@ func _process(_delta: float) -> bool:
 	var warmup := float(_opts["warmup"])
 	if not _armed and now >= warmup and _main_thread >= 0:
 		_armed = true
+		if _opts.has("vram"):
+			_send("servers:memory", [])
+			return false
 		_send("profiler:servers", [true, [int(_opts["top"]) * 4, true]])
 		print("remote_profile: profiling for %s s" % _opts["capture"])
+	if _armed and _opts.has("vram"):
+		return _finish(0) if _seen.has("servers:memory_usage") or now > warmup + 30.0 else false
 	if _armed and now >= warmup + float(_opts["capture"]):
 		_send("profiler:servers", [false])
 		return _finish(0)
@@ -114,6 +126,8 @@ func _handle(name: String, data: Array) -> void:
 			_sigs[int(data[1])] = String(data[0])
 		"servers:profile_frame":
 			_frame(data)
+		"servers:memory_usage":
+			_vram(data)
 		"output":
 			# [strings, types]: echo the child's own prints so its report lines
 			# land next to the profile they were measured under.
@@ -159,6 +173,23 @@ func _frame(a: Array) -> void:
 		if hot:
 			_hot[sig] = _hot.get(sig, 0.0) + float(a[i + k + 2])
 
+## [entries * 4, then per entry: path, format, kind, bytes].
+func _vram(a: Array) -> void:
+	var rows: Array = []
+	var kinds := {}
+	for i in range(1, a.size() - 3, 4):
+		rows.append([int(a[i + 3]), String(a[i]), String(a[i + 1]), String(a[i + 2])])
+		var kind := "%s, %s" % [a[i + 2], "from a file" if String(a[i]) != "" else "no path"]
+		var k: Array = kinds.get(kind, [0, 0])
+		kinds[kind] = [k[0] + int(a[i + 3]), k[1] + 1]
+	rows.sort_custom(func(x, y): return x[0] > y[0])
+	print("\n== video memory by kind ==")
+	for k in kinds:
+		print("  %9.2f MB  %5d  %s" % [kinds[k][0] / 1048576.0, kinds[k][1], k])
+	print("\n== largest ==")
+	for r in rows.slice(0, int(_opts["vram"])):
+		print("  %9.2f MB  %s  %s  %s" % [r[0] / 1048576.0, r[3], r[2], r[1] if r[1] != "" else "(no path)"])
+
 func _finish(code: int) -> bool:
 	if _pid > 0 and OS.is_process_running(_pid):
 		OS.kill(_pid)
@@ -168,6 +199,8 @@ func _finish(code: int) -> bool:
 
 func _report() -> void:
 	print("messages: ", _seen)
+	if _opts.has("vram"):
+		return
 	if _frames == 0:
 		print("remote_profile: no profile frames received")
 		return

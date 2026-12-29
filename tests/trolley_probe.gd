@@ -113,15 +113,22 @@ func _ready() -> void:
 	print("-- where")
 	var world := get_world_3d()
 	var found := 0
+	var cornered := 0
 	var near := 99.0
-	for k in 10:
-		var w := TrolleyProblem.find(world, Vector3(randf_range(-20, 20), 0, randf_range(-12, 12)))
+	for k in 40:
+		var mid := k < 10
+		var w := TrolleyProblem.find(world, Vector3(randf_range(-20, 20), 0, randf_range(-12, 12)) if mid
+				else Vector3(38.0 if k % 2 else -38.0, 0, 28.0 if k % 4 > 1 else -28.0))
 		if not w.is_empty():
-			found += 1
-			for a in 4: # the four corners of the rails
-				var c: Vector3 = w["from"] + w["along"] * (TrolleyProblem.LONG if a % 2 else 0.0) + w["across"] * (TrolleyProblem.APART if a > 1 else 0.0)
+			found += int(mid)
+			cornered += int(not mid)
+			# The corners of the bed, 1.2 m to either side of the lines. They may lie on the very edge.
+			for a: Vector2 in [Vector2(0, -1.2), Vector2(0, 1.2), Vector2(TrolleyProblem.LONG, -1.2),
+					Vector2(TrolleyProblem.LONG, TrolleyProblem.APART + 1.2)]:
+				var c: Vector3 = w["from"] + w["along"] * a.x + w["across"] * a.y
 				near = minf(near, minf(40.0 - absf(c.x), 30.0 - absf(c.z)))
-	_check(found == 10 and near > 0.4, "on a clear floor there is room, and all of it is floor", "%d of 10, %.1f m from the edge" % [found, near])
+	_check(found == 10 and cornered >= 20, "on a clear floor there is room, from its corners too", "%d of 10, %d of 30" % [found, cornered])
+	_check(near > -0.01, "and all of it is floor", "%.2f m from the edge" % near)
 	_check(TrolleyProblem.find(world, Vector3(120, 0, 0)).is_empty(), "on a small one there is none")
 	_check(TrolleyProblem.find(world, Vector3(4, 0, 124)).is_empty(), "nor on a littered one")
 

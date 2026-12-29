@@ -178,7 +178,10 @@ func _force() -> void:
 	_check(await _shoot_empty("office") == 7, "seven more in the office")
 	for page: Array in OfficeHall.PAGES:
 		_p.global_position = page[2] + Vector3(0.3, 0.02, 1.0)
-		await _frames(100)
+		# Until it is read, not a number of ticks: on a busy machine the frames it is read in
+		# are fewer than the ticks, and 100 of those were not enough.
+		var left := _hall.pages.size()
+		await _until(func() -> bool: return _hall.pages.size() < left, 10.0)
 	_check(GameState.is_task_done("pages") and _hall.gates[1].open, "the pages are still worth having: they open the meeting")
 	_p.global_position = Vector3(0, 0.02, -4)
 	await _frames(5)

@@ -50,6 +50,7 @@ func _exit_tree() -> void:
 		now = null
 
 func _ready() -> void:
+	LevelBuilder.enemy_scene("vacuum") # they come in the middle of a fight: read it now
 	for i in houses.size():
 		var h: Dictionary = houses[i]
 		var home := SmartHome.new()

@@ -228,7 +228,9 @@ A skirmish event (`GameState._event_runaround`): SPD-13 goes round a pool betwee
 * **Changing it:** SPD-13 stands by a player as a HIJACK without a charge whose `escort_goal` moves with them, with `EnemyBase.escort_strides`, or it would stop to fire and fall behind. Its share of a hit is `Damageable.soak`, multiplied and divided back (`_unshare`). After changing `DYING`, `BURNS`, `NEED`, `SHARE` or `TOUGH_BESIDE` run `tests/runaround_playtest` with `--fixed-fps 60` (`-- bots` without the levels): an ordinary fight must not bring it, stepping into the pool must.
 
 ## Event Places
-Events that put something down ask `GameState._event_point_near_player`: free of walls, and on the navmesh (`_on_floor`).
+Events that put something down ask `GameState._event_point_near_player`: free of walls (`_is_clear`), and on the navmesh (`_on_floor`).
+
+A squad stands in a ring round that point: each place goes through `_beside`, which gives the point itself where the ring runs into a wall. `_on_floor` alone says yes up to 1 m past the walkable edge, and that can be inside one.
 
 Beyond the outer wall nothing is in the way either, so for a player near a corner two rolls of three used to land outside the level. `tests/event_place_probe`.
 

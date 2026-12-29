@@ -36,7 +36,8 @@ static func unload(level: Node) -> void:
 	if not is_instance_valid(level):
 		return
 	if level.is_inside_tree():
-		for e in level.get_tree().get_nodes_in_group("enemy"):
+		# "enemy_phased": alive but out of the fight, like the experts in their tanks (mistral).
+		for e in level.get_tree().get_nodes_in_group("enemy") + level.get_tree().get_nodes_in_group("enemy_phased"):
 			if not level.is_ancestor_of(e):
 				e.queue_free()
 	level.queue_free()

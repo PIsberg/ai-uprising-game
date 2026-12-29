@@ -53,6 +53,7 @@ func _elite(kind := "grokking", scene := ANDROID) -> EnemyBase:
 	add_child(e)
 	e.global_position = Vector3(0, 0.02, 0)
 	await _ticks(3)
+	e._see_cache.clear() # the first robot looks before the physics have the player, and believes it for 80 ms
 	e._attack_timer = 1000.0
 	e.move_speed = 0.0
 	e.target = _p

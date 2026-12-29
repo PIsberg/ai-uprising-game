@@ -212,3 +212,4 @@ environment/volumetric_fog/volume_size=48
 environment/volumetric_fog/volume_depth=48
 environment/defaults/default_environment="res://assets/environments/default_env.tres"
 environment/screen_space_reflection/roughness_quality=2
+reflections/reflection_atlas/reflection_count=4

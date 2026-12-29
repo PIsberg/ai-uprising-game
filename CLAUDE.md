@@ -55,12 +55,15 @@ godot --path . tools/perf_isolate.tscn      # splits render cost vs script cost
 # How much of each robot's picture a shot meets, and boxes for the rest (HitShell.BOXES); windowed
 godot --path . tools/hitbox_coverage.tscn -- only=sentinel fit=1 out=<dir>
 godot --path . tools/perf_tiers.tscn -- levels=neon tiers=2 burn=30   # GPU ms per tier; ONE config per process, median of repeats (docs/PERF_NOTES.md)
+godot --path . tools/gpu_ab.tscn -- levels=neon knobs=sun,ssr views=8 out=<dir>   # what one thing costs the GPU, and the pictures with and without it
+godot --headless --path . tools/memory_census.tscn -- laps=2   # heap, nodes, resources per level and what stays after it (in a window: video memory)
 # Before/after recording of a change for an interactive changelog (windowed, needs ffmpeg; the
 # changelog-clip skill): films tools/changelog_clip.tscn on <ref> under Movie Maker, frame-locked
 tools/changelog_record.sh <ref> build/changelog/<slug>/clips/after_shotgun.mp4 gun=shotgun enemy=drone
 # Headless editor profiler: runs a scene under --remote-debug and prints per-tick physics
 # percentiles, the physics server's step breakdown and the top script functions (native calls included)
 godot --headless --path . --script res://tools/remote_profile.gd -- scene=res://tests/enemy_cost_probe.tscn warmup=1 capture=30 "args=types=android"
+# vram=40 instead of capture= lists the 40 largest things in video memory (the header has the call)
 ```
 
 ## Before changing a system
@@ -149,7 +152,7 @@ What a system does, and what to mind when you change it, is in its `lat.md` sect
 - A floor no robot can walk on (its map does not match what stands there) joins the group `no_walkers`, or a NEMESIS arrives on foot [Nemesis System].
 - A new builder pass goes through `_now_only` [Time Slip] and `_dress` [The Air Gap].
 - In `frostbreak`, `desert`, `hivemind`, `lava_world`, `convoy`, `suburb` and `imitation` the free floor is part of the rules: read the level's section first, its probe measures what you took away. After changing a level's walls, sky, lava or music run `tests/transfer_probe -- levels=<id>`.
-- An event that puts something down asks `_event_point_near_player`, one that covers an area `FloorRoom`: the baker lays navmesh inside crates too [Event Places].
+- An event that puts something down asks `_event_point_near_player`, a squad round it `_beside`, one that covers an area `FloorRoom`: the baker lays navmesh inside crates too [Event Places].
 
 **Names and modes**
 - `Weapon`, `DamageMatrix`, `LightBend`, `RuleBook`, `Flattery` and `lava_hazard.gd` must not name a class that loads `EnemyBase`: the scripts would load in a circle, and the pickups' `preload`s break.
@@ -164,6 +167,7 @@ What a system does, and what to mind when you change it, is in its `lat.md` sect
 - A **freed instance compares EQUAL to null** but `is`/property access still raise — guard with `is_instance_valid(x)` alone, never `x != null`.
 - An effect's `_ready` runs inside `add_child`, and most of its makers set `global_position` on the next line: in `_ready` it still lies at the origin. What goes by its place there (a sound, a camera kick) is deferred (`tests/blast_place_probe`).
 - `for x in d` over a Dictionary **keyed by nodes** can run for ever once two of them have been freed (they compare equal, and hash equal if the second lay where the first had lain): the game hangs with no error. Loop over `d.keys()`, or key by `get_instance_id()` (`tests/freed_keys_probe`).
+- `load()` of a robot during play is a frame of 17 to 290 ms, and what a `static var` holds stays for the session. Get robots from `LevelBuilder.enemy_scene(kind)`, and have a kind no def names read at build [What a Level Keeps].
 - `Engine.time_scale` near zero breaks tween/timer stepping even with `set_ignore_time_scale(true)` — the kill-cam ramps on wall-clock ms from `_process` instead (see `_tick_killcam`).
 - `PackedStringArray` has no `pick_random()`; a parse error anywhere in an autoload silently nils the entire autoload.
 - `Performance.TIME_PHYSICS_PROCESS` / `TIME_PROCESS` / `TIME_NAVIGATION_PROCESS` hold the **worst** tick/frame of the last second, not the last one. A median of them measures spikes: it put ~1 ms per robot on a ~0.07 ms cost (#89). Time ticks with `tests/tick_clock.gd`.

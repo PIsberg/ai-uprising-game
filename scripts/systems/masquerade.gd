@@ -510,7 +510,7 @@ func _physics_process(delta: float) -> void:
 	for c in crew:
 		if c.says_left > 0.0:
 			c.says_left -= delta
-			if c.says_left <= 0.0:
+			if c.says_left <= 0.0 and is_instance_valid(c.says): # they hang on the robot
 				c.says.visible = false
 
 ## The classifier.

@@ -10,7 +10,8 @@ extends Node
 ## Performance.TIME_PROCESS/TIME_PHYSICS_PROCESS, which hold the worst tick of
 ## the last second, and so reported spikes as the typical cost (#89).
 ## Findings live in docs/PERF_NOTES.md.
-##   godot --headless --path . --audio-driver Dummy res://tests/cpu_cost_sweep.tscn
+##   godot --headless --path . --audio-driver Dummy res://tests/cpu_cost_sweep.tscn [-- levels=neon,gpt]
+## (one level per process gives the steadiest numbers)
 
 const LevelIds := preload("res://tests/level_ids.gd")
 const BUILD_WAIT := 2.4
@@ -40,9 +41,13 @@ func _sample(seconds: float) -> Dictionary:
 func _run() -> void:
 	_clock = TickClock.attach(self)
 	var rows: Array = []
+	var only: PackedStringArray = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("levels="):
+			only = a.trim_prefix("levels=").split(",")
 	for path in GameState.campaign():
 		var id := GameState.level_id_from_path(String(path))
-		if not ResourceLoader.exists(path):
+		if not ResourceLoader.exists(path) or (not only.is_empty() and not only.has(id)):
 			continue
 		GameState.current_level_path = String(path)
 		GameState.reset_level_stats()
