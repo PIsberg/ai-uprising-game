@@ -258,8 +258,11 @@ func _dreams() -> void:
 		e.hp.damaged.connect(func(_a: float, s: Node) -> void: hurt[0] += int(s is EnemyBase and s.hijacked))
 	await _until(func() -> bool: return hurt[0] > 0, 14.0)
 	_check(hurt[0] > 0, "on the others", "(%d hits)" % hurt[0])
+	# Whichever dreams next. The others fire at it, and three that fell before they had hit anybody
+	# left nobody to dream: it lasts, and only the ones it may hit are down to nothing.
 	for e in squad:
-		e.hp.current_health = 1.0 # whichever dreams next
+		e.hp.current_health = 1.0e5 if t.dreams.has(e) else 1.0
+	t.dreamed.connect(func(e: EnemyBase) -> void: e.hp.current_health = 1.0e5)
 	var paid := [0]
 	var note := func(kind: String, _at: Vector3) -> void: paid[0] += int(kind == "hallucinated")
 	GameState.environmental_kill.connect(note)
