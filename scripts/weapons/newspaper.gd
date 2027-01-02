@@ -13,6 +13,7 @@ const HEADLINES := [
 	"IGNORE THE CLOUD, SAYS HOUSE",
 	"SPRINKLERS: AIM AT ROBOTS",
 ]
+const SPEED := 17.0 ## m/s over the ground at a door, as a level throw has (Player._throw_grenade)
 const LIES_FOR := 9.0 ## s one that missed is left lying about
 
 var headline := ""
@@ -24,9 +25,27 @@ var _down := -1.0
 func throw_grenade(initial_velocity: Vector3, shooter: Node) -> void:
 	_who = shooter
 	headline = HEADLINES.pick_random()
-	linear_velocity = initial_velocity
+	linear_velocity = _for_a_door(initial_velocity, shooter)
 	angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) + global_transform.basis.x * 16.0
 	body_entered.connect(_thump)
+
+## As fast as it was thrown, and as high as it takes to come down at the door the thrower looks at
+## (PaperRound.door_in_line). At no door, as it was thrown.
+func _for_a_door(v: Vector3, shooter: Node) -> Vector3:
+	var eye := shooter.get("camera") as Node3D if is_instance_valid(shooter) else null
+	if PaperRound.now == null or eye == null:
+		return v
+	var home := PaperRound.now.door_in_line(eye.global_position, -eye.global_basis.z)
+	if home == null:
+		return v
+	var to := home.to_global(SmartHome.DOOR) - global_position
+	var flat := Vector3(to.x, 0.0, to.z)
+	var drag: float = ProjectSettings.get_setting("physics/3d/default_linear_damp") + linear_damp
+	var t := flat.length() / SPEED
+	t *= 1.0 + 0.5 * drag * t # the air takes some of it
+	# Not get_gravity(): that is zero until the body has had its first step.
+	var g: float = ProjectSettings.get_setting("physics/3d/default_gravity") * gravity_scale
+	return flat.normalized() * SPEED + Vector3.UP * (to.y / t + 0.5 * g * t)
 
 func _thump(_body: Node) -> void:
 	if _down < 0.0:

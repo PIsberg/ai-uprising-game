@@ -5,7 +5,8 @@ extends Node3D
 ## hit while the selection stands · blink: a hit shows it for a moment · kill: found in the water,
 ## it pays · limits: how many at a time, and who is never cut out · fakes: a generated robot has no
 ## image, does no harm, bursts on one hit and costs a real one · wash: a grenade in the water, and
-## not one on a deck or a robot that bursts · tide: the mirror rises with the flood · level: the
+## not one on a deck or a robot that bursts · splash: a shark that falls back in washes too, a limb
+## that comes off as loud does not · tide: the mirror rises with the flood · level: the
 ## real basin, and from how much of it a robot over it can be found in the water. That the image is
 ## where a mirror would put it takes a window: tests/watermark_shot -- only=agree.
 ##   godot --headless --path . --audio-driver Dummy res://tests/watermark_probe.tscn [-- only=cuts,fakes]
@@ -37,7 +38,7 @@ func _run() -> void:
 	seed(4)
 	_box(Vector3(0, -0.5, 0), Vector3(200, 1, 200))
 	_box(Vector3(0, 0.8, 20), Vector3(12, 1.6, 12)) # the player's deck, 1.6 m over the water
-	for part: String in ["mirror", "cuts", "called_off", "blink", "kill", "limits", "fakes", "wash", "tide"]:
+	for part: String in ["mirror", "cuts", "called_off", "blink", "kill", "limits", "fakes", "wash", "splash", "tide"]:
 		if _only.is_empty() or _only.has(part):
 			print("[%s]" % part)
 			await call("_" + part)
@@ -317,6 +318,27 @@ func _wash() -> void:
 	_check(w._out_count() == 1 and w.can_cut(spare), "and that teaches the model nothing")
 	_check(not w.can_cut(e), "whoever was washed is left alone")
 	await _stop([e, far, spare])
+
+## The model told the shark by how loud its splash is, and a limb coming off is as loud.
+func _splash() -> void:
+	await _start()
+	var e := await _robot("fishbot", Vector3(-3, 3.0, 5))
+	e.hp.invulnerable = true
+	w.cut_out(e)
+	await _for(1.7)
+	e.process_mode = Node.PROCESS_MODE_DISABLED
+	e.global_position = Vector3(-3, 3.0, 5)
+	var a := await _robot("android", Vector3(-2, 0.1, 5))
+	a.process_mode = Node.PROCESS_MODE_DISABLED
+	_check(a._dismember_limb(Vector3.LEFT, true), "a robot in the water under it loses an arm")
+	await _ticks(2)
+	_check(w.hides(e), "and that washes nothing off")
+	var s := await _robot("shark", Vector3(-1, 0.0, 5))
+	s.process_mode = Node.PROCESS_MODE_DISABLED
+	s.call("_splash")
+	await _ticks(2)
+	_check(not w.hides(e), "a shark that falls back in does, for who is over it")
+	await _stop([e, a, s])
 
 func _tide() -> void:
 	await _start()

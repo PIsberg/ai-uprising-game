@@ -34,7 +34,6 @@ const WASH := 7.0          ## m round a blast in the water, and as high as WASH_
 const WASH_HIGH := 9.0
 const WASH_SHARK := 4.5    ## m round a shark that falls back in
 const BLAST_DB := 4.0      ## a grenade's blast or a bigger one; a robot that bursts is quieter
-const SHARK_DB := -10.0
 const SKIN := 0.1          ## m a bed's surface stands over the bed
 ## Not cut out: one dives into you and goes off, the other is under the water as it is.
 const LEAVE := ["seeker", "shark"]
@@ -381,12 +380,12 @@ func _on_fake_shot(f: Forgery) -> void:
 			cut_out(e)
 
 func _on_sound(id: String, at: Vector3, db: float) -> void:
-	if id != "explosion" or at.y > mirror.level + 1.2:
+	if at.y > mirror.level + 1.2:
 		return
-	if db >= BLAST_DB and over_water(Vector3(at.x, maxf(at.y, mirror.level) + 0.3, at.z)):
-		wash(at, WASH)
-	elif is_equal_approx(db, SHARK_DB):
+	if id == "shark_splash":
 		wash(at, WASH_SHARK)
+	elif id == "explosion" and db >= BLAST_DB and over_water(Vector3(at.x, maxf(at.y, mirror.level) + 0.3, at.z)):
+		wash(at, WASH)
 
 ## Water comes up round `at`: what was edited near it is as it was.
 func wash(at: Vector3, reach: float) -> int:

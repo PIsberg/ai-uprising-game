@@ -154,6 +154,7 @@ func _run_horn(h: Horn, delta: float) -> void:
 			h.lamp.emission_energy_multiplier = 6.0 if on else 0.6
 			h.light.light_energy = 3.0 if on else 0.4
 			h.says.text = tr("ORDER 0314 IN %d") % ceili(maxf(h.left, 0.0))
+			h.head.set_meta("urgent", h.says.text)
 			h.wave.set_shader_parameter("edge", 0.35 + 0.65 * u)
 			if h.left <= 0.0:
 				_speak(h)
@@ -194,6 +195,7 @@ func _seen_by(h: Horn) -> bool:
 func _call(h: Horn) -> void:
 	h.state = Horn.Is.CALLING
 	h.left = _notice()
+	h.head.add_to_group("urgent") # one call in five begins behind the player's shoulder (waypoint.gd)
 	h.says.visible = true
 	h.disc.visible = true
 	GameState.skirmish_event.emit(tr("THE ORDER IS REPEATED"), tr("Shoot the loudspeaker before the blue robots hear it."))
@@ -201,6 +203,7 @@ func _call(h: Horn) -> void:
 
 func _speak(h: Horn) -> void:
 	h.state = Horn.Is.SPOKEN
+	h.head.remove_from_group("urgent")
 	h.lamp.emission_energy_multiplier = 6.0
 	h.light.light_energy = 3.0
 	h.says.text = tr("ORDER 0314")
@@ -211,6 +214,8 @@ func _down(_source: Node, h: Horn) -> void:
 	if h.state == Horn.Is.DOWN:
 		return
 	h.state = Horn.Is.DOWN # and the order goes no further than it has come
+	if h.head.is_in_group("urgent"):
+		h.head.remove_from_group("urgent")
 	h.says.visible = false
 	h.disc.visible = false
 	h.lamp.emission_energy_multiplier = 0.0

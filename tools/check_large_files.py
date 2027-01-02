@@ -5,7 +5,7 @@ September 2026 three Sketchfab robots sat at 41 to 66 MB; #102 and #143
 shrank them below 25 MB. The bigger weight was never the models, though:
 on 2026-10-08 the tree carried 1.34 GiB of PNG screenshots (most 3840x2400) under
 docs/screenshots, 1.31 GiB of them frame dumps from the capture tools that
-nothing referenced, all downloaded by each of the three CI jobs.
+nothing referenced, all downloaded by each CI job (three then, fourteen now).
 
 Two budgets:
   * any tracked file:            50 MB  (GitHub's warning threshold)

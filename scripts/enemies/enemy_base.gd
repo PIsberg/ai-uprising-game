@@ -3081,7 +3081,7 @@ func _decapitate(dir: Vector3) -> void:
 	_fling_head(neck, dir)
 	KillFx.neck_fountain(get_parent(), neck, KillFx.DECAP_TIME + 0.4)
 	AudioBus.play_synth_at("headshot", neck, 0.0, 0.75)
-	AudioBus.play_synth_at("explosion", neck, -12.0, 1.9) # the dry crack of the neck going
+	AudioBus.play_synth_at("part_crack", neck, -12.0, 1.9) # the dry crack of the neck going
 	var tip := Vector3(dir.z, 0.0, -dir.x)
 	var base_rot := rotation
 	var tw := create_tween()
@@ -3492,7 +3492,7 @@ func _dismember_limb(toward: Vector3, force: bool = false) -> bool:
 	skel.set_bone_pose_scale(idx, Vector3.ONE * 0.001) # the collapse — limb folds into the socket
 	_fling_limb_chunk(socket, toward)
 	_stump_fx(socket)
-	AudioBus.play_synth_at("explosion", socket, -10.0, randf_range(1.6, 1.9)) # a dry metallic crack
+	AudioBus.play_synth_at("part_crack", socket, -10.0, randf_range(1.6, 1.9)) # a dry metallic crack
 	return true
 
 ## The severed limb as wreckage: a two-segment metal limb chunk with a hot torn

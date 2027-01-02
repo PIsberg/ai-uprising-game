@@ -24,6 +24,9 @@ const RESET_FROM := 50.0 ## m the cloud's technician comes from at most
 const RESET_TIME := 5.0
 const DOES_RESETS := ["android", "gunner", "hunter", "brute", "mech"]
 const SCORE := 75
+const ARM := 26.0 ## m a paper finds its door from, with the crosshair on it
+const ARM_WIDE := deg_to_rad(5.0) ## ... to each side of the door's middle, and below the mat
+const ARM_HIGH := deg_to_rad(14.0) ## ... and over the door, where who knows how papers fall aims
 
 static var now: PaperRound
 
@@ -89,6 +92,31 @@ func porch_at(at: Vector3) -> SmartHome:
 		if h.of == SmartHome.Of.CLOUD and h.has_porch(at):
 			return h
 	return null
+
+## The house that wants a paper and whose door lies along `look` from `eye`, or null. A paper falls
+## short of a door the crosshair is on from 14 m already, and the ring is seen from everywhere:
+## Newspaper.throw_grenade asks this and throws as high as it takes.
+func door_in_line(eye: Vector3, look: Vector3) -> SmartHome:
+	var best := ARM_WIDE
+	var found: SmartHome
+	var up := atan2(look.y, Vector2(look.x, look.z).length())
+	for h in homes:
+		var door := h.to_global(SmartHome.DOOR) - eye
+		var mat := h.to_global(SmartHome.MAT) - eye
+		var flat := Vector2(door.x, door.z)
+		if h.of != SmartHome.Of.CLOUD or flat.length() > ARM:
+			continue
+		var wide := absf(flat.angle_to(Vector2(look.x, look.z)))
+		if wide < best and up < atan2(door.y, flat.length()) + ARM_HIGH \
+				and up > atan2(mat.y, Vector2(mat.x, mat.z).length()) - ARM_WIDE:
+			best = wide
+			found = h
+	return found
+
+## A doorbell has told on somebody who has no paper to answer it with.
+func told_on(who: Node) -> void:
+	if "grenade_kinds" in who and papers(who) <= 0:
+		GameState.teach_once("paper_find", "That doorbell told the robots where you are. Take a newspaper from a yellow box, throw it at the door, and the house is on your side.")
 
 func _physics_process(delta: float) -> void:
 	var players := GameState.living_players()

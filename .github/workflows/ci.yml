@@ -1,8 +1,12 @@
 name: CI
 
+# One run per change: a pull request's branch is tested as a pull request, main and
+# tags as they are pushed. With `push` on every branch each push to a pull request
+# ran all of it twice, side by side (#620). A branch without a pull request gets no
+# run of its own: start one by hand (workflow_dispatch).
 on:
   push:
-    branches: ["**"]
+    branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -21,37 +25,18 @@ jobs:
   # GDScript isn't compiled, so "build" for this project means: import all
   # resources headlessly, run the headless regression tests, and load every
   # playable scene watching for script/resource errors — the same verification
-  # workflow used locally (see README).
-  verify:
-    name: Verify (import, tests, scene loads)
+  # workflow used locally (see README). It is three jobs, and `verify` is the one
+  # to ask whether all of it passed.
+  checks:
+    name: Checks (smoke tests, lists, licences, sizes)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Cache Godot
-        id: cache-godot
-        uses: actions/cache@v4
+      - uses: ./.github/actions/godot
         with:
-          path: ~/godot-bin
-          key: godot-${{ env.GODOT_VERSION }}-linux
-
-      - name: Download Godot
-        if: steps.cache-godot.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot-bin
-          curl -fsSL -o godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip
-          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" ~/godot-bin/godot
-          chmod +x ~/godot-bin/godot
-
-      - name: Add Godot to PATH
-        run: echo "$HOME/godot-bin" >> "$GITHUB_PATH"
-
-      - name: Import resources
-        # First import on a clean checkout may exit non-zero while generating
-        # .godot/; the strict scene loads below catch anything truly broken.
-        run: godot --headless --path . --import || true
+          version: ${{ env.GODOT_VERSION }}
 
       - name: Run headless regression tests
         # These scenes quit(1) on failure, so the exit code is the verdict.
@@ -60,7 +45,9 @@ jobs:
           godot --headless --path . res://tests/robot_models_check.tscn
 
       - name: Check the probe manifest agrees with tests/README.md
-        run: python3 tools/check_suite_manifest.py
+        run: |
+          python3 tools/check_suite_manifest.py
+          python3 tools/probe_shard.py --self-test
 
       - name: Check strings.csv parses into one column per language
         run: python3 tools/check_strings_csv.py
@@ -103,12 +90,40 @@ jobs:
           python3 tools/glb_weld.py --self-test
           python3 tools/check_import_budget.py
 
-      - name: Run probe suite
-        # Logic/integration probes (objectives, hazards, loot, teaching, the
-        # adaptive AI director). The runner asserts each printed "RESULT PASS".
+  # Logic and integration probes, one after the other 174 minutes of them on
+  # 2026-12-29, so ten machines take a part each: tools/probe_shard.py deals them
+  # out by how long they take. The runner asserts that each printed "RESULT PASS".
+  suite:
+    name: Probes ${{ matrix.shard }} of ${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false # one red probe does not hide the next
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+
+      - name: Run this part of the probe suite
         env:
           GODOT_BIN: godot
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: bash tools/run_tests.sh
+
+  scenes:
+    name: Load every level, cutscene and the menu
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
 
       - name: Load-test all levels, cutscenes and menu
         run: |
@@ -131,6 +146,20 @@ jobs:
           done
           exit $fail
 
+  # A part that failed, was skipped or never started is no pass.
+  verify:
+    name: Verify (import, tests, scene loads)
+    needs: [checks, suite, scenes]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every part of it passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "checks, suite, scenes: $RESULTS"
+          test "$RESULTS" = "success success success"
+
   # The real player walks up every ramp of every level, no jump and no sprint
   # (#339). It needs --fixed-fps 60 (4 minutes locally; real time, about 16,
   # without), which the suite runners do not pass, so it is its own job beside
@@ -140,29 +169,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Cache Godot
-        id: cache-godot
-        uses: actions/cache@v4
+      - uses: ./.github/actions/godot
         with:
-          path: ~/godot-bin
-          key: godot-${{ env.GODOT_VERSION }}-linux
-
-      - name: Download Godot
-        if: steps.cache-godot.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot-bin
-          curl -fsSL -o godot.zip             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip
-          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" ~/godot-bin/godot
-          chmod +x ~/godot-bin/godot
-
-      - name: Add Godot to PATH
-        run: echo "$HOME/godot-bin" >> "$GITHUB_PATH"
-
-      - name: Import resources
-        run: godot --headless --path . --import || true
+          version: ${{ env.GODOT_VERSION }}
 
       - name: Walk every ramp of every level
         # The verdict is the RESULT line, as in tools/run_tests.sh: the log goes to
@@ -180,12 +191,12 @@ jobs:
     name: Validate Agent Lattice (lat.md)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 26
           cache: npm
 
       # npm ci installs the exact lat.md in package-lock.json. `npx lat.md@^0.12.1`
@@ -206,31 +217,15 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Cache Godot
-        id: cache-godot
-        uses: actions/cache@v4
+      - uses: ./.github/actions/godot
         with:
-          path: ~/godot-bin
-          key: godot-${{ env.GODOT_VERSION }}-linux
-
-      - name: Download Godot
-        if: steps.cache-godot.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot-bin
-          curl -fsSL -o godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip
-          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" ~/godot-bin/godot
-          chmod +x ~/godot-bin/godot
-
-      - name: Add Godot to PATH
-        run: echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+          version: ${{ env.GODOT_VERSION }}
 
       - name: Cache export templates
         id: cache-templates
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.local/share/godot/export_templates
           key: godot-templates-${{ env.GODOT_VERSION }}
@@ -243,9 +238,6 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates
           unzip -q templates.tpz -d /tmp/templates
           mv /tmp/templates/templates ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-
-      - name: Import resources
-        run: godot --headless --path . --import || true
 
       - name: Export Linux
         run: |
@@ -265,13 +257,13 @@ jobs:
           cp CREDITS.md build/windows/
 
       - name: Upload Linux artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ai-uprising-linux-x86_64
           path: build/linux/
 
       - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ai-uprising-windows-x86_64
           path: build/windows/
@@ -283,7 +275,7 @@ jobs:
   # The "linux"/"windows" channel names map to itch.io platform tags.
   # Steam: once a Steamworks app exists (paid registration + appid/depots),
   # add a sibling job here that pushes the same build/ dirs via steamcmd. It
-  # must run `python3 tools/check_licences.py --commercial` first (CI's verify job does).
+  # must run `python3 tools/check_licences.py --commercial` first (CI's checks job does).
   publish-itch:
     name: Publish to itch.io
     needs: export
@@ -291,13 +283,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download Linux build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ai-uprising-linux-x86_64
           path: build/linux
 
       - name: Download Windows build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ai-uprising-windows-x86_64
           path: build/windows

@@ -25,6 +25,11 @@ Command-line tools to execute single probes or the entire test suite.
   tools/run_tests.ps1
   ```
   A failed probe is reported with its script errors, its own lines starting with `FAIL `, then its last 20 lines.
+* Run one part of it, as CI does (`suite` in `.github/workflows/ci.yml`, ten jobs side by side; `verify` is red unless every part, the checks and the scene loads passed):
+  ```sh
+  SHARD=3/10 tools/run_tests.sh
+  ```
+  `tools/probe_shard.py` deals the probes out by the seconds that stand behind the slow ones in `tools/probes.txt`; `--plan 10` shows how long each part takes, and `--self-test` (CI) proves that no probe is lost or run twice for 1 to 20 parts.
 * Run a single logic test:
   ```sh
   godot --headless --path . --audio-driver Dummy res://tests/<test_name>_probe.tscn

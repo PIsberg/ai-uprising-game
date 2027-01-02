@@ -237,4 +237,4 @@ func _splash() -> void:
 	get_parent().add_child(p)
 	(p as Node3D).global_position = Vector3(global_position.x, surface_y, global_position.z)
 	p.finished.connect(p.queue_free)
-	AudioBus.play_synth_at("explosion", Vector3(global_position.x, surface_y, global_position.z), -10.0, 1.8)
+	AudioBus.play_synth_at("shark_splash", Vector3(global_position.x, surface_y, global_position.z), -10.0, 1.8)
