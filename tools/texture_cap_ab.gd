@@ -20,6 +20,8 @@ extends Node3D
 ##   slots=all    both
 ##   slots=albedo albedo only
 ##   slots=emission emission only
+##   skin=res://x.png a model whose scene puts its texture on (Leela, Mike, Stan, George: RobotModel),
+##                    which its file knows nothing of: wear this, as RobotModel would have it
 ##   only=T_Trim_02   cap only the textures whose file name contains this (judge one shared sheet)
 
 const DATA_SLOTS := ["normal_texture", "roughness_texture", "metallic_texture", "ao_texture", "orm_texture"]
@@ -30,6 +32,7 @@ const SETTLE_FRAMES := 6
 var _out := "build/texcap"
 var _slots: Array = DATA_SLOTS
 var _only := ""
+var _skin := ""
 ## [material, slot, full texture, capped texture, texture as imported]
 var _swaps: Array = []
 
@@ -58,6 +61,8 @@ func _ready() -> void:
 			_slots = ["emission_texture"]
 		elif a.begins_with("only="):
 			_only = a.trim_prefix("only=")
+		elif a.begins_with("skin="):
+			_skin = a.trim_prefix("skin=")
 	DirAccess.make_dir_recursive_absolute(_abs(_out))
 
 	var sun := DirectionalLight3D.new()
@@ -82,6 +87,8 @@ func _ready() -> void:
 	model.position = Vector3(-aabb.get_center().x, -aabb.position.y, -aabb.get_center().z)
 	var h: float = maxf(aabb.size.y, 0.5)
 	var tag := model_path.get_file().get_basename()
+	if _skin != "":
+		_wear(model)
 	_load_sources(model_path)
 	_build_swaps(model, cap)
 	print("TEXCAP %s height=%.2f m, %d texture slot(s) on %d texture(s) capped at %d" % [tag, h, _swaps.size(), _count_textures(), cap])
@@ -106,6 +113,16 @@ func _ready() -> void:
 				img.save_png(_abs("%s/%s_x%s_%s_%s.png" % [_out, tag, str(dist).trim_suffix(".0"), view[0], variant]))
 	print("TEXCAP saved %d frames to %s" % [dists.size() * VIEWS.size() * 4, _out])
 	get_tree().quit()
+
+## As RobotModel._texture_skin does without damage.
+func _wear(model: Node) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load(_skin)
+	mat.metallic = 0.25
+	mat.roughness = 0.65
+	for mi in _all_meshes(model):
+		for si in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(si, mat)
 
 func _abs(path: String) -> String:
 	return path if path.is_absolute_path() else ProjectSettings.globalize_path("res://" + path)
