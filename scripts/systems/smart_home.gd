@@ -13,6 +13,7 @@ enum Lawn { DRY, TELL, LIVE, REST }
 const DEEP := 6.0 ## m of lawn between the wall and the street
 const UNDER := 1.6 ## m of it that is behind the wall's line: some of the models stand back
 const MAT := Vector3(0, 0, 0.95)
+const DOOR := Vector3(0, 1.2, 0.3) ## the middle of it
 const PORCH := AABB(Vector3(-2.0, -0.5, -0.4), Vector3(4.0, 4.1, 3.6)) ## where a paper counts
 const EYE_AT := Vector3(1.55, 1.5, 0.4)
 const SEES := 15.0
@@ -158,6 +159,8 @@ func _watch(delta: float, players: Array) -> void:
 func _tell(who: Node3D) -> void:
 	say(SAYS_SEEN.pick_random())
 	AudioBus.play_synth_at("home_told", to_global(EYE_AT), 2.0)
+	if PaperRound.now != null:
+		PaperRound.now.told_on(who)
 	var near := get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool:
 		return e is EnemyBase and not (e as EnemyBase).hijacked and not (e as EnemyBase).boss_class() \
 				and (e as EnemyBase).global_position.distance_to(global_position) < CALLS)

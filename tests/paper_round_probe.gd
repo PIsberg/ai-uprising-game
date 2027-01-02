@@ -12,9 +12,12 @@ extends Node3D
 ##     hits that robot.
 ## (5) vote: at two thirds the rest follow, all lawns run, three vacuums come out and fight for you,
 ##     and nobody is sent any more.
-## (6) both levels: every solid house has a home whose porch the real player hits with a real throw
+## (6) aim: with the crosshair on a door a paper lands on its porch from as far as 24 m, standing or
+##     running across; beside it, into the sky or at a house that is yours it goes where it is thrown.
+## (7) hint: the first house that tells on somebody without a paper says where to get one.
+## (8) both levels: every solid house has a home whose porch the real player hits with a real throw
 ##     from its street side, and every box is in the open, on the way, and hands out papers.
-##   godot --headless --path . --audio-driver Dummy res://tests/paper_round_probe.tscn [-- only=rack,eye,lawn,reset,vote,level]
+##   godot --headless --path . --audio-driver Dummy res://tests/paper_round_probe.tscn [-- only=rack,eye,lawn,reset,vote,aim,hint,level]
 
 const LevelIds := preload("res://tests/level_ids.gd")
 
@@ -37,7 +40,7 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	for part: String in ["rack", "eye", "lawn", "reset", "vote", "level"]:
+	for part: String in ["rack", "eye", "lawn", "reset", "vote", "aim", "hint", "level"]:
 		if _want(part):
 			await call("_" + part)
 	print("RESULT %s" % ("PASS" if ok else "FAIL"))
@@ -321,6 +324,71 @@ func _vote() -> void:
 	await _clear()
 
 # ---------- (6) ----------
+
+## The crosshair on `goal`, and nothing known of how a paper falls.
+func _aimed_throw(h: SmartHome, at: Vector3, goal: Vector3, run := Vector3.ZERO) -> bool:
+	var kind := street._rack(player)
+	for n in get_tree().current_scene.get_children():
+		if n is Newspaper:
+			n.free()
+	h.of = SmartHome.Of.CLOUD
+	player.velocity = run
+	player.global_position = at
+	await _ticks(1)
+	var to: Vector3 = goal - player.camera.global_position
+	player.rotation.y = atan2(-to.x, -to.z)
+	player.head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+	player.grenade_type = kind
+	player.grenade_counts[kind] = 3
+	player._grenade_cd = 0.0
+	player.velocity = run
+	player._throw_grenade()
+	return await _until(func() -> bool: return h.of == SmartHome.Of.YOU, 2.5)
+
+func _aim() -> void:
+	print("-- a throw at a door")
+	await _street(3)
+	player.set_physics_process(false)
+	street.set_physics_process(false)
+	var h := street.homes[1]
+	for what: Array in [["door", Vector3(0, 1.2, 0.3)], ["ring on the porch", Vector3(0, 0.1, 1.6)]]:
+		var short: Array = []
+		for far: float in [8.0, 15.0, 24.0]:
+			for side: float in [-5.0, 3.0]:
+				for run: float in [0.0, 5.5]:
+					if not await _aimed_throw(h, h.to_global(Vector3(side, 0.05, far)), h.to_global(what[1]), h.global_transform.basis.x * run):
+						short.append([far, side, run])
+		_check(short.is_empty(), "with the crosshair on the %s it lands there, from 8 to 24 m" % what[0], "(%d of 12 did not: %s)" % [short.size(), short.slice(0, 4)])
+	var at := h.to_global(Vector3(0, 0.05, 20))
+	var wide := await _aimed_throw(h, at, h.to_global(Vector3(3.6, 1.2, 0.3)))
+	var high := await _aimed_throw(h, at, h.to_global(Vector3(0, 60.0, 0.3)))
+	_check(not wide and not high, "beside the door, or into the sky, it goes where it is thrown", "(%s, %s)" % [wide, high])
+	h.of = SmartHome.Of.YOU
+	_check(street.door_in_line(player.camera.global_position, h.to_global(Vector3(0, 1.2, 0.3)) - player.camera.global_position) == null, "a house that is yours asks for nothing")
+	await _clear()
+
+# ---------- (7) ----------
+
+func _hint() -> void:
+	print("-- who has no paper")
+	await _street(1)
+	var said: Array[String] = []
+	var note := func(text: String) -> void: said.append(text)
+	GameState.teach_hint.connect(note)
+	GameState._taught.erase("paper_find")
+	var h := street.homes[0]
+	var kind := street._rack(player)
+	player.grenade_counts[kind] = 2
+	h._tell(player)
+	_check(said.is_empty(), "who has papers knows about them")
+	player.grenade_counts[kind] = 0
+	h._tell(player)
+	h._tell(player)
+	_check(said.size() == 1 and said[0].contains("yellow box"), "a house that tells on somebody without one has the way out named, once", str(said))
+	GameState.teach_hint.disconnect(note)
+	await _clear()
+
+# ---------- (8) ----------
 
 func _level() -> void:
 	for id: String in ["suburb", "suburb_boss"]:
