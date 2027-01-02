@@ -10,7 +10,10 @@ extends Node3D
 ##     neither to who stands at the middle of the map;
 ##   - a robot's end shakes the camera near it;
 ##   - a plasma round's burst does neither and is no "explosion" to those who listen for one: it was
-##     a blast to the Deep Learner and to the dark, and there is one for every shot a robot fires.
+##     a blast to the Deep Learner and to the dark, and there is one for every shot a robot fires;
+##   - a limb or a head coming off 1.5 m away deafens nobody and is no "explosion" either: it rang the
+##     ears like a grenade, drew robots in the dark, and its -10 dB is how the WATERMARK knows the shark;
+##   - a quiet blast rings less than a loud one at the same distance, and a loud one no more than full.
 ##   godot --headless --path . --audio-driver Dummy res://tests/blast_place_probe.tscn
 
 const FAR := Vector3(40, 0, 0)
@@ -116,6 +119,32 @@ func _run() -> void:
 			_check(hit[0] < 0.05 and hit[1] == 0.0 and _place(["explosion"]) == Vector3.INF, "it neither shakes nor deafens, and is no blast", "(%.2f, %.2f)" % hit)
 		else:
 			_check(hit[0] > 0.3 and hit[1] > 0.5, "it is felt as a grenade is", "(%.2f, %.2f)" % hit)
+
+	for part: String in ["a limb", "a head"]:
+		await _still(FAR + Vector3(1.5, 0.1, 0))
+		var r := (load("res://scenes/enemies/android.tscn") as PackedScene).instantiate() as EnemyBase
+		r.position = FAR + Vector3.UP * 0.1
+		add_child(r)
+		await _for(0.3)
+		await _still(FAR + Vector3(1.5, 0.1, 0))
+		var off := true
+		if part == "a limb":
+			off = r._dismember_limb(Vector3.LEFT, true)
+		else:
+			r._decapitate(Vector3.LEFT)
+		var torn: Array = await _felt(0.15) # the robot itself goes up later
+		_check(off and _place(["part_crack"]).distance_to(FAR) < 2.5, "%s coming off is heard" % part, str(heard))
+		_check(torn[1] == 0.0 and _place(["explosion"]) == Vector3.INF, "and it deafens nobody and is no blast", "(%.2f)" % torn[1])
+		r.queue_free()
+		await _for(0.9)
+
+	var rings: Array[float] = []
+	for db: float in [8.0, 0.0, -6.0, -10.0]:
+		await _still(FAR + Vector3(4, 0.1, 0))
+		AudioBus.play_synth_at("explosion", FAR + Vector3.UP * 1.6, db)
+		rings.append(AudioBus._shock)
+	_check(rings[0] == rings[1] and rings[1] > 0.5, "a blast at 0 dB rings in full, and a louder one no more", str(rings))
+	_check(rings[2] < rings[1] * 0.6 and rings[3] < rings[2], "a quieter one rings less, by how loud it is", str(rings))
 
 	await _still(FAR + Vector3(4, 0.1, 0))
 	var s := LightningStrike.new()

@@ -9,8 +9,8 @@ extends Node
 const POOL_SIZE := 24
 
 ## Ids that sound like another and mean something else to who listens to `sounded`: a plasma
-## round's burst is no blast.
-const SAME_SOUND := {"round_burst": "explosion"}
+## round's burst is no blast, nor is a limb that comes off, nor a shark that falls back in.
+const SAME_SOUND := {"round_burst": "explosion", "part_crack": "explosion", "shark_splash": "explosion"}
 
 ## A positional sound was asked for, whether or not anything played (EchoSight draws them).
 signal sounded(id: String, at: Vector3, volume_db: float)
@@ -218,8 +218,9 @@ var _shock: float = 0.0
 var _shock_lp: AudioEffectLowPassFilter
 
 ## Report an explosion at a world position. Fired automatically for every
-## "explosion" played through play_synth_at; scripted set-piece blasts can call
-## it directly (strength scales the felt radius).
+## "explosion" played through play_synth_at, with how loud it is (0 dB and over
+## is 1); scripted set-piece blasts can call it directly (strength scales the
+## felt radius).
 func notify_blast(position: Vector3, strength: float = 1.0) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -742,6 +743,7 @@ func play_synth_at(id: String, position: Vector3, volume_db: float = 0.0, pitch_
 	if stream:
 		play_at(stream, position, volume_db, pitch_scale)
 	# Every explosion in the game funnels through here — piggyback the blast
-	# shock so no per-call-site wiring is needed for the deafen effect.
+	# shock so no per-call-site wiring is needed for the deafen effect. A quiet one
+	# rings less: a pod's -8 dB pop deafened like a grenade (#600).
 	if id == "explosion" and not suppress_world_sfx:
-		notify_blast(position)
+		notify_blast(position, minf(db_to_linear(volume_db), 1.0))
