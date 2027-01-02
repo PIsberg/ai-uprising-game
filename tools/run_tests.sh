@@ -19,12 +19,24 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MANIFEST="${PROBE_MANIFEST:-$HERE/probes.txt}"   # PROBE_MANIFEST=<file> runs a subset
 PROBE_TIMEOUT="${PROBE_TIMEOUT:-900}"   # seconds per probe; the slowest suite probe takes ~4 min
 
+# SHARD=3/10 runs the third of ten parts of the list, as CI's matrix does (tools/probe_shard.py).
+if [ -n "${SHARD:-}" ]; then
+  PYTHON="$(python3 -c 'import sys; print(sys.executable)' 2>/dev/null || echo python)"
+  LIST="$("$PYTHON" "$HERE/probe_shard.py" "$SHARD" "$MANIFEST")" || exit 2
+else
+  LIST="$(cat "$MANIFEST")"
+fi
+
 PROBES=()
 while IFS= read -r line || [ -n "$line" ]; do
   line="${line%%#*}"
   line="${line//[[:space:]]/}"
   [ -n "$line" ] && PROBES+=("$line")
-done < "$MANIFEST"
+done <<<"$LIST"
+if [ "${#PROBES[@]}" -eq 0 ]; then
+  echo "== no probes to run: ${SHARD:-$MANIFEST} ==" # nothing ran is not a pass
+  exit 2
+fi
 
 # The probes save, load and clear games, records and settings. Give them a user
 # folder of their own, or they do it in the player's. APPDATA is where Godot looks
@@ -41,13 +53,14 @@ echo "== importing project =="
 
 failed=0
 for p in "${PROBES[@]}"; do
+  began=$SECONDS
   if command -v timeout >/dev/null 2>&1; then
     out="$(probe timeout "$PROBE_TIMEOUT" "$GODOT" --headless --path . --audio-driver Dummy "$p" 2>&1)"; rc=$?
   else
     out="$(probe "$GODOT" --headless --path . --audio-driver Dummy "$p" 2>&1)"; rc=$?
   fi
   if grep -q "RESULT PASS" <<<"$out" && ! grep -q "SCRIPT ERROR" <<<"$out"; then
-    echo "PASS  $p"
+    echo "PASS  $p  ($((SECONDS - began)) s)"
   else
     if grep -q "RESULT PASS" <<<"$out"; then
       echo "FAIL  $p  (printed RESULT PASS, but a SCRIPT ERROR aborted part of it)"

@@ -30,6 +30,7 @@ below disagree):
 ```sh
 tools/run_tests.sh          # bash / CI
 tools/run_tests.ps1         # Windows
+SHARD=3/10 tools/run_tests.sh   # one part of ten, as each of CI's suite jobs runs (tools/probe_shard.py)
 # Both give the probes a throwaway user:// folder: they save, load and clear games and records.
 # A probe run on its own uses your real one; two at once there can lose your save.
 ```
@@ -979,4 +980,6 @@ runs in CI and fails if the list and the `suite` rows disagree, so a probe
 cannot be described as suite without actually running. If it can't run
 headless, mark it `windowed` here instead of adding it to the list. Bump the
 counts in the sentence above the table too - the same check compares all four
-against the rows, so a stale number fails CI.
+against the rows, so a stale number fails CI. A probe that takes
+over 40 s gets its seconds behind it in the list (`# 90 s`, as the runner prints
+them): CI deals the suite out to ten machines by them (`tools/probe_shard.py`).

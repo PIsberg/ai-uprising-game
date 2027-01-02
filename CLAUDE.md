@@ -17,7 +17,7 @@ godot --headless --path . --import              # (re)import assets — run once
 
 # Full headless probe suite (Windows: tools/run_tests.ps1). Both runners read the one list in
 # tools/probes.txt; tools/check_suite_manifest.py (CI) fails if it and tests/README.md disagree
-tools/run_tests.sh
+tools/run_tests.sh                              # SHARD=3/10 in front of it runs one part of ten, as CI's suite jobs do
 
 # Ramp walk: the real player climbs every ramp of every level (CI job ramp-walk; ~4 min, needs
 # --fixed-fps 60 so it is not in the suite). Run it after touching ramps, stairs, towers or decks

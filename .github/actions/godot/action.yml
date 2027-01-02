@@ -1,0 +1,41 @@
+name: Godot and the imported project
+description: Puts the engine on the PATH (cached between runs) and imports every resource of the project.
+
+inputs:
+  version:
+    description: The stable release, as in the tag without "-stable" (4.8)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Cache Godot
+      id: cache-godot
+      uses: actions/cache@v4
+      with:
+        path: ~/godot-bin
+        key: godot-${{ inputs.version }}-linux
+
+    - name: Download Godot
+      if: steps.cache-godot.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        mkdir -p ~/godot-bin
+        curl -fsSL -o godot.zip \
+          "https://github.com/godotengine/godot/releases/download/${VERSION}-stable/Godot_v${VERSION}-stable_linux.x86_64.zip"
+        unzip -q godot.zip
+        rm godot.zip
+        mv "Godot_v${VERSION}-stable_linux.x86_64" ~/godot-bin/godot
+        chmod +x ~/godot-bin/godot
+
+    - name: Add Godot to PATH
+      shell: bash
+      run: echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+
+    - name: Import resources
+      # First import on a clean checkout may exit non-zero while generating
+      # .godot/; the strict scene loads of the `scenes` job catch anything truly broken.
+      shell: bash
+      run: godot --headless --path . --import || true

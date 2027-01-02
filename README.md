@@ -227,7 +227,7 @@ A weapon is a **`WeaponData`** resource (`.tres`: damage, fire mode, recoil, amm
 `scripts/ui/hud.gd` drives the dynamic crosshair, the ring round it that times reloads, alt-fire rests and charges (`gun_clock.gd`), ammo, hit markers, floating damage numbers, kill-confirm, kill feed, radar, objective waypoint, boss bar, low-health vignette, directional damage indicator, the combo readout, and the end-of-level grade — and polls combat state to cue the adaptive music.
 
 ### Development workflow
-Because content is code/data, it's validated **headlessly**. Every feature ships with a probe in `tests/` (a `.gd` + `.tscn` pair) that drives the real game logic and prints `RESULT PASS` or `RESULT FAIL`; `tools/run_tests.sh` (or `tools/run_tests.ps1` on Windows) runs the suite listed in `tools/probes.txt`, and CI runs it on every push. Probes that need a window save rendered PNGs for visual confirmation instead; `tests/README.md` indexes them all.
+Because content is code/data, it's validated **headlessly**. Every feature ships with a probe in `tests/` (a `.gd` + `.tscn` pair) that drives the real game logic and prints `RESULT PASS` or `RESULT FAIL`; `tools/run_tests.sh` (or `tools/run_tests.ps1` on Windows) runs the suite listed in `tools/probes.txt`, and CI runs it for every pull request and every push to `main`, dealt out to ten machines. Probes that need a window save rendered PNGs for visual confirmation instead; `tests/README.md` indexes them all.
 
 ---
 

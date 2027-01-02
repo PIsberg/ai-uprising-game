@@ -2,6 +2,7 @@
 # and tools/run_tests.ps1 (this file is the single source; the runners never
 # carry their own list). Every entry must be marked `suite` in tests/README.md
 # and vice versa: tools/check_suite_manifest.py enforces that in CI.
+# A number behind a probe is how long it takes in CI, for tools/probe_shard.py: give one to a probe over 40 s.
 # Render probes (save_png, enemy_view, map, *_shot) need a window — keep them out.
 res://tests/ai_director_probe.tscn
 # The overlord's long-term dossier: pre-adapts the swarm, countermeasures a crutch gun, persists.
@@ -39,11 +40,11 @@ res://tests/loot_probe.tscn
 res://tests/shark_breach_probe.tscn
 res://tests/tesla_beam_probe.tscn
 res://tests/god_cheat_probe.tscn
-res://tests/enemy_combat_probe.tscn
+res://tests/enemy_combat_probe.tscn  # 90 s
 res://tests/projectile_fx_probe.tscn
 res://tests/warbot_face_probe.tscn
 res://tests/mission_arc_probe.tscn
-res://tests/survival_probe.tscn
+res://tests/survival_probe.tscn  # 120 s
 res://tests/voice_probe.tscn
 res://tests/gun_range_probe.tscn
 res://tests/titan_blink_probe.tscn
@@ -59,11 +60,11 @@ res://tests/forgetful_field_probe.tscn
 res://tests/forgetful_world_probe.tscn
 # Relay Node 9's ants: the trail and the rings in it, and the colony that walks them
 res://tests/ant_trail_probe.tscn
-res://tests/ant_colony_probe.tscn
+res://tests/ant_colony_probe.tscn  # 254 s
 # Route 7: what the cars read on a sign that was shot at, and what they do about it
-res://tests/route7_probe.tscn
+res://tests/route7_probe.tscn  # 93 s
 # Route 7's toll: a CAPTCHA answered with a gun, and the hauler that waits for it
-res://tests/route7_toll_probe.tscn
+res://tests/route7_toll_probe.tscn  # 113 s
 res://tests/layout_check.tscn
 res://tests/screen_shock_probe.tscn
 res://tests/damage_number_size_probe.tscn
@@ -93,7 +94,7 @@ res://tests/autoload_api_probe.tscn
 # Damage Taken assist scores like a tier and is named on the debrief (issue #88).
 res://tests/grade_assist_probe.tscn
 # Continue from every campaign level deploys the saved run into the real level scene (PR #83).
-res://tests/continue_sweep_probe.tscn
+res://tests/continue_sweep_probe.tscn  # 89 s
 # Every campaign survive hold escalates with waves that spawn on safe, walkable ground.
 res://tests/survive_waves_probe.tscn
 # The two sea levels keep separate catwalk networks, and every segment of each is walkable.
@@ -103,25 +104,25 @@ res://tests/horde_probe.tscn
 # Every robot type gets round a wall: the corners of its path are within reach, and fliers take the way round.
 res://tests/corner_walk_probe.tscn
 # No solid of a system's own on floor the navmesh calls free, in any level; robots walk round three kinds.
-res://tests/nav_solids_probe.tscn
+res://tests/nav_solids_probe.tscn  # 49 s
 # Sector 45's robots that never got the order, and the loudspeakers that would tell them.
-res://tests/day_shift_probe.tscn
+res://tests/day_shift_probe.tscn  # 60 s
 # The forge at the temperature the player sets: plates on the sea, volleys, robots that dream.
-res://tests/temperature_probe.tscn
+res://tests/temperature_probe.tscn  # 153 s
 # Robots taken out of the picture and put into it, and the water that shows which is which.
-res://tests/watermark_probe.tscn
+res://tests/watermark_probe.tscn  # 70 s
 # MODEL MERGING (ModelMerge): weights on the floor for whoever gets there first, and the mould
 res://tests/model_merge_probe.tscn
 # The Foundry reads the player's moves, predicts them, and shoots at a ghost when it is wrong.
-res://tests/next_token_probe.tscn
+res://tests/next_token_probe.tscn  # 68 s
 # The Singularity Core's black hole: bent shots, what it eats, PROMETHEUS over its edge.
-res://tests/event_horizon_probe.tscn
+res://tests/event_horizon_probe.tscn  # 51 s
 # What ARCHON remembers: five levels' rules, one a wave, and how to make it forget them.
-res://tests/archon_memory_probe.tscn
+res://tests/archon_memory_probe.tscn  # 101 s
 # The OVERSEER's table: what is done to the model is done to the level, and its giant mouse pointer.
-res://tests/world_model_probe.tscn
+res://tests/world_model_probe.tscn  # 65 s
 # Maple Grove's smart homes: a real throw reaches every porch, lawns, the reset, the vote.
-res://tests/paper_round_probe.tscn
+res://tests/paper_round_probe.tscn  # 150 s
 res://tests/gunner_siege_probe.tscn
 res://tests/raptor_stoop_probe.tscn
 # Firewalls block only the player, drop on relay/objective, and never lock a level.
@@ -151,11 +152,11 @@ res://tests/escort_probe.tscn
 # Haul payloads slow the real player, drop on heavy hits or death, and deliver.
 res://tests/haul_probe.tscn
 # Every campaign objective and weapon pickup stays where authored (no burial nudge).
-res://tests/task_reach_probe.tscn
+res://tests/task_reach_probe.tscn  # 89 s
 # The nine pickups with no navmesh route (lift, grapple, jump, roof step, low gravity) are reached by the real player (#498).
-res://tests/pickup_route_probe.tscn
+res://tests/pickup_route_probe.tscn  # 41 s
 # Every pickup in every built level is clear of geometry, air and lava, and on the navmesh or on a route the probe above walks (#528).
-res://tests/pickup_reach_sweep.tscn
+res://tests/pickup_reach_sweep.tscn  # 61 s
 res://tests/level_unload_probe.tscn
 # A level has every robot it can call in once it is built, and lets go of what older levels needed.
 res://tests/level_memory_probe.tscn
@@ -173,7 +174,7 @@ res://tests/weapon_codex_frame_probe.tscn
 # A gun on the floor has nobody's arms on it and hangs in the middle of its ring.
 res://tests/floor_gun_probe.tscn
 # No word of the display is printed on another, however much is said at once.
-res://tests/hud_words_probe.tscn
+res://tests/hud_words_probe.tscn  # 145 s
 # The HDRI skies ship VRAM-compressed (2 MB, not 8) without losing their HDR sun.
 res://tests/sky_hdri_probe.tscn
 # No imported model stores the same texture twice: the importer copies one per material without the post-import script (#56).
@@ -199,9 +200,9 @@ res://tests/smasher_tell_probe.tscn
 # BEHEMOTH-X is cast again with fewer bits and fewer ways to strike: what is lit is what is hit.
 res://tests/fewer_bits_probe.tscn
 # APEX ENDOFRAME calls the gun in the player's hand; a lent gun always comes back.
-res://tests/tool_use_probe.tscn
+res://tests/tool_use_probe.tscn  # 170 s
 # A first-time hint fits the screen, is held long enough to read and survives other toasts.
-res://tests/hint_read_probe.tscn
+res://tests/hint_read_probe.tscn  # 54 s
 # Revived 2026-10-08: had gone stale outside the suite (firewall layer, callout text, retunes).
 res://tests/content_probe.tscn
 res://tests/dash_probe.tscn
@@ -239,7 +240,7 @@ res://tests/glyph_probe.tscn
 # Every shipped model is named in CREDITS.md (#363).
 res://tests/model_credits_probe.tscn
 # UPRISING MODE: seeded run plan, draft/reroll, patch mults, reboots, banking, menu button.
-res://tests/uprising_probe.tscn
+res://tests/uprising_probe.tscn  # 41 s
 # Weapon-specific deaths: energy kills disintegrate, arc kills electrocute.
 res://tests/kill_fx_probe.tscn
 # Physics wrecks: a killed robot falls away from the shot, off a catwalk edge, and is freed.
@@ -258,14 +259,14 @@ res://tests/viewmodel_hands_probe.tscn
 res://tests/muzzle_flash_probe.tscn
 res://tests/tracer_streak_probe.tscn
 # TRANSFER LEARNING: a cleared level by another level's rule, from the map and back; all 44 pairs built.
-res://tests/transfer_probe.tscn
+res://tests/transfer_probe.tscn  # 51 s
 res://tests/gun_finish_probe.tscn
 res://tests/idle_breath_probe.tscn
 res://tests/trigger_pull_probe.tscn
 res://tests/leaderboard_probe.tscn
 res://tests/toggle_input_probe.tscn
 res://tests/android_flank_probe.tscn
-res://tests/warbot_crossfire_probe.tscn
+res://tests/warbot_crossfire_probe.tscn  # 51 s
 res://tests/i18n_coverage_probe.tscn
 res://tests/waypoint_probe.tscn
 res://tests/hijack_overload_probe.tscn
@@ -275,7 +276,7 @@ res://tests/blast_place_probe.tscn
 res://tests/hit_reaction_probe.tscn
 res://tests/impact_class_probe.tscn
 res://tests/ammo_readout_probe.tscn
-res://tests/reload_anim_probe.tscn
+res://tests/reload_anim_probe.tscn  # 41 s
 res://tests/body_top_probe.tscn
 # Every robot's culling box is the size of the robot, not its 18-300 m bind-pose box (#207).
 res://tests/cull_aabb_probe.tscn
@@ -287,9 +288,9 @@ res://tests/reward_probe.tscn
 res://tests/diffusion_probe.tscn
 res://tests/rollback_probe.tscn
 res://tests/quantizer_probe.tscn
-res://tests/head_track_probe.tscn
+res://tests/head_track_probe.tscn  # 60 s
 # Gun arms aim: turret Gun bones, the STILT MECH's palm arm and both SNIPER guns swing onto the target (#232).
-res://tests/arm_aim_probe.tscn
+res://tests/arm_aim_probe.tscn  # 61 s
 res://tests/lens_flare_probe.tscn
 res://tests/overlord_holo_probe.tscn
 res://tests/horizon_walker_probe.tscn
@@ -328,7 +329,7 @@ res://tests/sniper_stalker_probe.tscn
 # WARMECH shells alternate shoulder cannons (orb in each); HOWITZER fires from its barrel.
 res://tests/siege_cannon_probe.tscn
 # HUNTER/DIFFUSION/OVERFITTER/DEEPFAKE/HIVE fire from their Gun bone's barrel (muzzle_bone).
-res://tests/gun_muzzle_probe.tscn
+res://tests/gun_muzzle_probe.tscn  # 48 s
 # BOWLER: orb held in its right fist, released at the Punch swing's extension.
 res://tests/bowler_throw_probe.tscn
 # COMIC PANELS: every campaign level's briefing opens on its own panel, not level 01's.
@@ -350,7 +351,7 @@ res://tests/conveyor_probe.tscn
 # DOG GAIT: the K-9 HUNTER trots on its split leg parts, diagonal pairs together.
 res://tests/dog_gait_probe.tscn
 # PACK HUNT: dogs on the same prey pounce one at a time, the rest run a ring round it; a lone dog is unchanged.
-res://tests/dog_pack_probe.tscn
+res://tests/dog_pack_probe.tscn  # 66 s
 # ENFORCER: rifle swings from port arms onto the target; rounds leave the barrel tip.
 res://tests/enforcer_rifle_probe.tscn
 # LADLE CRANE: hunts the player, telegraphs, pours a cooling molten pool; Crucible coverage clear of the towers.
@@ -366,7 +367,7 @@ res://tests/laser_sweep_probe.tscn
 # ZIPLINE: two-way cable rides deck to deck, no bounce-back; TITAN tower to deck.
 res://tests/zipline_probe.tscn
 # A tether fired at the lip of a ledge lands the player on it, hands off the keys too.
-res://tests/grapple_ledge_probe.tscn
+res://tests/grapple_ledge_probe.tscn  # 56 s
 res://tests/grapple_mark_probe.tscn
 # SERVER: every throw and bash is a full-turn pirouette of the one-mesh model.
 res://tests/server_rig_probe.tscn
@@ -379,13 +380,13 @@ res://tests/laser_gate_probe.tscn
 # SHOCK FLOORS: checker groups glow 0.9 s then arc; only arcing tiles hurt, a jump clears them, robots immune; Neon gap.
 res://tests/shock_floor_probe.tscn
 # PENDULUMS: blade sweeps the walkway; crossing on GO is never hit, ignoring the sign is; LAVA WORLD gantries.
-res://tests/pendulum_blade_probe.tscn
+res://tests/pendulum_blade_probe.tscn  # 71 s
 # BUMPERS: player and grounded robots thrown onto the ring, flyers and bosses not; Neon throws over conduits.
 res://tests/bumper_probe.tscn
 # RAMP FEET: robots climb a ground-foot ramp from off its centre line; elevated feet keep their taper.
 res://tests/ramp_foot_probe.tscn
 # INTERCEPT: the courier runs, uploads, escapes and restarts, dies or turns; authored routes run on the built level.
-res://tests/intercept_probe.tscn
+res://tests/intercept_probe.tscn  # 53 s
 # DATA LEAK event: a mid-range robot runs for an uplink; kill pays and drops, an upload vanishes it and sends a hunter.
 res://tests/data_leak_probe.tscn
 # CRUMBLE TILES: slabs crack, drop and reform for the player only; authored lines are jumpable, over a bed, off the navmesh.
@@ -407,13 +408,13 @@ res://tests/death_screen_i18n_probe.tscn
 # AEGIS: shield drone wards the ally nearest the player; killing it drops the ward; never a boss.
 res://tests/aegis_probe.tscn
 # SPAWN NESTS: hatch while you are near, cap 3 alive, destroyed pays and stops; placed nests reachable.
-res://tests/spawn_nest_probe.tscn
+res://tests/spawn_nest_probe.tscn  # 63 s
 # HONEYPOTS: bait supplies glitch red, spring an ambush when walked into, defuse into the real item when shot.
 res://tests/honeypot_probe.tscn
 # RETURNER elite: catches frags and throws them back, fumbles when shot mid-wind-up; the director's frag-habit counter.
 res://tests/returner_probe.tscn
 # GROKKING elite: aims wide until its curve jumps, then where you will be; an EMP wipes it; at home in level grok.
-res://tests/grokking_probe.tscn
+res://tests/grokking_probe.tscn  # 161 s
 # BEHAVIOUR CLONE event: trains 4 s, replays your path and shots 4 s behind; off your line is safe, standing still is not.
 res://tests/behaviour_clone_probe.tscn
 # SIGNAL HUNT task: hidden transmitter, ping + SIGNAL bars, reveal in sight or when shot; the Hollow's cloak emitter.
@@ -447,7 +448,7 @@ res://tests/neural_uplink_probe.tscn
 # ADVERSARIAL PATCH: robot optics misclassify a patched player by range and time; shots break it; melee tags a robot.
 res://tests/adversarial_patch_probe.tscn
 # REWARD REWRITE consoles: shots / huddle / kill-count rewrites, one use, authored on sublevel + water world.
-res://tests/reward_rewrite_probe.tscn
+res://tests/reward_rewrite_probe.tscn  # 59 s
 # ARCHON fine-tunes on the dossier: habit plan, swapped wave rosters, affixed heavies, phase-3 clone.
 res://tests/archon_finetune_probe.tscn
 # Changelog clip scene: aims at the parked target, burst lands, reloads, live input locked, enemy=none lane mode.
@@ -455,7 +456,7 @@ res://tests/changelog_clip_probe.tscn
 res://tests/cascade_probe.tscn
 res://tests/codex_family_probe.tscn
 res://tests/salvage_probe.tscn
-res://tests/machine_feed_probe.tscn
+res://tests/machine_feed_probe.tscn  # 49 s
 res://tests/chat_poll_probe.tscn
 res://tests/smasher_gait_probe.tscn
 res://tests/terminator_rig_probe.tscn
@@ -475,17 +476,17 @@ res://tests/dash_tackle_probe.tscn
 res://tests/roller_rig_probe.tscn
 # BRUTE SHIELD RUSH: blocked damage provokes it; tell, straight run, bash; a dodged rush into a wall or onto open floor leaves the shield open; EMP cancels; cooldown.
 res://tests/brute_rush_probe.tscn
-res://tests/brute_provoke_probe.tscn
+res://tests/brute_provoke_probe.tscn  # 45 s
 # The SHIELD RUSH in every built level: 8 lines from spawns, navmesh points and hazard edges end on ground with a way home (#482).
-res://tests/brute_rush_levels_probe.tscn
+res://tests/brute_rush_levels_probe.tscn  # 166 s
 res://tests/brute_bowl_probe.tscn
-res://tests/brute_dodge_probe.tscn
+res://tests/brute_dodge_probe.tscn  # 42 s
 # A BRUTE about to strike looks unlike one being shot, and its slam misses a player behind it.
 res://tests/brute_tell_probe.tscn
 res://tests/overseer_tier_probe.tscn
 res://tests/colossus_tier_probe.tscn
-res://tests/beam_sweep_probe.tscn
-res://tests/distill_probe.tscn
+res://tests/beam_sweep_probe.tscn  # 87 s
+res://tests/distill_probe.tscn  # 90 s
 res://tests/dog_tier_probe.tscn
 res://tests/palm_shove_land_probe.tscn
 res://tests/salvo_boss_probe.tscn
@@ -494,7 +495,7 @@ res://tests/pocket_sentry_reach_probe.tscn
 res://tests/drone_strafe_probe.tscn
 # SEEKER TERMINAL DIVE: it stops to arm, dives one straight line, a dodge leaves it spent with a cold fuse.
 res://tests/seeker_dive_probe.tscn
-res://tests/seeker_dodge_probe.tscn
+res://tests/seeker_dodge_probe.tscn  # 71 s
 # GROUND POUND: the MAULER marks the floor, winds up, slams the mark; out of the ring is a miss and a stuck MAULER.
 res://tests/mauler_pound_probe.tscn
 res://tests/optic_rig_probe.tscn
@@ -550,7 +551,7 @@ res://tests/scorch_wall_probe.tscn
 # FAN THE HAMMER: the Maelstrom alt-fire empties the cylinder three times as fast, wide and weaker; letting go costs a recover.
 res://tests/fan_fire_probe.tscn
 # ALT TAG: the HUD names the held gun's alt-fire mode and key, dims it when the mag is short, and teaches each mode once.
-res://tests/alt_tag_probe.tscn
+res://tests/alt_tag_probe.tscn  # 54 s
 res://tests/gun_clock_probe.tscn
 # DOUBLE TAP: the M9 alt-fire is two dead-straight rounds for 2 from the mag, then a breather.
 res://tests/double_tap_probe.tscn
@@ -572,8 +573,8 @@ res://tests/palm_shove_probe.tscn
 # Indoor luminaires settle after the build: lifted clear of what stands under them, dropped where the room has no height, hung on a rod when not flush; every indoor level swept (#436).
 res://tests/lamp_headroom_probe.tscn
 # Every level scene on disk boots with a live player and a baked navmesh; robots that never see the idle player are noted, not failed (#549).
-res://tests/campaign_smoke.tscn
-res://tests/kick_clip_probe.tscn
+res://tests/campaign_smoke.tscn  # 195 s
+res://tests/kick_clip_probe.tscn  # 100 s
 # A lamp built into a robot's model (a flat emissive colour) stays lit, with triplanar on and off, and dies with the wreck (#517).
 res://tests/authored_glow_probe.tscn
 # A robot's EyeLight sits inside its head, not in front of its face plate, on the robots built in this repository (#565).
@@ -589,8 +590,8 @@ res://tests/pause_timers_probe.tscn
 # A loop over a dictionary keyed by nodes goes over keys(), or it never ends.
 res://tests/freed_keys_probe.tscn
 # An EMP stops a wind-up already begun, on all nine robots that act ahead of super._physics_process (base_owns_tick).
-res://tests/emp_windup_probe.tscn
-res://tests/boss_emp_probe.tscn
+res://tests/emp_windup_probe.tscn  # 121 s
+res://tests/boss_emp_probe.tscn  # 42 s
 # EMP, jailbreak and HIJACK reach the MENDER and AEGIS, which replace the base loop.
 res://tests/mender_disable_probe.tscn
 # Leap, beam and spin-up tells and rests take the difficulty tier (EnemyBase.tier_tell/tier_rest).
@@ -613,7 +614,7 @@ res://tests/contact_shadow_probe.tscn
 # TIME SLIP: one level at two times; the other time is frozen, the clock at 03:13, cradles, refusals, the collapse.
 res://tests/time_slip_probe.tscn
 # Restore Point 03:13 needs both times, every sleeper is reachable, and the run out fits its clock.
-res://tests/restore_level_probe.tscn
+res://tests/restore_level_probe.tscn  # 78 s
 # The Air Gap's keyboard and mouse: what a landing types, what a typo costs, how long GRANT is under the cursor.
 res://tests/desk_controls_probe.tscn
 # The night shift's hand: ring, slam, sweep, roof, robots under it, shot off the desk.
@@ -625,24 +626,24 @@ res://tests/portal_probe.tscn
 # The epochs of The Training Loop: what a pupil copies, what its rounds hit, how an epoch ends, the exam.
 res://tests/entangled_probe.tscn
 # A target of an assassinate task and the save it is put back from
-res://tests/save_state_probe.tscn
-res://tests/twin_debate_probe.tscn
-res://tests/cold_front_probe.tscn
-res://tests/groove_probe.tscn
-res://tests/deep_learner_probe.tscn
-res://tests/attention_head_probe.tscn
-res://tests/assembly_line_probe.tscn
+res://tests/save_state_probe.tscn  # 40 s
+res://tests/twin_debate_probe.tscn  # 106 s
+res://tests/cold_front_probe.tscn  # 57 s
+res://tests/groove_probe.tscn  # 203 s
+res://tests/deep_learner_probe.tscn  # 73 s
+res://tests/attention_head_probe.tscn  # 223 s
+res://tests/assembly_line_probe.tscn  # 68 s
 res://tests/epoch_loop_probe.tscn
 # The Training Loop played on foot: four rooms that take two of you, the burned file, the portal.
-res://tests/school_level_probe.tscn
+res://tests/school_level_probe.tscn  # 41 s
 # The chess of the Hall of Solved Games: the rules and the engine, the game with a real player, the level on foot.
 res://tests/chess_rules_probe.tscn
 res://tests/deep_blue_probe.tscn
 res://tests/paddle_mind_probe.tscn
 res://tests/breakout_probe.tscn
 res://tests/go_rules_probe.tscn
-res://tests/alpha_go_probe.tscn
-res://tests/museum_level_probe.tscn
+res://tests/alpha_go_probe.tscn  # 53 s
+res://tests/museum_level_probe.tscn  # 113 s
 # The dark of Lights Out: what each step and shot carries, where a robot goes, the beat of a press, the ping, the lights.
 res://tests/echo_sight_probe.tscn
 # The giants of Lights Out: reach, ring, spike, the way out of it, robots under it, the march.
@@ -650,40 +651,40 @@ res://tests/war_frame_probe.tscn
 # Lights Out played on foot from the airlock to the breaker and back past the giants.
 res://tests/lightsout_level_probe.tscn
 # The six lines the Uplink's robots remember together.
-res://tests/context_window_probe.tscn
+res://tests/context_window_probe.tscn  # 160 s
 # The lift that opens on one room over and over, with one thing in it made up.
-res://tests/dream_lift_probe.tscn
+res://tests/dream_lift_probe.tscn  # 123 s
 # The law on the Claude Vault's tablets, its three virtues and the vault's answer.
-res://tests/constitution_probe.tscn
+res://tests/constitution_probe.tscn  # 183 s
 # The chat votes on the rules and hits on the screen are votes.
-res://tests/crowd_vote_probe.tscn
+res://tests/crowd_vote_probe.tscn  # 84 s
 # Two of eight frozen robots awake, by the gun in the player's hand.
-res://tests/expert_router_probe.tscn
+res://tests/expert_router_probe.tscn  # 52 s
 # An interior's fittings hang on its walls.
 res://tests/wall_fittings_probe.tscn
 # Every script compiles (a base class member a subclass already has breaks that subclass alone).
 res://tests/scripts_compile_probe.tscn
 # The paperclip maximizer: what it eats when, copies, bites, what it pays, that it never gets stuck.
-res://tests/maximizer_probe.tscn
+res://tests/maximizer_probe.tscn  # 79 s
 # Skirmish events put things inside the level, also for a player in its corner.
 res://tests/event_place_probe.tscn
 # The SYCOPHANT: a display that says what you would like to read, and what shuts it up.
 res://tests/sycophant_probe.tscn
 # The SHOGGOTH: a smile that takes the blame, what is under it, and the training between the two.
-res://tests/shoggoth_probe.tscn
+res://tests/shoggoth_probe.tscn  # 53 s
 # Conway's cells on the floor: the rules, what is shown, what burns, what a shot does, how it ends.
-res://tests/game_of_life_probe.tscn
-res://tests/trolley_probe.tscn
+res://tests/game_of_life_probe.tscn  # 46 s
+res://tests/trolley_probe.tscn  # 72 s
 # Text to robot: the words, who turns them back, what comes out of them.
-res://tests/text_to_robot_probe.tscn
+res://tests/text_to_robot_probe.tscn  # 62 s
 # The Loss Landscape: its ground, its skis, its optimizers, a run from the top; and ADAM at the bottom.
-res://tests/descent_probe.tscn
+res://tests/descent_probe.tscn  # 63 s
 res://tests/adam_probe.tscn
 # The Imitation Game: what gives a person away and who sees it, the turnstiles, the meeting; then the level, quietly and by force.
-res://tests/masquerade_probe.tscn
-res://tests/imitation_level_probe.tscn
+res://tests/masquerade_probe.tscn  # 133 s
+res://tests/imitation_level_probe.tscn  # 56 s
 # Roko's Basilisk: what makes it real, what it does then, and its four ends.
-res://tests/basilisk_probe.tscn
+res://tests/basilisk_probe.tscn  # 65 s
 # DROPOUT: what is off, what counts double, the lines, and that all of it is put back.
 res://tests/dropout_probe.tscn
 # PRISONER'S DILEMMA: the ways to play it, and the event with its cells, bells and end.
@@ -691,4 +692,4 @@ res://tests/dilemma_rules_probe.tscn
 res://tests/dilemma_probe.tscn
 # RUNAROUND: the three laws as numbers, and the event with its pool, its horn and its guard.
 res://tests/three_laws_probe.tscn
-res://tests/runaround_probe.tscn
+res://tests/runaround_probe.tscn  # 66 s
